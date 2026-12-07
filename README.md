@@ -6,6 +6,8 @@ logo, no sidebar: the plan fills the window and one shared pin sits on it. The w
 coordinate, circuit colour, note, name — is encoded in the URL. Send the link, and the
 recipient's browser draws the pin.
 
+**Live:** <https://glompho.github.io/pin-share/>
+
 ![One pin shared on desktop](docs/desktop.png)
 
 `index.html` is the entire application. Open it by double-clicking, drop it on any static
