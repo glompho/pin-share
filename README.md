@@ -24,8 +24,8 @@ plan and the font are inlined, and the pin lives in the URL.
   the hard side pull move” → Irn Bru). An explicit choice always wins.
 - The area (“Barrel”, “Room of Doom”) is guessed from the nearest label on the plan and is
   never stored.
-- **Edit pin** moves it, **Start over** clears the link, **Labels** hides the hand-written
-  area names, **Fit** shows the whole plan.
+- **Edit pin** moves it, **Start over** clears the link. **Labels** hides the area names;
+  the chevron on the card tucks it away, and **Details** brings it back.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
   focus.
 
@@ -58,14 +58,14 @@ index.html               the built, self-contained page
 src/index.template.html  source: markup, CSS and JS
 src/map.svg              the hand-drawn plan
 build.mjs                inlines src/map.svg → index.html
-check.mjs                browser checks (67)
+check.mjs                browser checks (73)
 check-edge.mjs           edge cases (34)
 docs/                    screenshots
 ```
 
 ```bash
 node build.mjs
-node check.mjs        # drives a local Chrome over CDP on port 9222
+node check.mjs        # 73 checks, drives a local Chrome over CDP on port 9222
 node check-edge.mjs
 ```
 

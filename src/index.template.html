@@ -92,6 +92,23 @@ button { cursor: pointer; }
 
 .card__names { min-width: 0; }
 
+.card__hide {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.card__hide:hover { background: var(--paper-deep); color: var(--ink); }
+.card__hide svg { width: 17px; height: 17px; }
+
 .card__title {
   margin: 0;
   font-family: var(--font-hand);
@@ -185,6 +202,30 @@ button { cursor: pointer; }
 .prompt:hover { background: var(--accent-deep); }
 .prompt:active { transform: translateY(1px); }
 .prompt svg { width: 17px; height: 17px; }
+
+/* ------------------------------------------------------------- details toggle --- */
+.card-show {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 650;
+  box-shadow: 0 12px 24px -20px rgba(35, 24, 6, 0.8);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.card-show:hover { background: var(--paper-deep); border-color: var(--line-strong); }
+.card-show svg { width: 15px; height: 15px; }
 
 /* ---------------------------------------------------------------- buttons --- */
 .btn {
@@ -730,6 +771,12 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
   .prompt:active { transform: translateX(-50%) translateY(1px); }
 
+  .card-show {
+    left: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    height: 38px;
+  }
+
   .map-tools {
     right: 12px;
     bottom: calc(var(--chrome-h) + 22px);
@@ -841,6 +888,9 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
         <h2 class="card__title" id="spotTitle">A spot</h2>
         <p class="card__area" id="spotArea">on the plan</p>
       </div>
+      <button class="card__hide" id="cardHide" type="button" aria-label="Hide pin details" title="Hide pin details">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
     </div>
     <p class="card__note" id="spotCaption" hidden></p>
     <p class="card__by" id="spotBy" hidden></p>
@@ -859,6 +909,11 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       <button type="button" id="newBtn">Start over</button>
     </div>
   </section>
+
+  <button class="card-show" id="cardShow" type="button" aria-label="Show pin details" title="Show pin details" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8v.01"/></svg>
+    Details
+  </button>
 </main>
 
 <dialog id="composer" aria-labelledby="composerTitle" tabindex="-1">
@@ -995,6 +1050,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     stage: $('stage'),
     markers: $('markers'),
     card: $('card'),
+    cardHide: $('cardHide'),
+    cardShow: $('cardShow'),
     cardDisc: $('spotDisc'),
     cardTitle: $('spotTitle'),
     cardArea: $('spotArea'),
@@ -1035,6 +1092,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     baseW: 0,
     baseH: 0,
     labels: true,
+    details: true,
     fresh: false,
     editing: false,
   };
@@ -1153,8 +1211,9 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
   function chromeHeight() {
     const card = els.card.hidden ? 0 : els.card.offsetHeight;
+    const show = els.cardShow.hidden ? 0 : els.cardShow.offsetHeight;
     const prompt = els.dropBtn.hidden ? 0 : els.dropBtn.offsetHeight;
-    return Math.max(card, prompt);
+    return Math.max(card, show, prompt);
   }
 
   function insets() {
@@ -1385,7 +1444,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     renderMarkers();
     renderCard();
     const hasPin = Boolean(state.pin);
-    els.card.hidden = !hasPin;
+    els.card.hidden = !hasPin || !state.details;
+    els.cardShow.hidden = !hasPin || state.details;
     els.dropBtn.hidden = hasPin;
     els.locateBtn.hidden = !hasPin;
     document.body.classList.toggle('is-picking', state.picking);
@@ -1605,6 +1665,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     state.pin = pin;
     state.fresh = true;
     state.draft = null;
+    state.details = true;
     writeHash(pin);
     closeComposer();
     render();
@@ -1646,6 +1707,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     state.pin = null;
     state.draft = null;
     state.fresh = false;
+    state.details = true;
     clearHash();
     render();
     relayout();
@@ -1676,6 +1738,15 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     }
     const ok = await copyText(url);
     toast(ok ? 'Link copied' : 'Couldn’t copy the link');
+  }
+
+  function setDetails(visible) {
+    state.details = Boolean(visible);
+    render();
+    // At fit, let the plan reclaim the space; when zoomed in, leave the view alone.
+    if (state.zoom < 1.001) relayout();
+    const next = state.details ? els.cardHide : els.cardShow;
+    next.focus({ preventScroll: true });
   }
 
   function setLabels(visible) {
@@ -1764,6 +1835,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       startPicking({ editing: true });
     });
     els.newBtn.addEventListener('click', clearPin);
+    els.cardHide.addEventListener('click', () => setDetails(false));
+    els.cardShow.addEventListener('click', () => setDetails(true));
     els.locateBtn.addEventListener('click', () => {
       if (state.pin) focusPin(state.pin, Math.max(state.zoom, 1.9), true);
     });
@@ -1870,6 +1943,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       state.pin = next;
       state.draft = null;
       state.editing = false;
+      state.details = true;
       state.fresh = true;
       render();
       centreOn(0.5, 0.5, 1.45, true);

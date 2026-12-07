@@ -91,6 +91,30 @@ check('no hash → no pin', landing.pin === 0);
 check('no hash → default title', landing.title === 'Pinboard — The Climbing Works', landing.title);
 await page.screenshot({ path: 'pin-share/docs/landing.png' });
 
+/* 3b — the card can be tucked away and brought back */
+await page.goto(`${url}#p=5109,4714&c=murple&t=Nice+crimp&n=Chris`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 350));
+await page.click('#cardHide');
+const hiddenCard = await page.evaluate(() => ({
+  card: document.getElementById('card').hidden,
+  show: !document.getElementById('cardShow').hidden,
+  text: document.getElementById('cardShow').textContent.trim(),
+  focus: document.activeElement.id,
+}));
+check('hide button tucks the card away', hiddenCard.card && hiddenCard.show, JSON.stringify(hiddenCard));
+check('a details button is left behind', hiddenCard.text === 'Details', hiddenCard.text);
+await page.click('#cardShow');
+const restoredCard = await page.evaluate(() => ({
+  card: !document.getElementById('card').hidden,
+  show: document.getElementById('cardShow').hidden,
+  focus: document.activeElement.id,
+}));
+check('details button brings the card back', restoredCard.card && restoredCard.show);
+check('focus follows the toggle', hiddenCard.focus === 'cardShow' && restoredCard.focus === 'cardHide', `${hiddenCard.focus} → ${restoredCard.focus}`);
+
+await page.goto(url, { waitUntil: 'load' });
+
 /* 4 — tap the plan, compose, create a link */
 const box = await page.evaluate(() => {
   const r = document.getElementById('stage').getBoundingClientRect();
@@ -357,6 +381,24 @@ const fitted = await page.evaluate(() => {
 check('mobile → fit view sits above the card', fitted.fitsAboveSheet, JSON.stringify(fitted));
 check('mobile → fit view fits across the screen', fitted.fitsAcross);
 check('mobile → map tools clear the card', fitted.toolsAboveSheet);
+
+const fitBottom = await page.evaluate(() => Math.round(document.getElementById('stage').getBoundingClientRect().bottom));
+await page.click('#cardHide');
+await new Promise((r) => setTimeout(r, 500));
+const freed = await page.evaluate(() => ({
+  card: document.getElementById('card').hidden,
+  show: !document.getElementById('cardShow').hidden,
+  bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
+}));
+check('mobile → hiding the card gives the plan more room', freed.card && freed.show && freed.bottom > fitBottom + 40, `${fitBottom} → ${freed.bottom}`);
+
+await page.click('#cardShow');
+await new Promise((r) => setTimeout(r, 500));
+const backToFit = await page.evaluate(() => ({
+  card: !document.getElementById('card').hidden,
+  bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
+}));
+check('mobile → details restores the card and the fit', backToFit.card && Math.abs(backToFit.bottom - fitBottom) <= 2, `${fitBottom} → ${backToFit.bottom}`);
 
 /* 9 — mobile composer */
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
