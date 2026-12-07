@@ -115,7 +115,7 @@ const box = await page.evaluate(() => {
 await page.mouse.click(box.x + box.w * 0.55, box.y + box.h * 0.18);
 await page.waitForSelector('#composer[open]');
 await page.click('[data-colour="wasp"]');
-await page.type('#caption', 'New set on the comp wall — left arête');
+await page.type('#caption', 'New set on the comp wall — 24 on the left arête');
 await page.evaluate(() => { document.getElementById('name').value = 'Chris'; });
 await wait(350);
 await page.screenshot({ path: 'pin-share/docs/composer.png' });

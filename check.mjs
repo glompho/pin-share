@@ -210,14 +210,40 @@ await new Promise((r) => setTimeout(r, 120));
 const detected = await page.evaluate(() => ({
   selected: document.querySelector('.colour.is-selected')?.dataset.colour,
   hint: document.getElementById('colourHint').hidden ? '' : document.getElementById('colourHint').textContent,
+  number: document.getElementById('number').value,
+  numberHint: document.getElementById('numberHint').hidden ? '' : document.getElementById('numberHint').textContent,
+  draftNumber: document.querySelector('.pin--draft .pin__num')?.textContent || '',
 }));
 check('note names Irn Bru → swatch selected', detected.selected === 'irn-bru', String(detected.selected));
 check('detection is explained', /Irn Bru/.test(detected.hint), detected.hint);
+check('note supplies the first number', detected.number === '24', detected.number);
+check('the number is explained', /note/.test(detected.numberHint), detected.numberHint);
+check('the number shows on the draft pin', detected.draftNumber === '24', detected.draftNumber);
 
 await page.click('#savePin');
 await new Promise((r) => setTimeout(r, 350));
 const detectedHash = await page.evaluate(() => location.hash);
 check('detected colour travels in the link', /c=irn-bru/.test(detectedHash), detectedHash);
+check('detected number travels in the link', /num=24\b/.test(detectedHash), detectedHash);
+const numbered = await page.evaluate(() => ({
+  title: document.getElementById('spotTitle').textContent,
+  pinNumber: document.querySelector('.pin .pin__num')?.textContent || '',
+  label: document.querySelector('.pin__label')?.textContent || '',
+}));
+check('number shows on the card', numbered.title === 'Irn Bru 24', numbered.title);
+check('number shows on the pin and label',
+  numbered.pinNumber === '24' && /Irn Bru 24 ·/.test(numbered.label),
+  JSON.stringify(numbered));
+
+await page.goto(`${url}${detectedHash}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+const numberedRoundTrip = await page.evaluate(() => ({
+  title: document.getElementById('spotTitle').textContent,
+  pinNumber: document.querySelector('.pin .pin__num')?.textContent || '',
+}));
+check('number survives the round-trip',
+  numberedRoundTrip.title === 'Irn Bru 24' && numberedRoundTrip.pinNumber === '24',
+  JSON.stringify(numberedRoundTrip));
 
 await openComposerAt(0.5, 0.55);
 await page.click('[data-colour=""]');
@@ -243,6 +269,36 @@ const cleared = await page.evaluate(() => ({
 }));
 check('typing a colour selects it', pickedUp === 'blue', String(pickedUp));
 check('deleting the word returns to off-piste', cleared.selected === '' && cleared.hint);
+
+/* 4c — a typed number is never overwritten by the note */
+await openComposerAt(0.65, 0.5);
+await page.click('#number');
+await page.type('#number', '7');
+await page.type('#caption', 'murple 24');
+const manualNumber = await page.evaluate(() => ({
+  number: document.getElementById('number').value,
+  hint: document.getElementById('numberHint').hidden,
+  colour: document.querySelector('.colour.is-selected')?.dataset.colour,
+  draft: document.querySelector('.pin--draft .pin__num')?.textContent || '',
+}));
+check('a typed number wins over the note', manualNumber.number === '7' && manualNumber.draft === '7', JSON.stringify(manualNumber));
+check('a typed number is not flagged as detected', manualNumber.hint);
+check('the colour is still picked up', manualNumber.colour === 'murple', String(manualNumber.colour));
+
+await page.evaluate(() => {
+  const field = document.getElementById('caption');
+  field.value = 'murple';
+  field.dispatchEvent(new Event('input', { bubbles: true }));
+});
+const keptNumber = await page.evaluate(() => ({
+  number: document.getElementById('number').value,
+  caption: document.getElementById('caption').value,
+}));
+check('removing the digits leaves the typed number', keptNumber.number === '7', JSON.stringify(keptNumber));
+await page.click('#savePin');
+await new Promise((r) => setTimeout(r, 350));
+const manualHash = await page.evaluate(() => location.hash);
+check('typed number travels in the link', /num=7\b/.test(manualHash) && /c=murple/.test(manualHash), manualHash);
 
 /* 5 — that link reopens the same pin */
 await page.goto(`${url}${generatedHash}`, { waitUntil: 'load' });

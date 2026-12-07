@@ -21,7 +21,9 @@ plan and the font are inlined, and the pin lives in the URL.
 - Colours are the Works circuits: Blue, Green, Purple, Red, Irn Bru, Mint, Wasp, Murple
   (purple + mint) and Yellow — or **Off-piste**.
 - If you don't pick a colour, one named in the note is picked up for you (“Irn Bru 24 with
-  the hard side pull move” → Irn Bru). An explicit choice always wins.
+  the hard side pull move” → Irn Bru). The first number in the note fills the **Number**
+  field, and both ride on the pin: the bubble shows 24, the card reads “Irn Bru 24”. An
+  explicit choice or typed number always wins.
 - The area (“Barrel”, “Room of Doom”) is guessed from the nearest label on the plan and is
   never stored.
 - **Edit pin** moves it, **Start over** clears the link. **Labels** hides the area names;
@@ -32,13 +34,14 @@ plan and the font are inlined, and the pin lives in the URL.
 ## The link
 
 ```
-https://glompho.github.io/pin-share/#p=5109,4714&c=murple&t=Nice+crimp&n=Chris
+https://glompho.github.io/pin-share/#p=5109,4714&c=murple&num=24&t=Nice+crimp&n=Chris
 ```
 
 | key | value |
 | --- | --- |
 | `p` | **required.** `x,y` — the spot as integers 0–10000 across/down the plan. |
 | `c` | optional colour id: `blue`, `green`, `purple`, `red`, `irn-bru`, `mint`, `wasp`, `murple`, `yellow`. |
+| `num` | optional problem number, up to 4 digits. |
 | `t` | optional note, up to 140 characters. |
 | `n` | optional name, up to 30 characters. |
 
@@ -58,14 +61,14 @@ index.html               the built, self-contained page
 src/index.template.html  source: markup, CSS and JS
 src/map.svg              the hand-drawn plan
 build.mjs                inlines src/map.svg → index.html
-check.mjs                browser checks (73)
+check.mjs                browser checks (85)
 check-edge.mjs           edge cases (34)
 docs/                    screenshots
 ```
 
 ```bash
 node build.mjs
-node check.mjs        # 73 checks, drives a local Chrome over CDP on port 9222
+node check.mjs        # 85 checks, drives a local Chrome over CDP on port 9222
 node check-edge.mjs
 ```
 
