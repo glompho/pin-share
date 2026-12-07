@@ -26,8 +26,8 @@ plan and the font are inlined, and the pin lives in the URL.
   explicit choice or typed number always wins.
 - The area (“Barrel”, “Room of Doom”) is guessed from the nearest label on the plan and is
   never stored.
-- **Edit pin** moves it, **Start over** clears the link. **Labels** hides the area names;
-  the chevron on the card tucks it away, and **Details** brings it back.
+- **Edit pin** moves it, **Start over** clears the link. **Place Labels** hides the area
+  names; the chevron on the card tucks it away, and **Details** brings it back.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
   focus.
 

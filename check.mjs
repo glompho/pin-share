@@ -11,6 +11,11 @@ page.on('pageerror', (err) => errors.push(String(err)));
 page.on('request', (req) => requests.push(req.url()));
 
 const url = new URL('index.html', import.meta.url).href;
+
+// Start from a clean slate: the labels preference and remembered name survive runs.
+await page.goto(url, { waitUntil: 'load' });
+await page.evaluate(() => localStorage.clear());
+await page.reload({ waitUntil: 'load' });
 const results = [];
 const check = (name, ok, detail = '') => {
   results.push({ name, ok, detail });
