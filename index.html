@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Pinboard — The Climbing Works</title>
+<meta name="description" content="Share one spot on The Climbing Works floor plan. The pin lives in the link — no server, no account.">
+<meta name="theme-color" content="#f3eee3">
+<meta property="og:title" content="Pinboard — The Climbing Works">
+<meta property="og:description" content="One pin, in the link. Share a single spot on the plan.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23cf4720'/%3E%3C/svg%3E">
+<style>
+/* ------------------------------------------------------------------ tokens --- */
+:root {
+  --paper: #f3eee3;
+  --paper-deep: #e9e1d1;
+  --surface: #fffdf8;
+  --ink: #1d1a15;
+  --ink-soft: #3a352c;
+  --muted: #6f6759;
+  --faint: #736b5c;
+  --sunken: #faf5e9;
+  --line: #d9cdb8;
+  --line-strong: #b5a68a;
+  --accent: #cf4720;
+  --accent-deep: #b03a18;
+  --accent-soft: #fbe5dc;
+  --dot: #d8ccb6;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-hand: "Excalifont", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  --chrome-h: 0px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--paper);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+[hidden] { display: none !important; }
+
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* -------------------------------------------------------------------- card --- */
+.card {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 40;
+  width: min(340px, calc(100vw - 36px));
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 24px 44px -32px rgba(35, 24, 6, 0.85), 0 2px 4px rgba(35, 24, 6, 0.06);
+  animation: card-in 0.2s ease both;
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.card__disc {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--pin-bg, var(--ink-soft));
+  background-origin: border-box;
+  box-shadow: inset 0 0 0 2px rgba(255, 253, 248, 0.5);
+}
+
+.card__names { min-width: 0; }
+
+.card__title {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.card__area {
+  margin: 3px 0 0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.card__note {
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--sunken);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.card__by {
+  margin: 9px 0 0;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.card__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.card__actions .btn { flex: 1; height: 42px; }
+.card__actions .iconbtn { width: 42px; height: 42px; }
+
+.card__minor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.card__minor button {
+  padding: 2px 3px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 2px;
+}
+
+.card__minor button:hover { text-decoration-color: var(--ink-soft); }
+
+/* ------------------------------------------------------------------ prompt --- */
+.prompt {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--accent-deep);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 650;
+  box-shadow: 0 16px 30px -20px rgba(120, 40, 10, 0.95);
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.prompt:hover { background: var(--accent-deep); }
+.prompt:active { transform: translateY(1px); }
+.prompt svg { width: 17px; height: 17px; }
+
+/* ---------------------------------------------------------------- buttons --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.btn svg { width: 17px; height: 17px; flex: none; }
+.btn:active { transform: translateY(1px); }
+
+.btn--primary { background: var(--accent); color: #fff; }
+.btn--primary:hover { background: var(--accent-deep); }
+
+.btn--quiet { background: transparent; color: var(--muted); }
+.btn--quiet:hover { background: var(--paper-deep); color: var(--ink); }
+
+.iconbtn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+.iconbtn:hover { background: var(--paper-deep); border-color: var(--ink-soft); }
+.iconbtn svg { width: 17px; height: 17px; }
+.iconbtn .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
+.iconbtn[aria-pressed="false"] .eye-slash { opacity: 1; }
+.iconbtn[aria-pressed="false"] { background: var(--accent-soft); border-color: #ecc4b5; color: var(--accent-deep); }
+
+/* -------------------------------------------------------------------- map --- */
+.map-area {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background-color: #ece5d7;
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.15px);
+  background-size: 20px 20px;
+}
+
+.map-area::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(115% 75% at 50% 42%, transparent 52%, rgba(110, 90, 58, 0.14));
+}
+
+.viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.viewport:active { cursor: grabbing; }
+
+.viewport:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -6px;
+  border-radius: 14px;
+}
+
+body.is-picking .viewport,
+body.is-picking .viewport:active { cursor: crosshair; }
+
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 467px;
+  height: 729px;
+  transform-origin: 0 0;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  box-shadow: 0 30px 60px -42px rgba(45, 32, 10, 0.65), 0 2px 6px rgba(45, 32, 10, 0.08);
+  will-change: transform;
+}
+
+.stage.is-animating { transition: transform 0.6s cubic-bezier(0.22, 0.82, 0.24, 1); }
+
+.plan {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.plan svg, .plan > svg { display: block; width: 100%; height: 100%; border-radius: 13px; }
+
+.plan text { transition: opacity 0.22s ease; }
+.stage.labels-off .plan text { opacity: 0; }
+
+.markers { position: absolute; inset: 0; }
+
+/* -------------------------------------------------------------------- pin --- */
+.pin {
+  position: absolute;
+  width: 64px;
+  height: 86px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -100%) scale(var(--pin-scale, 1));
+  transform-origin: 50% 100%;
+  color: inherit;
+  z-index: 30;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pin__bubble {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-left: -29px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--pin-bg, var(--ink-soft));
+  background-origin: border-box;
+  color: var(--pin-ink, #fff);
+  box-shadow: 0 8px 16px -10px rgba(35, 24, 6, 0.75);
+  transition: transform 0.18s cubic-bezier(0.3, 0.9, 0.4, 1.2);
+}
+
+.pin__bubble svg { width: 26px; height: 26px; }
+
+.pin__stem {
+  position: absolute;
+  top: 59px;
+  left: 50%;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--pin-bg, var(--accent));
+}
+
+.pin__dot {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: var(--pin-bg, var(--accent));
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ink);
+}
+
+.pin__dot::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 2px solid var(--pin-bg, var(--accent));
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.pin__label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(29, 26, 21, 0.1);
+}
+
+.pin:hover .pin__bubble,
+.pin:focus-visible .pin__bubble { transform: scale(1.06); }
+
+.pin:focus-visible { outline: none; }
+.pin:focus-visible .pin__bubble {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pin.is-fresh .pin__bubble { animation: pin-pop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.pin.is-fresh .pin__dot::after { animation: pin-ping 1.3s ease-out 2; }
+
+@keyframes pin-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pin-ping {
+  0% { transform: scale(0.4); opacity: 0.75; }
+  70% { transform: scale(2.6); opacity: 0; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+.pin--draft { opacity: 0.55; pointer-events: none; }
+.pin--draft .pin__bubble { border-style: dashed; }
+.pin--draft .pin__label { display: none; }
+
+/* --------------------------------------------------------------- chrome --- */
+.map-tools {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.map-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 35px;
+  padding: 0 11px 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 650;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.map-tool:hover { background: var(--paper-deep); }
+.map-tool svg { width: 16px; height: 16px; }
+.map-tool .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
+.map-tool[aria-pressed="false"] { background: var(--accent-soft); border-color: #ecc4b5; color: var(--accent-deep); }
+.map-tool[aria-pressed="false"] .eye-slash { opacity: 1; }
+
+.zoom {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  transition: background 0.14s ease;
+}
+.zoom button:last-child { border-bottom: 0; }
+.zoom button:hover { background: var(--paper-deep); }
+.zoom button svg { width: 17px; height: 17px; }
+
+/* --------------------------------------------------------------- picking --- */
+.pickbar {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 9px 9px 9px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f6efe1;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: 0 10px 24px -16px rgba(29, 26, 21, 0.9);
+}
+
+.pickbar button {
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: #3a352c;
+  color: #f6efe1;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.pickbar button:hover { background: #4b453a; }
+
+/* ---------------------------------------------------------------- dialog --- */
+dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  max-width: none;
+  max-height: none;
+}
+
+dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
+
+#composer { margin: auto; }
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(430px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px 22px 18px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 40px 70px -40px rgba(30, 20, 5, 0.7);
+}
+
+.sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+}
+
+.sheet__head h2 {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 0.95;
+}
+
+.sheet__where {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 9px 0 0;
+  padding: 3px 9px 3px 7px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sheet__where svg { width: 12px; height: 12px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.field__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field__label .optional {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--faint);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--sunken);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.field textarea { min-height: 62px; resize: vertical; }
+
+.field input::placeholder,
+.field textarea::placeholder { color: #a99d89; }
+
+.field input:focus,
+.field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+/* colours */
+.colours {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.colour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 1px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+.colour:hover { background: var(--paper-deep); }
+
+.colour__disc {
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--swatch-bg, var(--paper-deep));
+  background-origin: border-box;
+  box-shadow: inset 0 0 0 1px rgba(60, 45, 20, 0.14);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.colour:hover .colour__disc { transform: translateY(-1px); }
+.colour.is-selected .colour__disc { border-color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 253, 248, 0.6); }
+
+.colour--none .colour__disc {
+  border: 2px solid var(--line-strong);
+  background: repeating-linear-gradient(135deg, #e7dfd0 0 5px, #f7f2e7 5px 10px);
+}
+
+.colour__label {
+  font-size: 8px;
+  font-weight: 650;
+  line-height: 1.1;
+  color: var(--muted);
+  text-align: center;
+}
+.colour.is-selected .colour__label { color: var(--ink); }
+
+.colour-hint {
+  margin: 7px 2px 0;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--accent-deep);
+}
+
+.sheet__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: -4px 0 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--faint);
+}
+.sheet__hint svg { flex: none; width: 13px; height: 13px; margin-top: 1px; }
+
+.sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+/* ----------------------------------------------------------------- toast --- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 200;
+  transform: translate(-50%, 12px);
+  padding: 10px 16px;
+  border: 1px solid #3a352c;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f8f2e6;
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* -------------------------------------------------------------- responsive --- */
+@media (max-width: 920px) {
+  .card {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 12px 13px;
+  }
+
+  .prompt {
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+  }
+
+  .prompt:active { transform: translateX(-50%) translateY(1px); }
+
+  .map-tools {
+    right: 12px;
+    bottom: calc(var(--chrome-h) + 22px);
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .map-tool { height: 38px; padding: 0 12px 0 10px; font-size: 11px; }
+  .map-tool span { display: none; }
+
+  .zoom { flex-direction: row; }
+  .zoom button { width: 40px; height: 40px; border-right: 1px solid var(--line); border-bottom: 0; }
+  .zoom button:last-child { border-right: 0; }
+
+  .pickbar {
+    top: calc(env(safe-area-inset-top) + 14px);
+    font-size: 11.5px;
+    padding: 8px 8px 8px 13px;
+  }
+
+  .toast { bottom: calc(var(--chrome-h) + 24px); }
+
+  .card__title { font-size: 22px; }
+  .card__note { font-size: 12.5px; }
+}
+
+@media (max-width: 600px) {
+  #composer { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
+
+  .sheet {
+    width: 100%;
+    max-height: 92dvh;
+    padding: 18px 18px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+  }
+
+  .sheet__head h2 { font-size: 31px; }
+
+  .pin { width: 56px; height: 76px; }
+  .pin__bubble { width: 50px; height: 50px; margin-left: -25px; }
+  .pin__bubble svg { width: 23px; height: 23px; }
+  .pin__stem { top: 51px; height: 18px; }
+  .pin__label { font-size: 10px; padding: 4px 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<main class="map-area">
+  <div class="viewport" id="viewport" tabindex="0" role="group" aria-label="Floor plan of The Climbing Works. Tap the plan to drop a pin. Drag to pan, scroll to zoom.">
+    <div class="stage" id="stage">
+      <div class="plan" id="plan" role="img" aria-label="Hand-drawn floor plan of The Climbing Works, Sheffield, seen from above, with the comp wall, slabs, training area and rooms labelled.">
+        <svg aria-hidden="true" focusable="false" version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 467.05213068541156 729.3004009097243" width="1401.1563920562346" height="2187.901202729173"><!-- svg-source:excalidraw --><metadata></metadata><defs><style class="style-fonts">
+      @font-face { font-family: "Excalifont"; src: url(data:font/woff2;base64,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); unicode-range: U+20-7e,U+a0-a3,U+a5-a6,U+a8-ab,U+ad-b1,U+b4,U+b6-b8,U+ba-ff,U+131,U+152-153,U+2bc,U+2c6,U+2da,U+2dc,U+304,U+308,U+2013-2014,U+2018-201a,U+201c-201e,U+2020,U+2022,U+2024-2026,U+2030,U+2039-203a,U+20ac,U+2122,U+2212; }</style></defs><rect x="0" y="0" width="467.05213068541156" height="729.3004009097243" fill="#ffffff"></rect><g stroke-linecap="round" transform="translate(-114.03352199974341 137.54482314130507) rotate(269.9722128240119 348.49998474121094 222.4166793823242)"><path d="M32 0 C247.06 1.7, 461.97 1.34, 665 0 M32 0 C211.35 -0.15, 391.05 -0.07, 665 0 M665 0 C685.68 -0.02, 696.54 10.33, 697 32 M665 0 C685.61 1.09, 695.17 11.12, 697 32 M697 32 C699.62 160.66, 700.14 289.56, 697 412.83 M697 32 C697.03 178.5, 696.74 325.03, 697 412.83 M697 412.83 C696.5 432.61, 687.31 443.59, 665 444.83 M697 412.83 C697.07 433.98, 684.41 445.03, 665 444.83 M665 444.83 C440.95 443.11, 217.5 443.74, 32 444.83 M665 444.83 C520.17 445.26, 375.69 444.53, 32 444.83 M32 444.83 C10.04 446.83, -1.18 435.39, 0 412.83 M32 444.83 C10.68 444.27, 1.07 435.19, 0 412.83 M0 412.83 C0.99 329.56, 0.82 246.48, 0 32 M0 412.83 C2.77 276.22, 2.07 138.16, 0 32 M0 32 C-1.93 8.93, 9.41 0.54, 32 0 M0 32 C1.84 9.75, 9.97 -0.67, 32 0" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g><g stroke-linecap="round"><g transform="translate(32.24763805694647 659.2809806458082) rotate(269.9722128240119 -8.945671239276408 12.228625977938066)"><path d="M1.04 -1.07 C-1.84 3.14, -15.09 20.07, -18.42 24.12 M0.13 0.98 C-2.73 5.47, -15.65 21.7, -18.93 25.53" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(143.5684373200798 569.5940714531241) rotate(269.9722128240119 2.0265367381274473 110.71736235381104)"><path d="M-1.12 0.53 C-0.21 37.4, 4.11 183.76, 5.17 220.24 M0.5 -0.24 C1.22 36.91, 3.34 184.93, 3.96 221.67" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(252.45406159263683 655.9664681539075) rotate(269.9722128240119 11.18224863446784 10.598679530033849)"><path d="M-0.01 1.2 C3.97 4.62, 19.98 16.15, 23.84 19.4 M-1.48 0.78 C2.36 4.42, 18.99 17.45, 22.91 20.42" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(299.26976801667246 652.7612731357704) rotate(269.9722128240119 -12.328741883197836 13.503544452642075)"><path d="M-0.28 -0.39 C-4.49 4.32, -21.24 24.01, -25.29 28.65 M1.77 -1.64 C-2.62 2.7, -21.93 21.96, -26.43 26.99" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(369.26335421246216 610.9658844904188) rotate(269.9722128240119 -0.09469848810226722 67.9583622350404)"><path d="M-0.07 0.48 C0.31 23.21, 1.27 113.66, 1.37 136.23 M-1.56 -0.31 C-1.24 22.09, 0.37 112.17, 0.55 134.52" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(375.94159621935347 621.2369952192296) rotate(269.9722128240119 57.717351757735 -1.2894133272720865)"><path d="M-0.72 -0.4 C18.75 -0.64, 96.82 -0.24, 116.15 -0.62 M1.11 -1.65 C20.52 -2.29, 96.62 -2.14, 115.49 -2.18" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(419.35356261270823 577.7360834394851) rotate(269.9722128240119 -0.8983184995025226 -14.765470637186695)"><path d="M0.22 0.16 C-0.02 -4.71, -1.38 -24.08, -1.81 -28.98 M-0.34 -0.23 C-0.57 -5.27, -1.6 -24.7, -2.01 -29.69" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(390.4364359759683 565.0300217215836) rotate(269.9722128240119 4.618175414885627 -5.29789183202314)"><path d="M0.27 0.31 C1.88 -1.36, 7.89 -8.38, 9.48 -10.22 M-0.25 -0.01 C1.28 -1.8, 7.33 -9.22, 8.98 -10.9" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(336.3733257333885 501.24250372027285) rotate(269.9722128240119 53.33063873871231 0.1464196297658873)"><path d="M0.37 -0.53 C17.93 -0.96, 87.65 -1.2, 105.23 -1.55 M-0.9 1.8 C17.07 2.11, 89.9 0.67, 107.56 0.07" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(391.68504888537706 445.71902035822126) rotate(269.9722128240119 -0.4098730901877161 3.442971871613736)"><path d="M0.05 -0.17 C-0.06 1, -0.81 5.51, -0.87 6.67 M-0.35 0.52 C-0.34 1.76, -0.22 5.94, -0.23 7.05" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(333.46683738015855 389.712465528049) rotate(269.9722128240119 60.37061822594609 -0.7655639536678791)"><path d="M0.88 0.58 C21.01 0.09, 100.82 -1.78, 120.85 -2.11 M-0.11 -0.16 C19.82 -0.5, 99.63 0.03, 119.69 -0.49" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(397.55412456086077 323.27915430155207) rotate(269.9722128240119 -0.23843563487758956 5.575156029220665)"><path d="M0.31 -0.5 C0.29 1.52, -0.1 9.75, -0.22 11.65 M-0.2 0.43 C-0.29 2.34, -0.91 9.04, -0.76 10.85" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(469.20091957762116 394.3821937655005) rotate(269.9722128240119 -65.08223081596662 1.0125714403484096)"><path d="M0.87 0.84 C-20.96 0.86, -108.54 0.81, -130.37 0.75 M-0.13 0.23 C-22.13 0.32, -109.32 1.63, -131.04 1.79" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(409.3436776088162 308.895305203376) rotate(269.9722128240119 -0.3933650604576542 -45.6250530950725)"><path d="M0.54 0.17 C0.42 -14.96, -0.23 -76.33, -0.23 -91.42 M-0.64 -0.79 C-0.97 -15.67, -1.42 -74.74, -1.31 -89.98" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(357.43559664274875 257.7019269746246) rotate(269.9722128240119 5.550417977418988 -0.3531669414602163)"><path d="M-0.37 0.07 C1.36 -0.03, 8.63 -0.64, 10.42 -0.78 M0.44 -0.37 C2.34 -0.38, 9.64 -0.21, 11.47 -0.18" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(391.9147118864618 222.51228453444713) rotate(269.9722128240119 0.2306314270005032 29.375457185329864)"><path d="M0.7 0.28 C0.97 10.17, 0.81 48.56, 0.84 58.22 M-0.4 -0.63 C-0.24 9.51, -0.33 49.42, -0.27 59.38" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(379.2727816058096 209.98266451808666) rotate(269.9722128240119 41.69933520860508 0.4223881995771137)"><path d="M1.04 0.62 C14.93 0.64, 69.59 -0.27, 83.27 0 M0.13 -0.09 C13.91 0.04, 68.87 0.85, 82.6 0.94" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(408.89075930004054 138.81785173798582) rotate(269.9722128240119 21.938700275193014 9.74301142767537)"><path d="M0.51 1.06 C8.07 4.38, 37.2 16.03, 44.56 18.91 M-0.68 0.57 C6.82 3.65, 36.33 14, 43.8 17.2" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(387.5891694367967 89.23425301262031) rotate(269.9722128240119 50.32861308279445 -1.2667610771954045)"><path d="M0.93 -0.29 C17.18 -0.81, 82.06 -2.08, 98.59 -2.24 M-0.04 -1.49 C16.46 -1.93, 84.1 -0.67, 100.7 -0.99" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(407.6914036968291 70.42742746781681) rotate(269.9722128240119 -1.039882767945528 -30.80955829545855)"><path d="M0.32 0.36 C-0.03 -9.83, -1.92 -51.83, -2.4 -61.98 M-0.97 -0.5 C-0.91 -10.47, -0.2 -50.51, -0.06 -60.85" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(354.2066860304132 52.18590543639983) rotate(269.9722128240119 5.0836514961079615 -16.968650756331627)"><path d="M0.22 -0.42 C1.93 -6.07, 8.86 -28.16, 10.49 -33.68 M-0.32 0.55 C1.31 -5.27, 8.56 -28.67, 10.21 -34.48" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(315.42447656286555 57.075754671218526) rotate(269.9722128240119 -0.060731155844393925 -26.892765685855412)"><path d="M-0.72 -0.33 C-0.95 -9.03, -0.62 -42.89, -0.76 -51.8 M1.1 -1.55 C0.74 -10.62, -0.66 -44.86, -1.22 -53.46" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(284.04388297136603 33.27586968566818) rotate(269.9722128240119 2.0364991264619334 -3.4759580778408186)"><path d="M0.19 -0.03 C0.9 -1.12, 3.64 -5.31, 4.21 -6.47 M-0.14 -0.34 C0.55 -1.54, 3.32 -5.87, 4.06 -6.93" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(241.86132114919502 68.48392430160428) rotate(269.9722128240119 0.15059019217227387 -40.7434065811336)"><path d="M-0.77 -0.14 C-0.51 -13.77, 0.7 -68.01, 0.72 -81.35 M1.02 -1.26 C1.27 -14.74, 0.61 -66.51, 0.15 -79.97" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(202.31481198358478 52.56503912132276) rotate(269.9722128240119 -12.051198638230517 -12.597634362429378)"><path d="M0.48 0.46 C-3.73 -3.74, -20.43 -21.34, -24.58 -25.66 M-0.73 -0.34 C-4.61 -4.36, -18.15 -20.48, -22.28 -24.5" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(153.03478994344135 55.87641259502339) rotate(269.9722128240119 10.373337876051664 -14.520471047610044)"><path d="M-0.86 0.92 C2.76 -4.12, 17.79 -25.08, 21.61 -29.96 M0.89 0.35 C4.42 -4.54, 17.5 -23.6, 20.99 -28.68" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(113.28520410355765 64.57514949840063) rotate(269.9722128240119 0.6913399831857419 -34.479912971705204)"><path d="M0.5 0.26 C0.55 -11.39, -0.2 -57.51, -0.03 -69.22 M-0.69 -0.65 C-0.27 -12.16, 1.79 -56.31, 2.08 -67.73" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(69.43388044994583 19.990252904518435) rotate(269.9722128240119 9.782054828146926 -0.10223611975088787)"><path d="M0.37 0.37 C3.41 0.2, 15.65 -0.51, 18.72 -0.58 M-0.11 0.09 C3.05 -0.03, 16.35 0.27, 19.67 0.12" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(28.40168636084701 119.54311228212705) rotate(269.9722128240119 0.64752063761253 18.053755339180682)"><path d="M0.27 0.37 C0.49 6.26, 1.41 29.63, 1.55 35.54 M-0.26 0.08 C-0.13 6.02, 0.67 29.98, 1.08 36.03" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(73.51942293181048 163.7061361242794) rotate(269.9722128240119 -26.996539569930178 -0.18706598991337842)"><path d="M0.77 -1.17 C-8.06 -1.33, -44.84 -0.92, -54.21 -0.68 M-0.28 0.83 C-9.11 0.78, -45.39 0.35, -54.77 0.5" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(60.85964959790334 178.4745054433844) rotate(269.9722128240119 -0.9219317378305618 13.929720903941202)"><path d="M-0.05 0.02 C-0.34 4.7, -1.2 23.62, -1.29 28.31 M-0.74 -0.45 C-1.15 4.08, -1.81 22.99, -1.8 27.62" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(180.59818864741027 301.39958394449843) rotate(269.9722128240119 -107.78065141864585 -1.0095098257018265)"><path d="M0.85 1.05 C-34.89 0.83, -179.34 -0.71, -215.22 -1.21 M-0.17 0.56 C-36.04 -0.04, -180.59 -2.85, -216.41 -3.07" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(60.25124080409705 419.6702955823769) rotate(269.9722128240119 0.17766490773414034 -11.74993026386133)"><path d="M0.23 0.51 C0.32 -3.3, 0.54 -19.27, 0.67 -23.3 M-0.32 0.29 C-0.3 -3.62, 0.09 -20.13, 0.29 -24.01" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(59.52714876182256 419.5844532208723) rotate(269.9722128240119 -11.594937960151583 -0.4520734882913473)"><path d="M0.55 0.49 C-3.34 0.19, -19.84 -1.07, -23.74 -1.39 M0.17 0.26 C-3.52 0.01, -18.91 -0.62, -22.77 -0.83" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(59.129105483410115 417.68406230894146) rotate(269.9722128240119 0.24630008582258256 12.118944267926281)"><path d="M-0.16 0.29 C-0.18 4.31, 0.02 19.68, 0.11 23.65 M0.76 -0.04 C0.65 4.11, -0.18 20.4, -0.26 24.27" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(117.59035339321775 475.6380057030913) rotate(269.9722128240119 -43.628575190440756 -0.116512751614124)"><path d="M1.05 -1.02 C-13.36 -1.19, -72.68 -1.38, -87.53 -1.23 M0.15 1.05 C-14.3 1.1, -73.48 0.75, -88.31 0.25" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(74.46575238502368 538.2094233572469) rotate(269.9722128240119 -11.486533462930225 -6.992750714399165)"><path d="M0.47 0.45 C-3.47 -1.89, -19.18 -11.3, -23.08 -13.71 M0.04 0.21 C-4 -2.3, -19.57 -11.91, -23.44 -14.44" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(34.39221054671896 565.6725555298029) rotate(269.9722128240119 -0.6751945806935282 -22.285291576485463)"><path d="M0.34 0.44 C0.01 -7.06, -1.37 -37.36, -1.7 -45.01 M-0.14 0.19 C-0.32 -7.22, -0.29 -36.79, -0.61 -44.33" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(155.9044375238372 613.3444486163572) rotate(269.9722128240119 1.1710170702542655 27.583595047602444)"><path d="M0.64 0.21 C0.71 9.2, 0.47 45.62, 0.66 54.76 M-0.48 -0.72 C-0.07 8.33, 2.57 46.42, 2.82 55.89" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(178.64389968122492 633.8445692652047) rotate(269.9722128240119 6.459404317711005 0.08151175669161148)"><path d="M0.06 -0.33 C2.22 -0.23, 10.31 0.23, 12.52 0.29 M-0.57 0.69 C1.79 0.65, 11.21 -0.52, 13.49 -0.53" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(188.4802734011867 606.8497890641255) rotate(269.9722128240119 8.51538535527419 11.98118590534665)"><path d="M-0.25 0.93 C2.31 4.68, 12.36 18.76, 15.02 22.46 M1.82 0.37 C4.79 4.26, 15.12 19.58, 17.28 23.59" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(243.5575750611029 576.3311931633917) rotate(269.9722128240119 -0.09366425887679952 35.21962579728108)"><path d="M-0.58 0.95 C-0.79 12.49, -0.62 57.53, -0.56 68.91 M1.31 0.41 C0.89 12.1, -1.14 58.39, -1.5 70.03" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(252.55973821225035 585.9667664894907) rotate(269.9722128240119 25.706252633780252 0.3339352848219619)"><path d="M-1.07 0 C7.64 0.23, 43.63 1.44, 52.48 1.72 M0.57 -1.04 C9.09 -1.15, 43.02 0.04, 51.42 0.2" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(253.4021053902797 587.700353880883) rotate(269.9722128240119 -1.6481226585107152 -26.732434267988424)"><path d="M-0.1 -0.67 C-0.68 -9.62, -2.12 -44.42, -2.64 -53.05 M-1.61 1.59 C-2.35 -7.81, -2.8 -45.73, -3.19 -55.05" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(199.2694374836912 567.3096843201774) rotate(269.9722128240119 8.422633529454458 -12.991128218919073)"><path d="M-0.81 0.69 C2.24 -3.57, 14.41 -22.2, 17.65 -26.67 M0.97 0 C3.87 -3.95, 13.59 -20.46, 16.45 -25.15" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(164.90356593117173 516.9075580445376) rotate(269.9722128240119 28.417538873990964 -0.7102734717494172)"><path d="M0.75 -0.45 C10.07 -0.42, 45.62 0.43, 54.81 0.49 M-0.31 -1.73 C9.5 -2.09, 47.87 -1.86, 57.15 -1.38" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(170.66276795284392 485.5372490237664) rotate(269.9722128240119 13.448809410771332 -9.900129055231815)"><path d="M0.97 0.36 C5.01 -2.95, 20.61 -16.92, 24.63 -20.16 M0.02 -0.5 C4.4 -3.66, 22.87 -16.24, 26.88 -19.09" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(153.5266874494103 455.86884096575585) rotate(269.9722128240119 14.46518544535735 -6.740282452192645)"><path d="M0.55 -0.53 C5.41 -2.63, 24.16 -10.84, 28.77 -12.94 M0.16 0.38 C5.03 -1.86, 23.95 -11.7, 28.56 -13.86" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(150.63705200312307 445.377714212571) rotate(269.9722128240119 0.4728637586520108 -10.581961313541996)"><path d="M0.42 -0.17 C0.52 -3.58, 0.79 -17.48, 0.97 -20.99 M-0.03 -0.73 C-0.04 -4, 0.22 -16.96, 0.46 -20.31" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(175.66827129970653 467.4836586513303) rotate(269.9722128240119 -34.135294321314404 0.7915390501636921)"><path d="M1.12 0.44 C-10.38 0.38, -57.21 0.51, -68.88 0.67 M0.25 -0.38 C-11.35 0.24, -57.82 1.43, -69.39 1.96" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(135.08117533685248 510.93342039644887) rotate(269.9722128240119 -0.13968143277969602 -6.950622454937559)"><path d="M-0.28 0.09 C-0.34 -2.25, -0.87 -11.72, -0.9 -13.99 M0.58 -0.34 C0.74 -2.62, 0.38 -11.4, 0.16 -13.5" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(162.97063553016784 541.2903854148148) rotate(269.9722128240119 -35.768900144533234 -1.107929985983958)"><path d="M0.21 -0.17 C-11.71 -0.14, -59.01 -0.14, -71.01 -0.32 M-1.14 -1.3 C-13.23 -1.56, -59.81 -2.24, -71.75 -2.02" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(132.9223627008035 568.8196407255612) rotate(269.9722128240119 0.63088858658449 6.3599436408362635)"><path d="M-0.42 0.23 C-0.22 2.31, 1.41 10.77, 1.68 12.85 M0.36 -0.13 C0.49 1.76, 1.44 10.1, 1.53 12.08" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(167.7779250268108 612.738190146831) rotate(269.9722128240119 -33.08188590523787 -4.979712982713238)"><path d="M-0.52 0.34 C-11.8 -1.2, -55.71 -6.76, -66.71 -8.29 M1.41 -0.52 C-10.11 -2.54, -56.16 -9.1, -67.58 -10.3" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(337.3387689847388 589.1257839583773) rotate(269.9722128240119 6.891826298658259 13.390673788252741)"><path d="M0.08 0.28 C2.25 4.72, 11.02 21.95, 13.27 26.31 M-0.55 -0.06 C1.79 4.48, 12.03 22.35, 14.33 26.84" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(341.9492278107196 579.4201073056865) rotate(269.9722128240119 15.947303400087435 0.4342674144147054)"><path d="M-0.41 -0.49 C4.81 -0.35, 26.01 0.52, 31.29 0.82 M0.39 0.44 C5.76 0.65, 26.97 1.37, 32.3 1.36" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(347.93728448010614 569.8654210251902) rotate(269.9722128240119 2.7112118792126694 -8.504779226239748)"><path d="M0.34 0.53 C1.32 -2.33, 4.75 -14.63, 5.57 -17.54 M-0.14 0.33 C0.83 -2.45, 4.52 -14.34, 5.37 -17.12" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(339.70263728177184 540.5482143847785) rotate(269.9722128240119 10.43414968551599 7.9897301640221485)"><path d="M1.04 0.39 C4.33 3.18, 17.25 13.97, 20.74 16.43 M0.12 -0.45 C3.15 2.07, 16.07 12.09, 19.68 14.9" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(321.51213985205453 503.9858951926872) rotate(269.9722128240119 34.96465675905347 -0.9482126362621557)"><path d="M-0.8 -0.15 C10.97 -0.33, 58.93 -1.57, 70.73 -1.75 M0.98 -1.27 C12.67 -1.2, 58.92 0.1, 70.33 -0.24" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(427.837791004782 433.85017238150175) rotate(269.9722128240119 1.5914578980328429 25.75866101905703)"><path d="M-0.35 -0.94 C0.05 7.88, 0.87 43.64, 1.32 52.46 M1.66 1.18 C2.53 9.71, 3.55 42.7, 3.54 50.81" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(319.549845661658 487.1038108329349) rotate(269.9722128240119 7.5986370832765715 -27.785072666042993)"><path d="M0.09 0.01 C2.75 -8.86, 14.06 -44.97, 16.52 -53.98 M-1.33 -1.02 C1.19 -10.15, 12.82 -46.44, 15.92 -55.58" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(342.811157454544 494.1061220055398) rotate(269.9722128240119 -42.93344923861787 -0.10956002413291799)"><path d="M0.08 0.2 C-13.9 0.28, -70.6 -0.55, -84.81 -0.66 M-1.33 -0.74 C-15.42 -0.41, -72.4 0.3, -85.95 0.52" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(351.5647811550693 557.8612597217605) rotate(269.9722128240119 -36.95569897957614 14.583766447911046)"><path d="M0.29 0.68 C-11.86 5.16, -61.19 23.27, -73.4 27.88 M-1.02 -0.01 C-13.26 4.55, -62.15 24.23, -74.2 29.18" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(302.919369145953 389.60331477066944) rotate(269.9722128240119 32.80677916885816 -0.34026941135525135)"><path d="M1.01 1.04 C11.96 0.89, 54.57 -1.47, 65.53 -1.72 M0.08 0.54 C10.87 0.56, 53.39 -0.84, 64.48 -0.78" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(329.79001671221755 350.18868074939274) rotate(269.9722128240119 -2.860392810892108 6.1791484486195145)"><path d="M-0.15 0.41 C-1.16 2.42, -5.42 9.78, -6.5 11.64 M0.78 0.15 C-0.02 2.26, -4.36 10.23, -5.41 12.21" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(310.19362797738864 340.4244555472314) rotate(269.9722128240119 10.684337838646059 0.7015639209188578)"><path d="M-0.12 -0.46 C3.48 -0.21, 17.89 1.55, 21.48 1.86 M0.83 0.5 C4.35 0.55, 17.65 0.75, 21.03 0.98" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(274.93620941853186 374.6855783173654) rotate(269.9722128240119 1.273723031296413 -45.660607660561794)"><path d="M0.77 -0.27 C1.31 -15.64, 2.52 -75.9, 2.83 -91.05 M-0.28 -1.46 C0.14 -16.14, 1.54 -74.94, 1.88 -89.71" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(235.8936980076234 349.53966355123515) rotate(269.9722128240119 -13.3661644231575 -8.682082270830847)"><path d="M-0.55 -0.51 C-5.38 -3.23, -23.64 -14, -28.09 -16.86 M1.36 -1.82 C-3.17 -4.28, -20.94 -12.77, -25.85 -15.24" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(239.3561610293646 377.87861971577536) rotate(269.9722128240119 -24.155876386304158 0.9722437551594396)"><path d="M-0.19 0.48 C-8.29 0.66, -41 1.03, -49.02 1.23 M0.71 0.26 C-7.17 0.47, -39.73 1.36, -47.94 1.69" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(250.98773302848696 363.677014518993) rotate(269.9722128240119 2.341944735546008 37.39087594012963)"><path d="M1.02 -1.08 C1.84 11.53, 4 61.94, 4.59 74.71 M0.09 0.97 C0.78 13.79, 3 63.21, 3.61 75.86" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(297.00172237554654 408.58895499189583) rotate(269.9722128240119 -7.847390468073286 -0.48234885108192316)"><path d="M0.19 0.27 C-2.36 0.1, -12.9 -1.02, -15.42 -1.23 M-0.38 -0.07 C-2.99 -0.15, -13.44 -0.65, -15.88 -0.72" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(315.0253470137937 395.21317495957913) rotate(269.9722128240119 -2.095702066402623 23.375590409244296)"><path d="M0.22 0.54 C-0.45 8.1, -3.68 38.13, -4.41 45.69 M-0.33 0.34 C-0.8 7.97, -2.7 38.98, -3.42 46.42" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(152.0787356226736 390.3904896052792) rotate(269.9722128240119 -0.08724607721171651 15.992440616994855)"><path d="M0.02 0.41 C0.14 5.63, 0.48 26.66, 0.46 31.84 M-0.64 0.15 C-0.53 5.42, 0.24 25.63, 0.27 30.93" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(360.35101241627143 196.11774623182285) rotate(269.9722128240119 -10.767388776861424 -17.93007663240803)"><path d="M-0.64 -0.75 C-4.21 -6.8, -18.38 -29.61, -21.71 -35.51 M1.22 1.47 C-2.49 -5, -19.06 -31.28, -22.76 -37.33" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(312.3114901972962 310.6619882074998) rotate(269.9722128240119 0.47792071238910694 -16.463972965964473)"><path d="M0.28 -0.19 C0.32 -5.62, 0.09 -27.33, 0.19 -32.74 M-0.24 -0.76 C-0.02 -6.12, 1.05 -27.02, 1.2 -32.27" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(273.4581020070877 296.8034281771742) rotate(269.9722128240119 9.430828699003825 -11.543820907551918)"><path d="M0.1 -0.82 C3.35 -4.82, 16.81 -20.55, 20.17 -24.45 M-1.31 1.36 C1.77 -2.43, 15.98 -19.07, 19.51 -23.11" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(243.83108683576864 250.00930664240155) rotate(269.9722128240119 25.79654521999737 -0.7327743393043988)"><path d="M0.08 0.48 C8.36 0.23, 42.1 -1.49, 50.8 -1.95 M-1.33 -0.31 C7.2 -0.33, 44.09 -0.3, 52.93 -0.44" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(272.1823722675579 212.5607951848787) rotate(269.9722128240119 5.331815016461576 7.800842680033156)"><path d="M-0.01 0.29 C1.88 2.88, 9.36 13.25, 11.34 15.65 M-0.67 -0.04 C1.14 2.4, 8.81 12.41, 10.87 14.91" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(254.53453186817165 216.4799721959126) rotate(269.9722128240119 14.092481482172388 -16.269133871983783)"><path d="M0.83 -1.06 C5.34 -6.6, 21.6 -28.39, 25.98 -33.54 M-0.19 1 C4.8 -4.36, 23.9 -26.53, 28.38 -32.33" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(240.92299014111524 177.53235349870988) rotate(269.9722128240119 10.61848668621451 -0.42622003904421035)"><path d="M0.5 0.55 C4.08 0.45, 17.77 -0.4, 21.15 -0.72 M0.09 0.35 C3.66 0.13, 17.47 -1.21, 20.85 -1.4" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(272.85518008504454 145.76761967986698) rotate(269.9722128240119 -0.5505561423660765 21.607689055814546)"><path d="M0.01 -0.43 C-0.18 6.73, -0.57 35.81, -0.67 42.98 M-0.65 0.54 C-0.96 7.79, -1.07 36.57, -1.11 43.64" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(271.6079320452881 135.33143407579905) rotate(269.9722128240119 27.1175171904718 4.9959901838862635)"><path d="M-0.83 -0.19 C8.09 1.82, 43.55 9.38, 52.85 11.32 M0.94 -1.33 C10.28 0.39, 46.09 7.69, 55.06 9.49" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(363.15498920168494 109.95185680509684) rotate(269.9722128240119 -26.38124468827948 30.048836895223218)"><path d="M-0.99 -0.34 C-9.89 10.03, -44.28 51.38, -52.95 61.67 M0.69 -1.57 C-8.34 8.52, -44.45 49.87, -53.46 60.01" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(381.3441267078286 241.43472642380954) rotate(269.9722128240119 -52.29904683238516 -0.18262832321443057)"><path d="M0.71 -0.11 C-16.73 -0.34, -87.98 -0.2, -105.31 -0.24 M-0.37 -1.21 C-17.38 -0.81, -85.88 0.56, -103.05 0.85" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(210.72696855508008 182.4982786546487) rotate(269.9722128240119 0.16119065434730828 -15.911936668399719)"><path d="M0.31 -0.17 C0.36 -5.43, 0.53 -26.38, 0.52 -31.66 M-0.19 -0.73 C-0.2 -5.88, 0.31 -25.83, 0.35 -30.92" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(161.09995987282997 145.66000415618535) rotate(269.9722128240119 0.897692858334608 -12.086445244267807)"><path d="M-0.3 -0.33 C0.02 -4.48, 1.85 -20.91, 2.09 -24.86 M0.55 0.69 C0.81 -3.42, 1.58 -20.14, 1.86 -24.41" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(168.02748601900697 387.1973157932832) rotate(269.9722128240119 8.92217930568961 8.025645928107934)"><path d="M-0.88 -0.66 C2.12 1.75, 15.74 12.58, 18.73 15.32 M0.86 1.61 C3.74 4.12, 15.87 14.12, 18.4 16.71" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(109.80628926852859 313.51538356897026) rotate(269.9722128240119 73.8779601470973 -0.7856577258036737)"><path d="M-0.25 -1.13 C23.91 -1.19, 121.3 -0.83, 145.8 -0.67 M1.82 0.89 C26.28 0.5, 123.97 -2, 148 -2.46" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(190.5656657979593 201.36466261022753) rotate(269.9722128240119 15.130852593122313 23.961375394985424)"><path d="M0.5 -0.41 C5.59 7.99, 25.72 41.4, 30.96 49.6 M-0.7 -1.67 C4.19 6.47, 24.51 39.32, 29.9 47.94" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(209.8928815650168 190.3297084271806) rotate(269.9722128240119 20.179859298799443 -1.837986994028327)"><path d="M-0.09 -0.25 C6.73 -1, 34.43 -3.9, 41.16 -4.48 M-0.8 0.81 C5.96 0.11, 33.88 -3.13, 40.92 -4.05" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(168.2911014661933 161.95030205047436) rotate(269.9722128240119 15.789170718938124 -10.978940737992517)"><path d="M-0.66 -0.38 C4.72 -4.17, 26.75 -18.21, 32.23 -21.58 M1.2 -1.62 C6.42 -4.75, 26.21 -16.85, 31.25 -20.37" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(154.54957703714598 155.31119633975607) rotate(269.9722128240119 -12.544443500787054 -7.719092068518506)"><path d="M1 -0.55 C-3.38 -3.3, -21.62 -14.46, -26.09 -17.22 M0.06 1.78 C-3.94 -0.72, -19.21 -12.86, -23.68 -15.79" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(170.35746014266527 197.49499759173887) rotate(269.9722128240119 -37.27593774624637 0.33293458510975427)"><path d="M1.03 -0.8 C-11.63 -0.98, -62.07 -0.32, -75.08 -0.06 M0.11 1.39 C-12.71 1.83, -63.11 0.77, -75.58 0.85" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(136.7023137848293 233.69232862501048) rotate(269.9722128240119 -0.005219579405206787 2.796425034122862)"><path d="M0.32 -0.07 C0.25 0.98, -0.29 5.07, -0.33 6.01 M0.05 -0.41 C0.09 0.58, 0.32 4.51, 0.3 5.56" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g stroke-linecap="round"><g transform="translate(222.55663018229637 322.4811402252504) rotate(269.9722128240119 -83.906363618006 0.17448295848697626)"><path d="M-0.57 0.16 C-28.72 0.04, -141.01 -0.3, -169.14 -0.26 M1.33 -0.8 C-26.42 -0.79, -138.81 1.3, -166.87 1.14" stroke="#1e1e1e" stroke-width="2" fill="none"></path></g></g><mask></mask><g transform="translate(92.43079282810322 291.4423707534113) rotate(0 18.58823585510251 17.82002353731795)"><text x="0" y="12.559552589101692" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="14.25601882985436px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">front</text><text x="0" y="30.379576126419643" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="14.25601882985436px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic"> slab</text></g><g transform="translate(25.97105421453125 501.1351536572301) rotate(0 16.41176414489746 15.896983158305034)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">front</text><text x="0" y="27.101176888278406" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">desk</text></g><g transform="translate(21.78035598098171 274.1160980622337) rotate(0 20.617647171020508 7.948491579152517)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">toilets</text></g><g transform="translate(317.01137618397075 118.32495266676133) rotate(35.670443154071585 27.882352828979492 15.89698315830502)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">new prow</text><text x="0" y="27.101176888278406" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic"></text></g><g transform="translate(65.57828869960878 37.910462166455765) rotate(0 44.69117736816406 7.94849157915251)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">near comp slab</text></g><g transform="translate(25.97703618264086 687.9815091525751) rotate(0 22.5 7.948491579152517)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">circuits</text></g><g transform="translate(93.21245600975942 661.512017723806) rotate(0 38.54411697387698 7.948491579152517)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">motherboard</text></g><g transform="translate(184.6569844117011 687.5064345931142) rotate(0 22.75 15.896983158305034)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">rab wall</text><text x="0" y="27.101176888278406" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic"></text></g><g transform="translate(189.35415386941776 582.459072985514) rotate(0 15.20588207244873 7.948491579152517)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">skips</text></g><g transform="translate(396.5716227305375 617.4190632200533) rotate(0 13.735294342041016 15.896983158305034)"><text x="13.735294342041016" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="middle" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">back</text><text x="13.735294342041016" y="27.101176888278406" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="middle" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">cave</text></g><g transform="translate(268.2622990285534 39.90767971109428) rotate(0 27.83823585510254 7.94849157915251)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">comp wall</text></g><g transform="translate(211.04147453292995 256.97084897127036) rotate(0 15.661765098571777 23.845474737457522)"><text x="15.661765098571777" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="middle" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">room</text><text x="15.661765098571777" y="27.101176888278406" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="middle" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">of</text><text x="15.661765098571777" y="42.99816004658343" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="middle" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">doom</text></g><g transform="translate(398.8087863523405 288.91604843475943) rotate(0 22.77941131591797 7.948491579152517)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">training</text></g><g transform="translate(238.62846538488105 332.5918801763728) rotate(0 17.08823585510254 7.948491579152517)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">barrel</text></g><g transform="translate(412.28016643908217 423.8840503188578) rotate(0 17.426469802856445 15.896983158305034)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic"> new </text><text x="0" y="27.101176888278406" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">board</text></g><g transform="translate(357.0618904470446 378.93119363313957) rotate(0 18.426469802856445 26.730035305976912)"><text x="0" y="12.559552589101692" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="14.25601882985436px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">back </text><text x="0" y="30.379576126419643" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="14.25601882985436px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic"> slab</text><text x="0" y="48.199599663737594" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="14.25601882985436px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic"></text></g><g transform="translate(350.06802149900585 74.33194068870384) rotate(0 41.10293960571289 7.94849157915251)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">far comp slab</text></g><g transform="translate(231.22583984337876 465.3364853609594) rotate(0 18.58823585510254 15.896983158305005)"><text x="18.58823585510254" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="middle" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">portal</text><text x="18.58823585510254" y="27.101176888278406" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="middle" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">room</text></g><g transform="translate(46.21329516903518 593.3191661219695) rotate(0 17.485294342041016 7.948491579152517)"><text x="0" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="start" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">sofas</text></g><g transform="translate(66.10643977657924 80.60727053478098) rotate(0 17.485294342041016 15.89698315830502)"><text x="17.485294342041016" y="11.204193729973381" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="middle" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">far</text><text x="17.485294342041016" y="27.101176888278406" font-family="Excalifont, Xiaolai, sans-serif, Segoe UI Emoji" font-size="12.71758652664402px" fill="#1e1e1e" text-anchor="middle" style="white-space: pre;" direction="ltr" dominant-baseline="alphabetic">sofas</text></g></svg>
+      </div>
+      <div class="markers" id="markers"></div>
+    </div>
+
+    <div class="pickbar" id="pickbar" hidden>
+      <span id="pickText">Tap the plan where the pin belongs</span>
+      <button type="button" id="pickCancel">Cancel</button>
+    </div>
+
+    <div class="map-tools">
+      <button class="map-tool" id="locateBtn" type="button" aria-label="Centre on the pin" title="Centre on the pin" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        <span>Find pin</span>
+      </button>
+      <button class="map-tool" id="labelsBtn" type="button" aria-pressed="true" aria-label="Hide area labels" title="Hide area labels">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2.5 12S6 5.6 12 5.6 21.5 12 21.5 12 18 18.4 12 18.4 2.5 12 2.5 12Z"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path class="eye-slash" d="M4 4 20 20"/>
+        </svg>
+        <span>Labels</span>
+      </button>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+        </button>
+        <button type="button" id="zoomFit" aria-label="Fit the whole plan" title="Fit the whole plan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <button class="prompt" id="dropBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    Drop a pin
+  </button>
+
+  <section class="card" id="card" hidden aria-live="polite">
+    <div class="card__head">
+      <span class="card__disc" id="spotDisc" aria-hidden="true"></span>
+      <div class="card__names">
+        <h2 class="card__title" id="spotTitle">A spot</h2>
+        <p class="card__area" id="spotArea">on the plan</p>
+      </div>
+    </div>
+    <p class="card__note" id="spotCaption" hidden></p>
+    <p class="card__by" id="spotBy" hidden></p>
+    <div class="card__actions">
+      <button class="btn btn--primary" id="copyBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
+        Copy link
+      </button>
+      <button class="iconbtn" id="shareBtn" type="button" aria-label="Share this pin" title="Share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
+      </button>
+    </div>
+    <div class="card__minor">
+      <button type="button" id="editBtn">Edit pin</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" id="newBtn">Start over</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="composer" aria-labelledby="composerTitle" tabindex="-1">
+  <form class="sheet" id="pinForm" novalidate>
+    <div class="sheet__head">
+      <div>
+        <p class="eyebrow" id="composerEyebrow">New pin</p>
+        <h2 id="composerTitle">Drop a pin</h2>
+        <p class="sheet__where">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+          <span id="composerWhere">near the wall</span>
+        </p>
+      </div>
+      <button class="iconbtn" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="field">
+      <span class="field__label" id="colourLabel">Circuit colour <span class="optional">optional</span></span>
+      <div class="colours" id="colours" role="radiogroup" aria-labelledby="colourLabel"></div>
+      <p class="colour-hint" id="colourHint" hidden></p>
+    </div>
+
+    <label class="field">
+      <span class="field__label">What’s here? <span class="optional">optional</span></span>
+      <textarea id="caption" rows="2" maxlength="140" placeholder="Irn Bru 24 with the hard side pull move"></textarea>
+    </label>
+
+    <label class="field">
+      <span class="field__label">Your name <span class="optional">optional</span></span>
+      <input id="name" type="text" maxlength="30" placeholder="Who’s sharing this?" autocomplete="nickname">
+    </label>
+
+    <p class="sheet__hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
+      <span>Nothing is uploaded. The link carries the spot, the colour and your note.</span>
+    </p>
+
+    <div class="sheet__foot">
+      <button class="btn btn--quiet" type="button" data-close>Cancel</button>
+      <button class="btn btn--primary" type="submit" id="savePin">Create link</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript>
+  <p style="position:fixed;inset:auto 0 0;margin:0;padding:14px;background:#1d1a15;color:#fff;text-align:center;font:13px system-ui">This page needs JavaScript to draw the plan and read the pin out of the link.</p>
+</noscript>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------- constants --- */
+
+  const MAP = { w: 467.05213068541156, h: 729.3004009097243 };
+  const SCALE = 10000;          // pin coords are stored as 0–10000 integers
+  const MAX_ZOOM = 6;
+  const LABELS_KEY = 'pinboard.labels.v1';
+
+  /* Label anchors lifted from the SVG, in map-normalised coordinates. */
+  const AREAS = [
+    { name: 'back cave', x: 0.8785, y: 0.8729 },
+    { name: 'back slab', x: 0.7645, y: 0.5612 },
+    { name: 'barrel', x: 0.5109, y: 0.4714 },
+    { name: 'circuits', x: 0.0556, y: 0.9587 },
+    { name: 'comp wall', x: 0.5744, y: 0.0701 },
+    { name: 'far comp slab', x: 0.7495, y: 0.1173 },
+    { name: 'far sofas', x: 0.179, y: 0.1368 },
+    { name: 'front desk', x: 0.0556, y: 0.7134 },
+    { name: 'front slab', x: 0.1979, y: 0.429 },
+    { name: 'motherboard', x: 0.1996, y: 0.9224 },
+    { name: 'near comp slab', x: 0.1404, y: 0.0673 },
+    { name: 'new board', x: 0.8827, y: 0.6075 },
+    { name: 'new prow', x: 0.6648, y: 0.183 },
+    { name: 'portal room', x: 0.5349, y: 0.6643 },
+    { name: 'rab wall', x: 0.3954, y: 0.9581 },
+    { name: 'room of doom', x: 0.4854, y: 0.3895 },
+    { name: 'skips', x: 0.4054, y: 0.814 },
+    { name: 'sofas', x: 0.0989, y: 0.8289 },
+    { name: 'toilets', x: 0.0466, y: 0.3912 },
+    { name: 'training', x: 0.8539, y: 0.4115 },
+  ];
+
+  /* The colour-coded circuits at The Climbing Works, in the order they appear
+     in the picker. The id is what travels in the URL. */
+  const COLOURS = [
+    { id: 'blue', label: 'Blue', colours: ['#2f6fa8'], ink: '#ffffff' },
+    { id: 'green', label: 'Green', colours: ['#2f7a5c'], ink: '#ffffff' },
+    { id: 'purple', label: 'Purple', colours: ['#7a4fa3'], ink: '#ffffff' },
+    { id: 'red', label: 'Red', colours: ['#c0392b'], ink: '#ffffff' },
+    { id: 'irn-bru', label: 'Irn Bru', colours: ['#e2661f', '#2f6f9e'], ink: '#ffffff' },
+    { id: 'mint', label: 'Mint', colours: ['#57b79a'], ink: '#1d1a15' },
+    { id: 'wasp', label: 'Wasp', colours: ['#e8b62a', '#26221d'], ink: '#ffffff' },
+    { id: 'murple', label: 'Murple', colours: ['#7a4fa3', '#57b79a'], ink: '#1d1a15' },
+    { id: 'yellow', label: 'Yellow', colours: ['#d9a520'], ink: '#1d1a15' },
+  ];
+
+  /* No circuit: a problem that is not on one of the colour-coded sets. */
+  const OFF_PISTE = 'Off-piste';
+
+  /* If the note names a circuit, we can pick the colour for them. */
+  const normalise = (text) => String(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+  const COLOUR_WORDS = new Map(
+    COLOURS.map((colour) => [normalise(colour.label), colour.id]),
+  );
+  COLOUR_WORDS.set('irnbru', 'irn-bru');
+
+  function detectColour(text) {
+    const tokens = normalise(text).split(' ').filter(Boolean);
+    for (let i = 0; i < tokens.length; i += 1) {
+      const pair = `${tokens[i]} ${tokens[i + 1]}`;
+      if (COLOUR_WORDS.has(pair)) return COLOUR_WORDS.get(pair);
+      if (COLOUR_WORDS.has(tokens[i])) return COLOUR_WORDS.get(tokens[i]);
+    }
+    return null;
+  }
+
+  const TAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
+
+  /* ------------------------------------------------------------------ dom --- */
+
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    viewport: $('viewport'),
+    stage: $('stage'),
+    markers: $('markers'),
+    card: $('card'),
+    cardDisc: $('spotDisc'),
+    cardTitle: $('spotTitle'),
+    cardArea: $('spotArea'),
+    cardNote: $('spotCaption'),
+    cardBy: $('spotBy'),
+    dropBtn: $('dropBtn'),
+    copyBtn: $('copyBtn'),
+    shareBtn: $('shareBtn'),
+    editBtn: $('editBtn'),
+    newBtn: $('newBtn'),
+    locateBtn: $('locateBtn'),
+    labelsBtn: $('labelsBtn'),
+    pickbar: $('pickbar'),
+    pickText: $('pickText'),
+    pickCancel: $('pickCancel'),
+    composer: $('composer'),
+    pinForm: $('pinForm'),
+    composerEyebrow: $('composerEyebrow'),
+    composerTitle: $('composerTitle'),
+    composerWhere: $('composerWhere'),
+    colours: $('colours'),
+    colourHint: $('colourHint'),
+    caption: $('caption'),
+    name: $('name'),
+    savePin: $('savePin'),
+    toast: $('toast'),
+  };
+
+  const mobileQuery = window.matchMedia('(max-width: 920px)');
+
+  const state = {
+    pin: null,        // { x, y, colour, caption, name }
+    draft: null,      // { x, y, colour, picked } while the composer is open
+    picking: false,
+    zoom: 1,
+    tx: 0,
+    ty: 0,
+    baseW: 0,
+    baseH: 0,
+    labels: true,
+    fresh: false,
+    editing: false,
+  };
+
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const SMALL_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on']);
+  const cap = (s) => s
+    .split(' ')
+    .map((word, index) => (index > 0 && SMALL_WORDS.has(word))
+      ? word
+      : word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
+  /* --------------------------------------------------------------- helpers --- */
+
+  function colourFor(id) {
+    return COLOURS.find((c) => c.id === id) || null;
+  }
+
+  function lookFor(colour) {
+    if (!colour) return { bg: '#3a352c', ink: '#fffdf8', label: OFF_PISTE };
+    return {
+      bg: colour.colours.length > 1
+        ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
+        : colour.colours[0],
+      ink: colour.ink,
+      label: colour.label,
+    };
+  }
+
+  function nearestArea(x, y) {
+    let best = AREAS[0];
+    let bestDistance = Infinity;
+    for (const area of AREAS) {
+      const dx = (x - area.x) * MAP.w;
+      const dy = (y - area.y) * MAP.h;
+      const distance = dx * dx + dy * dy;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = area;
+      }
+    }
+    return best.name;
+  }
+
+  /* -------------------------------------------------------------- hash i/o --- */
+
+  function readHash() {
+    const raw = location.hash.replace(/^#/, '');
+    if (!raw) return null;
+    let params;
+    try {
+      params = new URLSearchParams(raw);
+    } catch {
+      return null;
+    }
+    const point = params.get('p');
+    if (!point) return null;
+    const [rawX, rawY] = point.split(',');
+    if (!rawX || !rawY) return null;
+    const x = Number(rawX);
+    const y = Number(rawY);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+
+    const colour = colourFor(params.get('c') || '');
+    const caption = (params.get('t') || '').trim().slice(0, 140);
+    const name = (params.get('n') || '').trim().slice(0, 30);
+
+    return {
+      x: clamp(x / SCALE, 0, 1),
+      y: clamp(y / SCALE, 0, 1),
+      colour: colour ? colour.id : null,
+      caption,
+      name,
+    };
+  }
+
+  function hashFor(pin) {
+    const params = new URLSearchParams();
+    params.set('p', `${Math.round(pin.x * SCALE)},${Math.round(pin.y * SCALE)}`);
+    if (pin.colour) params.set('c', pin.colour);
+    if (pin.caption) params.set('t', pin.caption);
+    if (pin.name) params.set('n', pin.name);
+    // Keep the coordinate readable in the address bar.
+    return params.toString().replace(/%2C/g, ',');
+  }
+
+  function baseUrl() {
+    return location.href.split('#')[0];
+  }
+
+  function urlFor(pin) {
+    return `${baseUrl()}#${hashFor(pin)}`;
+  }
+
+  function writeHash(pin) {
+    const hash = `#${hashFor(pin)}`;
+    if (location.hash === hash) return;
+    try {
+      history.replaceState(null, '', hash);
+    } catch {
+      location.hash = hash.slice(1);
+    }
+  }
+
+  function clearHash() {
+    if (!location.hash) return;
+    try {
+      history.replaceState(null, '', baseUrl());
+    } catch {
+      location.hash = '';
+    }
+  }
+
+  /* ------------------------------------------------------------------ view --- */
+
+  function chromeHeight() {
+    const card = els.card.hidden ? 0 : els.card.offsetHeight;
+    const prompt = els.dropBtn.hidden ? 0 : els.dropBtn.offsetHeight;
+    return Math.max(card, prompt);
+  }
+
+  function insets() {
+    const vw = els.viewport.clientWidth;
+    const vh = els.viewport.clientHeight;
+    if (mobileQuery.matches) {
+      return { top: 14, right: 12, bottom: chromeHeight() + 22, left: 12, vw, vh };
+    }
+    return { top: 24, right: 24, bottom: 24, left: 24, vw, vh };
+  }
+
+  function fitBase() {
+    const i = insets();
+    const availW = Math.max(140, i.vw - i.left - i.right);
+    const availH = Math.max(160, i.vh - i.top - i.bottom);
+    const k = Math.min(availW / MAP.w, availH / MAP.h);
+    state.baseW = MAP.w * k;
+    state.baseH = MAP.h * k;
+    els.stage.style.width = `${state.baseW}px`;
+    els.stage.style.height = `${state.baseH}px`;
+  }
+
+  function screenCentre() {
+    const i = insets();
+    return {
+      x: i.left + Math.max(0, i.vw - i.left - i.right) / 2,
+      y: i.top + Math.max(0, i.vh - i.top - i.bottom) / 2,
+    };
+  }
+
+  function apply() {
+    els.stage.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.zoom})`;
+    els.stage.style.setProperty('--pin-scale', String(1 / state.zoom));
+  }
+
+  function clampPan() {
+    const i = insets();
+    const w = state.baseW * state.zoom;
+    const h = state.baseH * state.zoom;
+    const availW = i.vw - i.left - i.right;
+    const availH = i.vh - i.top - i.bottom;
+
+    if (w <= availW) state.tx = i.left + (availW - w) / 2;
+    else state.tx = clamp(state.tx, i.vw - i.right - w, i.left);
+
+    if (h <= availH) state.ty = i.top + (availH - h) / 2;
+    else state.ty = clamp(state.ty, i.vh - i.bottom - h, i.top);
+  }
+
+  function centreOn(cx, cy, zoom, animate) {
+    state.zoom = clamp(zoom, 1, MAX_ZOOM);
+    fitBase();
+    const centre = screenCentre();
+    state.tx = centre.x - cx * state.baseW * state.zoom;
+    state.ty = centre.y - cy * state.baseH * state.zoom;
+    clampPan();
+    if (animate) animateTransform();
+    else apply();
+  }
+
+  let animTimer = 0;
+
+  function animateTransform() {
+    els.stage.classList.add('is-animating');
+    apply();
+    clearTimeout(animTimer);
+    animTimer = setTimeout(() => els.stage.classList.remove('is-animating'), 640);
+  }
+
+  function focusPin(pin, zoom, animate) {
+    centreOn(pin.x, pin.y, zoom, animate);
+    state.fresh = true;
+    renderMarkers();
+    setTimeout(() => {
+      state.fresh = false;
+      for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
+    }, 2800);
+  }
+
+  function relayout() {
+    const centre = screenCentre();
+    const cx = state.baseW ? (centre.x - state.tx) / (state.baseW * state.zoom) : 0.5;
+    const cy = state.baseH ? (centre.y - state.ty) / (state.baseH * state.zoom) : 0.5;
+    fitBase();
+    const next = screenCentre();
+    state.tx = next.x - cx * state.baseW * state.zoom;
+    state.ty = next.y - cy * state.baseH * state.zoom;
+    clampPan();
+    apply();
+  }
+
+  function zoomAt(px, py, factor) {
+    const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
+    if (Math.abs(next - state.zoom) < 0.0005) return;
+    const k = next / state.zoom;
+    state.tx = px - (px - state.tx) * k;
+    state.ty = py - (py - state.ty) * k;
+    state.zoom = next;
+    clampPan();
+    apply();
+  }
+
+  function zoomFromCentre(factor) {
+    const rect = els.viewport.getBoundingClientRect();
+    const i = insets();
+    const px = i.left + (rect.width - i.left - i.right) / 2;
+    const py = i.top + (rect.height - i.top - i.bottom) / 2;
+    const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
+    const k = next / state.zoom;
+    state.tx = px - (px - state.tx) * k;
+    state.ty = py - (py - state.ty) * k;
+    state.zoom = next;
+    clampPan();
+    animateTransform();
+  }
+
+  /* -------------------------------------------------------------- gestures --- */
+
+  const pointers = new Map();
+  let panStart = null;
+  let moved = false;
+  let pinch = null;
+  let multi = false;
+
+  function onPointerDown(event) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.target.closest('button, .pin, .zoom, .pickbar, .map-tool')) return;
+
+    els.viewport.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    multi = pointers.size > 1;
+
+    if (pointers.size === 1) {
+      panStart = { x: event.clientX, y: event.clientY, tx: state.tx, ty: state.ty };
+      moved = false;
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      panStart = null;
+      pinch = {
+        dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        zoom: state.zoom,
+        mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      };
+      moved = true;
+    }
+  }
+
+  function onPointerMove(event) {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const rect = els.viewport.getBoundingClientRect();
+
+    if (pointers.size === 1 && panStart) {
+      const dx = event.clientX - panStart.x;
+      const dy = event.clientY - panStart.y;
+      if (Math.hypot(dx, dy) > 5) moved = true;
+      if (moved) {
+        state.tx = panStart.tx + dx;
+        state.ty = panStart.ty + dy;
+        clampPan();
+        apply();
+      }
+    } else if (pointers.size === 2 && pinch) {
+      const [a, b] = [...pointers.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const target = clamp(pinch.zoom * (dist / pinch.dist), 1, MAX_ZOOM);
+      const k = target / state.zoom;
+      const px = mid.x - rect.left;
+      const py = mid.y - rect.top;
+      state.tx = px - (px - state.tx) * k;
+      state.ty = py - (py - state.ty) * k;
+      state.tx += mid.x - pinch.mid.x;
+      state.ty += mid.y - pinch.mid.y;
+      state.zoom = target;
+      pinch.mid = mid;
+      clampPan();
+      apply();
+    }
+  }
+
+  function onPointerUp(event) {
+    if (!pointers.has(event.pointerId)) return;
+    const wasSingle = pointers.size === 1;
+    pointers.delete(event.pointerId);
+
+    if (pointers.size === 0) {
+      const shouldTap = wasSingle && !moved && !multi && event.type === 'pointerup';
+      panStart = null;
+      pinch = null;
+      multi = false;
+      if (shouldTap) handleTap(event);
+    } else if (pointers.size < 2) {
+      pinch = null;
+      moved = true;
+      const [remaining] = [...pointers.values()];
+      if (remaining) panStart = { x: remaining.x, y: remaining.y, tx: state.tx, ty: state.ty };
+    }
+  }
+
+  function normalisedAt(clientX, clientY) {
+    const rect = els.stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const x = (clientX - rect.left) / rect.width;
+    const y = (clientY - rect.top) / rect.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+    return { x, y };
+  }
+
+  function handleTap(event) {
+    if (event.target.closest('button, a, .pickbar, .zoom, .map-tool')) return;
+    const point = normalisedAt(event.clientX, event.clientY);
+    if (!point) return;
+    if (state.pin && !state.picking) return;
+    openComposer(point.x, point.y, state.editing ? state.pin : null);
+  }
+
+  function onWheel(event) {
+    event.preventDefault();
+    const rect = els.viewport.getBoundingClientRect();
+    const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0016));
+    zoomAt(event.clientX - rect.left, event.clientY - rect.top, factor);
+  }
+
+  /* ----------------------------------------------------------------- render --- */
+
+  function render() {
+    renderMarkers();
+    renderCard();
+    const hasPin = Boolean(state.pin);
+    els.card.hidden = !hasPin;
+    els.dropBtn.hidden = hasPin;
+    els.locateBtn.hidden = !hasPin;
+    document.body.classList.toggle('is-picking', state.picking);
+    els.pickbar.hidden = !state.picking;
+
+    if (hasPin) {
+      const area = cap(nearestArea(state.pin.x, state.pin.y));
+      document.title = state.pin.caption
+        ? `${state.pin.caption} — Pinboard`
+        : `${area} — Pinboard`;
+    } else {
+      document.title = 'Pinboard — The Climbing Works';
+    }
+
+    updateChromeVar();
+  }
+
+  function renderMarkers() {
+    const frag = document.createDocumentFragment();
+    if (state.pin) frag.append(buildPin(state.pin, { draft: false }));
+    if (state.draft) {
+      frag.append(buildPin({
+        x: state.draft.x,
+        y: state.draft.y,
+        colour: state.draft.colour,
+      }, { draft: true }));
+    }
+    els.markers.replaceChildren(frag);
+  }
+
+  function buildPin(pin, { draft }) {
+    const look = lookFor(colourFor(pin.colour));
+    const area = cap(nearestArea(pin.x, pin.y));
+    const el = document.createElement(draft ? 'span' : 'button');
+    el.className = 'pin' + (draft ? ' pin--draft' : '');
+    if (!draft) {
+      el.type = 'button';
+      if (state.fresh) el.classList.add('is-fresh');
+      el.setAttribute('aria-label', `${look.label} pin at ${area}. Centre on this spot.`);
+      el.addEventListener('click', (event) => {
+        event.stopPropagation();
+        focusPin(state.pin, Math.max(state.zoom, 1.9), true);
+      });
+    } else {
+      el.setAttribute('aria-hidden', 'true');
+    }
+
+    el.style.left = `${pin.x * 100}%`;
+    el.style.top = `${pin.y * 100}%`;
+    el.style.setProperty('--pin-bg', look.bg);
+    el.style.setProperty('--pin-ink', look.ink);
+
+    const bubble = document.createElement('span');
+    bubble.className = 'pin__bubble';
+    bubble.innerHTML = TAG_SVG;
+
+    const stem = document.createElement('span');
+    stem.className = 'pin__stem';
+
+    const dot = document.createElement('span');
+    dot.className = 'pin__dot';
+
+    el.append(bubble, stem, dot);
+
+    if (!draft) {
+      const label = document.createElement('span');
+      label.className = 'pin__label';
+      label.textContent = `${look.label} · ${area}`;
+      el.append(label);
+    }
+
+    return el;
+  }
+
+  function renderCard() {
+    if (!state.pin) return;
+
+    const pin = state.pin;
+    const colour = colourFor(pin.colour);
+    const look = lookFor(colour);
+    const area = cap(nearestArea(pin.x, pin.y));
+
+    els.cardDisc.style.setProperty('--pin-bg', look.bg);
+    els.cardTitle.textContent = look.label;
+    els.cardArea.textContent = area;
+
+    if (pin.caption) {
+      els.cardNote.textContent = pin.caption;
+      els.cardNote.hidden = false;
+    } else {
+      els.cardNote.hidden = true;
+      els.cardNote.textContent = '';
+    }
+
+    if (pin.name) {
+      els.cardBy.textContent = `Left by ${pin.name}`;
+      els.cardBy.hidden = false;
+    } else {
+      els.cardBy.hidden = true;
+      els.cardBy.textContent = '';
+    }
+  }
+
+  /* --------------------------------------------------------------- composer --- */
+
+  function populateColours() {
+    const frag = document.createDocumentFragment();
+    const entries = [{ id: null, label: OFF_PISTE, colours: null }, ...COLOURS];
+
+    for (const colour of entries) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'colour' + (colour.id ? '' : ' colour--none');
+      button.dataset.colour = colour.id || '';
+      button.setAttribute('role', 'radio');
+      button.setAttribute('aria-checked', 'false');
+      button.setAttribute('aria-label', colour.id ? colour.label : `${OFF_PISTE} (no circuit colour)`);
+
+      const disc = document.createElement('span');
+      disc.className = 'colour__disc';
+      if (colour.colours) {
+        disc.style.setProperty(
+          '--swatch-bg',
+          colour.colours.length > 1
+            ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
+            : colour.colours[0],
+        );
+      }
+
+      const label = document.createElement('span');
+      label.className = 'colour__label';
+      label.textContent = colour.id ? colour.label : OFF_PISTE;
+
+      button.append(disc, label);
+      button.addEventListener('click', () => selectColour(colour.id));
+      frag.append(button);
+    }
+
+    els.colours.append(frag);
+  }
+
+  function selectColour(id, { picked = true } = {}) {
+    if (!state.draft) return;
+    state.draft.colour = id;
+    if (picked) state.draft.picked = true;
+    syncColours();
+  }
+
+  function syncColours() {
+    const selected = state.draft ? state.draft.colour : null;
+    for (const button of els.colours.querySelectorAll('.colour')) {
+      const on = button.dataset.colour === (selected || '');
+      button.classList.toggle('is-selected', on);
+      button.setAttribute('aria-checked', String(on));
+    }
+
+    const guessed = state.draft && !state.draft.picked && selected
+      ? colourFor(selected)
+      : null;
+    els.colourHint.hidden = !guessed;
+    els.colourHint.textContent = guessed ? `Picked up ${guessed.label} from your note.` : '';
+    renderMarkers();
+  }
+
+  function openComposer(x, y, source) {
+    state.draft = {
+      x,
+      y,
+      colour: source ? source.colour : null,
+      picked: Boolean(source && source.colour),
+    };
+
+    const area = cap(nearestArea(x, y));
+    els.composerEyebrow.textContent = source ? 'Your pin' : 'New pin';
+    els.composerTitle.textContent = source ? 'Edit pin' : 'Drop a pin';
+    els.composerWhere.textContent = `near ${area}`;
+    els.caption.value = source ? source.caption : '';
+    els.name.value = source ? source.name : loadName();
+    els.savePin.textContent = source ? 'Update link' : 'Create link';
+
+    if (!state.draft.picked) state.draft.colour = detectColour(els.caption.value);
+    syncColours();
+    render();
+    openedAt = performance.now();
+    els.composer.showModal();
+    els.composer.focus({ preventScroll: true });
+  }
+
+  let openedAt = 0;
+
+  function closeComposer() {
+    if (els.composer.open) els.composer.close();
+  }
+
+  function resetComposer() {
+    state.draft = null;
+    state.editing = false;
+    stopPicking();
+    renderMarkers();
+  }
+
+  function submitPin(event) {
+    event.preventDefault();
+    if (!state.draft) return;
+
+    const caption = els.caption.value.trim().slice(0, 140);
+    const name = els.name.value.trim().slice(0, 30);
+    const pin = {
+      x: state.draft.x,
+      y: state.draft.y,
+      colour: state.draft.colour,
+      caption,
+      name,
+    };
+
+    rememberName(name);
+    state.pin = pin;
+    state.fresh = true;
+    state.draft = null;
+    writeHash(pin);
+    closeComposer();
+    render();
+    relayout();
+    centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
+    const area = cap(nearestArea(pin.x, pin.y));
+
+    copyText(urlFor(pin)).then((ok) => {
+      toast(ok ? `${area} pinned — link copied` : `${area} pinned — copy the link below`);
+    });
+
+    setTimeout(() => {
+      state.fresh = false;
+      for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
+    }, 3200);
+  }
+
+  /* --------------------------------------------------------------- actions --- */
+
+  function startPicking({ editing = false, message = '' } = {}) {
+    state.picking = true;
+    state.editing = Boolean(editing && state.pin);
+    els.pickText.textContent = message || (state.editing
+      ? 'Tap the new spot for this pin'
+      : 'Tap the plan where the pin belongs');
+    render();
+    els.viewport.focus({ preventScroll: true });
+  }
+
+  function stopPicking() {
+    if (!state.picking) return;
+    state.picking = false;
+    state.editing = false;
+    els.pickText.textContent = 'Tap the plan where the pin belongs';
+    render();
+  }
+
+  function clearPin() {
+    state.pin = null;
+    state.draft = null;
+    state.fresh = false;
+    clearHash();
+    render();
+    relayout();
+    centreOn(0.5, 0.5, 1, true);
+    els.dropBtn.focus({ preventScroll: true });
+  }
+
+  async function copyLink() {
+    if (!state.pin) return;
+    const ok = await copyText(urlFor(state.pin));
+    toast(ok ? 'Link copied' : 'Couldn’t copy — select the address bar');
+  }
+
+  async function shareLink() {
+    if (!state.pin) return;
+    const pin = state.pin;
+    const area = cap(nearestArea(pin.x, pin.y));
+    const url = urlFor(pin);
+    const text = pin.caption ? `${pin.caption} — ${area}, The Climbing Works` : `${area} — The Climbing Works`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Pinboard', text, url });
+        return;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyText(url);
+    toast(ok ? 'Link copied' : 'Couldn’t copy the link');
+  }
+
+  function setLabels(visible) {
+    state.labels = Boolean(visible);
+    els.stage.classList.toggle('labels-off', !state.labels);
+    const label = state.labels ? 'Hide area labels' : 'Show area labels';
+    els.labelsBtn.setAttribute('aria-pressed', String(state.labels));
+    els.labelsBtn.setAttribute('aria-label', label);
+    els.labelsBtn.title = label;
+    try {
+      localStorage.setItem(LABELS_KEY, state.labels ? '1' : '0');
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  function loadLabels() {
+    try {
+      return localStorage.getItem(LABELS_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  }
+
+  function loadName() {
+    try {
+      return localStorage.getItem('pinboard.name.v1') || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function rememberName(name) {
+    try {
+      if (name) localStorage.setItem('pinboard.name.v1', name);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  let toastTimer = 0;
+
+  function toast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('is-on'), 2800);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* fall through to the ancient way */
+    }
+    try {
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.top = '0';
+      field.style.left = '-9999px';
+      document.body.append(field);
+      field.select();
+      const ok = document.execCommand('copy');
+      field.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /* ------------------------------------------------------------------ boot --- */
+
+  function bind() {
+    els.dropBtn.addEventListener('click', () => startPicking());
+    els.pickCancel.addEventListener('click', () => {
+      stopPicking();
+      if (state.draft) closeComposer();
+    });
+    els.copyBtn.addEventListener('click', copyLink);
+    els.shareBtn.addEventListener('click', shareLink);
+    els.editBtn.addEventListener('click', () => {
+      if (!state.pin) return;
+      startPicking({ editing: true });
+    });
+    els.newBtn.addEventListener('click', clearPin);
+    els.locateBtn.addEventListener('click', () => {
+      if (state.pin) focusPin(state.pin, Math.max(state.zoom, 1.9), true);
+    });
+
+    els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
+    $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
+    $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
+    $('zoomFit').addEventListener('click', () => {
+      state.fresh = false;
+      centreOn(0.5, 0.5, 1, true);
+    });
+
+    els.viewport.addEventListener('wheel', onWheel, { passive: false });
+    els.viewport.addEventListener('pointerdown', onPointerDown);
+    els.viewport.addEventListener('pointermove', onPointerMove);
+    els.viewport.addEventListener('pointerup', onPointerUp);
+    els.viewport.addEventListener('pointercancel', onPointerUp);
+    els.viewport.addEventListener('dblclick', (event) => event.preventDefault());
+
+    els.pinForm.addEventListener('submit', submitPin);
+    els.caption.addEventListener('input', () => {
+      if (!state.draft || state.draft.picked) return;
+      selectColour(detectColour(els.caption.value), { picked: false });
+    });
+    for (const button of document.querySelectorAll('#composer [data-close]')) {
+      button.addEventListener('click', () => els.composer.close());
+    }
+    els.composer.addEventListener('close', resetComposer);
+    els.composer.addEventListener('click', (event) => {
+      if (event.target !== els.composer) return;
+      // A tap that opened the sheet can still deliver its click to the backdrop.
+      if (performance.now() - openedAt < 450) return;
+      els.composer.close();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state.picking && !els.composer.open) {
+        stopPicking();
+        return;
+      }
+      if (els.composer.open || els.pinForm.contains(event.target)) return;
+      if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
+
+      const step = event.shiftKey ? 120 : 44;
+      if (event.key === 'ArrowLeft') { state.tx += step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === 'ArrowRight') { state.tx -= step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === 'ArrowUp') { state.ty += step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === 'ArrowDown') { state.ty -= step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === '+' || event.key === '=') { zoomFromCentre(1.4); event.preventDefault(); }
+      else if (event.key === '-') { zoomFromCentre(1 / 1.4); event.preventDefault(); }
+      else if (event.key === 'Enter' && !state.pin) {
+        const centre = screenCentre();
+        const point = {
+          x: (centre.x - state.tx) / (state.baseW * state.zoom),
+          y: (centre.y - state.ty) / (state.baseH * state.zoom),
+        };
+        if (point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1) {
+          openComposer(point.x, point.y, null);
+          event.preventDefault();
+        }
+      }
+    });
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        relayout();
+        updateChromeVar();
+      }, 120);
+    });
+
+    mobileQuery.addEventListener('change', () => {
+      updateChromeVar();
+      relayout();
+    });
+
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(() => updateChromeVar());
+      observer.observe(els.card);
+      observer.observe(els.dropBtn);
+    }
+
+    window.addEventListener('hashchange', () => {
+      // A new link supersedes whatever was half-written in the composer.
+      if (els.composer.open) els.composer.close();
+      const next = readHash();
+      if (!next) {
+        if (!state.pin) return;
+        state.pin = null;
+        state.draft = null;
+        render();
+        relayout();
+        return;
+      }
+      if (state.pin
+        && Math.abs(state.pin.x - next.x) < 1e-9
+        && Math.abs(state.pin.y - next.y) < 1e-9
+        && state.pin.colour === next.colour
+        && state.pin.caption === next.caption
+        && state.pin.name === next.name) {
+        return;
+      }
+      state.pin = next;
+      state.draft = null;
+      state.editing = false;
+      state.fresh = true;
+      render();
+      centreOn(0.5, 0.5, 1.45, true);
+      setTimeout(() => {
+        state.fresh = false;
+        for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
+      }, 2800);
+    });
+  }
+
+  function updateChromeVar() {
+    const height = mobileQuery.matches ? chromeHeight() : 0;
+    document.documentElement.style.setProperty('--chrome-h', `${height}px`);
+  }
+
+  function boot() {
+    populateColours();
+    setLabels(loadLabels());
+    bind();
+
+    const fromHash = readHash();
+    if (fromHash) {
+      state.pin = fromHash;
+      state.fresh = true;
+    }
+
+    render();
+    fitBase();
+    centreOn(0.5, 0.5, fromHash ? 1.45 : 1, false);
+
+    setTimeout(() => {
+      state.fresh = false;
+      for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
+    }, 3200);
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

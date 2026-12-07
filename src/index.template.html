@@ -1,0 +1,1913 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Pinboard — The Climbing Works</title>
+<meta name="description" content="Share one spot on The Climbing Works floor plan. The pin lives in the link — no server, no account.">
+<meta name="theme-color" content="#f3eee3">
+<meta property="og:title" content="Pinboard — The Climbing Works">
+<meta property="og:description" content="One pin, in the link. Share a single spot on the plan.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23cf4720'/%3E%3C/svg%3E">
+<style>
+/* ------------------------------------------------------------------ tokens --- */
+:root {
+  --paper: #f3eee3;
+  --paper-deep: #e9e1d1;
+  --surface: #fffdf8;
+  --ink: #1d1a15;
+  --ink-soft: #3a352c;
+  --muted: #6f6759;
+  --faint: #736b5c;
+  --sunken: #faf5e9;
+  --line: #d9cdb8;
+  --line-strong: #b5a68a;
+  --accent: #cf4720;
+  --accent-deep: #b03a18;
+  --accent-soft: #fbe5dc;
+  --dot: #d8ccb6;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-hand: "Excalifont", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  --chrome-h: 0px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--paper);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+[hidden] { display: none !important; }
+
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* -------------------------------------------------------------------- card --- */
+.card {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 40;
+  width: min(340px, calc(100vw - 36px));
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 24px 44px -32px rgba(35, 24, 6, 0.85), 0 2px 4px rgba(35, 24, 6, 0.06);
+  animation: card-in 0.2s ease both;
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.card__disc {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--pin-bg, var(--ink-soft));
+  background-origin: border-box;
+  box-shadow: inset 0 0 0 2px rgba(255, 253, 248, 0.5);
+}
+
+.card__names { min-width: 0; }
+
+.card__title {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.card__area {
+  margin: 3px 0 0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.card__note {
+  margin: 12px 0 0;
+  padding: 9px 11px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--sunken);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.card__by {
+  margin: 9px 0 0;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.card__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.card__actions .btn { flex: 1; height: 42px; }
+.card__actions .iconbtn { width: 42px; height: 42px; }
+
+.card__minor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.card__minor button {
+  padding: 2px 3px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 2px;
+}
+
+.card__minor button:hover { text-decoration-color: var(--ink-soft); }
+
+/* ------------------------------------------------------------------ prompt --- */
+.prompt {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--accent-deep);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 650;
+  box-shadow: 0 16px 30px -20px rgba(120, 40, 10, 0.95);
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.prompt:hover { background: var(--accent-deep); }
+.prompt:active { transform: translateY(1px); }
+.prompt svg { width: 17px; height: 17px; }
+
+/* ---------------------------------------------------------------- buttons --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 15px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.btn svg { width: 17px; height: 17px; flex: none; }
+.btn:active { transform: translateY(1px); }
+
+.btn--primary { background: var(--accent); color: #fff; }
+.btn--primary:hover { background: var(--accent-deep); }
+
+.btn--quiet { background: transparent; color: var(--muted); }
+.btn--quiet:hover { background: var(--paper-deep); color: var(--ink); }
+
+.iconbtn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+.iconbtn:hover { background: var(--paper-deep); border-color: var(--ink-soft); }
+.iconbtn svg { width: 17px; height: 17px; }
+.iconbtn .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
+.iconbtn[aria-pressed="false"] .eye-slash { opacity: 1; }
+.iconbtn[aria-pressed="false"] { background: var(--accent-soft); border-color: #ecc4b5; color: var(--accent-deep); }
+
+/* -------------------------------------------------------------------- map --- */
+.map-area {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background-color: #ece5d7;
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.15px);
+  background-size: 20px 20px;
+}
+
+.map-area::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(115% 75% at 50% 42%, transparent 52%, rgba(110, 90, 58, 0.14));
+}
+
+.viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.viewport:active { cursor: grabbing; }
+
+.viewport:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -6px;
+  border-radius: 14px;
+}
+
+body.is-picking .viewport,
+body.is-picking .viewport:active { cursor: crosshair; }
+
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 467px;
+  height: 729px;
+  transform-origin: 0 0;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  box-shadow: 0 30px 60px -42px rgba(45, 32, 10, 0.65), 0 2px 6px rgba(45, 32, 10, 0.08);
+  will-change: transform;
+}
+
+.stage.is-animating { transition: transform 0.6s cubic-bezier(0.22, 0.82, 0.24, 1); }
+
+.plan {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.plan svg, .plan > svg { display: block; width: 100%; height: 100%; border-radius: 13px; }
+
+.plan text { transition: opacity 0.22s ease; }
+.stage.labels-off .plan text { opacity: 0; }
+
+.markers { position: absolute; inset: 0; }
+
+/* -------------------------------------------------------------------- pin --- */
+.pin {
+  position: absolute;
+  width: 64px;
+  height: 86px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: translate(-50%, -100%) scale(var(--pin-scale, 1));
+  transform-origin: 50% 100%;
+  color: inherit;
+  z-index: 30;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pin__bubble {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-left: -29px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--pin-bg, var(--ink-soft));
+  background-origin: border-box;
+  color: var(--pin-ink, #fff);
+  box-shadow: 0 8px 16px -10px rgba(35, 24, 6, 0.75);
+  transition: transform 0.18s cubic-bezier(0.3, 0.9, 0.4, 1.2);
+}
+
+.pin__bubble svg { width: 26px; height: 26px; }
+
+.pin__stem {
+  position: absolute;
+  top: 59px;
+  left: 50%;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--pin-bg, var(--accent));
+}
+
+.pin__dot {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  background: var(--pin-bg, var(--accent));
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ink);
+}
+
+.pin__dot::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border: 2px solid var(--pin-bg, var(--accent));
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.pin__label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(29, 26, 21, 0.1);
+}
+
+.pin:hover .pin__bubble,
+.pin:focus-visible .pin__bubble { transform: scale(1.06); }
+
+.pin:focus-visible { outline: none; }
+.pin:focus-visible .pin__bubble {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pin.is-fresh .pin__bubble { animation: pin-pop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.pin.is-fresh .pin__dot::after { animation: pin-ping 1.3s ease-out 2; }
+
+@keyframes pin-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes pin-ping {
+  0% { transform: scale(0.4); opacity: 0.75; }
+  70% { transform: scale(2.6); opacity: 0; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+.pin--draft { opacity: 0.55; pointer-events: none; }
+.pin--draft .pin__bubble { border-style: dashed; }
+.pin--draft .pin__label { display: none; }
+
+/* --------------------------------------------------------------- chrome --- */
+.map-tools {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.map-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 35px;
+  padding: 0 11px 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 650;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.map-tool:hover { background: var(--paper-deep); }
+.map-tool svg { width: 16px; height: 16px; }
+.map-tool .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
+.map-tool[aria-pressed="false"] { background: var(--accent-soft); border-color: #ecc4b5; color: var(--accent-deep); }
+.map-tool[aria-pressed="false"] .eye-slash { opacity: 1; }
+
+.zoom {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  transition: background 0.14s ease;
+}
+.zoom button:last-child { border-bottom: 0; }
+.zoom button:hover { background: var(--paper-deep); }
+.zoom button svg { width: 17px; height: 17px; }
+
+/* --------------------------------------------------------------- picking --- */
+.pickbar {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 9px 9px 9px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f6efe1;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: 0 10px 24px -16px rgba(29, 26, 21, 0.9);
+}
+
+.pickbar button {
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: #3a352c;
+  color: #f6efe1;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.pickbar button:hover { background: #4b453a; }
+
+/* ---------------------------------------------------------------- dialog --- */
+dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  max-width: none;
+  max-height: none;
+}
+
+dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
+
+#composer { margin: auto; }
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(430px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px 22px 18px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 40px 70px -40px rgba(30, 20, 5, 0.7);
+}
+
+.sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+}
+
+.sheet__head h2 {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 0.95;
+}
+
+.sheet__where {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 9px 0 0;
+  padding: 3px 9px 3px 7px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sheet__where svg { width: 12px; height: 12px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+.field__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field__label .optional {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--faint);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--sunken);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.field textarea { min-height: 62px; resize: vertical; }
+
+.field input::placeholder,
+.field textarea::placeholder { color: #a99d89; }
+
+.field input:focus,
+.field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+/* colours */
+.colours {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.colour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 1px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+.colour:hover { background: var(--paper-deep); }
+
+.colour__disc {
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--swatch-bg, var(--paper-deep));
+  background-origin: border-box;
+  box-shadow: inset 0 0 0 1px rgba(60, 45, 20, 0.14);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.colour:hover .colour__disc { transform: translateY(-1px); }
+.colour.is-selected .colour__disc { border-color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 253, 248, 0.6); }
+
+.colour--none .colour__disc {
+  border: 2px solid var(--line-strong);
+  background: repeating-linear-gradient(135deg, #e7dfd0 0 5px, #f7f2e7 5px 10px);
+}
+
+.colour__label {
+  font-size: 8px;
+  font-weight: 650;
+  line-height: 1.1;
+  color: var(--muted);
+  text-align: center;
+}
+.colour.is-selected .colour__label { color: var(--ink); }
+
+.colour-hint {
+  margin: 7px 2px 0;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--accent-deep);
+}
+
+.sheet__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: -4px 0 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--faint);
+}
+.sheet__hint svg { flex: none; width: 13px; height: 13px; margin-top: 1px; }
+
+.sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+/* ----------------------------------------------------------------- toast --- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 200;
+  transform: translate(-50%, 12px);
+  padding: 10px 16px;
+  border: 1px solid #3a352c;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #f8f2e6;
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* -------------------------------------------------------------- responsive --- */
+@media (max-width: 920px) {
+  .card {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 12px 13px;
+  }
+
+  .prompt {
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+  }
+
+  .prompt:active { transform: translateX(-50%) translateY(1px); }
+
+  .map-tools {
+    right: 12px;
+    bottom: calc(var(--chrome-h) + 22px);
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .map-tool { height: 38px; padding: 0 12px 0 10px; font-size: 11px; }
+  .map-tool span { display: none; }
+
+  .zoom { flex-direction: row; }
+  .zoom button { width: 40px; height: 40px; border-right: 1px solid var(--line); border-bottom: 0; }
+  .zoom button:last-child { border-right: 0; }
+
+  .pickbar {
+    top: calc(env(safe-area-inset-top) + 14px);
+    font-size: 11.5px;
+    padding: 8px 8px 8px 13px;
+  }
+
+  .toast { bottom: calc(var(--chrome-h) + 24px); }
+
+  .card__title { font-size: 22px; }
+  .card__note { font-size: 12.5px; }
+}
+
+@media (max-width: 600px) {
+  #composer { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
+
+  .sheet {
+    width: 100%;
+    max-height: 92dvh;
+    padding: 18px 18px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+  }
+
+  .sheet__head h2 { font-size: 31px; }
+
+  .pin { width: 56px; height: 76px; }
+  .pin__bubble { width: 50px; height: 50px; margin-left: -25px; }
+  .pin__bubble svg { width: 23px; height: 23px; }
+  .pin__stem { top: 51px; height: 18px; }
+  .pin__label { font-size: 10px; padding: 4px 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<main class="map-area">
+  <div class="viewport" id="viewport" tabindex="0" role="group" aria-label="Floor plan of The Climbing Works. Tap the plan to drop a pin. Drag to pan, scroll to zoom.">
+    <div class="stage" id="stage">
+      <div class="plan" id="plan" role="img" aria-label="Hand-drawn floor plan of The Climbing Works, Sheffield, seen from above, with the comp wall, slabs, training area and rooms labelled.">
+        <!--MAP-->
+      </div>
+      <div class="markers" id="markers"></div>
+    </div>
+
+    <div class="pickbar" id="pickbar" hidden>
+      <span id="pickText">Tap the plan where the pin belongs</span>
+      <button type="button" id="pickCancel">Cancel</button>
+    </div>
+
+    <div class="map-tools">
+      <button class="map-tool" id="locateBtn" type="button" aria-label="Centre on the pin" title="Centre on the pin" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        <span>Find pin</span>
+      </button>
+      <button class="map-tool" id="labelsBtn" type="button" aria-pressed="true" aria-label="Hide area labels" title="Hide area labels">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2.5 12S6 5.6 12 5.6 21.5 12 21.5 12 18 18.4 12 18.4 2.5 12 2.5 12Z"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path class="eye-slash" d="M4 4 20 20"/>
+        </svg>
+        <span>Labels</span>
+      </button>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+        </button>
+        <button type="button" id="zoomFit" aria-label="Fit the whole plan" title="Fit the whole plan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <button class="prompt" id="dropBtn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    Drop a pin
+  </button>
+
+  <section class="card" id="card" hidden aria-live="polite">
+    <div class="card__head">
+      <span class="card__disc" id="spotDisc" aria-hidden="true"></span>
+      <div class="card__names">
+        <h2 class="card__title" id="spotTitle">A spot</h2>
+        <p class="card__area" id="spotArea">on the plan</p>
+      </div>
+    </div>
+    <p class="card__note" id="spotCaption" hidden></p>
+    <p class="card__by" id="spotBy" hidden></p>
+    <div class="card__actions">
+      <button class="btn btn--primary" id="copyBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
+        Copy link
+      </button>
+      <button class="iconbtn" id="shareBtn" type="button" aria-label="Share this pin" title="Share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
+      </button>
+    </div>
+    <div class="card__minor">
+      <button type="button" id="editBtn">Edit pin</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" id="newBtn">Start over</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="composer" aria-labelledby="composerTitle" tabindex="-1">
+  <form class="sheet" id="pinForm" novalidate>
+    <div class="sheet__head">
+      <div>
+        <p class="eyebrow" id="composerEyebrow">New pin</p>
+        <h2 id="composerTitle">Drop a pin</h2>
+        <p class="sheet__where">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+          <span id="composerWhere">near the wall</span>
+        </p>
+      </div>
+      <button class="iconbtn" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="field">
+      <span class="field__label" id="colourLabel">Circuit colour <span class="optional">optional</span></span>
+      <div class="colours" id="colours" role="radiogroup" aria-labelledby="colourLabel"></div>
+      <p class="colour-hint" id="colourHint" hidden></p>
+    </div>
+
+    <label class="field">
+      <span class="field__label">What’s here? <span class="optional">optional</span></span>
+      <textarea id="caption" rows="2" maxlength="140" placeholder="Irn Bru 24 with the hard side pull move"></textarea>
+    </label>
+
+    <label class="field">
+      <span class="field__label">Your name <span class="optional">optional</span></span>
+      <input id="name" type="text" maxlength="30" placeholder="Who’s sharing this?" autocomplete="nickname">
+    </label>
+
+    <p class="sheet__hint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
+      <span>Nothing is uploaded. The link carries the spot, the colour and your note.</span>
+    </p>
+
+    <div class="sheet__foot">
+      <button class="btn btn--quiet" type="button" data-close>Cancel</button>
+      <button class="btn btn--primary" type="submit" id="savePin">Create link</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript>
+  <p style="position:fixed;inset:auto 0 0;margin:0;padding:14px;background:#1d1a15;color:#fff;text-align:center;font:13px system-ui">This page needs JavaScript to draw the plan and read the pin out of the link.</p>
+</noscript>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------- constants --- */
+
+  const MAP = { w: 467.05213068541156, h: 729.3004009097243 };
+  const SCALE = 10000;          // pin coords are stored as 0–10000 integers
+  const MAX_ZOOM = 6;
+  const LABELS_KEY = 'pinboard.labels.v1';
+
+  /* Label anchors lifted from the SVG, in map-normalised coordinates. */
+  const AREAS = [
+    { name: 'back cave', x: 0.8785, y: 0.8729 },
+    { name: 'back slab', x: 0.7645, y: 0.5612 },
+    { name: 'barrel', x: 0.5109, y: 0.4714 },
+    { name: 'circuits', x: 0.0556, y: 0.9587 },
+    { name: 'comp wall', x: 0.5744, y: 0.0701 },
+    { name: 'far comp slab', x: 0.7495, y: 0.1173 },
+    { name: 'far sofas', x: 0.179, y: 0.1368 },
+    { name: 'front desk', x: 0.0556, y: 0.7134 },
+    { name: 'front slab', x: 0.1979, y: 0.429 },
+    { name: 'motherboard', x: 0.1996, y: 0.9224 },
+    { name: 'near comp slab', x: 0.1404, y: 0.0673 },
+    { name: 'new board', x: 0.8827, y: 0.6075 },
+    { name: 'new prow', x: 0.6648, y: 0.183 },
+    { name: 'portal room', x: 0.5349, y: 0.6643 },
+    { name: 'rab wall', x: 0.3954, y: 0.9581 },
+    { name: 'room of doom', x: 0.4854, y: 0.3895 },
+    { name: 'skips', x: 0.4054, y: 0.814 },
+    { name: 'sofas', x: 0.0989, y: 0.8289 },
+    { name: 'toilets', x: 0.0466, y: 0.3912 },
+    { name: 'training', x: 0.8539, y: 0.4115 },
+  ];
+
+  /* The colour-coded circuits at The Climbing Works, in the order they appear
+     in the picker. The id is what travels in the URL. */
+  const COLOURS = [
+    { id: 'blue', label: 'Blue', colours: ['#2f6fa8'], ink: '#ffffff' },
+    { id: 'green', label: 'Green', colours: ['#2f7a5c'], ink: '#ffffff' },
+    { id: 'purple', label: 'Purple', colours: ['#7a4fa3'], ink: '#ffffff' },
+    { id: 'red', label: 'Red', colours: ['#c0392b'], ink: '#ffffff' },
+    { id: 'irn-bru', label: 'Irn Bru', colours: ['#e2661f', '#2f6f9e'], ink: '#ffffff' },
+    { id: 'mint', label: 'Mint', colours: ['#57b79a'], ink: '#1d1a15' },
+    { id: 'wasp', label: 'Wasp', colours: ['#e8b62a', '#26221d'], ink: '#ffffff' },
+    { id: 'murple', label: 'Murple', colours: ['#7a4fa3', '#57b79a'], ink: '#1d1a15' },
+    { id: 'yellow', label: 'Yellow', colours: ['#d9a520'], ink: '#1d1a15' },
+  ];
+
+  /* No circuit: a problem that is not on one of the colour-coded sets. */
+  const OFF_PISTE = 'Off-piste';
+
+  /* If the note names a circuit, we can pick the colour for them. */
+  const normalise = (text) => String(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+  const COLOUR_WORDS = new Map(
+    COLOURS.map((colour) => [normalise(colour.label), colour.id]),
+  );
+  COLOUR_WORDS.set('irnbru', 'irn-bru');
+
+  function detectColour(text) {
+    const tokens = normalise(text).split(' ').filter(Boolean);
+    for (let i = 0; i < tokens.length; i += 1) {
+      const pair = `${tokens[i]} ${tokens[i + 1]}`;
+      if (COLOUR_WORDS.has(pair)) return COLOUR_WORDS.get(pair);
+      if (COLOUR_WORDS.has(tokens[i])) return COLOUR_WORDS.get(tokens[i]);
+    }
+    return null;
+  }
+
+  const TAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
+
+  /* ------------------------------------------------------------------ dom --- */
+
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    viewport: $('viewport'),
+    stage: $('stage'),
+    markers: $('markers'),
+    card: $('card'),
+    cardDisc: $('spotDisc'),
+    cardTitle: $('spotTitle'),
+    cardArea: $('spotArea'),
+    cardNote: $('spotCaption'),
+    cardBy: $('spotBy'),
+    dropBtn: $('dropBtn'),
+    copyBtn: $('copyBtn'),
+    shareBtn: $('shareBtn'),
+    editBtn: $('editBtn'),
+    newBtn: $('newBtn'),
+    locateBtn: $('locateBtn'),
+    labelsBtn: $('labelsBtn'),
+    pickbar: $('pickbar'),
+    pickText: $('pickText'),
+    pickCancel: $('pickCancel'),
+    composer: $('composer'),
+    pinForm: $('pinForm'),
+    composerEyebrow: $('composerEyebrow'),
+    composerTitle: $('composerTitle'),
+    composerWhere: $('composerWhere'),
+    colours: $('colours'),
+    colourHint: $('colourHint'),
+    caption: $('caption'),
+    name: $('name'),
+    savePin: $('savePin'),
+    toast: $('toast'),
+  };
+
+  const mobileQuery = window.matchMedia('(max-width: 920px)');
+
+  const state = {
+    pin: null,        // { x, y, colour, caption, name }
+    draft: null,      // { x, y, colour, picked } while the composer is open
+    picking: false,
+    zoom: 1,
+    tx: 0,
+    ty: 0,
+    baseW: 0,
+    baseH: 0,
+    labels: true,
+    fresh: false,
+    editing: false,
+  };
+
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const SMALL_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on']);
+  const cap = (s) => s
+    .split(' ')
+    .map((word, index) => (index > 0 && SMALL_WORDS.has(word))
+      ? word
+      : word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
+  /* --------------------------------------------------------------- helpers --- */
+
+  function colourFor(id) {
+    return COLOURS.find((c) => c.id === id) || null;
+  }
+
+  function lookFor(colour) {
+    if (!colour) return { bg: '#3a352c', ink: '#fffdf8', label: OFF_PISTE };
+    return {
+      bg: colour.colours.length > 1
+        ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
+        : colour.colours[0],
+      ink: colour.ink,
+      label: colour.label,
+    };
+  }
+
+  function nearestArea(x, y) {
+    let best = AREAS[0];
+    let bestDistance = Infinity;
+    for (const area of AREAS) {
+      const dx = (x - area.x) * MAP.w;
+      const dy = (y - area.y) * MAP.h;
+      const distance = dx * dx + dy * dy;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = area;
+      }
+    }
+    return best.name;
+  }
+
+  /* -------------------------------------------------------------- hash i/o --- */
+
+  function readHash() {
+    const raw = location.hash.replace(/^#/, '');
+    if (!raw) return null;
+    let params;
+    try {
+      params = new URLSearchParams(raw);
+    } catch {
+      return null;
+    }
+    const point = params.get('p');
+    if (!point) return null;
+    const [rawX, rawY] = point.split(',');
+    if (!rawX || !rawY) return null;
+    const x = Number(rawX);
+    const y = Number(rawY);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+
+    const colour = colourFor(params.get('c') || '');
+    const caption = (params.get('t') || '').trim().slice(0, 140);
+    const name = (params.get('n') || '').trim().slice(0, 30);
+
+    return {
+      x: clamp(x / SCALE, 0, 1),
+      y: clamp(y / SCALE, 0, 1),
+      colour: colour ? colour.id : null,
+      caption,
+      name,
+    };
+  }
+
+  function hashFor(pin) {
+    const params = new URLSearchParams();
+    params.set('p', `${Math.round(pin.x * SCALE)},${Math.round(pin.y * SCALE)}`);
+    if (pin.colour) params.set('c', pin.colour);
+    if (pin.caption) params.set('t', pin.caption);
+    if (pin.name) params.set('n', pin.name);
+    // Keep the coordinate readable in the address bar.
+    return params.toString().replace(/%2C/g, ',');
+  }
+
+  function baseUrl() {
+    return location.href.split('#')[0];
+  }
+
+  function urlFor(pin) {
+    return `${baseUrl()}#${hashFor(pin)}`;
+  }
+
+  function writeHash(pin) {
+    const hash = `#${hashFor(pin)}`;
+    if (location.hash === hash) return;
+    try {
+      history.replaceState(null, '', hash);
+    } catch {
+      location.hash = hash.slice(1);
+    }
+  }
+
+  function clearHash() {
+    if (!location.hash) return;
+    try {
+      history.replaceState(null, '', baseUrl());
+    } catch {
+      location.hash = '';
+    }
+  }
+
+  /* ------------------------------------------------------------------ view --- */
+
+  function chromeHeight() {
+    const card = els.card.hidden ? 0 : els.card.offsetHeight;
+    const prompt = els.dropBtn.hidden ? 0 : els.dropBtn.offsetHeight;
+    return Math.max(card, prompt);
+  }
+
+  function insets() {
+    const vw = els.viewport.clientWidth;
+    const vh = els.viewport.clientHeight;
+    if (mobileQuery.matches) {
+      return { top: 14, right: 12, bottom: chromeHeight() + 22, left: 12, vw, vh };
+    }
+    return { top: 24, right: 24, bottom: 24, left: 24, vw, vh };
+  }
+
+  function fitBase() {
+    const i = insets();
+    const availW = Math.max(140, i.vw - i.left - i.right);
+    const availH = Math.max(160, i.vh - i.top - i.bottom);
+    const k = Math.min(availW / MAP.w, availH / MAP.h);
+    state.baseW = MAP.w * k;
+    state.baseH = MAP.h * k;
+    els.stage.style.width = `${state.baseW}px`;
+    els.stage.style.height = `${state.baseH}px`;
+  }
+
+  function screenCentre() {
+    const i = insets();
+    return {
+      x: i.left + Math.max(0, i.vw - i.left - i.right) / 2,
+      y: i.top + Math.max(0, i.vh - i.top - i.bottom) / 2,
+    };
+  }
+
+  function apply() {
+    els.stage.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.zoom})`;
+    els.stage.style.setProperty('--pin-scale', String(1 / state.zoom));
+  }
+
+  function clampPan() {
+    const i = insets();
+    const w = state.baseW * state.zoom;
+    const h = state.baseH * state.zoom;
+    const availW = i.vw - i.left - i.right;
+    const availH = i.vh - i.top - i.bottom;
+
+    if (w <= availW) state.tx = i.left + (availW - w) / 2;
+    else state.tx = clamp(state.tx, i.vw - i.right - w, i.left);
+
+    if (h <= availH) state.ty = i.top + (availH - h) / 2;
+    else state.ty = clamp(state.ty, i.vh - i.bottom - h, i.top);
+  }
+
+  function centreOn(cx, cy, zoom, animate) {
+    state.zoom = clamp(zoom, 1, MAX_ZOOM);
+    fitBase();
+    const centre = screenCentre();
+    state.tx = centre.x - cx * state.baseW * state.zoom;
+    state.ty = centre.y - cy * state.baseH * state.zoom;
+    clampPan();
+    if (animate) animateTransform();
+    else apply();
+  }
+
+  let animTimer = 0;
+
+  function animateTransform() {
+    els.stage.classList.add('is-animating');
+    apply();
+    clearTimeout(animTimer);
+    animTimer = setTimeout(() => els.stage.classList.remove('is-animating'), 640);
+  }
+
+  function focusPin(pin, zoom, animate) {
+    centreOn(pin.x, pin.y, zoom, animate);
+    state.fresh = true;
+    renderMarkers();
+    setTimeout(() => {
+      state.fresh = false;
+      for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
+    }, 2800);
+  }
+
+  function relayout() {
+    const centre = screenCentre();
+    const cx = state.baseW ? (centre.x - state.tx) / (state.baseW * state.zoom) : 0.5;
+    const cy = state.baseH ? (centre.y - state.ty) / (state.baseH * state.zoom) : 0.5;
+    fitBase();
+    const next = screenCentre();
+    state.tx = next.x - cx * state.baseW * state.zoom;
+    state.ty = next.y - cy * state.baseH * state.zoom;
+    clampPan();
+    apply();
+  }
+
+  function zoomAt(px, py, factor) {
+    const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
+    if (Math.abs(next - state.zoom) < 0.0005) return;
+    const k = next / state.zoom;
+    state.tx = px - (px - state.tx) * k;
+    state.ty = py - (py - state.ty) * k;
+    state.zoom = next;
+    clampPan();
+    apply();
+  }
+
+  function zoomFromCentre(factor) {
+    const rect = els.viewport.getBoundingClientRect();
+    const i = insets();
+    const px = i.left + (rect.width - i.left - i.right) / 2;
+    const py = i.top + (rect.height - i.top - i.bottom) / 2;
+    const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
+    const k = next / state.zoom;
+    state.tx = px - (px - state.tx) * k;
+    state.ty = py - (py - state.ty) * k;
+    state.zoom = next;
+    clampPan();
+    animateTransform();
+  }
+
+  /* -------------------------------------------------------------- gestures --- */
+
+  const pointers = new Map();
+  let panStart = null;
+  let moved = false;
+  let pinch = null;
+  let multi = false;
+
+  function onPointerDown(event) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.target.closest('button, .pin, .zoom, .pickbar, .map-tool')) return;
+
+    els.viewport.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    multi = pointers.size > 1;
+
+    if (pointers.size === 1) {
+      panStart = { x: event.clientX, y: event.clientY, tx: state.tx, ty: state.ty };
+      moved = false;
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      panStart = null;
+      pinch = {
+        dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        zoom: state.zoom,
+        mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      };
+      moved = true;
+    }
+  }
+
+  function onPointerMove(event) {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const rect = els.viewport.getBoundingClientRect();
+
+    if (pointers.size === 1 && panStart) {
+      const dx = event.clientX - panStart.x;
+      const dy = event.clientY - panStart.y;
+      if (Math.hypot(dx, dy) > 5) moved = true;
+      if (moved) {
+        state.tx = panStart.tx + dx;
+        state.ty = panStart.ty + dy;
+        clampPan();
+        apply();
+      }
+    } else if (pointers.size === 2 && pinch) {
+      const [a, b] = [...pointers.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const target = clamp(pinch.zoom * (dist / pinch.dist), 1, MAX_ZOOM);
+      const k = target / state.zoom;
+      const px = mid.x - rect.left;
+      const py = mid.y - rect.top;
+      state.tx = px - (px - state.tx) * k;
+      state.ty = py - (py - state.ty) * k;
+      state.tx += mid.x - pinch.mid.x;
+      state.ty += mid.y - pinch.mid.y;
+      state.zoom = target;
+      pinch.mid = mid;
+      clampPan();
+      apply();
+    }
+  }
+
+  function onPointerUp(event) {
+    if (!pointers.has(event.pointerId)) return;
+    const wasSingle = pointers.size === 1;
+    pointers.delete(event.pointerId);
+
+    if (pointers.size === 0) {
+      const shouldTap = wasSingle && !moved && !multi && event.type === 'pointerup';
+      panStart = null;
+      pinch = null;
+      multi = false;
+      if (shouldTap) handleTap(event);
+    } else if (pointers.size < 2) {
+      pinch = null;
+      moved = true;
+      const [remaining] = [...pointers.values()];
+      if (remaining) panStart = { x: remaining.x, y: remaining.y, tx: state.tx, ty: state.ty };
+    }
+  }
+
+  function normalisedAt(clientX, clientY) {
+    const rect = els.stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const x = (clientX - rect.left) / rect.width;
+    const y = (clientY - rect.top) / rect.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+    return { x, y };
+  }
+
+  function handleTap(event) {
+    if (event.target.closest('button, a, .pickbar, .zoom, .map-tool')) return;
+    const point = normalisedAt(event.clientX, event.clientY);
+    if (!point) return;
+    if (state.pin && !state.picking) return;
+    openComposer(point.x, point.y, state.editing ? state.pin : null);
+  }
+
+  function onWheel(event) {
+    event.preventDefault();
+    const rect = els.viewport.getBoundingClientRect();
+    const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0016));
+    zoomAt(event.clientX - rect.left, event.clientY - rect.top, factor);
+  }
+
+  /* ----------------------------------------------------------------- render --- */
+
+  function render() {
+    renderMarkers();
+    renderCard();
+    const hasPin = Boolean(state.pin);
+    els.card.hidden = !hasPin;
+    els.dropBtn.hidden = hasPin;
+    els.locateBtn.hidden = !hasPin;
+    document.body.classList.toggle('is-picking', state.picking);
+    els.pickbar.hidden = !state.picking;
+
+    if (hasPin) {
+      const area = cap(nearestArea(state.pin.x, state.pin.y));
+      document.title = state.pin.caption
+        ? `${state.pin.caption} — Pinboard`
+        : `${area} — Pinboard`;
+    } else {
+      document.title = 'Pinboard — The Climbing Works';
+    }
+
+    updateChromeVar();
+  }
+
+  function renderMarkers() {
+    const frag = document.createDocumentFragment();
+    if (state.pin) frag.append(buildPin(state.pin, { draft: false }));
+    if (state.draft) {
+      frag.append(buildPin({
+        x: state.draft.x,
+        y: state.draft.y,
+        colour: state.draft.colour,
+      }, { draft: true }));
+    }
+    els.markers.replaceChildren(frag);
+  }
+
+  function buildPin(pin, { draft }) {
+    const look = lookFor(colourFor(pin.colour));
+    const area = cap(nearestArea(pin.x, pin.y));
+    const el = document.createElement(draft ? 'span' : 'button');
+    el.className = 'pin' + (draft ? ' pin--draft' : '');
+    if (!draft) {
+      el.type = 'button';
+      if (state.fresh) el.classList.add('is-fresh');
+      el.setAttribute('aria-label', `${look.label} pin at ${area}. Centre on this spot.`);
+      el.addEventListener('click', (event) => {
+        event.stopPropagation();
+        focusPin(state.pin, Math.max(state.zoom, 1.9), true);
+      });
+    } else {
+      el.setAttribute('aria-hidden', 'true');
+    }
+
+    el.style.left = `${pin.x * 100}%`;
+    el.style.top = `${pin.y * 100}%`;
+    el.style.setProperty('--pin-bg', look.bg);
+    el.style.setProperty('--pin-ink', look.ink);
+
+    const bubble = document.createElement('span');
+    bubble.className = 'pin__bubble';
+    bubble.innerHTML = TAG_SVG;
+
+    const stem = document.createElement('span');
+    stem.className = 'pin__stem';
+
+    const dot = document.createElement('span');
+    dot.className = 'pin__dot';
+
+    el.append(bubble, stem, dot);
+
+    if (!draft) {
+      const label = document.createElement('span');
+      label.className = 'pin__label';
+      label.textContent = `${look.label} · ${area}`;
+      el.append(label);
+    }
+
+    return el;
+  }
+
+  function renderCard() {
+    if (!state.pin) return;
+
+    const pin = state.pin;
+    const colour = colourFor(pin.colour);
+    const look = lookFor(colour);
+    const area = cap(nearestArea(pin.x, pin.y));
+
+    els.cardDisc.style.setProperty('--pin-bg', look.bg);
+    els.cardTitle.textContent = look.label;
+    els.cardArea.textContent = area;
+
+    if (pin.caption) {
+      els.cardNote.textContent = pin.caption;
+      els.cardNote.hidden = false;
+    } else {
+      els.cardNote.hidden = true;
+      els.cardNote.textContent = '';
+    }
+
+    if (pin.name) {
+      els.cardBy.textContent = `Left by ${pin.name}`;
+      els.cardBy.hidden = false;
+    } else {
+      els.cardBy.hidden = true;
+      els.cardBy.textContent = '';
+    }
+  }
+
+  /* --------------------------------------------------------------- composer --- */
+
+  function populateColours() {
+    const frag = document.createDocumentFragment();
+    const entries = [{ id: null, label: OFF_PISTE, colours: null }, ...COLOURS];
+
+    for (const colour of entries) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'colour' + (colour.id ? '' : ' colour--none');
+      button.dataset.colour = colour.id || '';
+      button.setAttribute('role', 'radio');
+      button.setAttribute('aria-checked', 'false');
+      button.setAttribute('aria-label', colour.id ? colour.label : `${OFF_PISTE} (no circuit colour)`);
+
+      const disc = document.createElement('span');
+      disc.className = 'colour__disc';
+      if (colour.colours) {
+        disc.style.setProperty(
+          '--swatch-bg',
+          colour.colours.length > 1
+            ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
+            : colour.colours[0],
+        );
+      }
+
+      const label = document.createElement('span');
+      label.className = 'colour__label';
+      label.textContent = colour.id ? colour.label : OFF_PISTE;
+
+      button.append(disc, label);
+      button.addEventListener('click', () => selectColour(colour.id));
+      frag.append(button);
+    }
+
+    els.colours.append(frag);
+  }
+
+  function selectColour(id, { picked = true } = {}) {
+    if (!state.draft) return;
+    state.draft.colour = id;
+    if (picked) state.draft.picked = true;
+    syncColours();
+  }
+
+  function syncColours() {
+    const selected = state.draft ? state.draft.colour : null;
+    for (const button of els.colours.querySelectorAll('.colour')) {
+      const on = button.dataset.colour === (selected || '');
+      button.classList.toggle('is-selected', on);
+      button.setAttribute('aria-checked', String(on));
+    }
+
+    const guessed = state.draft && !state.draft.picked && selected
+      ? colourFor(selected)
+      : null;
+    els.colourHint.hidden = !guessed;
+    els.colourHint.textContent = guessed ? `Picked up ${guessed.label} from your note.` : '';
+    renderMarkers();
+  }
+
+  function openComposer(x, y, source) {
+    state.draft = {
+      x,
+      y,
+      colour: source ? source.colour : null,
+      picked: Boolean(source && source.colour),
+    };
+
+    const area = cap(nearestArea(x, y));
+    els.composerEyebrow.textContent = source ? 'Your pin' : 'New pin';
+    els.composerTitle.textContent = source ? 'Edit pin' : 'Drop a pin';
+    els.composerWhere.textContent = `near ${area}`;
+    els.caption.value = source ? source.caption : '';
+    els.name.value = source ? source.name : loadName();
+    els.savePin.textContent = source ? 'Update link' : 'Create link';
+
+    if (!state.draft.picked) state.draft.colour = detectColour(els.caption.value);
+    syncColours();
+    render();
+    openedAt = performance.now();
+    els.composer.showModal();
+    els.composer.focus({ preventScroll: true });
+  }
+
+  let openedAt = 0;
+
+  function closeComposer() {
+    if (els.composer.open) els.composer.close();
+  }
+
+  function resetComposer() {
+    state.draft = null;
+    state.editing = false;
+    stopPicking();
+    renderMarkers();
+  }
+
+  function submitPin(event) {
+    event.preventDefault();
+    if (!state.draft) return;
+
+    const caption = els.caption.value.trim().slice(0, 140);
+    const name = els.name.value.trim().slice(0, 30);
+    const pin = {
+      x: state.draft.x,
+      y: state.draft.y,
+      colour: state.draft.colour,
+      caption,
+      name,
+    };
+
+    rememberName(name);
+    state.pin = pin;
+    state.fresh = true;
+    state.draft = null;
+    writeHash(pin);
+    closeComposer();
+    render();
+    relayout();
+    centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
+    const area = cap(nearestArea(pin.x, pin.y));
+
+    copyText(urlFor(pin)).then((ok) => {
+      toast(ok ? `${area} pinned — link copied` : `${area} pinned — copy the link below`);
+    });
+
+    setTimeout(() => {
+      state.fresh = false;
+      for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
+    }, 3200);
+  }
+
+  /* --------------------------------------------------------------- actions --- */
+
+  function startPicking({ editing = false, message = '' } = {}) {
+    state.picking = true;
+    state.editing = Boolean(editing && state.pin);
+    els.pickText.textContent = message || (state.editing
+      ? 'Tap the new spot for this pin'
+      : 'Tap the plan where the pin belongs');
+    render();
+    els.viewport.focus({ preventScroll: true });
+  }
+
+  function stopPicking() {
+    if (!state.picking) return;
+    state.picking = false;
+    state.editing = false;
+    els.pickText.textContent = 'Tap the plan where the pin belongs';
+    render();
+  }
+
+  function clearPin() {
+    state.pin = null;
+    state.draft = null;
+    state.fresh = false;
+    clearHash();
+    render();
+    relayout();
+    centreOn(0.5, 0.5, 1, true);
+    els.dropBtn.focus({ preventScroll: true });
+  }
+
+  async function copyLink() {
+    if (!state.pin) return;
+    const ok = await copyText(urlFor(state.pin));
+    toast(ok ? 'Link copied' : 'Couldn’t copy — select the address bar');
+  }
+
+  async function shareLink() {
+    if (!state.pin) return;
+    const pin = state.pin;
+    const area = cap(nearestArea(pin.x, pin.y));
+    const url = urlFor(pin);
+    const text = pin.caption ? `${pin.caption} — ${area}, The Climbing Works` : `${area} — The Climbing Works`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Pinboard', text, url });
+        return;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyText(url);
+    toast(ok ? 'Link copied' : 'Couldn’t copy the link');
+  }
+
+  function setLabels(visible) {
+    state.labels = Boolean(visible);
+    els.stage.classList.toggle('labels-off', !state.labels);
+    const label = state.labels ? 'Hide area labels' : 'Show area labels';
+    els.labelsBtn.setAttribute('aria-pressed', String(state.labels));
+    els.labelsBtn.setAttribute('aria-label', label);
+    els.labelsBtn.title = label;
+    try {
+      localStorage.setItem(LABELS_KEY, state.labels ? '1' : '0');
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  function loadLabels() {
+    try {
+      return localStorage.getItem(LABELS_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  }
+
+  function loadName() {
+    try {
+      return localStorage.getItem('pinboard.name.v1') || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function rememberName(name) {
+    try {
+      if (name) localStorage.setItem('pinboard.name.v1', name);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  let toastTimer = 0;
+
+  function toast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('is-on'), 2800);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* fall through to the ancient way */
+    }
+    try {
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.top = '0';
+      field.style.left = '-9999px';
+      document.body.append(field);
+      field.select();
+      const ok = document.execCommand('copy');
+      field.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /* ------------------------------------------------------------------ boot --- */
+
+  function bind() {
+    els.dropBtn.addEventListener('click', () => startPicking());
+    els.pickCancel.addEventListener('click', () => {
+      stopPicking();
+      if (state.draft) closeComposer();
+    });
+    els.copyBtn.addEventListener('click', copyLink);
+    els.shareBtn.addEventListener('click', shareLink);
+    els.editBtn.addEventListener('click', () => {
+      if (!state.pin) return;
+      startPicking({ editing: true });
+    });
+    els.newBtn.addEventListener('click', clearPin);
+    els.locateBtn.addEventListener('click', () => {
+      if (state.pin) focusPin(state.pin, Math.max(state.zoom, 1.9), true);
+    });
+
+    els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
+    $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
+    $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
+    $('zoomFit').addEventListener('click', () => {
+      state.fresh = false;
+      centreOn(0.5, 0.5, 1, true);
+    });
+
+    els.viewport.addEventListener('wheel', onWheel, { passive: false });
+    els.viewport.addEventListener('pointerdown', onPointerDown);
+    els.viewport.addEventListener('pointermove', onPointerMove);
+    els.viewport.addEventListener('pointerup', onPointerUp);
+    els.viewport.addEventListener('pointercancel', onPointerUp);
+    els.viewport.addEventListener('dblclick', (event) => event.preventDefault());
+
+    els.pinForm.addEventListener('submit', submitPin);
+    els.caption.addEventListener('input', () => {
+      if (!state.draft || state.draft.picked) return;
+      selectColour(detectColour(els.caption.value), { picked: false });
+    });
+    for (const button of document.querySelectorAll('#composer [data-close]')) {
+      button.addEventListener('click', () => els.composer.close());
+    }
+    els.composer.addEventListener('close', resetComposer);
+    els.composer.addEventListener('click', (event) => {
+      if (event.target !== els.composer) return;
+      // A tap that opened the sheet can still deliver its click to the backdrop.
+      if (performance.now() - openedAt < 450) return;
+      els.composer.close();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state.picking && !els.composer.open) {
+        stopPicking();
+        return;
+      }
+      if (els.composer.open || els.pinForm.contains(event.target)) return;
+      if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
+
+      const step = event.shiftKey ? 120 : 44;
+      if (event.key === 'ArrowLeft') { state.tx += step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === 'ArrowRight') { state.tx -= step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === 'ArrowUp') { state.ty += step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === 'ArrowDown') { state.ty -= step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === '+' || event.key === '=') { zoomFromCentre(1.4); event.preventDefault(); }
+      else if (event.key === '-') { zoomFromCentre(1 / 1.4); event.preventDefault(); }
+      else if (event.key === 'Enter' && !state.pin) {
+        const centre = screenCentre();
+        const point = {
+          x: (centre.x - state.tx) / (state.baseW * state.zoom),
+          y: (centre.y - state.ty) / (state.baseH * state.zoom),
+        };
+        if (point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1) {
+          openComposer(point.x, point.y, null);
+          event.preventDefault();
+        }
+      }
+    });
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        relayout();
+        updateChromeVar();
+      }, 120);
+    });
+
+    mobileQuery.addEventListener('change', () => {
+      updateChromeVar();
+      relayout();
+    });
+
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(() => updateChromeVar());
+      observer.observe(els.card);
+      observer.observe(els.dropBtn);
+    }
+
+    window.addEventListener('hashchange', () => {
+      // A new link supersedes whatever was half-written in the composer.
+      if (els.composer.open) els.composer.close();
+      const next = readHash();
+      if (!next) {
+        if (!state.pin) return;
+        state.pin = null;
+        state.draft = null;
+        render();
+        relayout();
+        return;
+      }
+      if (state.pin
+        && Math.abs(state.pin.x - next.x) < 1e-9
+        && Math.abs(state.pin.y - next.y) < 1e-9
+        && state.pin.colour === next.colour
+        && state.pin.caption === next.caption
+        && state.pin.name === next.name) {
+        return;
+      }
+      state.pin = next;
+      state.draft = null;
+      state.editing = false;
+      state.fresh = true;
+      render();
+      centreOn(0.5, 0.5, 1.45, true);
+      setTimeout(() => {
+        state.fresh = false;
+        for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
+      }, 2800);
+    });
+  }
+
+  function updateChromeVar() {
+    const height = mobileQuery.matches ? chromeHeight() : 0;
+    document.documentElement.style.setProperty('--chrome-h', `${height}px`);
+  }
+
+  function boot() {
+    populateColours();
+    setLabels(loadLabels());
+    bind();
+
+    const fromHash = readHash();
+    if (fromHash) {
+      state.pin = fromHash;
+      state.fresh = true;
+    }
+
+    render();
+    fitBase();
+    centreOn(0.5, 0.5, fromHash ? 1.45 : 1, false);
+
+    setTimeout(() => {
+      state.fresh = false;
+      for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
+    }, 3200);
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
