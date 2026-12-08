@@ -641,18 +641,17 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .saved__load:hover { border-color: var(--ink-soft); }
 
 .saved__delete {
-  display: grid;
-  place-items: center;
-  width: 28px;
   height: 28px;
+  padding: 0 9px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--faint);
-  font-size: 16px;
-  line-height: 1;
+  font-size: 10.5px;
+  font-weight: 650;
 }
 .saved__delete:hover { background: var(--paper-deep); color: var(--accent-deep); }
+.saved__delete.is-armed { background: var(--accent-soft); color: var(--accent-deep); }
 
 .saved-empty {
   margin: 0;
@@ -2112,14 +2111,11 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
       const remove = document.createElement('button');
       remove.type = 'button';
-      remove.className = 'saved__delete';
-      remove.setAttribute('aria-label', `Delete ${entry.name}`);
-      remove.textContent = '×';
-      remove.addEventListener('click', () => {
-        writeSaved(readSaved().filter((saved) => saved.id !== entry.id));
-        renderSaved();
-        setSavedStatus('Deleted.');
-      });
+      const armed = savedDeleteArmed === entry.id;
+      remove.className = 'saved__delete' + (armed ? ' is-armed' : '');
+      remove.textContent = armed ? 'Delete?' : 'Delete';
+      remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
+      remove.addEventListener('click', () => requestDeleteSaved(entry));
 
       item.append(body, load, remove);
       frag.append(item);
@@ -2129,7 +2125,35 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     els.savedEmpty.hidden = entries.length > 0;
   }
 
+  let savedDeleteArmed = null;
+  let savedDeleteTimer = 0;
+
+  function resetSavedDelete() {
+    savedDeleteArmed = null;
+    clearTimeout(savedDeleteTimer);
+  }
+
+  function requestDeleteSaved(entry) {
+    if (savedDeleteArmed !== entry.id) {
+      savedDeleteArmed = entry.id;
+      clearTimeout(savedDeleteTimer);
+      savedDeleteTimer = setTimeout(() => {
+        savedDeleteArmed = null;
+        renderSaved();
+      }, 4000);
+      renderSaved();
+      return;
+    }
+
+    clearTimeout(savedDeleteTimer);
+    savedDeleteArmed = null;
+    writeSaved(readSaved().filter((saved) => saved.id !== entry.id));
+    renderSaved();
+    setSavedStatus(`Deleted “${entry.name}”.`);
+  }
+
   function openSaved() {
+    resetSavedDelete();
     renderSaved();
     setSavedStatus('');
     els.saved.showModal();
@@ -2165,6 +2189,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     }
     els.savedName.value = '';
     setSavedStatus(`Saved “${name}”.`);
+    resetSavedDelete();
     renderSaved();
   }
 
@@ -2504,6 +2529,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     els.saved.addEventListener('click', (event) => {
       if (event.target === els.saved) els.saved.close();
     });
+    els.saved.addEventListener('close', resetSavedDelete);
 
     els.cardHide.addEventListener('click', () => setDetails(false));
     els.cardShow.addEventListener('click', () => setDetails(true));

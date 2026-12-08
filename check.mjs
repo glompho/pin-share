@@ -529,12 +529,23 @@ await page.click('#savedBtn');
 await page.waitForSelector('#saved[open]');
 await page.evaluate(() => document.querySelector('.saved__delete').click());
 await new Promise((r) => setTimeout(r, 200));
+const armedDelete = await page.evaluate(() => ({
+  text: document.querySelector('.saved__delete').textContent,
+  rows: document.querySelectorAll('.saved').length,
+  stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
+}));
+check('deleting a saved board asks first',
+  armedDelete.text === 'Delete?' && armedDelete.rows === 1 && armedDelete.stored === 1,
+  JSON.stringify(armedDelete));
+
+await page.evaluate(() => document.querySelector('.saved__delete').click());
+await new Promise((r) => setTimeout(r, 200));
 const deleted = await page.evaluate(() => ({
   rows: document.querySelectorAll('.saved').length,
   empty: !document.getElementById('savedEmpty').hidden,
   stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
 }));
-check('deleting a saved board removes it',
+check('confirming deletes the saved board',
   deleted.rows === 0 && deleted.empty && deleted.stored === 0,
   JSON.stringify(deleted));
 await page.evaluate(() => document.getElementById('saved').close());

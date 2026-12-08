@@ -27,7 +27,8 @@ plan and the font are inlined, and the pins live in the URL.
 - **Edit pin** moves it; **Remove** asks once, then deletes it.
 - **Problems (n)** replaces the card with a scrollable list; pick a row to go back to that
   pin's details.
-- **Saved** keeps the current board in this browser under a name, and loads it back later.
+- **Saved** keeps the current board in this browser under a name; load or delete it later
+  (delete asks once).
 - **Place Labels** hides the area names; the chevron on the card tucks it away, and
   **Details** brings it back.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
@@ -69,14 +70,14 @@ index.html               the built, self-contained page
 src/index.template.html  source: markup, CSS and JS
 src/map.svg              the hand-drawn plan
 build.mjs                inlines src/map.svg → index.html
-check.mjs                browser checks (111)
+check.mjs                browser checks (112)
 check-edge.mjs           edge cases (34)
 docs/                    screenshots
 ```
 
 ```bash
 node build.mjs
-node check.mjs        # 111 checks, drives a local Chrome over CDP on port 9222
+node check.mjs        # 112 checks, drives a local Chrome over CDP on port 9222
 node check-edge.mjs
 ```
 
