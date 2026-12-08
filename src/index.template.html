@@ -1563,7 +1563,17 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     return pins;
   }
 
-  function boardHash(pins) {
+  /* The optional &sel=N names the selected pin (0-based); the first pin is
+     implicit, which keeps every existing link working. */
+  function readSelected(count) {
+    if (!count) return null;
+    const match = /(?:^|&)sel=(\d+)/.exec(location.hash.replace(/^#/, ''));
+    if (!match) return 0;
+    const index = Number(match[1]);
+    return index >= 0 && index < count ? index : 0;
+  }
+
+  function boardHash(pins, selected) {
     const payload = pins.map((pin) => [
       Math.round(pin.x * SCALE),
       Math.round(pin.y * SCALE),
@@ -1571,7 +1581,10 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       pin.number || '',
       pin.caption ? encodeField(pin.caption) : '',
     ].join(',')).join(';');
-    return `#pins=${payload}`;
+    const pick = Number.isInteger(selected) && selected > 0 && selected < pins.length
+      ? `&sel=${selected}`
+      : '';
+    return `#pins=${payload}${pick}`;
   }
 
   function baseUrl() {
@@ -1579,7 +1592,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   }
 
   function urlFor(pins) {
-    return `${baseUrl()}${boardHash(pins)}`;
+    return `${baseUrl()}${boardHash(pins, state.selected)}`;
   }
 
   function writeHash(pins) {
@@ -1587,7 +1600,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       clearHash();
       return;
     }
-    const hash = boardHash(pins);
+    const hash = boardHash(pins, state.selected);
     if (location.hash === hash) return;
     try {
       history.replaceState(null, '', hash);
@@ -2283,6 +2296,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     state.selected = index;
     state.details = true;
     state.cardView = 'details';
+    writeHash(state.pins);
     render();
     if (focus) {
       state.freshIndex = index;
@@ -3057,15 +3071,16 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
         relayout();
         return;
       }
-      if (boardHash(next) === boardHash(state.pins)) return;
+      const nextSelected = readSelected(next.length);
+      if (boardHash(next, nextSelected) === boardHash(state.pins, state.selected)) return;
 
       state.pins = next;
-      state.selected = 0;
+      state.selected = nextSelected;
       state.draft = null;
       state.editing = false;
       state.editingIndex = null;
       state.details = true;
-      state.freshIndex = 0;
+      state.freshIndex = nextSelected;
       render();
       fitBase();
       focusBoard(true);
@@ -3087,8 +3102,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     const board = readBoard();
     if (board.length) {
       state.pins = board;
-      state.selected = 0;
-      state.freshIndex = 0;
+      state.selected = readSelected(board.length);
+      state.freshIndex = state.selected;
     }
 
     render();

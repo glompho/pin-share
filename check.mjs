@@ -575,6 +575,21 @@ check('picking from the list selects that pin',
   jumped.title === 'Wasp 7' && jumped.pin === '7' && jumped.backToDetails,
   JSON.stringify(jumped));
 
+/* The selected pin travels in the link, so a shared link opens on it. */
+const selectedHash = await page.evaluate(() => location.hash);
+check('selecting a pin puts it in the link', /[#&]sel=2\b/.test(selectedHash), selectedHash);
+
+await page.goto(`${url}${selectedHash}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+const reopenedSelection = await page.evaluate(() => ({
+  title: document.getElementById('spotTitle').textContent,
+  selectedNumber: document.querySelector('.pin.is-selected .pin__num')?.textContent,
+  card: !document.getElementById('card').hidden,
+}));
+check('a link reopens on the selected pin',
+  reopenedSelection.title === 'Wasp 7' && reopenedSelection.selectedNumber === '7' && reopenedSelection.card,
+  JSON.stringify(reopenedSelection));
+
 /* adding a fourth pin from the tools */
 await page.click('#addBtn');
 await new Promise((r) => setTimeout(r, 200));
