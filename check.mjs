@@ -458,6 +458,10 @@ const boardBubbles = await page.evaluate(() => {
     const r = pin.querySelector('.pin__bubble').getBoundingClientRect();
     return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
   });
+  const dots = pins.map((pin) => {
+    const r = pin.querySelector('.pin__dot').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
 
   let overlaps = 0;
   for (let i = 0; i < bubbles.length; i += 1) {
@@ -465,6 +469,17 @@ const boardBubbles = await page.evaluate(() => {
       const a = bubbles[i];
       const b = bubbles[j];
       if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) overlaps += 1;
+    }
+  }
+
+  /* A bubble must never sit over a pin's exact spot (its dot). */
+  let dotsCovered = 0;
+  for (const bubble of bubbles) {
+    const cx = (bubble.left + bubble.right) / 2;
+    const cy = (bubble.top + bubble.bottom) / 2;
+    const radius = (bubble.right - bubble.left) / 2;
+    for (const dot of dots) {
+      if (Math.hypot(cx - dot.x, cy - dot.y) < radius) dotsCovered += 1;
     }
   }
 
@@ -513,11 +528,15 @@ const boardBubbles = await page.evaluate(() => {
   return {
     bubbles: bubbles.length,
     overlaps,
+    dotsCovered,
     onWall: bubbles.filter((bubble) => hitsWall(bubble)).length,
   };
 });
 check('board → marker bubbles are placed without overlapping',
   boardBubbles.bubbles === 3 && boardBubbles.overlaps === 0,
+  JSON.stringify(boardBubbles));
+check('board → marker bubbles never cover a pin dot',
+  boardBubbles.dotsCovered === 0,
   JSON.stringify(boardBubbles));
 check('board → marker bubbles keep clear of the walls',
   boardBubbles.onWall === 0,

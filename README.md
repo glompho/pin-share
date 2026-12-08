@@ -33,8 +33,9 @@ plan and the font are inlined, and the pins live in the URL.
   (delete asks once).
 - **Pin display** — the segmented control on the right shows full pins, mid-size numbered
   dots, or hides them. The choice is remembered.
-- **Markers** — each pin's number bubble is nudged around its pin to stay clear of the
-  hand-drawn wall lines, with the stem still pointing at the exact spot.
+- **Markers** — each pin's number bubble is nudged around its pin, avoiding the pins'
+  exact spots first, then other bubbles, and the hand-drawn wall lines last. The stem
+  still points at the exact spot.
 - **Place Labels** hides the area names; the chevron on the card tucks it away, and
   **Details** brings it back.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
@@ -78,14 +79,14 @@ index.html               the built, self-contained page
 src/index.template.html  source: markup, CSS and JS
 src/map.svg              the hand-drawn plan
 build.mjs                inlines src/map.svg → index.html
-check.mjs                browser checks (125)
+check.mjs                browser checks (126)
 check-edge.mjs           edge cases (34)
 docs/                    screenshots
 ```
 
 ```bash
 node build.mjs
-node check.mjs        # 125 checks, drives a local Chrome over CDP on port 9222
+node check.mjs        # 126 checks, drives a local Chrome over CDP on port 9222
 node check-edge.mjs
 ```
 

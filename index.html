@@ -1985,6 +1985,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
      marker bubbles clear of the ink. */
   const WALL_MARGIN = 3;    // clear px kept off the wall ink
   const WALL_CELLS = 16;    // wall spatial-grid resolution
+  const DOT_CLEAR = 12;     // clear px kept between a bubble and a pin's exact spot
   const BUBBLE_ANGLES = [0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100, 120, -120, 140, -140, 160, -160, 180];
 
   let wallGrid;             // { n, cells: Map<"i,j", [[ax,ay,bx,by], …]> }
@@ -2105,6 +2106,14 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     && a.top < b.bottom + pad
     && a.bottom > b.top - pad;
 
+  /* Lexicographic compare, so the first difference decides the priority. */
+  function lexLess(a, b) {
+    for (let i = 0; i < a.length; i += 1) {
+      if (a[i] !== b[i]) return a[i] < b[i];
+    }
+    return false;
+  }
+
   const insideView = (rect, view) => rect.left >= view.left + 6
     && rect.top >= view.top + 6
     && rect.right <= view.right - 6
@@ -2184,6 +2193,10 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
     const view = els.viewport.getBoundingClientRect();
     const placed = [];
+    const dots = items.map((item) => ({
+      x: item.rect.left + item.w / 2,
+      y: item.rect.top + item.h - 6.5,
+    }));
 
     items.sort((a, b) => {
       if (a.index === state.selected) return -1;
@@ -2197,26 +2210,31 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       const radius = Math.max(0, dotY - item.bh / 2);
       if (!radius) continue;
 
-      let pick = null;
-      let least = null;
-      let fallback = null;
+      const reach = item.bw / 2 + DOT_CLEAR;
+      let choice = null;
+      let bestKey = null;
 
-      for (const candidate of bubbleCandidates(dotX, dotY, radius)) {
+      for (const [order, candidate] of bubbleCandidates(dotX, dotY, radius).entries()) {
         const rect = bubbleRect(item.rect, candidate.x, candidate.y, item.bw, item.bh);
         if (!insideView(rect, view)) continue;
-        const hits = wallHits(rect, stage);
-        if (!fallback || hits < fallback.hits) fallback = { candidate, hits };
-        if (placed.some((other) => overlaps(rect, other, 2))) continue;
-        if (hits === 0) { pick = candidate; break; }
-        if (!least || hits < least.hits) least = { candidate, hits };
+
+        const cx = item.rect.left + candidate.x;
+        const cy = item.rect.top + candidate.y;
+        let dotHits = 0;
+        for (const dot of dots) {
+          const dx = cx - dot.x;
+          const dy = cy - dot.y;
+          if (dx * dx + dy * dy < reach * reach) dotHits += 1;
+        }
+        const bubbleHits = placed.filter((other) => overlaps(rect, other, 2)).length;
+        const wallHitsCount = wallHits(rect, stage);
+
+        /* Avoid the pins' exact spots first, then other bubbles, then walls. */
+        const key = [dotHits, bubbleHits, wallHitsCount, order];
+        if (!bestKey || lexLess(key, bestKey)) { bestKey = key; choice = candidate; }
       }
 
-      /* The marker always shows: a wall-free slot if possible, else the
-         clearest one, and finally the plain "above" position. */
-      const choice = pick
-        || (least && least.candidate)
-        || (fallback && fallback.candidate)
-        || { x: dotX, y: dotY - radius };
+      if (!choice) choice = { x: dotX, y: dotY - radius };
       const dx = choice.x - dotX;
       const dy = choice.y - dotY;
 
