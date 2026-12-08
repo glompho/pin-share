@@ -1420,6 +1420,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     addBtn: $('addBtn'),
     copyBtn: $('copyBtn'),
     shareBtn: $('shareBtn'),
+    listCopyBtn: $('listCopyBtn'),
+    listShareBtn: $('listShareBtn'),
     editBtn: $('editBtn'),
     removeBtn: $('removeBtn'),
     problemsBtn: $('problemsBtn'),
@@ -2927,6 +2929,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     });
     els.copyBtn.addEventListener('click', copyLink);
     els.shareBtn.addEventListener('click', shareLink);
+    els.listCopyBtn.addEventListener('click', copyLink);
+    els.listShareBtn.addEventListener('click', shareLink);
     els.editBtn.addEventListener('click', () => {
       if (state.selected === null) return;
       startPicking({ editing: true });

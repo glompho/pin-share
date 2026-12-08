@@ -564,6 +564,18 @@ check('problems list labels the rows', list.first === 'Murple 24', list.first);
 
 await page.screenshot({ path: 'pin-share/docs/card-list.png' });
 
+/* The list view's copy/share buttons use the same handlers as the card. */
+await page.evaluate(() => { navigator.share = undefined; });
+await page.click('#listCopyBtn');
+await new Promise((r) => setTimeout(r, 300));
+const listCopyToast = await page.evaluate(() => document.getElementById('toast').textContent);
+check('list → copy link gives feedback', /Link copied/.test(listCopyToast), listCopyToast);
+
+await page.click('#listShareBtn');
+await new Promise((r) => setTimeout(r, 300));
+const listShareToast = await page.evaluate(() => document.getElementById('toast').textContent);
+check('list → share falls back to copy', /Link copied/.test(listShareToast), listShareToast);
+
 await page.evaluate(() => document.querySelectorAll('.problem')[2].click());
 await new Promise((r) => setTimeout(r, 400));
 const jumped = await page.evaluate(() => ({

@@ -83,14 +83,14 @@ index.html               the built, self-contained page
 src/index.template.html  source: markup, CSS and JS
 src/map.svg              the hand-drawn plan
 build.mjs                inlines src/map.svg → index.html
-check.mjs                browser checks (128)
+check.mjs                browser checks (130)
 check-edge.mjs           edge cases (34)
 docs/                    screenshots
 ```
 
 ```bash
 node build.mjs
-node check.mjs        # 128 checks, drives a local Chrome over CDP on port 9222
+node check.mjs        # 130 checks, drives a local Chrome over CDP on port 9222
 node check-edge.mjs
 ```
 
