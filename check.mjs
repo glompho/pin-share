@@ -22,33 +22,33 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 };
 
-/* 1 — a full shared link */
-await page.goto(`${url}#p=5109,4714&c=murple&t=Nice+crimp+by+the+ar%C3%AAtes&n=Chris`, { waitUntil: 'load' });
+/* 1 — a shared board link with one pin */
+await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp+by+the+ar%C3%AAtes`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 
 const view = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   area: document.getElementById('spotArea').textContent,
   caption: document.getElementById('spotCaption').textContent,
-  hasNameRow: Boolean(document.getElementById('spotBy')),
   cardHidden: document.getElementById('card').hidden,
   promptHidden: document.getElementById('dropBtn').hidden,
   docTitle: document.title,
   pinLabel: document.querySelector('.pin__label')?.textContent,
   pinCount: document.querySelectorAll('.pin').length,
+  pinNumber: document.querySelector('.pin__num')?.textContent,
   zoom: document.getElementById('stage').style.transform,
   pinScale: getComputedStyle(document.getElementById('stage')).getPropertyValue('--pin-scale'),
   font: getComputedStyle(document.querySelector('.card__title')).fontFamily,
 }));
-check('hash link → card shows the colour', view.title === 'Murple', view.title);
-check('hash link → area detected', view.area === 'Barrel', view.area);
-check('hash link → caption decoded', view.caption === 'Nice crimp by the arêtes', view.caption);
-check('old n= links still open, name ignored', !view.hasNameRow);
-check('hash link → card shown, prompt hidden', !view.cardHidden && view.promptHidden);
-check('hash link → document title', view.docTitle === 'Nice crimp by the arêtes — Pinboard', view.docTitle);
-check('hash link → one pin marker', view.pinCount === 1, String(view.pinCount));
-check('hash link → pin label', view.pinLabel === 'Murple · Barrel', view.pinLabel);
-check('hash link → opens zoomed on the spot', /scale\(1\.45\)/.test(view.zoom), view.zoom);
+check('link → card shows the colour and number', view.title === 'Murple 24', view.title);
+check('link → area detected', view.area === 'Barrel', view.area);
+check('link → caption decoded', view.caption === 'Nice crimp by the arêtes', view.caption);
+check('link → card shown, prompt hidden', !view.cardHidden && view.promptHidden);
+check('link → document title', view.docTitle === 'Nice crimp by the arêtes — Pinboard', view.docTitle);
+check('link → one pin marker', view.pinCount === 1, String(view.pinCount));
+check('link → pin label', view.pinLabel === 'Murple 24 · Barrel', view.pinLabel);
+check('link → number on the pin', view.pinNumber === '24', view.pinNumber);
+check('link → opens zoomed on the spot', /scale\(1\.45\)/.test(view.zoom), view.zoom);
 check('heading font is Excalifont', view.font.includes('Excalifont'), view.font);
 
 await new Promise((r) => setTimeout(r, 400));
@@ -97,7 +97,7 @@ check('no hash → default title', landing.title === 'Pinboard — The Climbing 
 await page.screenshot({ path: 'pin-share/docs/landing.png' });
 
 /* 3b — the card can be tucked away and brought back */
-await page.goto(`${url}#p=5109,4714&c=murple&t=Nice+crimp&n=Chris`, { waitUntil: 'load' });
+await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await new Promise((r) => setTimeout(r, 350));
 await page.click('#cardHide');
@@ -162,15 +162,14 @@ await new Promise((r) => setTimeout(r, 350));
 
 const created = await page.evaluate(() => {
   const hash = location.hash;
-  const params = new URLSearchParams(hash.slice(1));
-  const [x, y] = params.get('p').split(',').map(Number);
+  const fields = hash.replace(/^#pins=/, '').split(';')[0].split(',');
   return {
     hash,
-    x: x / 10000,
-    y: y / 10000,
-    colour: params.get('c'),
-    caption: params.get('t'),
-    name: params.get('n'),
+    x: Number(fields[0]) / 10000,
+    y: Number(fields[1]) / 10000,
+    colour: fields[2],
+    number: fields[3],
+    caption: fields[4] ? decodeURIComponent(fields[4].replace(/\+/g, '%20')) : '',
     dialogOpen: document.getElementById('composer').open,
     spotTitle: document.getElementById('spotTitle').textContent,
     pinCount: document.querySelectorAll('.pin').length,
@@ -181,7 +180,6 @@ const created = await page.evaluate(() => {
 check('create → hash has the coordinate', Math.abs(created.x - (0.31 * (box.w / box.w))) >= 0 && created.x > 0.25 && created.x < 0.37, created.hash);
 check('create → colour in hash', created.colour === 'green', String(created.colour));
 check('create → caption in hash', created.caption === 'The good crimp', String(created.caption));
-check('create → no name in the link', created.name === null, String(created.name));
 check('create → dialog closed', !created.dialogOpen);
 check('create → panel updated', created.spotTitle === 'Green', created.spotTitle);
 check('create → single pin, no draft', created.pinCount === 1 && created.draftCount === 0);
@@ -224,8 +222,9 @@ check('the number shows on the draft pin', detected.draftNumber === '24', detect
 await page.click('#savePin');
 await new Promise((r) => setTimeout(r, 350));
 const detectedHash = await page.evaluate(() => location.hash);
-check('detected colour travels in the link', /c=irn-bru/.test(detectedHash), detectedHash);
-check('detected number travels in the link', /num=24\b/.test(detectedHash), detectedHash);
+const detectedFields = detectedHash.replace(/^#pins=/, '').split(';')[0].split(',');
+check('detected colour travels in the link', detectedFields[2] === 'irn-bru', detectedHash);
+check('detected number travels in the link', detectedFields[3] === '24', detectedHash);
 const numbered = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   pinNumber: document.querySelector('.pin .pin__num')?.textContent || '',
@@ -299,7 +298,10 @@ check('removing the digits leaves the typed number', keptNumber.number === '7', 
 await page.click('#savePin');
 await new Promise((r) => setTimeout(r, 350));
 const manualHash = await page.evaluate(() => location.hash);
-check('typed number travels in the link', /num=7\b/.test(manualHash) && /c=murple/.test(manualHash), manualHash);
+const manualFields = manualHash.replace(/^#pins=/, '').split(';')[0].split(',');
+check('typed number travels in the link',
+  manualFields[3] === '7' && manualFields[2] === 'murple',
+  manualHash);
 
 /* 5 — that link reopens the same pin */
 await page.goto(`${url}${generatedHash}`, { waitUntil: 'load' });
@@ -344,12 +346,11 @@ await page.evaluate(() => { document.getElementById('caption').value = 'Moved to
 await page.click('#savePin');
 await new Promise((r) => setTimeout(r, 350));
 const moved = await page.evaluate(() => {
-  const params = new URLSearchParams(location.hash.slice(1));
-  const [x, y] = params.get('p').split(',').map(Number);
+  const fields = location.hash.replace(/^#pins=/, '').split(';')[0].split(',');
   return {
     hash: location.hash,
-    x: x / 10000,
-    y: y / 10000,
+    x: Number(fields[0]) / 10000,
+    y: Number(fields[1]) / 10000,
     caption: document.getElementById('spotCaption').textContent,
     pickbar: !document.getElementById('pickbar').hidden,
   };
@@ -379,7 +380,7 @@ const kbClosed = await page.evaluate(() => ({
 check('keyboard → Escape closes and clears the draft', !kbClosed.open && kbClosed.draft === 0);
 
 /* 6 — coordinate-only link (no colour/note) */
-await page.goto(`${url}#p=5600,700`, { waitUntil: 'load' });
+await page.goto(`${url}#pins=5600,700`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const bare = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
@@ -392,6 +393,116 @@ check('bare coordinate → area', bare.area === 'Comp Wall', bare.area);
 check('bare coordinate → no caption row', bare.captionHidden);
 check('bare coordinate → pin label says off-piste', bare.label === 'Off-piste · Comp Wall', bare.label);
 
+/* 6b — a board of several pins */
+const board = [
+  '5109,4714,murple,24,Nice+crimp',
+  '3100,6200,green,,The+good+crimp',
+  '7000,7000,wasp,7,Wasp+7',
+].join(';');
+await page.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+const boardView = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  selected: document.querySelectorAll('.pin.is-selected').length,
+  title: document.getElementById('spotTitle').textContent,
+  problems: !document.getElementById('problemsBtn').hidden,
+  count: document.getElementById('problemsCount').textContent,
+  labels: [...document.querySelectorAll('.pin__label')].map((l) => getComputedStyle(l).opacity),
+  docTitle: document.title,
+}));
+check('board → three pins', boardView.pins === 3, String(boardView.pins));
+check('board → exactly one selected', boardView.selected === 1, String(boardView.selected));
+check('board → card shows the first pin', boardView.title === 'Murple 24', boardView.title);
+check('board → problems button counts them', boardView.problems && boardView.count === '3', boardView.count);
+check('board → only the selected label shows',
+  boardView.labels[0] === '1' && boardView.labels[1] === '0' && boardView.labels[2] === '0',
+  boardView.labels.join(','));
+check('board → document title counts pins', boardView.docTitle === '3 pins — Pinboard', boardView.docTitle);
+
+await new Promise((r) => setTimeout(r, 400));
+await page.evaluate(() => document.activeElement?.blur());
+await page.screenshot({ path: 'pin-share/docs/board.png' });
+
+await page.click('#problemsBtn');
+await new Promise((r) => setTimeout(r, 300));
+const list = await page.evaluate(() => ({
+  open: document.getElementById('problems').open,
+  rows: document.querySelectorAll('.problem').length,
+  selected: document.querySelectorAll('.problem.is-selected').length,
+  first: document.querySelector('.problem__title').textContent,
+}));
+check('problems list opens with every pin', list.open && list.rows === 3, String(list.rows));
+check('problems list marks the selection', list.selected === 1, String(list.selected));
+check('problems list labels the rows', list.first === 'Murple 24', list.first);
+
+await page.evaluate(() => document.querySelectorAll('.problem')[2].click());
+await new Promise((r) => setTimeout(r, 400));
+const jumped = await page.evaluate(() => ({
+  title: document.getElementById('spotTitle').textContent,
+  open: document.getElementById('problems').open,
+  pin: document.querySelector('.pin.is-selected .pin__num')?.textContent,
+}));
+check('picking from the list selects that pin', jumped.title === 'Wasp 7' && jumped.pin === '7' && !jumped.open, JSON.stringify(jumped));
+
+/* adding a fourth pin from the tools */
+await page.click('#addBtn');
+await new Promise((r) => setTimeout(r, 200));
+const tap = await page.evaluate(() => {
+  const r = document.getElementById('viewport').getBoundingClientRect();
+  return { x: r.left + r.width * 0.6, y: r.top + r.height * 0.3 };
+});
+await page.mouse.click(tap.x, tap.y);
+await page.waitForSelector('#composer[open]');
+await page.type('#caption', 'Blue 9');
+await page.click('#savePin');
+await new Promise((r) => setTimeout(r, 450));
+const added = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  tuples: location.hash.replace(/^#pins=/, '').split(';').length,
+  title: document.getElementById('spotTitle').textContent,
+  count: document.getElementById('problemsCount').textContent,
+}));
+check('add → a fourth pin appears', added.pins === 4, String(added.pins));
+check('add → the link carries four pins', added.tuples === 4, String(added.tuples));
+check('add → the new pin is selected', added.title === 'Blue 9', added.title);
+check('add → the problems count follows', added.count === '4', added.count);
+
+/* removing a pin */
+await page.click('#removeBtn');
+const armedText = await page.evaluate(() => document.getElementById('removeBtn').textContent);
+await page.click('#removeBtn');
+await new Promise((r) => setTimeout(r, 400));
+const removed = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  tuples: location.hash.replace(/^#pins=/, '').split(';').length,
+  title: document.getElementById('spotTitle').textContent,
+}));
+check('remove → asks first', armedText === 'Remove?', armedText);
+check('remove → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
+check('remove → selection moves to a neighbour', Boolean(removed.title), removed.title);
+
+/* 6c — the 40-pin cap and long-link warning */
+const many = Array.from({ length: 41 }, (_, i) => `${1000 + i * 50},${1000 + i * 50},blue,${i},`).join(';');
+await page.goto(`${url}#pins=${many}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+const capped = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  dense: document.getElementById('markers').classList.contains('markers--dense'),
+}));
+check('a link cannot carry more than 40 pins', capped.pins === 40, String(capped.pins));
+check('large boards use compact pins', capped.dense);
+await page.click('#addBtn');
+const capToast = await page.evaluate(() => document.getElementById('toast').textContent);
+check('adding past the cap is refused', /40 pins/.test(capToast), capToast);
+
+const longPins = Array.from({ length: 40 }, (_, i) => `${1000 + i * 40},${1000 + i * 40},blue,${i},${'x'.repeat(100)}`).join(';');
+await page.goto(`${url}#pins=${longPins}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await page.click('#copyBtn');
+await new Promise((r) => setTimeout(r, 350));
+const longToast = await page.evaluate(() => document.getElementById('toast').textContent);
+check('long links warn when copied', /long/i.test(longToast), longToast);
+
 /* 7 — network + console */
 const nonFile = requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:'));
 check('no external requests', nonFile.length === 0, nonFile.join(', '));
@@ -399,7 +510,7 @@ check('no console errors', errors.length === 0, errors.join(' | '));
 
 /* 8 — mobile */
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-await page.goto(`${url}#p=5109,4714&c=murple&t=Nice+crimp&n=Chris`, { waitUntil: 'load' });
+await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
 await new Promise((r) => setTimeout(r, 300));
 const mobile = await page.evaluate(() => {
   const card = document.getElementById('card').getBoundingClientRect();

@@ -1,58 +1,58 @@
 # Pinboard
 
-One pin, in the link. A single-file share page for The Climbing Works floor plan: pick a
-spot, add a note, send the URL.
+Pins in the link. A single-file share page for The Climbing Works floor plan: drop one pin
+or thirty-four, add problems and numbers, and send the URL.
 
 **Live:** <https://glompho.github.io/pin-share/>
 
-![A shared pin on desktop](docs/desktop.png)
+![A board of pins](docs/board.png)
 
 ## Use it
 
 `index.html` is the whole application. No server, no accounts, no network requests — the
-plan and the font are inlined, and the pin lives in the URL.
+plan and the font are inlined, and the pins live in the URL.
 
-1. Tap a spot on the plan (or press **Drop a pin**, or focus the map and press **Enter**).
-2. Optionally pick a circuit colour and add a note.
-3. **Create link** puts the pin in the address bar and copies it. Send it.
+1. Tap a spot on the plan to drop a pin (or press **Drop a pin** / **Add pin**).
+2. Optionally pick a circuit colour and add a note. If you don't pick a colour, one named
+   in the note is used; the first number in the note fills the **Number** field.
+3. **Create link** puts the board in the address bar and copies it. Send it.
+4. Tap a pin to select it, or open **Problems (n)** for the whole list.
 
 ![The composer](docs/composer.png)
 
 - Colours are the Works circuits: Blue, Green, Purple, Red, Irn Bru, Mint, Wasp, Murple
   (purple + mint) and Yellow — or **Off-piste**.
-- If you don't pick a colour, one named in the note is picked up for you (“Irn Bru 24 with
-  the hard side pull move” → Irn Bru). The first number in the note fills the **Number**
-  field, and both ride on the pin: the bubble shows 24, the card reads “Irn Bru 24”. An
-  explicit choice or typed number always wins.
-- The area (“Barrel”, “Room of Doom”) is guessed from the nearest label on the plan and is
-  never stored.
-- **Edit pin** moves it, **Start over** clears the link. **Place Labels** hides the area
-  names; the chevron on the card tucks it away, and **Details** brings it back.
+- The area (“Barrel”, “Room of Doom”) is guessed from the nearest label and never stored.
+- **Edit pin** moves it; **Remove** asks once, then deletes it.
+- **Place Labels** hides the area names; the chevron on the card tucks it away, and
+  **Details** brings it back.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
   focus.
 
 ## The link
 
 ```
-https://glompho.github.io/pin-share/#p=5109,4714&c=murple&num=24&t=Nice+crimp
+https://glompho.github.io/pin-share/#pins=5109,4714,murple,24,Nice+crimp;3100,6200,green,,The+good+crimp
 ```
 
-| key | value |
-| --- | --- |
-| `p` | **required.** `x,y` — the spot as integers 0–10000 across/down the plan. |
-| `c` | optional colour id: `blue`, `green`, `purple`, `red`, `irn-bru`, `mint`, `wasp`, `murple`, `yellow`. |
-| `num` | optional problem number, up to 4 digits. |
-| `t` | optional note, up to 140 characters. |
+Pins are semicolon-separated tuples of `x,y,colour,number,note`:
 
-`#p=5109,4714` on its own is a valid link. Everything after `#` stays in the browser — it is
-never sent to a server, so it works from `file://` too. Unknown colours are ignored,
-out-of-range coordinates are clamped, and text is always treated as text. Older links with
-`n=` still open; the name is ignored.
+| field | value |
+| --- | --- |
+| `x,y` | **required.** Integers 0–10000 across/down the plan. |
+| `colour` | One of the ids above, or empty for off-piste. |
+| `number` | 1–4 digits, or empty. |
+| `note` | Percent-encoded (spaces as `+`), up to 140 characters. |
+
+Everything after `#` stays in the browser — it is never sent to a server, so it works from
+`file://` too. Up to 40 pins; unknown colours and malformed tuples are ignored, coordinates
+are clamped, and text is always treated as text. Links in the old `#p=…` shape no longer
+load.
 
 ## Hosting
 
 `index.html` is a static file: open it, send it, or drop it on GitHub Pages, Netlify,
-Cloudflare Pages or any bucket. Links are built from the current URL, so sub-paths work.
+Cloudflare Pages or any bucket.
 
 ## Working on it
 
@@ -61,19 +61,19 @@ index.html               the built, self-contained page
 src/index.template.html  source: markup, CSS and JS
 src/map.svg              the hand-drawn plan
 build.mjs                inlines src/map.svg → index.html
-check.mjs                browser checks (84)
-check-edge.mjs           edge cases (33)
+check.mjs                browser checks (104)
+check-edge.mjs           edge cases (34)
 docs/                    screenshots
 ```
 
 ```bash
 node build.mjs
-node check.mjs        # 84 checks, drives a local Chrome over CDP on port 9222
+node check.mjs        # 104 checks, drives a local Chrome over CDP on port 9222
 node check-edge.mjs
 ```
 
 ## Limits
 
-- One pin per link.
-- Notes ≤140 characters, to keep URLs pastable.
-- Nothing is stored: the link is the whole pin.
+- Up to 40 pins per link. Long links warn when copied — notes are what stretch them.
+- Notes ≤140 characters.
+- Nothing is stored: the link is the whole board.

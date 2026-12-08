@@ -17,7 +17,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* unicode + plus + html in the caption */
 const tricky = 'Crimp <b>not bold</b> & 50% + “quotes” 😀';
-const hash = `#p=8750,8600&c=irn-bru&t=${encodeURIComponent(tricky)}`;
+const hash = `#pins=8750,8600,irn-bru,,${encodeURIComponent(tricky).replace(/%20/g, '+')}`;
 await page.goto(url + hash, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const escaped = await page.evaluate(() => ({
@@ -40,7 +40,7 @@ const copied = await page.evaluate(() => {
 check('copy button present', copied === 'found');
 
 /* unknown colour is ignored, coordinate is clamped */
-await page.goto(`${url}#p=99999,-200&c=chartreuse`, { waitUntil: 'load' });
+await page.goto(`${url}#pins=99999,-200,chartreuse`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const weird = await page.evaluate(() => ({
   transform: document.querySelector('.pin').style.cssText,
@@ -51,10 +51,13 @@ const weird = await page.evaluate(() => ({
 check('out-of-range coordinate is clamped', weird.x === '100%' && weird.y === '0%', `${weird.x} ${weird.y}`);
 check('unknown colour falls back to off-piste', weird.title === 'Off-piste', weird.title);
 
-/* start over clears everything */
-await page.goto(`${url}#p=5109,4714&c=murple&t=Hello`, { waitUntil: 'load' });
+/* remove takes two clicks and clears the board */
+await page.goto(`${url}#pins=5109,4714,murple,,Hello`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await page.click('#newBtn');
+await page.click('#removeBtn');
+const armed = await page.evaluate(() => document.getElementById('removeBtn').textContent);
+check('remove arms before deleting', armed === 'Remove?', armed);
+await page.click('#removeBtn');
 await wait(350);
 const cleared = await page.evaluate(() => ({
   hash: location.hash,
@@ -63,13 +66,13 @@ const cleared = await page.evaluate(() => ({
   card: document.getElementById('card').hidden,
   title: document.title,
 }));
-check('start over clears the hash', cleared.hash === '', JSON.stringify(cleared.hash));
-check('start over removes the pin', cleared.pin === 0 && cleared.prompt);
-check('start over hides the card', cleared.card);
-check('start over resets the title', cleared.title === 'Pinboard — The Climbing Works', cleared.title);
+check('remove clears the hash when the last pin goes', cleared.hash === '', JSON.stringify(cleared.hash));
+check('remove removes the pin', cleared.pin === 0 && cleared.prompt);
+check('remove hides the card', cleared.card);
+check('empty board resets the title', cleared.title === 'Pinboard — The Climbing Works', cleared.title);
 
 /* share falls back to copy on desktop */
-await page.goto(`${url}#p=5109,4714`, { waitUntil: 'load' });
+await page.goto(`${url}#pins=5109,4714,murple,,`, { waitUntil: 'load' });
 await page.evaluate(() => { navigator.share = undefined; });
 await page.click('#shareBtn');
 await wait(300);
@@ -78,7 +81,7 @@ check('share button gives feedback', /copied|couldn’t/i.test(await page.evalua
 /* a range of viewports keeps the pin on screen and the page unscrollable */
 for (const [w, h, name] of [[1920, 1080, '1920'], [1280, 720, '1280'], [1024, 800, '1024'], [820, 1180, 'tablet']]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
-  await page.goto(`${url}#p=5109,4714&c=murple&t=Nice+crimp`, { waitUntil: 'load' });
+  await page.goto(`${url}#pins=5109,4714,murple,,Nice+crimp`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
   await wait(150);
   const fit = await page.evaluate(() => {

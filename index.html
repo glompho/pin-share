@@ -171,6 +171,7 @@ button { cursor: pointer; }
 }
 
 .card__minor button:hover { text-decoration-color: var(--ink-soft); }
+.card__minor button.is-armed { color: var(--accent-deep); }
 
 /* ------------------------------------------------------------------ prompt --- */
 .prompt {
@@ -457,6 +458,92 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .pin--draft { opacity: 0.55; pointer-events: none; }
 .pin--draft .pin__bubble { border-style: dashed; }
 .pin--draft .pin__label { display: none; }
+
+.pin.is-selected { z-index: 40; }
+.pin.is-selected .pin__bubble { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* A board keeps only the selected label; a single pin always shows it. */
+.markers--many .pin__label { opacity: 0; transform: translate(-50%, 3px); }
+.markers--many .pin.is-selected .pin__label { opacity: 1; transform: translateX(-50%); }
+
+/* Past a handful of pins, shrink them so the plan stays readable. */
+.markers--dense .pin { width: 50px; height: 68px; }
+.markers--dense .pin__bubble { width: 44px; height: 44px; margin-left: -22px; }
+.markers--dense .pin__bubble svg { width: 20px; height: 20px; }
+.markers--dense .pin__num { font-size: 15px; }
+.markers--dense .pin__stem { top: 45px; height: 14px; }
+.markers--dense .pin__dot { bottom: 2px; }
+.markers--dense .pin__label { font-size: 9.5px; padding: 4px 8px; }
+
+/* ------------------------------------------------------------------ list --- */
+.sheet--list {
+  width: min(380px, calc(100vw - 32px));
+  gap: 14px;
+}
+
+.problem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: min(58vh, 460px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.problem {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+}
+
+.problem:hover { background: var(--sunken); }
+.problem.is-selected { background: var(--sunken); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+.problem__disc {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--pin-bg, var(--ink-soft));
+  background-origin: border-box;
+}
+
+.problem__body { display: flex; flex-direction: column; min-width: 0; }
+
+.problem__title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.problem__area {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.problem__note {
+  margin-left: auto;
+  max-width: 42%;
+  overflow: hidden;
+  font-size: 10.5px;
+  color: var(--faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* --------------------------------------------------------------- chrome --- */
 .map-tools {
@@ -828,7 +915,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 }
 
 @media (max-width: 600px) {
-  #composer { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
+  #composer,
+  #problems { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
 
   .sheet {
     width: 100%;
@@ -838,6 +926,9 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   }
 
   .sheet__head h2 { font-size: 31px; }
+
+  .sheet--list { max-height: 84dvh; }
+  .problem-list { max-height: 56dvh; }
 
   .pin { width: 56px; height: 76px; }
   .pin__bubble { width: 50px; height: 50px; margin-left: -25px; }
@@ -874,6 +965,10 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     </div>
 
     <div class="map-tools">
+      <button class="map-tool" id="addBtn" type="button" aria-label="Add a pin" title="Add a pin" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Add pin</span>
+      </button>
       <button class="map-tool" id="locateBtn" type="button" aria-label="Centre on the pin" title="Centre on the pin" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
         <span>Find pin</span>
@@ -929,7 +1024,9 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     <div class="card__minor">
       <button type="button" id="editBtn">Edit pin</button>
       <span aria-hidden="true">·</span>
-      <button type="button" id="newBtn">Start over</button>
+      <button type="button" id="removeBtn">Remove</button>
+      <span aria-hidden="true" id="problemsSep" hidden>·</span>
+      <button type="button" id="problemsBtn" hidden>Problems (<span id="problemsCount">0</span>)</button>
     </div>
   </section>
 
@@ -984,6 +1081,21 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       <button class="btn btn--primary" type="submit" id="savePin">Create link</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="problems" aria-labelledby="problemsTitle" tabindex="-1">
+  <div class="sheet sheet--list">
+    <div class="sheet__head">
+      <div>
+        <p class="eyebrow">This link</p>
+        <h2 id="problemsTitle">Problems</h2>
+      </div>
+      <button class="iconbtn" type="button" data-problems-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <ul class="problem-list" id="problemList"></ul>
+  </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1093,15 +1205,21 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     cardArea: $('spotArea'),
     cardNote: $('spotCaption'),
     dropBtn: $('dropBtn'),
+    addBtn: $('addBtn'),
     copyBtn: $('copyBtn'),
     shareBtn: $('shareBtn'),
     editBtn: $('editBtn'),
-    newBtn: $('newBtn'),
+    removeBtn: $('removeBtn'),
+    problemsBtn: $('problemsBtn'),
+    problemsCount: $('problemsCount'),
+    problemsSep: $('problemsSep'),
     locateBtn: $('locateBtn'),
     labelsBtn: $('labelsBtn'),
     pickbar: $('pickbar'),
     pickText: $('pickText'),
     pickCancel: $('pickCancel'),
+    problems: $('problems'),
+    problemList: $('problemList'),
     composer: $('composer'),
     pinForm: $('pinForm'),
     composerEyebrow: $('composerEyebrow'),
@@ -1119,7 +1237,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   const mobileQuery = window.matchMedia('(max-width: 920px)');
 
   const state = {
-    pin: null,        // { x, y, colour, number, caption }
+    pins: [],         // [{ x, y, colour, number, caption }]
+    selected: null,   // index into pins
     draft: null,      // { x, y, colour, picked } while the composer is open
     picking: false,
     zoom: 1,
@@ -1129,8 +1248,9 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     baseH: 0,
     labels: true,
     details: true,
-    fresh: false,
+    freshIndex: null,
     editing: false,
+    editingIndex: null,
   };
 
   const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -1176,56 +1296,73 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
   /* -------------------------------------------------------------- hash i/o --- */
 
-  function readHash() {
-    const raw = location.hash.replace(/^#/, '');
-    if (!raw) return null;
-    let params;
-    try {
-      params = new URLSearchParams(raw);
-    } catch {
-      return null;
-    }
-    const point = params.get('p');
-    if (!point) return null;
-    const [rawX, rawY] = point.split(',');
-    if (!rawX || !rawY) return null;
-    const x = Number(rawX);
-    const y = Number(rawY);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  /* The board codec: #pins=x,y,colour,number,note;x,y,…;… */
+  const MAX_PINS = 40;
+  const MAX_HASH = 4000;
 
-    const colour = colourFor(params.get('c') || '');
-    const caption = (params.get('t') || '').trim().slice(0, 140);
-    const number = cleanNumber(params.get('num') || '');
-
-    return {
-      x: clamp(x / SCALE, 0, 1),
-      y: clamp(y / SCALE, 0, 1),
-      colour: colour ? colour.id : null,
-      caption,
-      number,
-    };
+  function encodeField(value) {
+    return encodeURIComponent(String(value)).replace(/%20/g, '+');
   }
 
-  function hashFor(pin) {
-    const params = new URLSearchParams();
-    params.set('p', `${Math.round(pin.x * SCALE)},${Math.round(pin.y * SCALE)}`);
-    if (pin.colour) params.set('c', pin.colour);
-    if (pin.number) params.set('num', pin.number);
-    if (pin.caption) params.set('t', pin.caption);
-    // Keep the coordinate readable in the address bar.
-    return params.toString().replace(/%2C/g, ',');
+  function decodeField(value) {
+    try {
+      return decodeURIComponent(value.replace(/\+/g, '%20'));
+    } catch {
+      return '';
+    }
+  }
+
+  function readBoard() {
+    const raw = location.hash.replace(/^#/, '');
+    const match = /(?:^|&)pins=([^&]*)/.exec(raw);
+    if (!match) return [];
+
+    const pins = [];
+    for (const tuple of match[1].split(';')) {
+      if (!tuple) continue;
+      const fields = tuple.split(',');
+      if (fields.length < 2) continue;
+      const x = Number(fields[0]);
+      const y = Number(fields[1]);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const colour = colourFor(fields[2] || '');
+      pins.push({
+        x: clamp(x / SCALE, 0, 1),
+        y: clamp(y / SCALE, 0, 1),
+        colour: colour ? colour.id : null,
+        number: cleanNumber(fields[3] || ''),
+        caption: decodeField(fields[4] || '').trim().slice(0, 140),
+      });
+      if (pins.length >= MAX_PINS) break;
+    }
+    return pins;
+  }
+
+  function boardHash(pins) {
+    const payload = pins.map((pin) => [
+      Math.round(pin.x * SCALE),
+      Math.round(pin.y * SCALE),
+      pin.colour || '',
+      pin.number || '',
+      pin.caption ? encodeField(pin.caption) : '',
+    ].join(',')).join(';');
+    return `#pins=${payload}`;
   }
 
   function baseUrl() {
     return location.href.split('#')[0];
   }
 
-  function urlFor(pin) {
-    return `${baseUrl()}#${hashFor(pin)}`;
+  function urlFor(pins) {
+    return `${baseUrl()}${boardHash(pins)}`;
   }
 
-  function writeHash(pin) {
-    const hash = `#${hashFor(pin)}`;
+  function writeHash(pins) {
+    if (!pins.length) {
+      clearHash();
+      return;
+    }
+    const hash = boardHash(pins);
     if (location.hash === hash) return;
     try {
       history.replaceState(null, '', hash);
@@ -1241,6 +1378,10 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     } catch {
       location.hash = '';
     }
+  }
+
+  function linkIsLong(pins) {
+    return urlFor(pins).length > MAX_HASH;
   }
 
   /* ------------------------------------------------------------------ view --- */
@@ -1320,13 +1461,39 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   }
 
   function focusPin(pin, zoom, animate) {
+    const index = state.pins.indexOf(pin);
+    if (index >= 0) state.freshIndex = index;
     centreOn(pin.x, pin.y, zoom, animate);
-    state.fresh = true;
     renderMarkers();
     setTimeout(() => {
-      state.fresh = false;
+      state.freshIndex = null;
       for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
     }, 2800);
+  }
+
+  /* Open on the whole board: one pin zooms in, several fit their bounds. */
+  function focusBoard(animate) {
+    if (!state.pins.length) return;
+    if (state.pins.length === 1) {
+      focusPin(state.pins[0], 1.45, animate);
+      return;
+    }
+    fitBase();
+    const xs = state.pins.map((pin) => pin.x);
+    const ys = state.pins.map((pin) => pin.y);
+    const pad = 0.06;
+    const minX = Math.max(0, Math.min(...xs) - pad);
+    const maxX = Math.min(1, Math.max(...xs) + pad);
+    const minY = Math.max(0, Math.min(...ys) - pad);
+    const maxY = Math.min(1, Math.max(...ys) + pad);
+    const i = insets();
+    const availW = Math.max(80, i.vw - i.left - i.right);
+    const availH = Math.max(80, i.vh - i.top - i.bottom);
+    const zoom = clamp(Math.min(
+      availW / Math.max(1, (maxX - minX) * state.baseW),
+      availH / Math.max(1, (maxY - minY) * state.baseH),
+    ), 1, 1.6);
+    centreOn((minX + maxX) / 2, (minY + maxY) / 2, zoom, animate);
   }
 
   function relayout() {
@@ -1463,8 +1630,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     if (event.target.closest('button, a, .pickbar, .zoom, .map-tool')) return;
     const point = normalisedAt(event.clientX, event.clientY);
     if (!point) return;
-    if (state.pin && !state.picking) return;
-    openComposer(point.x, point.y, state.editing ? state.pin : null);
+    if (!state.picking && state.pins.length) return;
+    openComposer(point.x, point.y, state.editing ? state.pins[state.editingIndex] : null);
   }
 
   function onWheel(event) {
@@ -1479,18 +1646,30 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   function render() {
     renderMarkers();
     renderCard();
-    const hasPin = Boolean(state.pin);
-    els.card.hidden = !hasPin || !state.details;
-    els.cardShow.hidden = !hasPin || state.details;
-    els.dropBtn.hidden = hasPin;
-    els.locateBtn.hidden = !hasPin;
+
+    const hasPins = state.pins.length > 0;
+    const hasSelection = hasPins && state.selected !== null;
+    els.card.hidden = !hasSelection || !state.details;
+    els.cardShow.hidden = !hasSelection || state.details;
+    els.dropBtn.hidden = hasPins;
+    els.addBtn.hidden = !hasPins;
+    els.locateBtn.hidden = !hasSelection;
+    els.problemsBtn.hidden = state.pins.length < 2;
+    els.problemsSep.hidden = state.pins.length < 2;
+    els.problemsCount.textContent = String(state.pins.length);
     document.body.classList.toggle('is-picking', state.picking);
     els.pickbar.hidden = !state.picking;
 
-    if (hasPin) {
-      const area = cap(nearestArea(state.pin.x, state.pin.y));
-      document.title = state.pin.caption
-        ? `${state.pin.caption} — Pinboard`
+    els.markers.classList.toggle('markers--many', state.pins.length > 1);
+    els.markers.classList.toggle('markers--dense', state.pins.length > 8);
+
+    if (state.pins.length > 1) {
+      document.title = `${state.pins.length} pins — Pinboard`;
+    } else if (hasSelection) {
+      const pin = state.pins[state.selected];
+      const area = cap(nearestArea(pin.x, pin.y));
+      document.title = pin.caption
+        ? `${pin.caption} — Pinboard`
         : `${area} — Pinboard`;
     } else {
       document.title = 'Pinboard — The Climbing Works';
@@ -1501,7 +1680,9 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
   function renderMarkers() {
     const frag = document.createDocumentFragment();
-    if (state.pin) frag.append(buildPin(state.pin, { draft: false }));
+    state.pins.forEach((pin, index) => {
+      frag.append(buildPin(pin, { draft: false, index }));
+    });
     if (state.draft) {
       frag.append(buildPin({
         x: state.draft.x,
@@ -1513,19 +1694,24 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     els.markers.replaceChildren(frag);
   }
 
-  function buildPin(pin, { draft }) {
+  function buildPin(pin, { draft, index }) {
     const look = lookFor(colourFor(pin.colour));
     const area = cap(nearestArea(pin.x, pin.y));
     const number = pin.number || '';
+    const selected = !draft && index === state.selected;
     const el = document.createElement(draft ? 'span' : 'button');
     el.className = 'pin' + (draft ? ' pin--draft' : '');
     if (!draft) {
       el.type = 'button';
-      if (state.fresh) el.classList.add('is-fresh');
-      el.setAttribute('aria-label', `${look.label}${number ? ` ${number}` : ''} pin at ${area}. Centre on this spot.`);
+      if (index === state.freshIndex) el.classList.add('is-fresh');
+      if (selected) el.classList.add('is-selected');
+      el.setAttribute(
+        'aria-label',
+        `${look.label}${number ? ` ${number}` : ''} pin at ${area}${selected ? ', selected' : ''}.`,
+      );
       el.addEventListener('click', (event) => {
         event.stopPropagation();
-        focusPin(state.pin, Math.max(state.zoom, 1.9), true);
+        selectPin(index, { focus: true });
       });
     } else {
       el.setAttribute('aria-hidden', 'true');
@@ -1566,9 +1752,10 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   }
 
   function renderCard() {
-    if (!state.pin) return;
+    if (state.selected === null) return;
+    const pin = state.pins[state.selected];
+    if (!pin) return;
 
-    const pin = state.pin;
     const colour = colourFor(pin.colour);
     const look = lookFor(colour);
     const area = cap(nearestArea(pin.x, pin.y));
@@ -1584,6 +1771,102 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       els.cardNote.hidden = true;
       els.cardNote.textContent = '';
     }
+    resetRemove();
+  }
+
+  /* -------------------------------------------------------------- selection --- */
+
+  function selectPin(index, { focus = false } = {}) {
+    if (!state.pins[index]) return;
+    state.selected = index;
+    state.details = true;
+    render();
+    if (focus) {
+      state.freshIndex = index;
+      focusPin(state.pins[index], Math.max(state.zoom, 1.9), true);
+    }
+  }
+
+  let removeArmed = false;
+  let removeTimer = 0;
+
+  function resetRemove() {
+    removeArmed = false;
+    clearTimeout(removeTimer);
+    els.removeBtn.textContent = 'Remove';
+    els.removeBtn.classList.remove('is-armed');
+  }
+
+  function removeSelected() {
+    if (state.selected === null) return;
+    if (!removeArmed) {
+      removeArmed = true;
+      els.removeBtn.textContent = 'Remove?';
+      els.removeBtn.classList.add('is-armed');
+      removeTimer = setTimeout(resetRemove, 4000);
+      return;
+    }
+    resetRemove();
+    const index = state.selected;
+    state.pins.splice(index, 1);
+    state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
+    state.freshIndex = state.selected;
+    writeHash(state.pins);
+    render();
+    relayout();
+    if (!state.pins.length) {
+      centreOn(0.5, 0.5, 1, true);
+      els.dropBtn.focus({ preventScroll: true });
+    }
+  }
+
+  function renderProblems() {
+    const frag = document.createDocumentFragment();
+    state.pins.forEach((pin, index) => {
+      const look = lookFor(colourFor(pin.colour));
+      const area = cap(nearestArea(pin.x, pin.y));
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'problem' + (index === state.selected ? ' is-selected' : '');
+
+      const disc = document.createElement('span');
+      disc.className = 'problem__disc';
+      disc.style.setProperty('--pin-bg', look.bg);
+
+      const body = document.createElement('span');
+      body.className = 'problem__body';
+      const title = document.createElement('span');
+      title.className = 'problem__title';
+      title.textContent = pin.number ? `${look.label} ${pin.number}` : look.label;
+      const areaEl = document.createElement('span');
+      areaEl.className = 'problem__area';
+      areaEl.textContent = area;
+      body.append(title, areaEl);
+
+      button.append(disc, body);
+      if (pin.caption) {
+        const note = document.createElement('span');
+        note.className = 'problem__note';
+        note.textContent = pin.caption;
+        button.append(note);
+      }
+
+      button.addEventListener('click', () => {
+        els.problems.close();
+        selectPin(index, { focus: true });
+      });
+      item.append(button);
+      frag.append(item);
+    });
+    els.problemList.replaceChildren(frag);
+  }
+
+  function openProblems() {
+    if (state.pins.length < 2) return;
+    renderProblems();
+    els.problems.showModal();
+    els.problems.focus({ preventScroll: true });
   }
 
   /* --------------------------------------------------------------- composer --- */
@@ -1701,6 +1984,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   function resetComposer() {
     state.draft = null;
     state.editing = false;
+    state.editingIndex = null;
     stopPicking();
     renderMarkers();
   }
@@ -1718,32 +2002,47 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       caption,
     };
 
-    state.pin = pin;
-    state.fresh = true;
+    const editingIndex = state.editingIndex;
     state.draft = null;
     state.details = true;
-    writeHash(pin);
+
+    if (editingIndex !== null && state.pins[editingIndex]) {
+      state.pins[editingIndex] = pin;
+      state.selected = editingIndex;
+    } else {
+      state.pins.push(pin);
+      state.selected = state.pins.length - 1;
+    }
+    state.freshIndex = state.selected;
+    state.editingIndex = null;
+
+    writeHash(state.pins);
     closeComposer();
     render();
     relayout();
     centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
     const area = cap(nearestArea(pin.x, pin.y));
+    const count = state.pins.length;
 
-    copyText(urlFor(pin)).then((ok) => {
-      toast(ok ? `${area} pinned — link copied` : `${area} pinned — copy the link below`);
+    copyText(urlFor(state.pins)).then((ok) => {
+      const long = linkIsLong(state.pins);
+      if (!ok) toast(`${area} pinned — copy the link below`);
+      else if (long) toast(`${area} pinned — link copied, but it’s long`);
+      else if (count > 1) toast(`${area} pinned — ${count} pins, link copied`);
+      else toast(`${area} pinned — link copied`);
     });
-
-    setTimeout(() => {
-      state.fresh = false;
-      for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
-    }, 3200);
   }
 
   /* --------------------------------------------------------------- actions --- */
 
   function startPicking({ editing = false, message = '' } = {}) {
+    if (!editing && state.pins.length >= MAX_PINS) {
+      toast(`That’s ${MAX_PINS} pins — the limit for one link`);
+      return;
+    }
     state.picking = true;
-    state.editing = Boolean(editing && state.pin);
+    state.editing = Boolean(editing && state.selected !== null);
+    state.editingIndex = state.editing ? state.selected : null;
     els.pickText.textContent = message || (state.editing
       ? 'Tap the new spot for this pin'
       : 'Tap the plan where the pin belongs');
@@ -1755,34 +2054,34 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     if (!state.picking) return;
     state.picking = false;
     state.editing = false;
+    state.editingIndex = null;
     els.pickText.textContent = 'Tap the plan where the pin belongs';
     render();
   }
 
-  function clearPin() {
-    state.pin = null;
-    state.draft = null;
-    state.fresh = false;
-    state.details = true;
-    clearHash();
-    render();
-    relayout();
-    centreOn(0.5, 0.5, 1, true);
-    els.dropBtn.focus({ preventScroll: true });
-  }
-
   async function copyLink() {
-    if (!state.pin) return;
-    const ok = await copyText(urlFor(state.pin));
-    toast(ok ? 'Link copied' : 'Couldn’t copy — select the address bar');
+    if (!state.pins.length) return;
+    const ok = await copyText(urlFor(state.pins));
+    if (!ok) {
+      toast('Couldn’t copy — select the address bar');
+      return;
+    }
+    toast(linkIsLong(state.pins)
+      ? 'Link copied — it’s long, some apps may truncate it'
+      : 'Link copied');
   }
 
   async function shareLink() {
-    if (!state.pin) return;
-    const pin = state.pin;
-    const area = cap(nearestArea(pin.x, pin.y));
-    const url = urlFor(pin);
-    const text = pin.caption ? `${pin.caption} — ${area}, The Climbing Works` : `${area} — The Climbing Works`;
+    if (!state.pins.length) return;
+    const url = urlFor(state.pins);
+    const count = state.pins.length;
+    const text = count > 1
+      ? `${count} pins on The Climbing Works plan`
+      : (() => {
+        const pin = state.pins[0];
+        const area = cap(nearestArea(pin.x, pin.y));
+        return pin.caption ? `${pin.caption} — ${area}, The Climbing Works` : `${area} — The Climbing Works`;
+      })();
 
     if (navigator.share) {
       try {
@@ -1864,6 +2163,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
   function bind() {
     els.dropBtn.addEventListener('click', () => startPicking());
+    els.addBtn.addEventListener('click', () => startPicking());
     els.pickCancel.addEventListener('click', () => {
       stopPicking();
       if (state.draft) closeComposer();
@@ -1871,21 +2171,31 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     els.copyBtn.addEventListener('click', copyLink);
     els.shareBtn.addEventListener('click', shareLink);
     els.editBtn.addEventListener('click', () => {
-      if (!state.pin) return;
+      if (state.selected === null) return;
       startPicking({ editing: true });
     });
-    els.newBtn.addEventListener('click', clearPin);
+    els.removeBtn.addEventListener('click', removeSelected);
+    els.problemsBtn.addEventListener('click', openProblems);
+    els.problems.addEventListener('click', (event) => {
+      if (event.target === els.problems) els.problems.close();
+    });
+    for (const button of document.querySelectorAll('[data-problems-close]')) {
+      button.addEventListener('click', () => els.problems.close());
+    }
     els.cardHide.addEventListener('click', () => setDetails(false));
     els.cardShow.addEventListener('click', () => setDetails(true));
     els.locateBtn.addEventListener('click', () => {
-      if (state.pin) focusPin(state.pin, Math.max(state.zoom, 1.9), true);
+      if (state.selected !== null) {
+        state.freshIndex = state.selected;
+        focusPin(state.pins[state.selected], Math.max(state.zoom, 1.9), true);
+      }
     });
 
     els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
     $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
     $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
     $('zoomFit').addEventListener('click', () => {
-      state.fresh = false;
+      state.freshIndex = null;
       centreOn(0.5, 0.5, 1, true);
     });
 
@@ -1929,7 +2239,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       else if (event.key === 'ArrowDown') { state.ty -= step; clampPan(); apply(); event.preventDefault(); }
       else if (event.key === '+' || event.key === '=') { zoomFromCentre(1.4); event.preventDefault(); }
       else if (event.key === '-') { zoomFromCentre(1 / 1.4); event.preventDefault(); }
-      else if (event.key === 'Enter' && !state.pin) {
+      else if (event.key === 'Enter' && !state.pins.length) {
         const centre = screenCentre();
         const point = {
           x: (centre.x - state.tx) / (state.baseW * state.zoom),
@@ -1965,34 +2275,31 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     window.addEventListener('hashchange', () => {
       // A new link supersedes whatever was half-written in the composer.
       if (els.composer.open) els.composer.close();
-      const next = readHash();
-      if (!next) {
-        if (!state.pin) return;
-        state.pin = null;
+      if (els.problems.open) els.problems.close();
+
+      const next = readBoard();
+      if (!next.length) {
+        if (!state.pins.length) return;
+        state.pins = [];
+        state.selected = null;
         state.draft = null;
+        state.freshIndex = null;
         render();
         relayout();
         return;
       }
-      if (state.pin
-        && Math.abs(state.pin.x - next.x) < 1e-9
-        && Math.abs(state.pin.y - next.y) < 1e-9
-        && state.pin.colour === next.colour
-        && state.pin.number === next.number
-        && state.pin.caption === next.caption) {
-        return;
-      }
-      state.pin = next;
+      if (boardHash(next) === boardHash(state.pins)) return;
+
+      state.pins = next;
+      state.selected = 0;
       state.draft = null;
       state.editing = false;
+      state.editingIndex = null;
       state.details = true;
-      state.fresh = true;
+      state.freshIndex = 0;
       render();
-      centreOn(0.5, 0.5, 1.45, true);
-      setTimeout(() => {
-        state.fresh = false;
-        for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
-      }, 2800);
+      fitBase();
+      focusBoard(true);
     });
   }
 
@@ -2006,18 +2313,20 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     setLabels(loadLabels());
     bind();
 
-    const fromHash = readHash();
-    if (fromHash) {
-      state.pin = fromHash;
-      state.fresh = true;
+    const board = readBoard();
+    if (board.length) {
+      state.pins = board;
+      state.selected = 0;
+      state.freshIndex = 0;
     }
 
     render();
     fitBase();
-    centreOn(0.5, 0.5, fromHash ? 1.45 : 1, false);
+    if (state.pins.length) focusBoard(false);
+    else centreOn(0.5, 0.5, 1, false);
 
     setTimeout(() => {
-      state.fresh = false;
+      state.freshIndex = null;
       for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
     }, 3200);
   }
