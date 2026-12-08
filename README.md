@@ -16,7 +16,8 @@ plan and the font are inlined, and the pins live in the URL.
 2. Optionally pick a circuit colour and add a note. If you don't pick a colour, one named
    in the note is used; the first number in the note fills the **Number** field.
 3. **Create link** puts the board in the address bar and copies it. Send it.
-4. Tap a pin to select it, or open **Problems (n)** for the whole list.
+4. Tap a pin to select it, or **Problems (n)** to swap the card for the list and jump
+   between them.
 
 ![The composer](docs/composer.png)
 
@@ -24,10 +25,17 @@ plan and the font are inlined, and the pins live in the URL.
   (purple + mint) and Yellow — or **Off-piste**.
 - The area (“Barrel”, “Room of Doom”) is guessed from the nearest label and never stored.
 - **Edit pin** moves it; **Remove** asks once, then deletes it.
+- **Problems (n)** replaces the card with a scrollable list; pick a row to go back to that
+  pin's details.
+- **Saved** keeps the current board in this browser under a name, and loads it back later.
 - **Place Labels** hides the area names; the chevron on the card tucks it away, and
   **Details** brings it back.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
   focus.
+
+![The problems list in the card](docs/card-list.png)
+
+![Saved boards](docs/saved.png)
 
 ## The link
 
@@ -61,14 +69,14 @@ index.html               the built, self-contained page
 src/index.template.html  source: markup, CSS and JS
 src/map.svg              the hand-drawn plan
 build.mjs                inlines src/map.svg → index.html
-check.mjs                browser checks (104)
+check.mjs                browser checks (111)
 check-edge.mjs           edge cases (34)
 docs/                    screenshots
 ```
 
 ```bash
 node build.mjs
-node check.mjs        # 104 checks, drives a local Chrome over CDP on port 9222
+node check.mjs        # 111 checks, drives a local Chrome over CDP on port 9222
 node check-edge.mjs
 ```
 
@@ -76,4 +84,5 @@ node check-edge.mjs
 
 - Up to 40 pins per link. Long links warn when copied — notes are what stretch them.
 - Notes ≤140 characters.
-- Nothing is stored: the link is the whole board.
+- Up to 25 saved boards per browser; they live in `localStorage`, on that device only.
+- Nothing else is stored: the link is the whole board.

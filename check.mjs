@@ -426,23 +426,31 @@ await page.screenshot({ path: 'pin-share/docs/board.png' });
 await page.click('#problemsBtn');
 await new Promise((r) => setTimeout(r, 300));
 const list = await page.evaluate(() => ({
-  open: document.getElementById('problems').open,
+  inCard: !document.getElementById('cardList').hidden && document.getElementById('cardDetails').hidden,
+  modal: Boolean(document.getElementById('problems')),
   rows: document.querySelectorAll('.problem').length,
   selected: document.querySelectorAll('.problem.is-selected').length,
   first: document.querySelector('.problem__title').textContent,
+  cardVisible: !document.getElementById('card').hidden,
+  top: Math.round(document.getElementById('card').getBoundingClientRect().top),
 }));
-check('problems list opens with every pin', list.open && list.rows === 3, String(list.rows));
+check('the list replaces the card, not a modal', list.inCard && !list.modal && list.cardVisible, JSON.stringify(list));
+check('problems list opens with every pin', list.rows === 3, String(list.rows));
 check('problems list marks the selection', list.selected === 1, String(list.selected));
 check('problems list labels the rows', list.first === 'Murple 24', list.first);
+
+await page.screenshot({ path: 'pin-share/docs/card-list.png' });
 
 await page.evaluate(() => document.querySelectorAll('.problem')[2].click());
 await new Promise((r) => setTimeout(r, 400));
 const jumped = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
-  open: document.getElementById('problems').open,
+  backToDetails: !document.getElementById('cardDetails').hidden && document.getElementById('cardList').hidden,
   pin: document.querySelector('.pin.is-selected .pin__num')?.textContent,
 }));
-check('picking from the list selects that pin', jumped.title === 'Wasp 7' && jumped.pin === '7' && !jumped.open, JSON.stringify(jumped));
+check('picking from the list selects that pin',
+  jumped.title === 'Wasp 7' && jumped.pin === '7' && jumped.backToDetails,
+  JSON.stringify(jumped));
 
 /* adding a fourth pin from the tools */
 await page.click('#addBtn');
@@ -481,7 +489,57 @@ check('remove → asks first', armedText === 'Remove?', armedText);
 check('remove → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
 check('remove → selection moves to a neighbour', Boolean(removed.title), removed.title);
 
-/* 6c — the 40-pin cap and long-link warning */
+/* 6c — saving and loading a board */
+await page.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await page.click('#savedBtn');
+await page.waitForSelector('#saved[open]');
+await page.type('#savedName', 'Sunday session');
+await page.click('#savedForm button[type="submit"]');
+await new Promise((r) => setTimeout(r, 300));
+const saved = await page.evaluate(() => ({
+  rows: document.querySelectorAll('.saved').length,
+  status: document.getElementById('savedStatus').textContent,
+  stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
+}));
+check('save adds a named board to localStorage',
+  saved.rows === 1 && saved.stored === 1 && /Sunday session/.test(saved.status),
+  JSON.stringify(saved));
+
+await page.reload({ waitUntil: 'load' });
+await new Promise((r) => setTimeout(r, 300));
+await page.click('#savedBtn');
+await page.waitForSelector('#saved[open]');
+const persisted = await page.evaluate(() => document.querySelectorAll('.saved').length);
+check('saved boards survive a reload', persisted === 1, String(persisted));
+
+await page.click('.saved__load');
+await new Promise((r) => setTimeout(r, 600));
+const loaded = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  hash: location.hash,
+  toast: document.getElementById('toast').textContent,
+  open: document.getElementById('saved').open,
+}));
+check('loading restores the pins', loaded.pins === 3, String(loaded.pins));
+check('loading keeps the link in step', loaded.hash === `#pins=${board}`, loaded.hash);
+check('loading closes the dialog and says so', !loaded.open && /Sunday session/.test(loaded.toast), loaded.toast);
+
+await page.click('#savedBtn');
+await page.waitForSelector('#saved[open]');
+await page.evaluate(() => document.querySelector('.saved__delete').click());
+await new Promise((r) => setTimeout(r, 200));
+const deleted = await page.evaluate(() => ({
+  rows: document.querySelectorAll('.saved').length,
+  empty: !document.getElementById('savedEmpty').hidden,
+  stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
+}));
+check('deleting a saved board removes it',
+  deleted.rows === 0 && deleted.empty && deleted.stored === 0,
+  JSON.stringify(deleted));
+await page.evaluate(() => document.getElementById('saved').close());
+
+/* 6d — the 40-pin cap and long-link warning */
 const many = Array.from({ length: 41 }, (_, i) => `${1000 + i * 50},${1000 + i * 50},blue,${i},`).join(';');
 await page.goto(`${url}#pins=${many}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');

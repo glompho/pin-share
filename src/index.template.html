@@ -475,17 +475,48 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .markers--dense .pin__dot { bottom: 2px; }
 .markers--dense .pin__label { font-size: 9.5px; padding: 4px 8px; }
 
-/* ------------------------------------------------------------------ list --- */
-.sheet--list {
-  width: min(380px, calc(100vw - 32px));
-  gap: 14px;
+/* ------------------------------------------------------------ card list --- */
+.card__listhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
 }
+
+.card__listtitle {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.card__listcount {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--faint);
+}
+
+.card__back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.card__back:hover { background: var(--paper-deep); color: var(--ink); }
+.card__back svg { width: 15px; height: 15px; }
 
 .problem-list {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  max-height: min(58vh, 460px);
+  max-height: min(38vh, 320px);
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -495,11 +526,11 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .problem {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 7px 9px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 9px;
   background: transparent;
   text-align: left;
 }
@@ -509,8 +540,8 @@ body.is-picking .viewport:active { cursor: crosshair; }
 
 .problem__disc {
   flex: none;
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: var(--pin-bg, var(--ink-soft));
@@ -521,28 +552,112 @@ body.is-picking .viewport:active { cursor: crosshair; }
 
 .problem__title {
   overflow: hidden;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .problem__area {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--faint);
 }
 
-.problem__note {
-  margin-left: auto;
-  max-width: 42%;
-  overflow: hidden;
+/* ---------------------------------------------------------- saved boards --- */
+.sheet--saved {
+  width: min(420px, calc(100vw - 32px));
+  gap: 16px;
+}
+
+.saved-form { display: flex; flex-direction: column; gap: 8px; }
+
+.saved-form__row { display: flex; gap: 8px; }
+.saved-form__row input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--sunken);
+  font-size: 13px;
+}
+.saved-form__row input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.saved-status {
+  min-height: 14px;
+  margin: 0;
   font-size: 10.5px;
-  color: var(--faint);
+  color: var(--accent-deep);
+}
+
+.saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: min(40vh, 320px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  border-radius: 9px;
+}
+
+.saved:hover { background: var(--sunken); }
+.saved__body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.saved__name {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.saved__meta { font-size: 9.5px; color: var(--faint); }
+
+.saved__load {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--ink-soft);
+}
+.saved__load:hover { border-color: var(--ink-soft); }
+
+.saved__delete {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--faint);
+  font-size: 16px;
+  line-height: 1;
+}
+.saved__delete:hover { background: var(--paper-deep); color: var(--accent-deep); }
+
+.saved-empty {
+  margin: 0;
+  font-size: 11px;
+  color: var(--faint);
 }
 
 /* --------------------------------------------------------------- chrome --- */
@@ -916,7 +1031,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
 @media (max-width: 600px) {
   #composer,
-  #problems { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
+  #saved { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
 
   .sheet {
     width: 100%;
@@ -927,8 +1042,9 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
   .sheet__head h2 { font-size: 31px; }
 
-  .sheet--list { max-height: 84dvh; }
-  .problem-list { max-height: 56dvh; }
+  .sheet--saved { max-height: 84dvh; }
+  .saved-list { max-height: 34dvh; }
+  .problem-list { max-height: 32dvh; }
 
   .pin { width: 56px; height: 76px; }
   .pin__bubble { width: 50px; height: 50px; margin-left: -25px; }
@@ -980,6 +1096,10 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
         </svg>
         <span>Place Labels</span>
       </button>
+      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved boards" title="Saved boards">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>
+        <span>Saved</span>
+      </button>
       <div class="zoom" role="group" aria-label="Zoom">
         <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -999,33 +1119,45 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     Drop a pin
   </button>
 
-  <section class="card" id="card" hidden aria-live="polite">
-    <div class="card__head">
-      <span class="card__disc" id="spotDisc" aria-hidden="true"></span>
-      <div class="card__names">
-        <h2 class="card__title" id="spotTitle">A spot</h2>
-        <p class="card__area" id="spotArea">on the plan</p>
+  <section class="card" id="card" hidden>
+    <div class="card__details" id="cardDetails">
+      <div class="card__head">
+        <span class="card__disc" id="spotDisc" aria-hidden="true"></span>
+        <div class="card__names">
+          <h2 class="card__title" id="spotTitle">A spot</h2>
+          <p class="card__area" id="spotArea">on the plan</p>
+        </div>
+        <button class="card__hide" id="cardHide" type="button" aria-label="Hide pin details" title="Hide pin details">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
       </div>
-      <button class="card__hide" id="cardHide" type="button" aria-label="Hide pin details" title="Hide pin details">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
+      <p class="card__note" id="spotCaption" hidden></p>
+      <div class="card__actions">
+        <button class="btn btn--primary" id="copyBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
+          Copy link
+        </button>
+        <button class="iconbtn" id="shareBtn" type="button" aria-label="Share this board" title="Share">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
+        </button>
+      </div>
+      <div class="card__minor">
+        <button type="button" id="editBtn">Edit pin</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" id="removeBtn">Remove</button>
+        <span aria-hidden="true" id="problemsSep" hidden>·</span>
+        <button type="button" id="problemsBtn" hidden>Problems (<span id="problemsCount">0</span>)</button>
+      </div>
     </div>
-    <p class="card__note" id="spotCaption" hidden></p>
-    <div class="card__actions">
-      <button class="btn btn--primary" id="copyBtn" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
-        Copy link
-      </button>
-      <button class="iconbtn" id="shareBtn" type="button" aria-label="Share this pin" title="Share">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
-      </button>
-    </div>
-    <div class="card__minor">
-      <button type="button" id="editBtn">Edit pin</button>
-      <span aria-hidden="true">·</span>
-      <button type="button" id="removeBtn">Remove</button>
-      <span aria-hidden="true" id="problemsSep" hidden>·</span>
-      <button type="button" id="problemsBtn" hidden>Problems (<span id="problemsCount">0</span>)</button>
+
+    <div class="card__list" id="cardList" hidden>
+      <div class="card__listhead">
+        <span class="card__listtitle">Problems <span class="card__listcount" id="listCount">0</span></span>
+        <button class="card__back" id="problemsClose" type="button" aria-label="Back to pin details" title="Back to pin details">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <ul class="problem-list" id="problemList"></ul>
     </div>
   </section>
 
@@ -1082,18 +1214,31 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   </form>
 </dialog>
 
-<dialog id="problems" aria-labelledby="problemsTitle" tabindex="-1">
-  <div class="sheet sheet--list">
+<dialog id="saved" aria-labelledby="savedTitle" tabindex="-1">
+  <div class="sheet sheet--saved">
     <div class="sheet__head">
       <div>
-        <p class="eyebrow">This link</p>
-        <h2 id="problemsTitle">Problems</h2>
+        <p class="eyebrow">On this device</p>
+        <h2 id="savedTitle">Saved boards</h2>
       </div>
-      <button class="iconbtn" type="button" data-problems-close aria-label="Close">
+      <button class="iconbtn" type="button" data-saved-close aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
-    <ul class="problem-list" id="problemList"></ul>
+
+    <form class="saved-form" id="savedForm">
+      <label class="field">
+        <span class="field__label" for="savedName">Save this board as</span>
+        <div class="saved-form__row">
+          <input id="savedName" type="text" maxlength="40" placeholder="Sunday session" autocomplete="off">
+          <button class="btn btn--primary" type="submit">Save</button>
+        </div>
+      </label>
+      <p class="saved-status" id="savedStatus" role="status"></p>
+    </form>
+
+    <ul class="saved-list" id="savedList"></ul>
+    <p class="saved-empty" id="savedEmpty">Nothing saved yet.</p>
   </div>
 </dialog>
 
@@ -1212,13 +1357,23 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     problemsBtn: $('problemsBtn'),
     problemsCount: $('problemsCount'),
     problemsSep: $('problemsSep'),
+    cardDetails: $('cardDetails'),
+    cardList: $('cardList'),
+    listCount: $('listCount'),
+    problemsClose: $('problemsClose'),
     locateBtn: $('locateBtn'),
     labelsBtn: $('labelsBtn'),
+    savedBtn: $('savedBtn'),
     pickbar: $('pickbar'),
     pickText: $('pickText'),
     pickCancel: $('pickCancel'),
-    problems: $('problems'),
     problemList: $('problemList'),
+    saved: $('saved'),
+    savedForm: $('savedForm'),
+    savedName: $('savedName'),
+    savedStatus: $('savedStatus'),
+    savedList: $('savedList'),
+    savedEmpty: $('savedEmpty'),
     composer: $('composer'),
     pinForm: $('pinForm'),
     composerEyebrow: $('composerEyebrow'),
@@ -1247,6 +1402,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     baseH: 0,
     labels: true,
     details: true,
+    cardView: 'details',
     freshIndex: null,
     editing: false,
     editingIndex: null,
@@ -1656,9 +1812,12 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     els.problemsBtn.hidden = state.pins.length < 2;
     els.problemsSep.hidden = state.pins.length < 2;
     els.problemsCount.textContent = String(state.pins.length);
+    els.cardDetails.hidden = state.cardView !== 'details';
+    els.cardList.hidden = state.cardView !== 'list';
     document.body.classList.toggle('is-picking', state.picking);
     els.pickbar.hidden = !state.picking;
 
+    if (state.cardView === 'list') renderProblems();
     els.markers.classList.toggle('markers--many', state.pins.length > 1);
     els.markers.classList.toggle('markers--dense', state.pins.length > 8);
 
@@ -1779,6 +1938,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     if (!state.pins[index]) return;
     state.selected = index;
     state.details = true;
+    state.cardView = 'details';
     render();
     if (focus) {
       state.freshIndex = index;
@@ -1844,28 +2004,185 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       body.append(title, areaEl);
 
       button.append(disc, body);
-      if (pin.caption) {
-        const note = document.createElement('span');
-        note.className = 'problem__note';
-        note.textContent = pin.caption;
-        button.append(note);
-      }
 
-      button.addEventListener('click', () => {
-        els.problems.close();
-        selectPin(index, { focus: true });
-      });
+      button.addEventListener('click', () => selectPin(index, { focus: true }));
       item.append(button);
       frag.append(item);
     });
     els.problemList.replaceChildren(frag);
+    els.listCount.textContent = String(state.pins.length);
   }
 
   function openProblems() {
     if (state.pins.length < 2) return;
-    renderProblems();
-    els.problems.showModal();
-    els.problems.focus({ preventScroll: true });
+    state.cardView = 'list';
+    state.details = true;
+    render();
+    els.problemsClose.focus({ preventScroll: true });
+  }
+
+  function closeProblems() {
+    if (state.cardView !== 'list') return;
+    state.cardView = 'details';
+    render();
+    els.problemsBtn.focus({ preventScroll: true });
+  }
+
+  /* ---------------------------------------------------------- saved boards --- */
+
+  const SAVED_KEY = 'pinboard.saved.v1';
+  const MAX_SAVED = 25;
+
+  function cleanPins(value) {
+    if (!Array.isArray(value)) return [];
+    const pins = [];
+    for (const raw of value.slice(0, MAX_PINS)) {
+      const x = Number(raw && raw.x);
+      const y = Number(raw && raw.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      const colour = colourFor((raw && raw.colour) || '');
+      pins.push({
+        x: clamp(x, 0, 1),
+        y: clamp(y, 0, 1),
+        colour: colour ? colour.id : null,
+        number: cleanNumber((raw && raw.number) || ''),
+        caption: String((raw && raw.caption) || '').slice(0, 140),
+      });
+    }
+    return pins;
+  }
+
+  function readSaved() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      if (!Array.isArray(raw)) return [];
+      return raw.slice(0, MAX_SAVED).map((entry) => ({
+        id: String((entry && entry.id) || ''),
+        name: String((entry && entry.name) || 'Untitled').slice(0, 40),
+        savedAt: Number(entry && entry.savedAt) || 0,
+        pins: cleanPins(entry && entry.pins),
+      })).filter((entry) => entry.id && entry.pins.length);
+    } catch {
+      return [];
+    }
+  }
+
+  function writeSaved(entries) {
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify(entries));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function savedDate(ts) {
+    if (!ts) return '';
+    return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+
+  function setSavedStatus(text) {
+    els.savedStatus.textContent = text || '';
+  }
+
+  function renderSaved() {
+    const entries = readSaved();
+    const frag = document.createDocumentFragment();
+
+    for (const entry of entries) {
+      const item = document.createElement('li');
+      item.className = 'saved';
+
+      const body = document.createElement('span');
+      body.className = 'saved__body';
+      const name = document.createElement('span');
+      name.className = 'saved__name';
+      name.textContent = entry.name;
+      const meta = document.createElement('span');
+      meta.className = 'saved__meta';
+      meta.textContent = `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'} · ${savedDate(entry.savedAt)}`;
+      body.append(name, meta);
+
+      const load = document.createElement('button');
+      load.type = 'button';
+      load.className = 'saved__load';
+      load.textContent = 'Load';
+      load.addEventListener('click', () => loadSavedBoard(entry));
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'saved__delete';
+      remove.setAttribute('aria-label', `Delete ${entry.name}`);
+      remove.textContent = '×';
+      remove.addEventListener('click', () => {
+        writeSaved(readSaved().filter((saved) => saved.id !== entry.id));
+        renderSaved();
+        setSavedStatus('Deleted.');
+      });
+
+      item.append(body, load, remove);
+      frag.append(item);
+    }
+
+    els.savedList.replaceChildren(frag);
+    els.savedEmpty.hidden = entries.length > 0;
+  }
+
+  function openSaved() {
+    renderSaved();
+    setSavedStatus('');
+    els.saved.showModal();
+    els.saved.focus({ preventScroll: true });
+  }
+
+  function saveCurrent(event) {
+    event.preventDefault();
+    const name = els.savedName.value.trim().slice(0, 40);
+    if (!name) {
+      setSavedStatus('Give the board a name first.');
+      els.savedName.focus({ preventScroll: true });
+      return;
+    }
+    if (!state.pins.length) {
+      setSavedStatus('There are no pins to save.');
+      return;
+    }
+    const entries = readSaved();
+    if (entries.length >= MAX_SAVED) {
+      setSavedStatus('Saved boards are full — delete one first.');
+      return;
+    }
+    entries.unshift({
+      id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      savedAt: Date.now(),
+      pins: state.pins.map((pin) => ({ ...pin })),
+    });
+    if (!writeSaved(entries)) {
+      setSavedStatus('Couldn’t save — storage is unavailable.');
+      return;
+    }
+    els.savedName.value = '';
+    setSavedStatus(`Saved “${name}”.`);
+    renderSaved();
+  }
+
+  function loadSavedBoard(entry) {
+    if (!entry.pins.length) return;
+    state.pins = entry.pins.map((pin) => ({ ...pin }));
+    state.selected = 0;
+    state.freshIndex = 0;
+    state.details = true;
+    state.cardView = 'details';
+    state.draft = null;
+    state.editing = false;
+    state.editingIndex = null;
+    writeHash(state.pins);
+    els.saved.close();
+    render();
+    fitBase();
+    focusBoard(true);
+    toast(`Loaded ${entry.name}`);
   }
 
   /* --------------------------------------------------------------- composer --- */
@@ -2096,6 +2413,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
   function setDetails(visible) {
     state.details = Boolean(visible);
+    if (state.details) state.cardView = 'details';
     render();
     // At fit, let the plan reclaim the space; when zoomed in, leave the view alone.
     if (state.zoom < 1.001) relayout();
@@ -2175,12 +2493,17 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     });
     els.removeBtn.addEventListener('click', removeSelected);
     els.problemsBtn.addEventListener('click', openProblems);
-    els.problems.addEventListener('click', (event) => {
-      if (event.target === els.problems) els.problems.close();
-    });
-    for (const button of document.querySelectorAll('[data-problems-close]')) {
-      button.addEventListener('click', () => els.problems.close());
+    els.problemsClose.addEventListener('click', closeProblems);
+
+    els.savedBtn.addEventListener('click', openSaved);
+    els.savedForm.addEventListener('submit', saveCurrent);
+    for (const button of document.querySelectorAll('[data-saved-close]')) {
+      button.addEventListener('click', () => els.saved.close());
     }
+    els.saved.addEventListener('click', (event) => {
+      if (event.target === els.saved) els.saved.close();
+    });
+
     els.cardHide.addEventListener('click', () => setDetails(false));
     els.cardShow.addEventListener('click', () => setDetails(true));
     els.locateBtn.addEventListener('click', () => {
@@ -2228,7 +2551,11 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
         stopPicking();
         return;
       }
-      if (els.composer.open || els.pinForm.contains(event.target)) return;
+      if (event.key === 'Escape' && state.cardView === 'list' && !els.composer.open && !els.saved.open) {
+        closeProblems();
+        return;
+      }
+      if (els.composer.open || els.saved.open || els.pinForm.contains(event.target)) return;
       if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
 
       const step = event.shiftKey ? 120 : 44;
@@ -2274,7 +2601,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     window.addEventListener('hashchange', () => {
       // A new link supersedes whatever was half-written in the composer.
       if (els.composer.open) els.composer.close();
-      if (els.problems.open) els.problems.close();
+      if (els.saved.open) els.saved.close();
+      state.cardView = 'details';
 
       const next = readBoard();
       if (!next.length) {
