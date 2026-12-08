@@ -139,12 +139,6 @@ button { cursor: pointer; }
   overflow-wrap: anywhere;
 }
 
-.card__by {
-  margin: 9px 0 0;
-  font-size: 11px;
-  color: var(--faint);
-}
-
 .card__actions {
   display: flex;
   gap: 8px;
@@ -923,7 +917,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       </button>
     </div>
     <p class="card__note" id="spotCaption" hidden></p>
-    <p class="card__by" id="spotBy" hidden></p>
     <div class="card__actions">
       <button class="btn btn--primary" id="copyBtn" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
@@ -980,11 +973,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
         <span class="field__hint" id="numberHint" hidden>Picked up from your note.</span>
       </div>
     </div>
-
-    <label class="field">
-      <span class="field__label">Your name <span class="optional">optional</span></span>
-      <input id="name" type="text" maxlength="30" placeholder="Who’s sharing this?" autocomplete="nickname">
-    </label>
 
     <p class="sheet__hint">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
@@ -1104,7 +1092,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     cardTitle: $('spotTitle'),
     cardArea: $('spotArea'),
     cardNote: $('spotCaption'),
-    cardBy: $('spotBy'),
     dropBtn: $('dropBtn'),
     copyBtn: $('copyBtn'),
     shareBtn: $('shareBtn'),
@@ -1125,7 +1112,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     caption: $('caption'),
     number: $('number'),
     numberHint: $('numberHint'),
-    name: $('name'),
     savePin: $('savePin'),
     toast: $('toast'),
   };
@@ -1133,7 +1119,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   const mobileQuery = window.matchMedia('(max-width: 920px)');
 
   const state = {
-    pin: null,        // { x, y, colour, caption, name }
+    pin: null,        // { x, y, colour, number, caption }
     draft: null,      // { x, y, colour, picked } while the composer is open
     picking: false,
     zoom: 1,
@@ -1209,7 +1195,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
     const colour = colourFor(params.get('c') || '');
     const caption = (params.get('t') || '').trim().slice(0, 140);
-    const name = (params.get('n') || '').trim().slice(0, 30);
     const number = cleanNumber(params.get('num') || '');
 
     return {
@@ -1218,7 +1203,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       colour: colour ? colour.id : null,
       caption,
       number,
-      name,
     };
   }
 
@@ -1228,7 +1212,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     if (pin.colour) params.set('c', pin.colour);
     if (pin.number) params.set('num', pin.number);
     if (pin.caption) params.set('t', pin.caption);
-    if (pin.name) params.set('n', pin.name);
     // Keep the coordinate readable in the address bar.
     return params.toString().replace(/%2C/g, ',');
   }
@@ -1601,14 +1584,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       els.cardNote.hidden = true;
       els.cardNote.textContent = '';
     }
-
-    if (pin.name) {
-      els.cardBy.textContent = `Left by ${pin.name}`;
-      els.cardBy.hidden = false;
-    } else {
-      els.cardBy.hidden = true;
-      els.cardBy.textContent = '';
-    }
   }
 
   /* --------------------------------------------------------------- composer --- */
@@ -1702,7 +1677,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     els.composerWhere.textContent = `near ${area}`;
     els.caption.value = source ? source.caption : '';
     els.number.value = state.draft.number;
-    els.name.value = source ? source.name : loadName();
     els.savePin.textContent = source ? 'Update link' : 'Create link';
 
     if (!state.draft.colourPicked) state.draft.colour = detectColour(els.caption.value);
@@ -1736,17 +1710,14 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     if (!state.draft) return;
 
     const caption = els.caption.value.trim().slice(0, 140);
-    const name = els.name.value.trim().slice(0, 30);
     const pin = {
       x: state.draft.x,
       y: state.draft.y,
       colour: state.draft.colour,
       number: state.draft.number,
       caption,
-      name,
     };
 
-    rememberName(name);
     state.pin = pin;
     state.fresh = true;
     state.draft = null;
@@ -1853,22 +1824,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       return localStorage.getItem(LABELS_KEY) !== '0';
     } catch {
       return true;
-    }
-  }
-
-  function loadName() {
-    try {
-      return localStorage.getItem('pinboard.name.v1') || '';
-    } catch {
-      return '';
-    }
-  }
-
-  function rememberName(name) {
-    try {
-      if (name) localStorage.setItem('pinboard.name.v1', name);
-    } catch {
-      /* ignore */
     }
   }
 
@@ -2023,8 +1978,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
         && Math.abs(state.pin.x - next.x) < 1e-9
         && Math.abs(state.pin.y - next.y) < 1e-9
         && state.pin.colour === next.colour
-        && state.pin.caption === next.caption
-        && state.pin.name === next.name) {
+        && state.pin.number === next.number
+        && state.pin.caption === next.caption) {
         return;
       }
       state.pin = next;

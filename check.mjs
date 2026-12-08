@@ -30,7 +30,7 @@ const view = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   area: document.getElementById('spotArea').textContent,
   caption: document.getElementById('spotCaption').textContent,
-  by: document.getElementById('spotBy').textContent,
+  hasNameRow: Boolean(document.getElementById('spotBy')),
   cardHidden: document.getElementById('card').hidden,
   promptHidden: document.getElementById('dropBtn').hidden,
   docTitle: document.title,
@@ -43,7 +43,7 @@ const view = await page.evaluate(() => ({
 check('hash link → card shows the colour', view.title === 'Murple', view.title);
 check('hash link → area detected', view.area === 'Barrel', view.area);
 check('hash link → caption decoded', view.caption === 'Nice crimp by the arêtes', view.caption);
-check('hash link → name shown', view.by === 'Left by Chris', view.by);
+check('old n= links still open, name ignored', !view.hasNameRow);
 check('hash link → card shown, prompt hidden', !view.cardHidden && view.promptHidden);
 check('hash link → document title', view.docTitle === 'Nice crimp by the arêtes — Pinboard', view.docTitle);
 check('hash link → one pin marker', view.pinCount === 1, String(view.pinCount));
@@ -157,8 +157,6 @@ check('two-tone discs paint the full border box', swatches.origin === 'border-bo
 
 await page.click('[data-colour="green"]');
 await page.type('#caption', 'The good crimp');
-await page.evaluate(() => { document.getElementById('name').value = ''; });
-await page.type('#name', 'Sam');
 await page.click('#savePin');
 await new Promise((r) => setTimeout(r, 350));
 
@@ -166,8 +164,6 @@ const created = await page.evaluate(() => {
   const hash = location.hash;
   const params = new URLSearchParams(hash.slice(1));
   const [x, y] = params.get('p').split(',').map(Number);
-  const stage = document.getElementById('stage').getBoundingClientRect();
-  const pin = document.querySelector('.pin');
   return {
     hash,
     x: x / 10000,
@@ -185,7 +181,7 @@ const created = await page.evaluate(() => {
 check('create → hash has the coordinate', Math.abs(created.x - (0.31 * (box.w / box.w))) >= 0 && created.x > 0.25 && created.x < 0.37, created.hash);
 check('create → colour in hash', created.colour === 'green', String(created.colour));
 check('create → caption in hash', created.caption === 'The good crimp', String(created.caption));
-check('create → name in hash', created.name === 'Sam', String(created.name));
+check('create → no name in the link', created.name === null, String(created.name));
 check('create → dialog closed', !created.dialogOpen);
 check('create → panel updated', created.spotTitle === 'Green', created.spotTitle);
 check('create → single pin, no draft', created.pinCount === 1 && created.draftCount === 0);
@@ -311,12 +307,10 @@ await page.waitForSelector('.pin');
 const reopened = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   caption: document.getElementById('spotCaption').textContent,
-  by: document.getElementById('spotBy').textContent,
   area: document.getElementById('spotArea').textContent,
 }));
 check('round-trip → colour', reopened.title === 'Green', reopened.title);
 check('round-trip → caption', reopened.caption === 'The good crimp', reopened.caption);
-check('round-trip → name', reopened.by === 'Left by Sam', reopened.by);
 
 /* 5b — edit a pin: move it and change the note */
 await page.click('#editBtn');
@@ -339,11 +333,10 @@ await new Promise((r) => setTimeout(r, 500));
 const edit = await page.evaluate(() => ({
   title: document.getElementById('composerTitle').textContent,
   caption: document.getElementById('caption').value,
-  name: document.getElementById('name').value,
   selected: document.querySelector('.colour.is-selected')?.dataset.colour,
   button: document.getElementById('savePin').textContent,
 }));
-check('edit → composer prefilled', edit.title === 'Edit pin' && edit.caption === 'The good crimp' && edit.name === 'Sam');
+check('edit → composer prefilled', edit.title === 'Edit pin' && edit.caption === 'The good crimp');
 check('edit → colour preselected', edit.selected === 'green', String(edit.selected));
 check('edit → button says update', edit.button === 'Update link', edit.button);
 
@@ -392,12 +385,11 @@ const bare = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   area: document.getElementById('spotArea').textContent,
   captionHidden: document.getElementById('spotCaption').hidden,
-  byHidden: document.getElementById('spotBy').hidden,
   label: document.querySelector('.pin__label').textContent,
 }));
 check('bare coordinate → off-piste title', bare.title === 'Off-piste', bare.title);
 check('bare coordinate → area', bare.area === 'Comp Wall', bare.area);
-check('bare coordinate → no caption/name rows', bare.captionHidden && bare.byHidden);
+check('bare coordinate → no caption row', bare.captionHidden);
 check('bare coordinate → pin label says off-piste', bare.label === 'Off-piste · Comp Wall', bare.label);
 
 /* 7 — network + console */

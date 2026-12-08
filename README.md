@@ -13,7 +13,7 @@ spot, add a note, send the URL.
 plan and the font are inlined, and the pin lives in the URL.
 
 1. Tap a spot on the plan (or press **Drop a pin**, or focus the map and press **Enter**).
-2. Optionally pick a circuit colour, add a note and your name.
+2. Optionally pick a circuit colour and add a note.
 3. **Create link** puts the pin in the address bar and copies it. Send it.
 
 ![The composer](docs/composer.png)
@@ -34,7 +34,7 @@ plan and the font are inlined, and the pin lives in the URL.
 ## The link
 
 ```
-https://glompho.github.io/pin-share/#p=5109,4714&c=murple&num=24&t=Nice+crimp&n=Chris
+https://glompho.github.io/pin-share/#p=5109,4714&c=murple&num=24&t=Nice+crimp
 ```
 
 | key | value |
@@ -43,11 +43,11 @@ https://glompho.github.io/pin-share/#p=5109,4714&c=murple&num=24&t=Nice+crimp&n=
 | `c` | optional colour id: `blue`, `green`, `purple`, `red`, `irn-bru`, `mint`, `wasp`, `murple`, `yellow`. |
 | `num` | optional problem number, up to 4 digits. |
 | `t` | optional note, up to 140 characters. |
-| `n` | optional name, up to 30 characters. |
 
 `#p=5109,4714` on its own is a valid link. Everything after `#` stays in the browser — it is
 never sent to a server, so it works from `file://` too. Unknown colours are ignored,
-out-of-range coordinates are clamped, and text is always treated as text.
+out-of-range coordinates are clamped, and text is always treated as text. Older links with
+`n=` still open; the name is ignored.
 
 ## Hosting
 
@@ -61,19 +61,19 @@ index.html               the built, self-contained page
 src/index.template.html  source: markup, CSS and JS
 src/map.svg              the hand-drawn plan
 build.mjs                inlines src/map.svg → index.html
-check.mjs                browser checks (85)
-check-edge.mjs           edge cases (34)
+check.mjs                browser checks (84)
+check-edge.mjs           edge cases (33)
 docs/                    screenshots
 ```
 
 ```bash
 node build.mjs
-node check.mjs        # 85 checks, drives a local Chrome over CDP on port 9222
+node check.mjs        # 84 checks, drives a local Chrome over CDP on port 9222
 node check-edge.mjs
 ```
 
 ## Limits
 
 - One pin per link.
-- Notes ≤140 characters and names ≤30, to keep URLs pastable.
+- Notes ≤140 characters, to keep URLs pastable.
 - Nothing is stored: the link is the whole pin.

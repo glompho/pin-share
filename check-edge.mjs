@@ -17,20 +17,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* unicode + plus + html in the caption */
 const tricky = 'Crimp <b>not bold</b> & 50% + “quotes” 😀';
-const hash = `#p=8750,8600&c=irn-bru&t=${encodeURIComponent(tricky)}&n=${encodeURIComponent('A&B <x>')}`;
+const hash = `#p=8750,8600&c=irn-bru&t=${encodeURIComponent(tricky)}`;
 await page.goto(url + hash, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const escaped = await page.evaluate(() => ({
   caption: document.getElementById('spotCaption').textContent,
   captionHtml: document.getElementById('spotCaption').innerHTML,
-  by: document.getElementById('spotBy').textContent,
   area: document.getElementById('spotArea').textContent,
   injected: document.querySelectorAll('#spotCaption b').length,
   pinLabel: document.querySelector('.pin__label').textContent,
 }));
 check('unicode caption round-trips', escaped.caption === tricky, escaped.caption);
 check('caption is rendered as text, not HTML', escaped.injected === 0 && escaped.captionHtml.includes('&lt;b&gt;'), escaped.captionHtml.slice(0, 60));
-check('name is rendered as text', escaped.by === 'Left by A&B <x>', escaped.by);
 check('area at the back cave', escaped.area === 'Back Cave', escaped.area);
 check('irn bru pin label', escaped.pinLabel === 'Irn Bru · Back Cave', escaped.pinLabel);
 
@@ -116,7 +114,6 @@ await page.mouse.click(box.x + box.w * 0.55, box.y + box.h * 0.18);
 await page.waitForSelector('#composer[open]');
 await page.click('[data-colour="wasp"]');
 await page.type('#caption', 'New set on the comp wall — 24 on the left arête');
-await page.evaluate(() => { document.getElementById('name').value = 'Chris'; });
 await wait(350);
 await page.screenshot({ path: 'pin-share/docs/composer.png' });
 
