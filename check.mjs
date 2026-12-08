@@ -582,7 +582,57 @@ check('confirming deletes the saved board',
   JSON.stringify(deleted));
 await page.evaluate(() => document.getElementById('saved').close());
 
-/* 6d — the 40-pin cap and long-link warning */
+/* 6d — a new pin continues the last numbered circuit */
+const addPinAt = async (fx, fy) => {
+  await page.click('#addBtn');
+  await new Promise((r) => setTimeout(r, 200));
+  const at = await page.evaluate((rx, ry) => {
+    const r = document.getElementById('viewport').getBoundingClientRect();
+    return { x: r.left + r.width * rx, y: r.top + r.height * ry };
+  }, fx, fy);
+  await page.mouse.click(at.x, at.y);
+  await page.waitForSelector('#composer[open]');
+};
+const draftValues = () => page.evaluate(() => ({
+  colour: document.querySelector('.colour.is-selected')?.dataset.colour,
+  number: document.getElementById('number').value,
+  hint: !document.getElementById('numberHint').hidden,
+}));
+
+await page.goto(`${url}#pins=5109,4714,murple,24,First`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await addPinAt(0.6, 0.35);
+const inherited = await draftValues();
+check('new pin inherits the last colour', inherited.colour === 'murple', inherited.colour);
+check('new pin counts the number up', inherited.number === '25', inherited.number);
+check('inherited values are not flagged as detected', !inherited.hint);
+await page.click('#savePin');
+await new Promise((r) => setTimeout(r, 400));
+const chained = await page.evaluate(() => location.hash);
+check('the chain writes both pins', /murple,24,/.test(chained) && /murple,25,/.test(chained), chained);
+
+await addPinAt(0.55, 0.45);
+const third = await draftValues();
+check('the next pin keeps counting', third.number === '26', third.number);
+await page.evaluate(() => document.getElementById('composer').close());
+
+await page.goto(`${url}#pins=5109,4714,wasp,07,First`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await addPinAt(0.6, 0.35);
+const padded = await draftValues();
+check('leading zeros are kept', padded.number === '08', padded.number);
+await page.evaluate(() => document.getElementById('composer').close());
+
+await page.goto(`${url}#pins=5109,4714,murple,,First`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await addPinAt(0.6, 0.35);
+const noInherit = await draftValues();
+check('no number on the last pin means no inheritance',
+  noInherit.colour === '' && noInherit.number === '',
+  JSON.stringify(noInherit));
+await page.evaluate(() => document.getElementById('composer').close());
+
+/* 6e — the 40-pin cap and long-link warning */
 const many = Array.from({ length: 41 }, (_, i) => `${1000 + i * 50},${1000 + i * 50},blue,${i},`).join(';');
 await page.goto(`${url}#pins=${many}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');

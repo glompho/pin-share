@@ -24,6 +24,8 @@ plan and the font are inlined, and the pins live in the URL.
 - Colours are the Works circuits: Blue, Green, Purple, Red, Irn Bru, Mint, Wasp, Murple
   (purple + mint) and Yellow — or **Off-piste**.
 - The area (“Barrel”, “Room of Doom”) is guessed from the nearest label and never stored.
+- **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
+  followed by Murple 25 — while a colour or number typed in the note still wins.
 - **Edit pin** moves it; **Remove** asks once, then deletes it.
 - **Problems (n)** replaces the card with a scrollable list; pick a row to go back to that
   pin's details.
@@ -74,14 +76,14 @@ index.html               the built, self-contained page
 src/index.template.html  source: markup, CSS and JS
 src/map.svg              the hand-drawn plan
 build.mjs                inlines src/map.svg → index.html
-check.mjs                browser checks (117)
+check.mjs                browser checks (124)
 check-edge.mjs           edge cases (34)
 docs/                    screenshots
 ```
 
 ```bash
 node build.mjs
-node check.mjs        # 117 checks, drives a local Chrome over CDP on port 9222
+node check.mjs        # 124 checks, drives a local Chrome over CDP on port 9222
 node check-edge.mjs
 ```
 

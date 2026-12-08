@@ -1404,6 +1404,14 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     return String(value).replace(/\D+/g, '').slice(0, 4);
   }
 
+  /* The next pin in a numbered circuit: 24 → 25, 009 → 010. */
+  function nextNumber(value) {
+    const digits = cleanNumber(value);
+    if (!digits) return '';
+    const next = Math.min(Number(digits) + 1, 9999);
+    return String(next).padStart(digits.length, '0').slice(0, 4);
+  }
+
   const TAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
 
   /* ------------------------------------------------------------------ dom --- */
@@ -2327,21 +2335,30 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   function selectColour(id, { picked = true } = {}) {
     if (!state.draft) return;
     state.draft.colour = id;
-    if (picked) state.draft.colourPicked = true;
+    if (picked) {
+      state.draft.colourPicked = true;
+      state.draft.colourDetected = false;
+    }
     syncColours();
   }
 
   function setNumber(value, { picked = true } = {}) {
     if (!state.draft) return;
     state.draft.number = cleanNumber(value);
-    if (picked) state.draft.numberPicked = true;
+    if (picked) {
+      state.draft.numberPicked = true;
+      state.draft.numberDetected = false;
+    }
     els.number.value = state.draft.number;
     updateNumberHint();
     renderMarkers();
   }
 
   function updateNumberHint() {
-    const guessed = state.draft && !state.draft.numberPicked && state.draft.number;
+    const guessed = state.draft
+      && !state.draft.numberPicked
+      && state.draft.numberDetected
+      && state.draft.number;
     els.numberHint.hidden = !guessed;
   }
 
@@ -2353,7 +2370,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       button.setAttribute('aria-checked', String(on));
     }
 
-    const guessed = state.draft && !state.draft.colourPicked && selected
+    const guessed = state.draft && !state.draft.colourPicked && state.draft.colourDetected && selected
       ? colourFor(selected)
       : null;
     els.colourHint.hidden = !guessed;
@@ -2362,13 +2379,22 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   }
 
   function openComposer(x, y, source) {
+    const last = state.pins[state.pins.length - 1];
+    const inherit = !source && last && last.colour && last.number ? last : null;
+    const colourBase = source ? source.colour : inherit ? inherit.colour : null;
+    const numberBase = source ? source.number : inherit ? nextNumber(inherit.number) : '';
+
     state.draft = {
       x,
       y,
-      colour: source ? source.colour : null,
+      colour: colourBase,
+      colourBase,
       colourPicked: Boolean(source && source.colour),
-      number: source ? source.number : '',
+      colourDetected: false,
+      number: numberBase,
+      numberBase,
       numberPicked: Boolean(source && source.number),
+      numberDetected: false,
     };
 
     const area = cap(nearestArea(x, y));
@@ -2379,9 +2405,15 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     els.number.value = state.draft.number;
     els.savePin.textContent = source ? 'Update link' : 'Create link';
 
-    if (!state.draft.colourPicked) state.draft.colour = detectColour(els.caption.value);
+    if (!state.draft.colourPicked) {
+      const found = detectColour(els.caption.value);
+      state.draft.colour = found || colourBase;
+      state.draft.colourDetected = Boolean(found);
+    }
     if (!state.draft.numberPicked) {
-      state.draft.number = detectNumber(els.caption.value);
+      const found = detectNumber(els.caption.value);
+      state.draft.number = found || numberBase;
+      state.draft.numberDetected = Boolean(found);
       els.number.value = state.draft.number;
     }
     syncColours();
@@ -2667,8 +2699,20 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     els.pinForm.addEventListener('submit', submitPin);
     els.caption.addEventListener('input', () => {
       if (!state.draft) return;
-      if (!state.draft.colourPicked) selectColour(detectColour(els.caption.value), { picked: false });
-      if (!state.draft.numberPicked) setNumber(detectNumber(els.caption.value), { picked: false });
+      if (!state.draft.colourPicked) {
+        const found = detectColour(els.caption.value);
+        state.draft.colour = found || state.draft.colourBase;
+        state.draft.colourDetected = Boolean(found);
+        syncColours();
+      }
+      if (!state.draft.numberPicked) {
+        const found = detectNumber(els.caption.value);
+        state.draft.number = found || state.draft.numberBase;
+        state.draft.numberDetected = Boolean(found);
+        els.number.value = state.draft.number;
+        updateNumberHint();
+        renderMarkers();
+      }
     });
     els.number.addEventListener('input', () => setNumber(els.number.value));
     for (const button of document.querySelectorAll('#composer [data-close]')) {
