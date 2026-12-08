@@ -25,12 +25,12 @@ const escaped = await page.evaluate(() => ({
   captionHtml: document.getElementById('spotCaption').innerHTML,
   area: document.getElementById('spotArea').textContent,
   injected: document.querySelectorAll('#spotCaption b').length,
-  pinLabel: document.querySelector('.pin__label').textContent,
+  bubble: Boolean(document.querySelector('.pin__bubble')),
 }));
 check('unicode caption round-trips', escaped.caption === tricky, escaped.caption);
 check('caption is rendered as text, not HTML', escaped.injected === 0 && escaped.captionHtml.includes('&lt;b&gt;'), escaped.captionHtml.slice(0, 60));
 check('area at the back cave', escaped.area === 'Back Cave', escaped.area);
-check('irn bru pin label', escaped.pinLabel === 'Irn Bru · Back Cave', escaped.pinLabel);
+check('irn bru pin draws a marker', escaped.bubble, String(escaped.bubble));
 
 /* a copied link round-trips exactly */
 const copied = await page.evaluate(() => {

@@ -33,8 +33,9 @@ const view = await page.evaluate(() => ({
   cardHidden: document.getElementById('card').hidden,
   promptHidden: document.getElementById('dropBtn').hidden,
   docTitle: document.title,
-  pinLabel: document.querySelector('.pin__label')?.textContent,
   pinCount: document.querySelectorAll('.pin').length,
+  bubble: Boolean(document.querySelector('.pin__bubble')),
+  stem: Boolean(document.querySelector('.pin__stem')),
   pinNumber: document.querySelector('.pin__num')?.textContent,
   zoom: document.getElementById('stage').style.transform,
   pinScale: getComputedStyle(document.getElementById('stage')).getPropertyValue('--pin-scale'),
@@ -46,7 +47,7 @@ check('link → caption decoded', view.caption === 'Nice crimp by the arêtes', 
 check('link → card shown, prompt hidden', !view.cardHidden && view.promptHidden);
 check('link → document title', view.docTitle === 'Nice crimp by the arêtes — Pinboard', view.docTitle);
 check('link → one pin marker', view.pinCount === 1, String(view.pinCount));
-check('link → pin label', view.pinLabel === 'Murple 24 · Barrel', view.pinLabel);
+check('link → pin draws a bubble and stem', view.bubble && view.stem);
 check('link → number on the pin', view.pinNumber === '24', view.pinNumber);
 check('link → opens zoomed on the spot', /scale\(1\.45\)/.test(view.zoom), view.zoom);
 check('heading font is Excalifont', view.font.includes('Excalifont'), view.font);
@@ -260,12 +261,9 @@ check('detected number travels in the link', detectedFields[3] === '24', detecte
 const numbered = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   pinNumber: document.querySelector('.pin .pin__num')?.textContent || '',
-  label: document.querySelector('.pin__label')?.textContent || '',
 }));
 check('number shows on the card', numbered.title === 'Irn Bru 24', numbered.title);
-check('number shows on the pin and label',
-  numbered.pinNumber === '24' && /Irn Bru 24 ·/.test(numbered.label),
-  JSON.stringify(numbered));
+check('number shows on the pin', numbered.pinNumber === '24', JSON.stringify(numbered));
 
 await page.goto(`${url}${detectedHash}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
@@ -418,12 +416,12 @@ const bare = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   area: document.getElementById('spotArea').textContent,
   captionHidden: document.getElementById('spotCaption').hidden,
-  label: document.querySelector('.pin__label').textContent,
+  tag: Boolean(document.querySelector('.pin__bubble svg')),
 }));
 check('bare coordinate → off-piste title', bare.title === 'Off-piste', bare.title);
 check('bare coordinate → area', bare.area === 'Comp Wall', bare.area);
 check('bare coordinate → no caption row', bare.captionHidden);
-check('bare coordinate → pin label says off-piste', bare.label === 'Off-piste · Comp Wall', bare.label);
+check('bare coordinate → pin shows the tag icon', bare.tag, String(bare.tag));
 
 /* 6b — a board of several pins */
 const board = [
@@ -439,17 +437,91 @@ const boardView = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   problems: !document.getElementById('problemsBtn').hidden,
   count: document.getElementById('problemsCount').textContent,
-  labels: [...document.querySelectorAll('.pin__label')].map((l) => getComputedStyle(l).opacity),
   docTitle: document.title,
 }));
 check('board → three pins', boardView.pins === 3, String(boardView.pins));
 check('board → exactly one selected', boardView.selected === 1, String(boardView.selected));
 check('board → card shows the first pin', boardView.title === 'Murple 24', boardView.title);
 check('board → problems button counts them', boardView.problems && boardView.count === '3', boardView.count);
-check('board → only the selected label shows',
-  boardView.labels[0] === '1' && boardView.labels[1] === '0' && boardView.labels[2] === '0',
-  boardView.labels.join(','));
 check('board → document title counts pins', boardView.docTitle === '3 pins — Pinboard', boardView.docTitle);
+
+/* The marker bubbles are placed around their pins: none may overlap another
+   bubble or sit on a wall line. Wait for the fit animation to settle. */
+await page.waitForFunction(
+  () => !document.getElementById('stage').classList.contains('is-animating'),
+  { timeout: 4000 },
+);
+await new Promise((r) => setTimeout(r, 250));
+const boardBubbles = await page.evaluate(() => {
+  const pins = [...document.querySelectorAll('.pin')];
+  const bubbles = pins.map((pin) => {
+    const r = pin.querySelector('.pin__bubble').getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  });
+
+  let overlaps = 0;
+  for (let i = 0; i < bubbles.length; i += 1) {
+    for (let j = i + 1; j < bubbles.length; j += 1) {
+      const a = bubbles[i];
+      const b = bubbles[j];
+      if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) overlaps += 1;
+    }
+  }
+
+  /* Re-read the wall centre lines (every <path> is a wall or outline). */
+  const svg = document.querySelector('#plan svg');
+  const box = svg.viewBox.baseVal;
+  const root = svg.getCTM().inverse();
+  const stage = document.getElementById('stage').getBoundingClientRect();
+  const number = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
+  const segs = [];
+  for (const path of svg.querySelectorAll('path')) {
+    const m = root.multiply(path.getCTM());
+    const at = (x, y) => [
+      (m.a * x + m.c * y + m.e - box.x) / box.width,
+      (m.b * x + m.d * y + m.f - box.y) / box.height,
+    ];
+    let from = null;
+    for (const [, cmd, args] of (path.getAttribute('d') || '').matchAll(/([MC])([^MC]*)/g)) {
+      const n = (args.match(number) || []).map(Number);
+      if (cmd === 'M') from = [n[0], n[1]];
+      else if (from) {
+        for (let k = 0; k + 5 < n.length; k += 6) {
+          const to = [n[k + 4], n[k + 5]];
+          segs.push([...at(from[0], from[1]), ...at(to[0], to[1])]);
+          from = to;
+        }
+      }
+    }
+  }
+  const hitsWall = (r) => {
+    const x0 = (r.left - stage.left) / stage.width;
+    const x1 = (r.right - stage.left) / stage.width;
+    const y0 = (r.top - stage.top) / stage.height;
+    const y1 = (r.bottom - stage.top) / stage.height;
+    const inside = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    const cross = (ax, ay, bx, by, cx, cy, dx, dy) => {
+      const o = (px, py, qx, qy, rx, ry) => (qx - px) * (ry - py) - (qy - py) * (rx - px);
+      return ((o(ax, ay, bx, by, cx, cy) > 0) !== (o(ax, ay, bx, by, dx, dy) > 0))
+        && ((o(cx, cy, dx, dy, ax, ay) > 0) !== (o(cx, cy, dx, dy, bx, by) > 0));
+    };
+    return segs.some(([ax, ay, bx, by]) => inside(ax, ay) || inside(bx, by)
+      || cross(ax, ay, bx, by, x0, y0, x1, y0) || cross(ax, ay, bx, by, x1, y0, x1, y1)
+      || cross(ax, ay, bx, by, x1, y1, x0, y1) || cross(ax, ay, bx, by, x0, y1, x0, y0));
+  };
+
+  return {
+    bubbles: bubbles.length,
+    overlaps,
+    onWall: bubbles.filter((bubble) => hitsWall(bubble)).length,
+  };
+});
+check('board → marker bubbles are placed without overlapping',
+  boardBubbles.bubbles === 3 && boardBubbles.overlaps === 0,
+  JSON.stringify(boardBubbles));
+check('board → marker bubbles keep clear of the walls',
+  boardBubbles.onWall === 0,
+  JSON.stringify(boardBubbles));
 
 await new Promise((r) => setTimeout(r, 400));
 await page.evaluate(() => document.activeElement?.blur());
