@@ -336,6 +336,10 @@ check('typed number travels in the link',
 /* 5 — that link reopens the same pin */
 await page.goto(`${url}${generatedHash}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
+await page.waitForFunction(
+  () => !document.getElementById('stage').classList.contains('is-animating'),
+  { timeout: 4000 },
+);
 const reopened = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   caption: document.getElementById('spotCaption').textContent,
@@ -510,19 +514,21 @@ const boardBubbles = await page.evaluate(() => {
     }
   }
   const hitsWall = (r) => {
-    const x0 = (r.left - stage.left) / stage.width;
-    const x1 = (r.right - stage.left) / stage.width;
-    const y0 = (r.top - stage.top) / stage.height;
-    const y1 = (r.bottom - stage.top) / stage.height;
-    const inside = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-    const cross = (ax, ay, bx, by, cx, cy, dx, dy) => {
-      const o = (px, py, qx, qy, rx, ry) => (qx - px) * (ry - py) - (qy - py) * (rx - px);
-      return ((o(ax, ay, bx, by, cx, cy) > 0) !== (o(ax, ay, bx, by, dx, dy) > 0))
-        && ((o(cx, cy, dx, dy, ax, ay) > 0) !== (o(cx, cy, dx, dy, bx, by) > 0));
+    const cx = (r.left + r.right) / 2;
+    const cy = (r.top + r.bottom) / 2;
+    const radius = (r.right - r.left) / 2;
+    const distance = (px, py, ax, ay, bx, by) => {
+      const dx = bx - ax;
+      const dy = by - ay;
+      const len = dx * dx + dy * dy;
+      const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+      return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
     };
-    return segs.some(([ax, ay, bx, by]) => inside(ax, ay) || inside(bx, by)
-      || cross(ax, ay, bx, by, x0, y0, x1, y0) || cross(ax, ay, bx, by, x1, y0, x1, y1)
-      || cross(ax, ay, bx, by, x1, y1, x0, y1) || cross(ax, ay, bx, by, x0, y1, x0, y0));
+    return segs.some(([ax, ay, bx, by]) => distance(
+      cx, cy,
+      stage.left + ax * stage.width, stage.top + ay * stage.height,
+      stage.left + bx * stage.width, stage.top + by * stage.height,
+    ) <= radius + 1);
   };
 
   return {
