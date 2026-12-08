@@ -83,6 +83,38 @@ check('labels toggle updates aria-pressed', labelsAfter.pressed === 'false', lab
 await page.click('#labelsBtn');
 await new Promise((r) => setTimeout(r, 300));
 
+/* 2b — pin display modes */
+const modeInfo = () => page.evaluate(() => {
+  const pin = document.querySelector('.pin');
+  return {
+    mode: [...document.querySelectorAll('.display-modes button')]
+      .find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.mode,
+    dots: document.getElementById('markers').classList.contains('markers--dots'),
+    hidden: document.getElementById('markers').classList.contains('markers--hidden'),
+    stem: pin ? getComputedStyle(pin.querySelector('.pin__stem')).display : null,
+    display: pin ? getComputedStyle(pin).display : null,
+  };
+});
+const pinMode = await modeInfo();
+check('pins default to the full marker', pinMode.mode === 'pin' && pinMode.stem === 'block' && pinMode.display === 'block', JSON.stringify(pinMode));
+
+await page.click('[data-mode="dot"]');
+await new Promise((r) => setTimeout(r, 200));
+const dotMode = await modeInfo();
+check('dot mode keeps one circle per pin', dotMode.mode === 'dot' && dotMode.dots && dotMode.stem === 'none' && dotMode.display === 'block', JSON.stringify(dotMode));
+
+await page.click('[data-mode="hide"]');
+await new Promise((r) => setTimeout(r, 200));
+const hideMode = await modeInfo();
+const cardStill = await page.evaluate(() => !document.getElementById('card').hidden);
+check('hide mode removes the pins but keeps the card', hideMode.mode === 'hide' && hideMode.hidden && hideMode.display === 'none' && cardStill, JSON.stringify(hideMode));
+
+await page.click('[data-mode="pin"]');
+await new Promise((r) => setTimeout(r, 200));
+const backToPins = await modeInfo();
+check('full pins come back', backToPins.mode === 'pin' && backToPins.stem === 'block', JSON.stringify(backToPins));
+await page.evaluate(() => localStorage.removeItem('pinboard.pins.v1'));
+
 /* 3 — empty landing */
 await page.goto(url, { waitUntil: 'load' });
 const landing = await page.evaluate(() => ({
@@ -597,6 +629,8 @@ const mobile = await page.evaluate(() => {
 check('mobile → card docked to the bottom', mobile.cardBottom >= mobile.viewportH - 12, `${mobile.cardBottom}/${mobile.viewportH}`);
 check('mobile → the pin is in the visible part of the plan', mobile.pinVisible, `pin x ${mobile.pinX}, card top ${mobile.cardTop}`);
 check('mobile → no horizontal overflow', mobile.scrollW <= mobile.innerW + 1, `${mobile.scrollW}/${mobile.innerW}`);
+const modesRight = await page.evaluate(() => Math.round(document.getElementById('displayModes').getBoundingClientRect().right));
+check('mobile → pin modes sit inside the screen', modesRight <= 380, String(modesRight));
 await page.screenshot({ path: 'pin-share/docs/mobile.png' });
 
 await page.click('#zoomFit');

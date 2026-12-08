@@ -462,6 +462,29 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .pin.is-selected { z-index: 40; }
 .pin.is-selected .pin__bubble { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Dots: one circle per pin, centred on the spot, no stem or anchor. */
+.markers--dots .pin {
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%) scale(var(--pin-scale, 1));
+  transform-origin: 50% 50%;
+}
+
+.markers--dots .pin__bubble {
+  top: 0;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  border-width: 2.5px;
+}
+
+.markers--dots .pin__num { font-size: 15px; }
+.markers--dots .pin__stem,
+.markers--dots .pin__dot { display: none; }
+.markers--dots .pin__label { bottom: calc(100% + 3px); }
+
+.markers--hidden .pin { display: none; }
+
 /* A board keeps only the selected label; a single pin always shows it. */
 .markers--many .pin__label { opacity: 0; transform: translate(-50%, 3px); }
 .markers--many .pin.is-selected .pin__label { opacity: 1; transform: translateX(-50%); }
@@ -670,6 +693,40 @@ body.is-picking .viewport:active { cursor: crosshair; }
   align-items: flex-end;
   gap: 8px;
 }
+
+.display-modes {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.map-modes {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.display-modes button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+}
+
+.display-modes button:last-child { border-right: 0; }
+.display-modes button:hover { background: var(--paper-deep); }
+
+.display-modes button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.display-modes svg { width: 16px; height: 16px; }
 
 .map-tool {
   display: inline-flex;
@@ -1005,9 +1062,12 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     right: 12px;
     bottom: calc(var(--chrome-h) + 22px);
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
   }
+
+  .map-modes { flex-basis: 100%; }
 
   .map-tool { height: 38px; padding: 0 12px 0 10px; font-size: 11px; }
   .map-tool span { display: none; }
@@ -1080,6 +1140,19 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     </div>
 
     <div class="map-tools">
+      <div class="map-modes">
+        <div class="display-modes" id="displayModes" role="group" aria-label="Pin display">
+          <button type="button" data-mode="pin" aria-pressed="true" title="Full pins" aria-label="Show full pins">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+          </button>
+          <button type="button" data-mode="dot" aria-pressed="false" title="Dots only" aria-label="Show pins as dots">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <button type="button" data-mode="hide" aria-pressed="false" title="Hide pins" aria-label="Hide pins">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M6 18 18 6"/></svg>
+          </button>
+        </div>
+      </div>
       <button class="map-tool" id="addBtn" type="button" aria-label="Add a pin" title="Add a pin" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span>Add pin</span>
@@ -1363,6 +1436,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     problemsClose: $('problemsClose'),
     locateBtn: $('locateBtn'),
     labelsBtn: $('labelsBtn'),
+    displayModes: $('displayModes'),
     savedBtn: $('savedBtn'),
     pickbar: $('pickbar'),
     pickText: $('pickText'),
@@ -1403,6 +1477,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     labels: true,
     details: true,
     cardView: 'details',
+    pinMode: 'pin',
     freshIndex: null,
     editing: false,
     editingIndex: null,
@@ -2461,6 +2536,37 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     }
   }
 
+  /* Pin display: full pins, dots only, or hidden. */
+  const MODE_KEY = 'pinboard.pins.v1';
+
+  function loadPinMode() {
+    try {
+      const mode = localStorage.getItem(MODE_KEY);
+      return mode === 'dot' || mode === 'hide' ? mode : 'pin';
+    } catch {
+      return 'pin';
+    }
+  }
+
+  function applyPinMode() {
+    els.markers.classList.toggle('markers--dots', state.pinMode === 'dot');
+    els.markers.classList.toggle('markers--hidden', state.pinMode === 'hide');
+    for (const button of els.displayModes.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === state.pinMode));
+    }
+  }
+
+  function setPinMode(mode) {
+    if (!['pin', 'dot', 'hide'].includes(mode) || mode === state.pinMode) return;
+    state.pinMode = mode;
+    applyPinMode();
+    try {
+      localStorage.setItem(MODE_KEY, mode);
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
   function loadLabels() {
     try {
       return localStorage.getItem(LABELS_KEY) !== '0';
@@ -2541,6 +2647,9 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     });
 
     els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
+    for (const button of els.displayModes.querySelectorAll('button')) {
+      button.addEventListener('click', () => setPinMode(button.dataset.mode));
+    }
     $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
     $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
     $('zoomFit').addEventListener('click', () => {
@@ -2665,7 +2774,9 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   function boot() {
     populateColours();
     setLabels(loadLabels());
+    state.pinMode = loadPinMode();
     bind();
+    applyPinMode();
 
     const board = readBoard();
     if (board.length) {
