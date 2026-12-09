@@ -703,6 +703,55 @@ check('share → carries a per-pin image',
     && shareImage.size > 1000 && shareImage.width === 1200 && shareImage.height > 1000,
   JSON.stringify(shareImage));
 
+/* With a share sheet the card offers Share plus a spare copy button; without
+   one the same button becomes the copy action and the spare goes away. Each
+   variant gets its own page so the stubbed API cannot leak between them. */
+const shareChrome = () => page.evaluate(() => ({
+  label: document.getElementById('shareBtnText').textContent.trim(),
+  aria: document.getElementById('shareBtn').getAttribute('aria-label'),
+  copyShown: !document.getElementById('copyBtn').hidden,
+  iconIsShare: document.getElementById('shareBtnIcon').innerHTML.includes('M12 15V3'),
+}));
+
+const sheetPage = await browser.newPage();
+await sheetPage.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+await sheetPage.evaluateOnNewDocument(() => {
+  Object.defineProperty(navigator, 'share', { value: () => Promise.resolve(), configurable: true });
+});
+await sheetPage.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
+await sheetPage.waitForSelector('.pin');
+const withSheet = await sheetPage.evaluate(() => ({
+  label: document.getElementById('shareBtnText').textContent.trim(),
+  aria: document.getElementById('shareBtn').getAttribute('aria-label'),
+  copyShown: !document.getElementById('copyBtn').hidden,
+  iconIsShare: document.getElementById('shareBtnIcon').innerHTML.includes('M12 15V3'),
+}));
+check('with a share sheet the card shows Share and a copy button',
+  withSheet.label === 'Share' && withSheet.copyShown && withSheet.iconIsShare,
+  JSON.stringify(withSheet));
+await sheetPage.close();
+
+const plainPage = await browser.newPage();
+await plainPage.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+await plainPage.evaluateOnNewDocument(() => {
+  Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+});
+await plainPage.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
+await plainPage.waitForSelector('.pin');
+const noSheet = await plainPage.evaluate(() => ({
+  label: document.getElementById('shareBtnText').textContent.trim(),
+  aria: document.getElementById('shareBtn').getAttribute('aria-label'),
+  copyShown: !document.getElementById('copyBtn').hidden,
+  iconIsShare: document.getElementById('shareBtnIcon').innerHTML.includes('M12 15V3'),
+}));
+check('without a share sheet the button becomes Copy link',
+  noSheet.label === 'Copy link' && noSheet.aria === 'Copy the link'
+    && !noSheet.copyShown && !noSheet.iconIsShare,
+  JSON.stringify(noSheet));
+await plainPage.close();
+
+await new Promise((r) => setTimeout(r, 400));
+
 await new Promise((r) => setTimeout(r, 400));
 await page.evaluate(() => document.activeElement?.blur());
 await shot('board.png');
@@ -728,26 +777,33 @@ check('problems list labels the rows', list.first === 'Murple 24', list.first);
 check('the pin counter opens the list',
   list.title === 'Problems' && list.pressed === 'true' && list.headVisible, JSON.stringify(list));
 
+/* The share row belongs to the card, not to the details panel, so it is still
+   on screen — and still works — while the list is showing. */
+const listShare = await page.evaluate(() => {
+  const button = document.getElementById('shareBtn');
+  const rect = button.getBoundingClientRect();
+  return {
+    inDetails: Boolean(button.closest('#cardDetails')),
+    visible: rect.width > 0 && rect.height > 0,
+    locateHidden: document.getElementById('locateBtn').hidden,
+    minorHidden: document.getElementById('cardMinor').hidden,
+  };
+});
+check('sharing stays available in the list view',
+  !listShare.inDetails && listShare.visible, JSON.stringify(listShare));
+check('pin-only controls step aside in the list view',
+  listShare.locateHidden && listShare.minorHidden, JSON.stringify(listShare));
+
 await shot('card-list.png');
 
-/* Toggling the list back leaves the actions (share, find) in place. */
-await page.evaluate(() => document.getElementById('problemsBtn').click());
-await new Promise((r) => setTimeout(r, 250));
-
-/* Share falls back to copying when there is no share sheet. */
 await page.evaluate(() => { navigator.share = undefined; });
 await page.click('#shareBtn');
-await new Promise((r) => setTimeout(r, 300));
-const listCopyToast = await page.evaluate(() => document.getElementById('toast').textContent);
+await new Promise((r) => setTimeout(r, 600));
+const listCopyToast = await page.evaluate(() => document.getElementById('toastText').textContent);
 check('list → share falls back to copy', /Link copied/.test(listCopyToast), listCopyToast);
 
-const shareOnly = await page.evaluate(() => ({
-  hasShareSheet: Boolean(navigator.share),
-  label: document.getElementById('shareBtn').textContent.trim(),
-}));
-check('the card leads with one share action',
-  shareOnly.label === 'Share', JSON.stringify(shareOnly));
-await page.evaluate(() => { navigator.share = undefined; });
+await page.evaluate(() => document.getElementById('problemsBtn').click());
+await new Promise((r) => setTimeout(r, 250));
 
 await page.evaluate(() => document.querySelectorAll('.problem')[2].click());
 await new Promise((r) => setTimeout(r, 400));
@@ -872,6 +928,21 @@ const menuOpen = await page.evaluate(() => ({
 }));
 check('the row menu holds Delete',
   menuOpen.expanded === 'true' && menuOpen.deleteShown, JSON.stringify(menuOpen));
+
+/* Closing the sheet drops the open menu, so a reopen starts clean. */
+await page.evaluate(() => document.getElementById('saved').close());
+await page.click('#savedBtn');
+await page.waitForSelector('#saved[open]');
+await new Promise((r) => setTimeout(r, 200));
+const menuReset = await page.evaluate(() => ({
+  deleteShown: Boolean(document.querySelector('.saved__delete')),
+  expanded: document.querySelector('.saved__more').getAttribute('aria-expanded'),
+}));
+check('the row menu does not survive a reopen',
+  !menuReset.deleteShown && menuReset.expanded === 'false', JSON.stringify(menuReset));
+
+await page.click('.saved__more');
+await new Promise((r) => setTimeout(r, 150));
 
 await page.evaluate(() => document.querySelector('.saved__delete').click());
 await new Promise((r) => setTimeout(r, 200));

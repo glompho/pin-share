@@ -82,6 +82,11 @@ button { cursor: pointer; }
 
 .card__title {
   overflow: hidden;
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -102,14 +107,6 @@ button { cursor: pointer; }
 
 .card__hide:hover { background: var(--paper-deep); color: var(--ink); }
 .card__hide svg { width: 17px; height: 17px; }
-
-.card__title {
-  margin: 0;
-  font-family: var(--font-hand);
-  font-weight: 400;
-  font-size: 24px;
-  line-height: 1;
-}
 
 .card__area {
   margin: 3px 0 0;
@@ -167,11 +164,7 @@ button { cursor: pointer; }
 .card__minor button:hover { text-decoration-color: var(--ink-soft); }
 .card__minor button.is-armed { color: var(--accent-deep); }
 
-/* --------------------------------------------------------------- card nav --- */
-.card__nav {
-  display: none;
-}
-
+/* --------------------------------------------------------- card stepper --- */
 .card__step {
   display: grid;
   place-items: center;
@@ -511,42 +504,6 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .markers--tiny .pin__dot { display: none; }
 
 /* ------------------------------------------------------------ card list --- */
-.card__listhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-
-.card__listtitle {
-  font-family: var(--font-hand);
-  font-size: 22px;
-  line-height: 1;
-}
-
-.card__listcount {
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--faint);
-}
-
-.card__back {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--muted);
-}
-
-.card__back:hover { background: var(--paper-deep); color: var(--ink); }
-.card__back svg { width: 15px; height: 15px; }
-
 .problem-list {
   display: flex;
   flex-direction: column;
@@ -700,7 +657,6 @@ body.is-picking .viewport:active { cursor: crosshair; }
 }
 
 .transfer-choice:hover { background: var(--sunken); border-color: var(--ink-soft); }
-.transfer-choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .transfer-choice__title { font-size: 12.5px; font-weight: 700; color: var(--ink); }
 .transfer-choice__meta { font-size: 10.5px; color: var(--muted); }
 
@@ -806,17 +762,8 @@ body.is-picking .viewport:active { cursor: crosshair; }
 #pinSizeBtn[data-mode="dot"],
 #pinSizeBtn[data-mode="tiny"] { color: var(--ink); }
 
-/* Zoom only matters once the plan is zoomed in: at fit the column is tucked
-   away, and reappears (with a short peek) as soon as a zoom begins. */
-.zoom {
-  transition: opacity 0.18s ease, transform 0.18s ease;
-}
+/* Zoom only matters once the plan is zoomed in; see .zoom below. */
 
-body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
-  opacity: 0;
-  transform: scale(0.94);
-  pointer-events: none;
-}
 
 .map-tool {
   display: inline-flex;
@@ -858,6 +805,15 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   border-radius: 12px;
   background: var(--surface);
   overflow: hidden;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+/* At fit the zoom column is pointless, so it is tucked away; a gesture that
+   starts zooming peeks it in, and zooming in keeps it on screen. */
+body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
 }
 
 .zoom button {

@@ -33,10 +33,10 @@ plan and the font are inlined, and the pins live in the URL.
   the toast. Deleting a saved set leaves an **Undo** in the dialog.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
-- **Find pin** (the crosshair in the card) zooms to the selected pin wherever the plan has
+- **Share** stays with the card whichever view it is showing: it opens the share sheet, or
+  copies the link where the browser has none.
+- **Find pin** (the crosshair beside it) zooms to the selected pin wherever the plan has
   been panned.
-- **Share** is the card's one action: it opens the share sheet, or copies the link where the
-  browser has none.
 - **Saved** keeps the current board in this browser as a named set; tap a set to load it, or
   use its **…** menu to delete it (delete asks once, then offers Undo). **Export…** and
   **Import…** move sets between devices as a JSON file — pick **Saved sets** for just the
@@ -111,7 +111,7 @@ src/map.svg              the hand-drawn plan
 test/board.test.mjs      unit tests for src/board.mjs (18)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (175)
+check.mjs                browser checks (179)
 check-edge.mjs           edge cases (45)
 docs/                    screenshots
 .github/workflows/ci.yml  CI: install + npm run verify
@@ -121,7 +121,7 @@ docs/                    screenshots
 npm ci
 npm test               # 18 unit tests, no browser needed
 npm run build
-npm run check          # 175 browser checks
+npm run check          # 179 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run docs           # regenerate docs/*.png (only when you want to)

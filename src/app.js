@@ -37,11 +37,13 @@
     copyBtn: $('copyBtn'),
     shareBtn: $('shareBtn'),
     shareBtnText: $('shareBtnText'),
+    shareBtnIcon: $('shareBtnIcon'),
     editBtn: $('editBtn'),
     removeBtn: $('removeBtn'),
     problemsBtn: $('problemsBtn'),
     cardDetails: $('cardDetails'),
     cardList: $('cardList'),
+    cardMinor: $('cardMinor'),
     pinPos: $('pinPos'),
     prevPin: $('prevPin'),
     nextPin: $('nextPin'),
@@ -491,16 +493,16 @@
     els.prevPin.hidden = !canStep;
     els.nextPin.hidden = !canStep;
     els.problemsBtn.hidden = state.pins.length < 2;
-    if (canStep) {
-      els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
-      els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
-      els.problemsBtn.title = state.cardView === 'list' ? 'Back to pin details' : 'All problems';
-    }
+    if (canStep) els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
     els.cardDetails.hidden = state.cardView !== 'details';
     els.cardList.hidden = state.cardView !== 'list';
-    els.problemsBtn.setAttribute('aria-pressed', String(state.cardView === 'list'));
-    /* The pin counter and the hide-details chevron sit in the card head; the
-       list view only swaps the title, the note and the actions below it. */
+    const listing = state.cardView === 'list';
+    els.problemsBtn.setAttribute('aria-pressed', String(listing));
+    els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
+    els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
+    /* The share row is shared by both views; the pin-only controls are not. */
+    els.cardMinor.hidden = listing;
+    els.locateBtn.hidden = listing || !hasSelection;
     document.body.classList.toggle('is-picking', state.picking);
     els.pickbar.hidden = !state.picking;
 
@@ -1286,8 +1288,13 @@
     flashSavedStatus(`Restored “${entry.name}”.`);
   }
 
-  /* Which set's "…" menu is open: an id, or null. */
+  /* Which set's "…" menu is open: an id, or null. It never outlives the
+     dialog, so reopening the sheet always starts with every row closed. */
   let savedMenuOpen = null;
+
+  function closeSavedMenu() {
+    savedMenuOpen = null;
+  }
 
   function toggleSavedMenu(entry) {
     savedMenuOpen = savedMenuOpen === entry.id ? null : entry.id;
@@ -1384,6 +1391,7 @@
 
   function openSaved() {
     resetSavedDelete();
+    closeSavedMenu();
     renderSaved();
     setSavedStatus('');
     els.saved.showModal();
@@ -1473,13 +1481,12 @@
     flashSavedStatus('Exported everything.');
   }
 
-  /* One Export… / Import… pair; a small dialog picks what the file holds. */
+  /* One Export… / Import… pair; a small dialog picks what the file holds. The
+     choice acts as soon as it is made, so there is no selected state to keep. */
   let transferMode = 'export';
-  let transferChoice = 'all';
 
   function openTransfer(mode) {
     transferMode = mode;
-    transferChoice = mode === 'import' ? 'all' : 'all';
     const count = readSaved().length;
     els.transferEyebrow.textContent = 'Saved sets';
     els.transferTitle.textContent = mode === 'export' ? 'Export…' : 'Import…';
@@ -1492,20 +1499,10 @@
     els.transferAllMeta.textContent = mode === 'export'
       ? 'Sets, this board and display settings'
       : 'Add the sets and restore the board and settings';
-    syncTransferChoice();
     els.transfer.showModal();
   }
 
-  function syncTransferChoice() {
-    for (const button of els.transfer.querySelectorAll('[data-choice]')) {
-      const on = button.dataset.choice === transferChoice;
-      button.setAttribute('aria-pressed', String(on));
-    }
-  }
-
   function chooseTransfer(choice) {
-    transferChoice = choice;
-    syncTransferChoice();
     els.transfer.close();
     if (transferMode === 'export') {
       if (choice === 'all') exportAll(); else exportSets();
@@ -1626,10 +1623,6 @@
         if (writeSaved(entries)) savedText = `Saved “${name}”. `;
       }
     }
-
-    const importKind = els.importFile.dataset.mode;
-    els.importFile.dataset.mode = '';
-    if (name && importKind) els.importFile.value = '';
 
     state.pins = [];
     state.selected = null;
@@ -2058,13 +2051,18 @@
     toast(ok ? 'Link copied' : 'Couldn’t copy the link');
   }
 
-  /* One visible action: Share where a share sheet exists, Copy link where it
-     does not. The icon button beside it always copies. */
+  /* One primary action: Share where a share sheet exists, Copy link where it
+     does not. The icon follows the label, and the spare copy button only shows
+     beside a real Share button. */
+  const SHARE_ICON = '<path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>';
+  const COPY_ICON = '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/>';
+
   function setupShareButtons() {
     const canShare = Boolean(navigator.share);
     els.shareBtnText.textContent = canShare ? 'Share' : 'Copy link';
     els.shareBtn.setAttribute('aria-label', canShare ? 'Share this board' : 'Copy the link');
     els.shareBtn.title = canShare ? 'Share this board' : 'Copy the link';
+    els.shareBtnIcon.innerHTML = canShare ? SHARE_ICON : COPY_ICON;
     els.copyBtn.hidden = !canShare;
   }
 
@@ -2232,6 +2230,7 @@
     els.saved.addEventListener('close', () => {
       resetSavedDelete();
       clearSavedUndo();
+      closeSavedMenu();
     });
 
     els.exportBtn.addEventListener('click', () => openTransfer('export'));
@@ -2316,7 +2315,8 @@
     els.composer.addEventListener('click', (event) => {
       if (event.target !== els.composer) return;
       // A tap that opened the sheet can still deliver its click to the backdrop.
-      if (performance.now() - openedAt < 450) return;      els.composer.close();
+      if (performance.now() - openedAt < 450) return;
+      els.composer.close();
     });
 
     document.addEventListener('keydown', (event) => {
