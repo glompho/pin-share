@@ -5,6 +5,8 @@ or thirty-four, add problems and numbers, and send the URL.
 
 **Live:** <https://glompho.github.io/pin-share/>
 
+[![CI](https://github.com/glompho/pin-share/actions/workflows/ci.yml/badge.svg)](https://github.com/glompho/pin-share/actions/workflows/ci.yml)
+
 ![A board of pins](docs/board.png)
 
 ## Use it
@@ -17,8 +19,8 @@ plan and the font are inlined, and the pins live in the URL.
    in the note is used; the first number in the note fills the **Number** field.
 3. **Create link** puts the board in the address bar and copies it — including which pin is
    selected. Send it.
-4. Tap a pin to select it, or **Problems (n)** to swap the card for the list and jump
-   between them.
+4. Tap a pin to select it, use the card's **‹ / ›** to walk the board, or **Problems (n)**
+   to swap the card for the list and jump between them.
 
 ![The composer](docs/composer.png)
 
@@ -27,16 +29,21 @@ plan and the font are inlined, and the pins live in the URL.
 - The area (“Barrel”, “Room of Doom”) is guessed from the nearest label and never stored.
 - **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
   followed by Murple 25 — while a colour or number typed in the note still wins.
-- **Edit pin** moves it; **Remove** asks once, then deletes it.
+- **Edit pin** moves it. **Remove** asks once, then deletes it — and leaves an **Undo** in
+  the toast. Deleting a saved board leaves an **Undo** in the dialog.
+- **‹ / ›** in the card steps through the pins and re-centres on each one.
 - **Problems (n)** replaces the card with a scrollable list; pick a row to go back to that
   pin's details.
 - **Saved** keeps the current board in this browser under a name; load or delete it later
-  (delete asks once).
+  (delete asks once, then offers Undo).
 - **Pin display** — the segmented control on the right shows full pins, mid-size numbered
   dots, or hides them. The choice is remembered.
-- **Markers** — each pin's number bubble is nudged around its pin, avoiding the pins'
-  exact spots first, then other bubbles, and the hand-drawn wall lines last. The stem
-  still points at the exact spot.
+- **Head size** — the S / M / L control sets how large the numbered pin heads are; the
+  choice is remembered too.
+- **Markers** — each pin's number bubble keeps a remembered spot around its pin.
+  Selecting a pin or adding another never shuffles the settled ones; a bubble only
+  moves when it would overlap another, and the stem still points at the exact spot.
+  **Tidy** re-lays the whole board out if it has drifted.
 - **Place Labels** hides the area names; the chevron on the card tucks it away, and
   **Details** brings it back.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
@@ -47,6 +54,12 @@ plan and the font are inlined, and the pins live in the URL.
 ![The problems list in the card](docs/card-list.png)
 
 ![Saved boards](docs/saved.png)
+
+On a phone the card docks to the bottom and the composer becomes a sheet:
+
+![On a phone](docs/mobile.png)
+
+![The composer on a phone](docs/mobile-composer.png)
 
 ## The link
 
@@ -79,24 +92,50 @@ Cloudflare Pages or any bucket.
 ## Working on it
 
 ```
-index.html               the built, self-contained page
-src/index.template.html  source: markup, CSS and JS
+index.html               the built, self-contained page (generated — don't edit)
+package.json             npm scripts, Node engine, pinned puppeteer-core
+src/index.template.html  source: the markup
+src/styles.css           source: the stylesheet
+src/app.js               source: the application script
+src/board.mjs            pure board logic: link codec, colours, note parsing
 src/map.svg              the hand-drawn plan
-build.mjs                inlines src/map.svg → index.html
-check.mjs                browser checks (132)
-check-edge.mjs           edge cases (34)
+test/board.test.mjs      unit tests for src/board.mjs (18)
+scripts/chrome.mjs       finds or launches Chrome for the browser checks
+build.mjs                inlines the sources; derives labels + map size from map.svg
+check.mjs                browser checks (135)
+check-edge.mjs           edge cases (45)
 docs/                    screenshots
+.github/workflows/ci.yml  CI: install + npm run verify
 ```
 
 ```bash
-node build.mjs
-node check.mjs        # 132 checks, drives a local Chrome over CDP on port 9222
-node check-edge.mjs
+npm ci
+npm test               # 18 unit tests, no browser needed
+npm run build
+npm run check          # 135 browser checks
+npm run check:edge     # 45 edge cases
+npm run check:build    # fails if index.html is stale
+npm run docs           # regenerate docs/*.png (only when you want to)
+npm run verify         # unit + build guard + both browser suites
 ```
+
+The browser checks reuse a Chrome already listening on
+`http://127.0.0.1:9222` (override with `PIN_SHARE_CDP`); if none is running they
+launch Chrome themselves, or use `CHROME_PATH`. Screenshots are opt-in, so a
+normal test run never dirties `docs/`.
+
+`src/board.mjs` is inlined into the page at build time (with its `export`
+keywords stripped) and imported directly by the unit tests, so the page and the
+tests exercise the same code.
+
+The area names, the map dimensions and the label anchors are generated from
+`src/map.svg` at build time, so the drawing is the source of truth: move a
+label in the plan and rebuild — nothing to keep in sync by hand.
 
 ## Limits
 
 - Up to 40 pins per link. Long links warn when copied — notes are what stretch them.
 - Notes ≤140 characters.
 - Up to 25 saved boards per browser; they live in `localStorage`, on that device only.
-- Nothing else is stored: the link is the whole board.
+- Nothing is uploaded. The link is the whole board; only saved boards and display
+  preferences stay in this browser.

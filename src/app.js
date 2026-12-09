@@ -1,0 +1,2099 @@
+(() => {
+  'use strict';
+
+  /* The pure board logic (codec, colours, note parsing) is inlined from
+     src/board.mjs at build time — edit that file, not this copy. */
+  /*BOARD*/
+
+  /* ------------------------------------------------------------- constants --- */
+
+  /* The map size and the area-label anchors are generated from src/map.svg by
+     build.mjs. Edit the drawing, not this block. */
+  const MAP = /*MAP_DIMS*/;
+  const AREAS = /*AREAS_TABLE*/;
+  const MAX_ZOOM = 6;
+  const LABELS_KEY = 'pinboard.labels.v1';
+
+  const TAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
+
+  /* ------------------------------------------------------------------ dom --- */
+
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    viewport: $('viewport'),
+    stage: $('stage'),
+    markers: $('markers'),
+    card: $('card'),
+    cardHide: $('cardHide'),
+    cardShow: $('cardShow'),
+    cardDisc: $('spotDisc'),
+    cardTitle: $('spotTitle'),
+    cardArea: $('spotArea'),
+    cardNote: $('spotCaption'),
+    dropBtn: $('dropBtn'),
+    addBtn: $('addBtn'),
+    tidyBtn: $('tidyBtn'),
+    copyBtn: $('copyBtn'),
+    shareBtn: $('shareBtn'),
+    listCopyBtn: $('listCopyBtn'),
+    listShareBtn: $('listShareBtn'),
+    editBtn: $('editBtn'),
+    removeBtn: $('removeBtn'),
+    problemsBtn: $('problemsBtn'),
+    problemsCount: $('problemsCount'),
+    problemsSep: $('problemsSep'),
+    cardDetails: $('cardDetails'),
+    cardList: $('cardList'),
+    listCount: $('listCount'),
+    problemsClose: $('problemsClose'),
+    pinNav: $('pinNav'),
+    pinPos: $('pinPos'),
+    prevPin: $('prevPin'),
+    nextPin: $('nextPin'),
+    locateBtn: $('locateBtn'),
+    labelsBtn: $('labelsBtn'),
+    displayModes: $('displayModes'),
+    headSizes: $('headSizes'),
+    savedBtn: $('savedBtn'),
+    pickbar: $('pickbar'),
+    pickText: $('pickText'),
+    pickCancel: $('pickCancel'),
+    problemList: $('problemList'),
+    saved: $('saved'),
+    savedForm: $('savedForm'),
+    savedName: $('savedName'),
+    savedStatus: $('savedStatus'),
+    savedStatusText: $('savedStatusText'),
+    savedUndo: $('savedUndo'),
+    savedList: $('savedList'),
+    savedEmpty: $('savedEmpty'),
+    composer: $('composer'),
+    pinForm: $('pinForm'),
+    composerEyebrow: $('composerEyebrow'),
+    composerTitle: $('composerTitle'),
+    composerWhere: $('composerWhere'),
+    colours: $('colours'),
+    colourHint: $('colourHint'),
+    caption: $('caption'),
+    number: $('number'),
+    numberHint: $('numberHint'),
+    savePin: $('savePin'),
+    toast: $('toast'),
+    toastText: $('toastText'),
+    toastAction: $('toastAction'),
+  };
+
+  const mobileQuery = window.matchMedia('(max-width: 920px)');
+
+  const state = {
+    pins: [],         // [{ x, y, colour, number, caption }]
+    selected: null,   // index into pins
+    draft: null,      // { x, y, colour, picked } while the composer is open
+    picking: false,
+    zoom: 1,
+    tx: 0,
+    ty: 0,
+    baseW: 0,
+    baseH: 0,
+    labels: true,
+    details: true,
+    cardView: 'details',
+    pinMode: 'pin',
+    headSize: 'm',
+    editing: false,
+    editingIndex: null,
+  };
+
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const SMALL_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on']);
+  const cap = (s) => s
+    .split(' ')
+    .map((word, index) => (index > 0 && SMALL_WORDS.has(word))
+      ? word
+      : word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
+  /* --------------------------------------------------------------- helpers --- */
+
+  function lookFor(colour) {
+    if (!colour) return { bg: '#3a352c', ink: '#fffdf8', label: OFF_PISTE };
+    return {
+      bg: colour.colours.length > 1
+        ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
+        : colour.colours[0],
+      ink: colour.ink,
+      label: colour.label,
+    };
+  }
+
+  function nearestArea(x, y) {
+    let best = AREAS[0];
+    let bestDistance = Infinity;
+    for (const area of AREAS) {
+      const dx = (x - area.x) * MAP.w;
+      const dy = (y - area.y) * MAP.h;
+      const distance = dx * dx + dy * dy;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = area;
+      }
+    }
+    return best.name;
+  }
+
+  /* -------------------------------------------------------------- hash i/o --- */
+
+  function baseUrl() {
+    return location.href.split('#')[0];
+  }
+
+  function urlFor(pins) {
+    return `${baseUrl()}${boardHash(pins, state.selected)}`;
+  }
+
+  function writeHash(pins) {
+    if (!pins.length) {
+      clearHash();
+      return;
+    }
+    const hash = boardHash(pins, state.selected);
+    if (location.hash === hash) return;
+    try {
+      history.replaceState(null, '', hash);
+    } catch {
+      location.hash = hash.slice(1);
+    }
+  }
+
+  function clearHash() {
+    if (!location.hash) return;
+    try {
+      history.replaceState(null, '', baseUrl());
+    } catch {
+      location.hash = '';
+    }
+  }
+
+  /* ------------------------------------------------------------------ view --- */
+
+  function chromeHeight() {
+    const card = els.card.hidden ? 0 : els.card.offsetHeight;
+    const show = els.cardShow.hidden ? 0 : els.cardShow.offsetHeight;
+    const prompt = els.dropBtn.hidden ? 0 : els.dropBtn.offsetHeight;
+    return Math.max(card, show, prompt);
+  }
+
+  function insets() {
+    const vw = els.viewport.clientWidth;
+    const vh = els.viewport.clientHeight;
+    if (mobileQuery.matches) {
+      return { top: 14, right: 12, bottom: chromeHeight() + 22, left: 12, vw, vh };
+    }
+    return { top: 24, right: 24, bottom: 24, left: 24, vw, vh };
+  }
+
+  function fitBase() {
+    const i = insets();
+    const availW = Math.max(140, i.vw - i.left - i.right);
+    const availH = Math.max(160, i.vh - i.top - i.bottom);
+    const k = Math.min(availW / MAP.w, availH / MAP.h);
+    state.baseW = MAP.w * k;
+    state.baseH = MAP.h * k;
+    els.stage.style.width = `${state.baseW}px`;
+    els.stage.style.height = `${state.baseH}px`;
+  }
+
+  function screenCentre() {
+    const i = insets();
+    return {
+      x: i.left + Math.max(0, i.vw - i.left - i.right) / 2,
+      y: i.top + Math.max(0, i.vh - i.top - i.bottom) / 2,
+    };
+  }
+
+  function apply() {
+    els.stage.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.zoom})`;
+    els.stage.style.setProperty('--pin-scale', String(1 / state.zoom));
+    if (!els.stage.classList.contains('is-animating')) scheduleBubbles(120);
+  }
+
+  function clampPan() {
+    const i = insets();
+    const w = state.baseW * state.zoom;
+    const h = state.baseH * state.zoom;
+    const availW = i.vw - i.left - i.right;
+    const availH = i.vh - i.top - i.bottom;
+
+    if (w <= availW) state.tx = i.left + (availW - w) / 2;
+    else state.tx = clamp(state.tx, i.vw - i.right - w, i.left);
+
+    if (h <= availH) state.ty = i.top + (availH - h) / 2;
+    else state.ty = clamp(state.ty, i.vh - i.bottom - h, i.top);
+  }
+
+  function centreOn(cx, cy, zoom, animate) {
+    state.zoom = clamp(zoom, 1, MAX_ZOOM);
+    fitBase();
+    const centre = screenCentre();
+    state.tx = centre.x - cx * state.baseW * state.zoom;
+    state.ty = centre.y - cy * state.baseH * state.zoom;
+    clampPan();
+    if (animate) animateTransform();
+    else apply();
+  }
+
+  let animTimer = 0;
+
+  function animateTransform() {
+    els.stage.classList.add('is-animating');
+    apply();
+    clearTimeout(animTimer);
+    animTimer = setTimeout(() => {
+      els.stage.classList.remove('is-animating');
+      scheduleBubbles();
+    }, 640);
+  }
+
+  function focusPin(pin, zoom, animate) {
+    centreOn(pin.x, pin.y, zoom, animate);
+    renderMarkers();
+  }
+
+  /* Open on the whole board: one pin zooms in, several fit their bounds. */
+  function focusBoard(animate) {
+    if (!state.pins.length) return;
+    if (state.pins.length === 1) {
+      focusPin(state.pins[0], 1.45, animate);
+      return;
+    }
+    fitBase();
+    const xs = state.pins.map((pin) => pin.x);
+    const ys = state.pins.map((pin) => pin.y);
+    const pad = 0.06;
+    const minX = Math.max(0, Math.min(...xs) - pad);
+    const maxX = Math.min(1, Math.max(...xs) + pad);
+    const minY = Math.max(0, Math.min(...ys) - pad);
+    const maxY = Math.min(1, Math.max(...ys) + pad);
+    const i = insets();
+    const availW = Math.max(80, i.vw - i.left - i.right);
+    const availH = Math.max(80, i.vh - i.top - i.bottom);
+    const zoom = clamp(Math.min(
+      availW / Math.max(1, (maxX - minX) * state.baseW),
+      availH / Math.max(1, (maxY - minY) * state.baseH),
+    ), 1, 1.6);
+    centreOn((minX + maxX) / 2, (minY + maxY) / 2, zoom, animate);
+  }
+
+  function relayout() {
+    const centre = screenCentre();
+    const cx = state.baseW ? (centre.x - state.tx) / (state.baseW * state.zoom) : 0.5;
+    const cy = state.baseH ? (centre.y - state.ty) / (state.baseH * state.zoom) : 0.5;
+    fitBase();
+    const next = screenCentre();
+    state.tx = next.x - cx * state.baseW * state.zoom;
+    state.ty = next.y - cy * state.baseH * state.zoom;
+    clampPan();
+    apply();
+  }
+
+  function zoomAt(px, py, factor) {
+    const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
+    if (Math.abs(next - state.zoom) < 0.0005) return;
+    const k = next / state.zoom;
+    state.tx = px - (px - state.tx) * k;
+    state.ty = py - (py - state.ty) * k;
+    state.zoom = next;
+    clampPan();
+    apply();
+  }
+
+  function zoomFromCentre(factor) {
+    const rect = els.viewport.getBoundingClientRect();
+    const i = insets();
+    const px = i.left + (rect.width - i.left - i.right) / 2;
+    const py = i.top + (rect.height - i.top - i.bottom) / 2;
+    const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
+    const k = next / state.zoom;
+    state.tx = px - (px - state.tx) * k;
+    state.ty = py - (py - state.ty) * k;
+    state.zoom = next;
+    clampPan();
+    animateTransform();
+  }
+
+  /* -------------------------------------------------------------- gestures --- */
+
+  const pointers = new Map();
+  let panStart = null;
+  let moved = false;
+  let pinch = null;
+  let multi = false;
+
+  function onPointerDown(event) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.target.closest('button, .pin, .zoom, .pickbar, .map-tool')) return;
+
+    els.viewport.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    multi = pointers.size > 1;
+
+    if (pointers.size === 1) {
+      panStart = { x: event.clientX, y: event.clientY, tx: state.tx, ty: state.ty };
+      moved = false;
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      panStart = null;
+      pinch = {
+        dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        zoom: state.zoom,
+        mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+      };
+      moved = true;
+    }
+  }
+
+  function onPointerMove(event) {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const rect = els.viewport.getBoundingClientRect();
+
+    if (pointers.size === 1 && panStart) {
+      const dx = event.clientX - panStart.x;
+      const dy = event.clientY - panStart.y;
+      if (Math.hypot(dx, dy) > 5) moved = true;
+      if (moved) {
+        state.tx = panStart.tx + dx;
+        state.ty = panStart.ty + dy;
+        clampPan();
+        apply();
+      }
+    } else if (pointers.size === 2 && pinch) {
+      const [a, b] = [...pointers.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      const target = clamp(pinch.zoom * (dist / pinch.dist), 1, MAX_ZOOM);
+      const k = target / state.zoom;
+      const px = mid.x - rect.left;
+      const py = mid.y - rect.top;
+      state.tx = px - (px - state.tx) * k;
+      state.ty = py - (py - state.ty) * k;
+      state.tx += mid.x - pinch.mid.x;
+      state.ty += mid.y - pinch.mid.y;
+      state.zoom = target;
+      pinch.mid = mid;
+      clampPan();
+      apply();
+    }
+  }
+
+  function onPointerUp(event) {
+    if (!pointers.has(event.pointerId)) return;
+    const wasSingle = pointers.size === 1;
+    pointers.delete(event.pointerId);
+
+    if (pointers.size === 0) {
+      const shouldTap = wasSingle && !moved && !multi && event.type === 'pointerup';
+      panStart = null;
+      pinch = null;
+      multi = false;
+      if (shouldTap) handleTap(event);
+    } else if (pointers.size < 2) {
+      pinch = null;
+      moved = true;
+      const [remaining] = [...pointers.values()];
+      if (remaining) panStart = { x: remaining.x, y: remaining.y, tx: state.tx, ty: state.ty };
+    }
+  }
+
+  function normalisedAt(clientX, clientY) {
+    const rect = els.stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const x = (clientX - rect.left) / rect.width;
+    const y = (clientY - rect.top) / rect.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+    return { x, y };
+  }
+
+  function handleTap(event) {
+    if (event.target.closest('button, a, .pickbar, .zoom, .map-tool')) return;
+    const point = normalisedAt(event.clientX, event.clientY);
+    if (!point) return;
+    if (!state.picking && state.pins.length) return;
+    openComposer(point.x, point.y, state.editing ? state.pins[state.editingIndex] : null);
+  }
+
+  function onWheel(event) {
+    event.preventDefault();
+    const rect = els.viewport.getBoundingClientRect();
+    const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0016));
+    zoomAt(event.clientX - rect.left, event.clientY - rect.top, factor);
+  }
+
+  /* ----------------------------------------------------------------- render --- */
+
+  function render() {
+    renderMarkers();
+    renderCard();
+
+    const hasPins = state.pins.length > 0;
+    const hasSelection = hasPins && state.selected !== null;
+    els.card.hidden = !hasSelection || !state.details;
+    els.cardShow.hidden = !hasSelection || state.details;
+    els.dropBtn.hidden = hasPins;
+    els.addBtn.hidden = !hasPins;
+    els.tidyBtn.hidden = state.pins.length < 2;
+    els.locateBtn.hidden = !hasSelection;
+    els.problemsBtn.hidden = state.pins.length < 2;
+    els.problemsSep.hidden = state.pins.length < 2;
+    els.problemsCount.textContent = String(state.pins.length);
+    const canStep = hasSelection && state.pins.length > 1;
+    els.pinNav.hidden = !canStep;
+    if (canStep) els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
+    els.cardDetails.hidden = state.cardView !== 'details';
+    els.cardList.hidden = state.cardView !== 'list';
+    document.body.classList.toggle('is-picking', state.picking);
+    els.pickbar.hidden = !state.picking;
+
+    if (state.cardView === 'list') renderProblems();
+    els.markers.classList.toggle('markers--dense', state.pins.length > 8);
+
+    if (state.pins.length > 1) {
+      document.title = `${state.pins.length} pins — Pinboard`;
+    } else if (hasSelection) {
+      const pin = state.pins[state.selected];
+      const area = cap(nearestArea(pin.x, pin.y));
+      document.title = pin.caption
+        ? `${pin.caption} — Pinboard`
+        : `${area} — Pinboard`;
+    } else {
+      document.title = 'Pinboard — The Climbing Works';
+    }
+
+    updateChromeVar();
+  }
+
+  function renderMarkers() {
+    const frag = document.createDocumentFragment();
+    const built = [];
+    state.pins.forEach((pin, index) => {
+      const el = buildPin(pin, { draft: false, index });
+      el.__pin = pin;
+      built.push(el);
+      frag.append(el);
+    });
+    let draftEl = null;
+    if (state.draft) {
+      draftEl = buildPin({
+        x: state.draft.x,
+        y: state.draft.y,
+        colour: state.draft.colour,
+        number: state.draft.number,
+      }, { draft: true });
+      frag.append(draftEl);
+    }
+    els.markers.replaceChildren(frag);
+
+    /* Put every remembered marker back before the next paint. Rebuilding the
+       nodes is unavoidable (selection changes classes), but this way a pin's
+       bubble never flickers to its default spot first. Dots/hidden modes use
+       their own CSS, so only full pins carry the inline offsets. */
+    if (state.pinMode === 'pin') {
+      for (const el of built) {
+        const spot = bubbleSpots.get(el.__pin);
+        if (spot) applySpot(el, spot);
+      }
+      /* Give the draft preview a normal spot too, so its stem meets the head
+         at any head size. */
+      if (draftEl) applySpot(draftEl, { angle: 0, scale: 1 });
+      /* Position every marker that lacks a spot before the next paint, so a new
+         or edited pin never flashes at its default spot first. placeBubbles
+         re-checks the remembered spots and only moves what it has to. */
+      placeBubbles();
+    }
+  }
+
+  function buildPin(pin, { draft, index }) {
+    const look = lookFor(colourFor(pin.colour));
+    const area = cap(nearestArea(pin.x, pin.y));
+    const number = pin.number || '';
+    const selected = !draft && index === state.selected;
+    const el = document.createElement(draft ? 'span' : 'button');
+    el.className = 'pin' + (draft ? ' pin--draft' : '');
+    if (!draft) {
+      el.type = 'button';
+      if (selected) el.classList.add('is-selected');
+      el.setAttribute(
+        'aria-label',
+        `${look.label}${number ? ` ${number}` : ''} pin at ${area}${selected ? ', selected' : ''}.`,
+      );
+      el.addEventListener('click', (event) => {
+        event.stopPropagation();
+        selectPin(index, { focus: true });
+      });
+    } else {
+      el.setAttribute('aria-hidden', 'true');
+    }
+
+    el.style.left = `${pin.x * 100}%`;
+    el.style.top = `${pin.y * 100}%`;
+    el.style.setProperty('--pin-bg', look.bg);
+    el.style.setProperty('--pin-ink', look.ink);
+
+    const bubble = document.createElement('span');
+    bubble.className = 'pin__bubble';
+    if (number) {
+      const digits = document.createElement('span');
+      digits.className = 'pin__num';
+      digits.textContent = number;
+      bubble.append(digits);
+    } else {
+      bubble.innerHTML = TAG_SVG;
+    }
+
+    const stem = document.createElement('span');
+    stem.className = 'pin__stem';
+
+    const dot = document.createElement('span');
+    dot.className = 'pin__dot';
+
+    el.append(bubble, stem, dot);
+
+    return el;
+  }
+
+  /* ---------------------------------------------------- wall-aware markers --- */
+
+  /* The plan has no furniture or decoration: every <path> is a wall or room
+     outline, every <text> is an area label. So the walls are exactly the paths,
+     and their centre lines can be lifted once at boot to keep the floating
+     marker bubbles clear of the ink. */
+  const WALL_GAP = 24;      // preferred clear px between a bubble's edge and the ink
+  const WALL_CELLS = 16;    // wall spatial-grid resolution
+  const DOT_CLEAR = 12;     // clear px kept between a bubble and a pin's exact spot
+  /* A fine enough grid that a clear slot between two samples is not missed:
+     angles every 10° (0, ±10, … 180) and leaders from 0.8x to 1.4x. */
+  const BUBBLE_ANGLES = (() => {
+    const list = [0];
+    for (let deg = 10; deg <= 180; deg += 10) list.push(deg, -deg);
+    return list;
+  })();
+  const BUBBLE_SCALES = [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4]
+    .sort((a, b) => Math.abs(a - 1) - Math.abs(b - 1));
+
+  let wallGrid;             // { n, cells: Map<"i,j", [[ax,ay,bx,by], …]> }
+  let bubblesTimer = 0;
+  /* A chosen marker spot is remembered per pin as an angle and leader scale,
+     so a re-render or a selection change can reapply it exactly — and so a
+     marker only moves when it actually has to. */
+  let bubbleSpots = new WeakMap();
+  let spotOrder = 0;
+
+  /* Parse the plan's own translate/rotate rather than getCTM(), so the wall
+     grid is identical in every engine (getCTM can differ subtly across
+     browsers, e.g. whether it folds in ancestor CSS transforms). */
+  const numRe = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
+  const numsOf = (s) => (s.match(numRe) || []).map(Number);
+
+  function mulMat(a, b) {
+    return {
+      a: a.a * b.a + a.c * b.b,
+      b: a.b * b.a + a.d * b.b,
+      c: a.a * b.c + a.c * b.d,
+      d: a.b * b.c + a.d * b.d,
+      e: a.a * b.e + a.c * b.f + a.e,
+      f: a.b * b.e + a.d * b.f + a.f,
+    };
+  }
+
+  function parseTransform(t) {
+    let m = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    for (const [, kind, argText] of t.matchAll(/(translate|rotate|scale|matrix)\(([^)]*)\)/g)) {
+      const n = numsOf(argText);
+      if (kind === 'translate') {
+        m = mulMat(m, { a: 1, b: 0, c: 0, d: 1, e: n[0], f: n[1] });
+      } else if (kind === 'rotate') {
+        const ang = (n[0] * Math.PI) / 180;
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        m = mulMat(m, mulMat(
+          mulMat({ a: 1, b: 0, c: 0, d: 1, e: n[1], f: n[2] },
+            { a: cos, b: sin, c: -sin, d: cos, e: 0, f: 0 }),
+          { a: 1, b: 0, c: 0, d: 1, e: -n[1], f: -n[2] },
+        ));
+      } else if (kind === 'scale') {
+        m = mulMat(m, { a: n[0], b: 0, c: 0, d: n.length > 1 ? n[1] : n[0], e: 0, f: 0 });
+      } else if (kind === 'matrix') {
+        m = mulMat(m, { a: n[0], b: n[1], c: n[2], d: n[3], e: n[4], f: n[5] });
+      }
+    }
+    return m;
+  }
+
+  function buildWalls() {
+    const svg = document.querySelector('#plan svg');
+    if (!svg) return null;
+    const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    const vx = vb[0] || 0;
+    const vy = vb[1] || 0;
+    const vw = vb[2];
+    const vh = vb[3];
+    if (!vw || !vh) return null;
+
+    const n = WALL_CELLS;
+    const cells = new Map();
+    let count = 0;
+
+    const add = (ax, ay, bx, by) => {
+      const seg = [ax, ay, bx, by];
+      const i0 = Math.max(0, Math.floor(Math.min(ax, bx) * n));
+      const i1 = Math.min(n - 1, Math.floor(Math.max(ax, bx) * n));
+      const j0 = Math.max(0, Math.floor(Math.min(ay, by) * n));
+      const j1 = Math.min(n - 1, Math.floor(Math.max(ay, by) * n));
+      for (let i = i0; i <= i1; i += 1) {
+        for (let j = j0; j <= j1; j += 1) {
+          const key = `${i},${j}`;
+          const list = cells.get(key);
+          if (list) list.push(seg); else cells.set(key, [seg]);
+        }
+      }
+      count += 1;
+    };
+
+    for (const path of svg.querySelectorAll('path')) {
+      const host = path.closest('g[transform]');
+      const m = host ? parseTransform(host.getAttribute('transform')) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+      const at = (x, y) => [
+        (m.a * x + m.c * y + m.e - vx) / vw,
+        (m.b * x + m.d * y + m.f - vy) / vh,
+      ];
+
+      let from = null;
+      for (const [, cmd, args] of (path.getAttribute('d') || '').matchAll(/([MC])([^MC]*)/g)) {
+        const n = numsOf(args);
+        if (cmd === 'M') {
+          from = [n[0], n[1]];
+        } else if (from) {
+          for (let i = 0; i + 5 < n.length; i += 6) {
+            const to = [n[i + 4], n[i + 5]];
+            const a = at(from[0], from[1]);
+            const b = at(to[0], to[1]);
+            add(a[0], a[1], b[0], b[1]);
+            from = to;
+          }
+        }
+      }
+    }
+
+    return count ? { n, cells } : null;
+  }
+
+  function segmentDistance(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+
+  function wallDistance(cx, cy, radius, stage) {
+    if (!wallGrid) return Infinity;
+    const n = wallGrid.n;
+    /* Measure from the ink's edge, not the centre line: the stroke is 2 map
+       units wide, so its half-width grows as the plan is zoomed. */
+    const inkHalf = stage.width / MAP.w;
+    const reach = radius + inkHalf + WALL_GAP;
+    const mx = reach / stage.width;
+    const my = reach / stage.height;
+    const nx = (cx - stage.left) / stage.width;
+    const ny = (cy - stage.top) / stage.height;
+
+    const i0 = Math.max(0, Math.floor((nx - mx) * n));
+    const i1 = Math.min(n - 1, Math.floor((nx + mx) * n));
+    const j0 = Math.max(0, Math.floor((ny - my) * n));
+    const j1 = Math.min(n - 1, Math.floor((ny + my) * n));
+
+    const seen = new Set();
+    let nearest = Infinity;
+    for (let i = i0; i <= i1; i += 1) {
+      for (let j = j0; j <= j1; j += 1) {
+        const list = wallGrid.cells.get(`${i},${j}`);
+        if (!list) continue;
+        for (const seg of list) {
+          if (seen.has(seg)) continue;
+          seen.add(seg);
+          const [ax, ay, bx, by] = seg;
+          const distance = segmentDistance(
+            cx, cy,
+            stage.left + ax * stage.width, stage.top + ay * stage.height,
+            stage.left + bx * stage.width, stage.top + by * stage.height,
+          );
+          if (distance < nearest) nearest = distance;
+        }
+      }
+    }
+    return nearest === Infinity ? Infinity : nearest - radius - inkHalf;
+  }
+
+  const overlaps = (a, b, pad = 0) => a.left < b.right + pad
+    && a.right > b.left - pad
+    && a.top < b.bottom + pad
+    && a.bottom > b.top - pad;
+
+  /* Lexicographic compare, so the first difference decides the priority. */
+  function lexLess(a, b) {
+    for (let i = 0; i < a.length; i += 1) {
+      if (a[i] !== b[i]) return a[i] < b[i];
+    }
+    return false;
+  }
+
+  const insideView = (rect, view) => rect.left >= view.left + 6
+    && rect.top >= view.top + 6
+    && rect.right <= view.right - 6
+    && rect.bottom <= view.bottom - 6;
+
+  function bubbleCandidates(dotX, dotY, radius, minRadius) {
+    const list = [];
+    const seen = new Set();
+    for (const scale of BUBBLE_SCALES) {
+      const r = Math.max(minRadius, radius * scale);
+      const key = Math.round(r * 10);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      for (const deg of BUBBLE_ANGLES) {
+        const a = (deg * Math.PI) / 180;
+        list.push({
+          angle: deg,
+          scale,
+          x: dotX + Math.sin(a) * r,
+          y: dotY - Math.cos(a) * r,
+        });
+      }
+    }
+    return list;
+  }
+
+  function bubbleRect(outer, cx, cy, bw, bh) {
+    return {
+      left: outer.left + cx - bw / 2,
+      top: outer.top + cy - bh / 2,
+      right: outer.left + cx + bw / 2,
+      bottom: outer.top + cy + bh / 2,
+    };
+  }
+
+  /* Measure the pieces of a full pin marker. */
+  function measurePin(el) {
+    const bubble = el.querySelector('.pin__bubble');
+    const stem = el.querySelector('.pin__stem');
+    if (!bubble || !stem) return null;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const bw = bubble.offsetWidth;
+    const bh = bubble.offsetHeight;
+    if (!w || !h || !bw || !bh) return null;
+    return { el, bubble, stem, w, h, bw, bh };
+  }
+
+  /* Turn a remembered { angle, scale } into a bubble centre relative to the
+     pin's top-left, for the current pin/bubble size. */
+  function spotPoint(spot, w, h, bw, bh) {
+    const dotX = w / 2;
+    const dotY = h - 6.5;
+    const radius = Math.max(0, dotY - bh / 2);
+    const minRadius = bw / 2 + DOT_CLEAR + 0.5;
+    const r = Math.max(minRadius, radius * spot.scale);
+    const angle = (spot.angle * Math.PI) / 180;
+    return { x: dotX + Math.sin(angle) * r, y: dotY - Math.cos(angle) * r, dotX, dotY };
+  }
+
+  function applySpotTo(parts, spot) {
+    const point = spotPoint(spot, parts.w, parts.h, parts.bw, parts.bh);
+    const dx = point.x - point.dotX;
+    const dy = point.y - point.dotY;
+
+    parts.bubble.style.left = `${point.x - parts.bw / 2}px`;
+    parts.bubble.style.top = `${point.y - parts.bh / 2}px`;
+    parts.bubble.style.marginLeft = '0';
+
+    parts.stem.style.left = `${point.dotX - 1}px`;
+    parts.stem.style.top = 'auto';
+    parts.stem.style.bottom = `${parts.h - point.dotY}px`;
+    parts.stem.style.height = `${Math.hypot(dx, dy)}px`;
+    parts.stem.style.marginLeft = '0';
+    parts.stem.style.transformOrigin = '50% 100%';
+    parts.stem.style.transform = `rotate(${(Math.atan2(dx, -dy) * 180) / Math.PI}deg)`;
+    return point;
+  }
+
+  function applySpot(el, spot) {
+    const parts = measurePin(el);
+    return parts ? applySpotTo(parts, spot) : null;
+  }
+
+  function resetBubbleStyles() {
+    for (const el of els.markers.querySelectorAll('.pin')) {
+      const bubble = el.querySelector('.pin__bubble');
+      const stem = el.querySelector('.pin__stem');
+      if (bubble) {
+        bubble.style.left = '';
+        bubble.style.top = '';
+        bubble.style.marginLeft = '';
+      }
+      if (stem) {
+        stem.style.left = '';
+        stem.style.top = '';
+        stem.style.bottom = '';
+        stem.style.height = '';
+        stem.style.marginLeft = '';
+        stem.style.transform = '';
+        stem.style.transformOrigin = '';
+      }
+    }
+  }
+
+  function scheduleBubbles(delay = 0) {
+    if (bubblesTimer) clearTimeout(bubblesTimer);
+    bubblesTimer = setTimeout(placeBubbles, delay);
+  }
+
+  function placeBubbles() {
+    bubblesTimer = 0;
+    if (state.pinMode !== 'pin') return;
+    /* Mid-transition the pin positions are still moving; wait for the settle. */
+    if (els.stage.classList.contains('is-animating')) { scheduleBubbles(300); return; }
+
+    const stage = els.stage.getBoundingClientRect();
+    if (!stage.width || !stage.height) { scheduleBubbles(60); return; }
+
+    const view = els.viewport.getBoundingClientRect();
+    const items = [];
+    for (const el of els.markers.querySelectorAll('.pin')) {
+      if (el.classList.contains('pin--draft')) continue;
+      const pin = el.__pin;
+      const parts = measurePin(el);
+      if (!pin || !parts) continue;
+      items.push({
+        pin,
+        index: items.length,
+        ...parts,
+        rect: el.getBoundingClientRect(),
+        spot: bubbleSpots.get(pin) || null,
+      });
+    }
+    if (!items.length) return;
+
+    const dots = [];
+    for (const item of items) {
+      item.dot = { x: item.rect.left + item.w / 2, y: item.rect.top + item.h - 6.5 };
+      dots.push(item.dot);
+      const spot = item.spot || { angle: 0, scale: 1 };
+      item.center = spotPoint(spot, item.w, item.h, item.bw, item.bh);
+      item.box = bubbleRect(item.rect, item.center.x, item.center.y, item.bw, item.bh);
+      /* Reapply a remembered spot: after switching back from dots, the inline
+         offsets were cleared, and this is where they come back. */
+      if (item.spot) applySpotTo(item, item.spot);
+    }
+
+    for (const item of items) {
+      let density = 0;
+      for (const other of items) {
+        if (other === item) continue;
+        const dx = other.dot.x - item.dot.x;
+        const dy = other.dot.y - item.dot.y;
+        density += 1 / (Math.hypot(dx, dy) + 20);
+      }
+      item.density = density;
+    }
+
+    /* Only markers that are new or actually overlapping may move. Everything
+       else keeps the spot it already had, so selecting a pin never shuffles the
+       board. */
+    const moving = new Set();
+    for (const item of items) if (!item.spot) moving.add(item);
+
+    for (let i = 0; i < items.length; i += 1) {
+      for (let j = i + 1; j < items.length; j += 1) {
+        const a = items[i];
+        const b = items[j];
+        if (!overlaps(a.box, b.box, 2)) continue;
+        if (!a.spot && !b.spot) { moving.add(a); moving.add(b); }
+        else if (!a.spot) moving.add(a);
+        else if (!b.spot) moving.add(b);
+        else moving.add(a.spot.order <= b.spot.order ? a : b);
+      }
+    }
+
+    const occupied = items
+      .filter((item) => !moving.has(item))
+      .map((item) => item.box);
+
+    const queue = [...moving];
+    queue.sort((a, b) => {
+      if (!a.spot && b.spot) return -1;
+      if (a.spot && !b.spot) return 1;
+      if (!a.spot) {
+        if (a.index === state.selected) return -1;
+        if (b.index === state.selected) return 1;
+        return b.density - a.density || a.index - b.index;
+      }
+      return a.spot.order - b.spot.order;
+    });
+
+    let nextOrder = spotOrder;
+    for (const item of queue) {
+      const dotX = item.w / 2;
+      const dotY = item.h - 6.5;             // the dot's centre (bottom: 2, 9px tall)
+      const radius = Math.max(0, dotY - item.bh / 2);
+      const minRadius = item.bw / 2 + DOT_CLEAR + 0.5;
+      const reach = item.bw / 2 + DOT_CLEAR;
+      let choice = null;
+      let bestKey = null;
+
+      for (const [order, candidate] of bubbleCandidates(dotX, dotY, radius, minRadius).entries()) {
+        const box = bubbleRect(item.rect, candidate.x, candidate.y, item.bw, item.bh);
+        if (!insideView(box, view)) continue;
+
+        const cx = item.rect.left + candidate.x;
+        const cy = item.rect.top + candidate.y;
+        let dotHits = 0;
+        for (const dot of dots) {
+          const dx = cx - dot.x;
+          const dy = cy - dot.y;
+          if (dx * dx + dy * dy < reach * reach) dotHits += 1;
+        }
+        let bubbleHits = 0;
+        for (const other of occupied) if (overlaps(box, other, 2)) bubbleHits += 1;
+        const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, item.bw / 2, stage));
+
+        /* The overlap is what forced the move, so clear it first; then stay off
+           the pins' exact spots and the hand-drawn walls. */
+        const key = [bubbleHits, dotHits, wallScore, order];
+        if (!bestKey || lexLess(key, bestKey)) {
+          bestKey = key;
+          choice = { angle: candidate.angle, scale: candidate.scale, box };
+        }
+      }
+
+      if (!choice) {
+        const point = spotPoint({ angle: 0, scale: 1 }, item.w, item.h, item.bw, item.bh);
+        choice = {
+          angle: 0,
+          scale: 1,
+          box: bubbleRect(item.rect, point.x, point.y, item.bw, item.bh),
+        };
+      }
+
+      const spot = { angle: choice.angle, scale: choice.scale, order: nextOrder };
+      nextOrder += 1;
+      bubbleSpots.set(item.pin, spot);
+      item.spot = spot;
+      applySpotTo(item, spot);
+      item.box = choice.box;
+      occupied.push(choice.box);
+    }
+    spotOrder = nextOrder;
+  }
+
+  /* Forget every remembered spot and lay the whole board out from scratch. */
+  function tidyMarkers() {
+    bubbleSpots = new WeakMap();
+    spotOrder = 0;
+    renderMarkers();
+    placeBubbles();
+    toast('Markers tidied');
+  }
+
+  function renderCard() {
+    if (state.selected === null) return;
+    const pin = state.pins[state.selected];
+    if (!pin) return;
+
+    const colour = colourFor(pin.colour);
+    const look = lookFor(colour);
+    const area = cap(nearestArea(pin.x, pin.y));
+
+    els.cardDisc.style.setProperty('--pin-bg', look.bg);
+    els.cardTitle.textContent = pin.number ? `${look.label} ${pin.number}` : look.label;
+    els.cardArea.textContent = area;
+
+    if (pin.caption) {
+      els.cardNote.textContent = pin.caption;
+      els.cardNote.hidden = false;
+    } else {
+      els.cardNote.hidden = true;
+      els.cardNote.textContent = '';
+    }
+    resetRemove();
+  }
+
+  /* -------------------------------------------------------------- selection --- */
+
+  function selectPin(index, { focus = false } = {}) {
+    if (!state.pins[index]) return;
+    state.selected = index;
+    state.details = true;
+    state.cardView = 'details';
+    writeHash(state.pins);
+    render();
+    if (focus) focusPin(state.pins[index], Math.max(state.zoom, 1.9), true);
+  }
+
+  /* Walk the board from the card without opening the Problems list. */
+  function stepPin(delta) {
+    if (state.pins.length < 2 || state.selected === null) return;
+    const next = (state.selected + delta + state.pins.length) % state.pins.length;
+    selectPin(next);
+    focusPin(state.pins[next], Math.max(state.zoom, 1.2), true);
+  }
+
+  let removeArmed = false;
+  let removeTimer = 0;
+
+  function resetRemove() {
+    removeArmed = false;
+    clearTimeout(removeTimer);
+    els.removeBtn.textContent = 'Remove';
+    els.removeBtn.classList.remove('is-armed');
+  }
+
+  function removeSelected() {
+    if (state.selected === null) return;
+    if (!removeArmed) {
+      removeArmed = true;
+      els.removeBtn.textContent = 'Remove?';
+      els.removeBtn.classList.add('is-armed');
+      removeTimer = setTimeout(resetRemove, 4000);
+      return;
+    }
+    resetRemove();
+    const index = state.selected;
+    const removed = state.pins[index];
+    if (!removed) return;
+    state.pins.splice(index, 1);
+    state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
+    writeHash(state.pins);
+    render();
+    relayout();
+    if (!state.pins.length) {
+      centreOn(0.5, 0.5, 1, true);
+      els.dropBtn.focus({ preventScroll: true });
+    }
+    toast('Pin removed', {
+      label: 'Undo',
+      run: () => {
+        const at = Math.min(index, state.pins.length);
+        state.pins.splice(at, 0, removed);
+        selectPin(at, { focus: true });
+        toast('Pin restored');
+      },
+    });
+  }
+
+  function renderProblems() {
+    const frag = document.createDocumentFragment();
+    state.pins.forEach((pin, index) => {
+      const look = lookFor(colourFor(pin.colour));
+      const area = cap(nearestArea(pin.x, pin.y));
+      const item = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'problem' + (index === state.selected ? ' is-selected' : '');
+
+      const disc = document.createElement('span');
+      disc.className = 'problem__disc';
+      disc.style.setProperty('--pin-bg', look.bg);
+
+      const body = document.createElement('span');
+      body.className = 'problem__body';
+      const title = document.createElement('span');
+      title.className = 'problem__title';
+      title.textContent = pin.number ? `${look.label} ${pin.number}` : look.label;
+      const areaEl = document.createElement('span');
+      areaEl.className = 'problem__area';
+      areaEl.textContent = area;
+      body.append(title, areaEl);
+
+      button.append(disc, body);
+
+      button.addEventListener('click', () => selectPin(index, { focus: true }));
+      item.append(button);
+      frag.append(item);
+    });
+    els.problemList.replaceChildren(frag);
+    els.listCount.textContent = String(state.pins.length);
+  }
+
+  function openProblems() {
+    if (state.pins.length < 2) return;
+    state.cardView = 'list';
+    state.details = true;
+    render();
+    els.problemsClose.focus({ preventScroll: true });
+  }
+
+  function closeProblems() {
+    if (state.cardView !== 'list') return;
+    state.cardView = 'details';
+    render();
+    els.problemsBtn.focus({ preventScroll: true });
+  }
+
+  /* ---------------------------------------------------------- saved boards --- */
+
+  const SAVED_KEY = 'pinboard.saved.v1';
+  const MAX_SAVED = 25;
+
+  function readSaved() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      if (!Array.isArray(raw)) return [];
+      return raw.slice(0, MAX_SAVED).map((entry) => ({
+        id: String((entry && entry.id) || ''),
+        name: String((entry && entry.name) || 'Untitled').slice(0, 40),
+        savedAt: Number(entry && entry.savedAt) || 0,
+        pins: cleanPins(entry && entry.pins),
+      })).filter((entry) => entry.id && entry.pins.length);
+    } catch {
+      return [];
+    }
+  }
+
+  function writeSaved(entries) {
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify(entries));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function savedDate(ts) {
+    if (!ts) return '';
+    return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+
+  let savedUndo = null;
+  let savedUndoTimer = 0;
+  let savedStatusTimer = 0;
+
+  function clearSavedUndo() {
+    savedUndo = null;
+    clearTimeout(savedUndoTimer);
+    els.savedUndo.hidden = true;
+    els.savedUndo.textContent = '';
+  }
+
+  function setSavedStatus(text) {
+    clearTimeout(savedStatusTimer);
+    els.savedStatusText.textContent = text || '';
+    clearSavedUndo();
+  }
+
+  function flashSavedStatus(text) {
+    setSavedStatus(text);
+    savedStatusTimer = setTimeout(() => {
+      els.savedStatusText.textContent = '';
+    }, 3000);
+  }
+
+  function showSavedUndo(entry, index) {
+    setSavedStatus(`Deleted “${entry.name}”.`);
+    savedUndo = { entry, index };
+    els.savedUndo.textContent = 'Undo';
+    els.savedUndo.hidden = false;
+    clearTimeout(savedUndoTimer);
+    savedUndoTimer = setTimeout(() => {
+      clearSavedUndo();
+      els.savedStatusText.textContent = '';
+    }, 8000);
+  }
+
+  function undoDeleteSaved() {
+    if (!savedUndo) return;
+    const { entry, index } = savedUndo;
+    clearSavedUndo();
+    const entries = readSaved();
+    const at = index >= 0 && index <= entries.length ? index : entries.length;
+    entries.splice(at, 0, entry);
+    writeSaved(entries);
+    renderSaved();
+    flashSavedStatus(`Restored “${entry.name}”.`);
+  }
+
+  function renderSaved() {
+    const entries = readSaved();
+    const frag = document.createDocumentFragment();
+
+    for (const entry of entries) {
+      const item = document.createElement('li');
+      item.className = 'saved';
+
+      const body = document.createElement('span');
+      body.className = 'saved__body';
+      const name = document.createElement('span');
+      name.className = 'saved__name';
+      name.textContent = entry.name;
+      const meta = document.createElement('span');
+      meta.className = 'saved__meta';
+      meta.textContent = `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'} · ${savedDate(entry.savedAt)}`;
+      body.append(name, meta);
+
+      const load = document.createElement('button');
+      load.type = 'button';
+      load.className = 'saved__load';
+      load.textContent = 'Load';
+      load.addEventListener('click', () => loadSavedBoard(entry));
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      const armed = savedDeleteArmed === entry.id;
+      remove.className = 'saved__delete' + (armed ? ' is-armed' : '');
+      remove.textContent = armed ? 'Delete?' : 'Delete';
+      remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
+      remove.addEventListener('click', () => requestDeleteSaved(entry));
+
+      item.append(body, load, remove);
+      frag.append(item);
+    }
+
+    els.savedList.replaceChildren(frag);
+    els.savedEmpty.hidden = entries.length > 0;
+  }
+
+  let savedDeleteArmed = null;
+  let savedDeleteTimer = 0;
+
+  function resetSavedDelete() {
+    savedDeleteArmed = null;
+    clearTimeout(savedDeleteTimer);
+  }
+
+  function requestDeleteSaved(entry) {
+    if (savedDeleteArmed !== entry.id) {
+      savedDeleteArmed = entry.id;
+      clearTimeout(savedDeleteTimer);
+      savedDeleteTimer = setTimeout(() => {
+        savedDeleteArmed = null;
+        renderSaved();
+      }, 4000);
+      renderSaved();
+      return;
+    }
+
+    clearTimeout(savedDeleteTimer);
+    savedDeleteArmed = null;
+    const entries = readSaved();
+    const index = entries.findIndex((saved) => saved.id === entry.id);
+    writeSaved(entries.filter((saved) => saved.id !== entry.id));
+    renderSaved();
+    showSavedUndo(entry, index);
+  }
+
+  function openSaved() {
+    resetSavedDelete();
+    renderSaved();
+    setSavedStatus('');
+    els.saved.showModal();
+    els.saved.focus({ preventScroll: true });
+  }
+
+  function saveCurrent(event) {
+    event.preventDefault();
+    const name = els.savedName.value.trim().slice(0, 40);
+    if (!name) {
+      setSavedStatus('Give the board a name first.');
+      els.savedName.focus({ preventScroll: true });
+      return;
+    }
+    if (!state.pins.length) {
+      setSavedStatus('There are no pins to save.');
+      return;
+    }
+    const entries = readSaved();
+    if (entries.length >= MAX_SAVED) {
+      setSavedStatus('Saved boards are full — delete one first.');
+      return;
+    }
+    entries.unshift({
+      id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      savedAt: Date.now(),
+      pins: state.pins.map((pin) => ({ ...pin })),
+    });
+    if (!writeSaved(entries)) {
+      setSavedStatus('Couldn’t save — storage is unavailable.');
+      return;
+    }
+    els.savedName.value = '';
+    setSavedStatus(`Saved “${name}”.`);
+    resetSavedDelete();
+    renderSaved();
+  }
+
+  function loadSavedBoard(entry) {
+    if (!entry.pins.length) return;
+    state.pins = entry.pins.map((pin) => ({ ...pin }));
+    state.selected = 0;
+    state.details = true;
+    state.cardView = 'details';
+    state.draft = null;
+    state.editing = false;
+    state.editingIndex = null;
+    writeHash(state.pins);
+    els.saved.close();
+    render();
+    fitBase();
+    focusBoard(true);
+    toast(`Loaded ${entry.name}`);
+  }
+
+  /* --------------------------------------------------------------- composer --- */
+
+  function populateColours() {
+    const frag = document.createDocumentFragment();
+    const entries = [{ id: null, label: OFF_PISTE, colours: null }, ...COLOURS];
+
+    for (const colour of entries) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'colour' + (colour.id ? '' : ' colour--none');
+      button.dataset.colour = colour.id || '';
+      button.setAttribute('role', 'radio');
+      button.setAttribute('aria-checked', 'false');
+      button.setAttribute('aria-label', colour.id ? colour.label : `${OFF_PISTE} (no circuit colour)`);
+
+      const disc = document.createElement('span');
+      disc.className = 'colour__disc';
+      if (colour.colours) {
+        disc.style.setProperty(
+          '--swatch-bg',
+          colour.colours.length > 1
+            ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
+            : colour.colours[0],
+        );
+      }
+
+      const label = document.createElement('span');
+      label.className = 'colour__label';
+      label.textContent = colour.id ? colour.label : OFF_PISTE;
+
+      button.append(disc, label);
+      button.addEventListener('click', () => selectColour(colour.id));
+      frag.append(button);
+    }
+
+    els.colours.append(frag);
+  }
+
+  function selectColour(id, { picked = true } = {}) {
+    if (!state.draft) return;
+    state.draft.colour = id;
+    if (picked) {
+      state.draft.colourPicked = true;
+      state.draft.colourDetected = false;
+    }
+    syncColours();
+  }
+
+  function setNumber(value, { picked = true } = {}) {
+    if (!state.draft) return;
+    state.draft.number = cleanNumber(value);
+    if (picked) {
+      state.draft.numberPicked = true;
+      state.draft.numberDetected = false;
+    }
+    els.number.value = state.draft.number;
+    updateNumberHint();
+    renderMarkers();
+  }
+
+  function updateNumberHint() {
+    const guessed = state.draft
+      && !state.draft.numberPicked
+      && state.draft.numberDetected
+      && state.draft.number;
+    els.numberHint.hidden = !guessed;
+  }
+
+  function syncColours() {
+    const selected = state.draft ? state.draft.colour : null;
+    for (const button of els.colours.querySelectorAll('.colour')) {
+      const on = button.dataset.colour === (selected || '');
+      button.classList.toggle('is-selected', on);
+      button.setAttribute('aria-checked', String(on));
+    }
+
+    const guessed = state.draft && !state.draft.colourPicked && state.draft.colourDetected && selected
+      ? colourFor(selected)
+      : null;
+    els.colourHint.hidden = !guessed;
+    els.colourHint.textContent = guessed ? `Picked up ${guessed.label} from your note.` : '';
+    renderMarkers();
+  }
+
+  function openComposer(x, y, source) {
+    const last = state.pins[state.pins.length - 1];
+    const inherit = !source && last && last.colour && last.number ? last : null;
+    const colourBase = source ? source.colour : inherit ? inherit.colour : null;
+    const numberBase = source ? source.number : inherit ? nextNumber(inherit.number) : '';
+
+    state.draft = {
+      x,
+      y,
+      colour: colourBase,
+      colourBase,
+      colourPicked: Boolean(source && source.colour),
+      colourDetected: false,
+      number: numberBase,
+      numberBase,
+      numberPicked: Boolean(source && source.number),
+      numberDetected: false,
+    };
+
+    const area = cap(nearestArea(x, y));
+    els.composerEyebrow.textContent = source ? 'Your pin' : 'New pin';
+    els.composerTitle.textContent = source ? 'Edit pin' : 'Drop a pin';
+    els.composerWhere.textContent = `near ${area}`;
+    els.caption.value = source ? source.caption : '';
+    els.number.value = state.draft.number;
+    els.savePin.textContent = source ? 'Update link' : 'Create link';
+
+    if (!state.draft.colourPicked) {
+      const found = detectColour(els.caption.value);
+      state.draft.colour = found || colourBase;
+      state.draft.colourDetected = Boolean(found);
+    }
+    if (!state.draft.numberPicked) {
+      const found = detectNumber(els.caption.value);
+      state.draft.number = found || numberBase;
+      state.draft.numberDetected = Boolean(found);
+      els.number.value = state.draft.number;
+    }
+    syncColours();
+    updateNumberHint();
+    render();
+    openedAt = performance.now();
+    els.composer.showModal();
+    els.composer.focus({ preventScroll: true });
+  }
+
+  let openedAt = 0;
+
+  function closeComposer() {
+    if (els.composer.open) els.composer.close();
+  }
+
+  function resetComposer() {
+    state.draft = null;
+    state.editing = false;
+    state.editingIndex = null;
+    stopPicking();
+    renderMarkers();
+  }
+
+  function submitPin(event) {
+    event.preventDefault();
+    if (!state.draft) return;
+
+    const caption = els.caption.value.trim().slice(0, 140);
+    const pin = {
+      x: state.draft.x,
+      y: state.draft.y,
+      colour: state.draft.colour,
+      number: state.draft.number,
+      caption,
+    };
+
+    const editingIndex = state.editingIndex;
+    state.draft = null;
+    state.details = true;
+
+    if (editingIndex !== null && state.pins[editingIndex]) {
+      state.pins[editingIndex] = pin;
+      state.selected = editingIndex;
+    } else {
+      state.pins.push(pin);
+      state.selected = state.pins.length - 1;
+    }
+    state.editingIndex = null;
+
+    writeHash(state.pins);
+    closeComposer();
+    render();
+    relayout();
+    centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
+    const area = cap(nearestArea(pin.x, pin.y));
+    const count = state.pins.length;
+
+    copyText(urlFor(state.pins)).then((ok) => {
+      const long = linkIsLong(urlFor(state.pins));
+      if (!ok) toast(`${area} pinned — copy the link below`);
+      else if (long) toast(`${area} pinned — link copied, but it’s long`);
+      else if (count > 1) toast(`${area} pinned — ${count} pins, link copied`);
+      else toast(`${area} pinned — link copied`);
+    });
+  }
+
+  /* --------------------------------------------------------------- actions --- */
+
+  function startPicking({ editing = false, message = '' } = {}) {
+    if (!editing && state.pins.length >= MAX_PINS) {
+      toast(`That’s ${MAX_PINS} pins — the limit for one link`);
+      return;
+    }
+    state.picking = true;
+    state.editing = Boolean(editing && state.selected !== null);
+    state.editingIndex = state.editing ? state.selected : null;
+    els.pickText.textContent = message || (state.editing
+      ? 'Tap the new spot for this pin'
+      : 'Tap the plan where the pin belongs');
+    render();
+    els.viewport.focus({ preventScroll: true });
+  }
+
+  function stopPicking() {
+    if (!state.picking) return;
+    state.picking = false;
+    state.editing = false;
+    state.editingIndex = null;
+    els.pickText.textContent = 'Tap the plan where the pin belongs';
+    render();
+  }
+
+  async function copyLink() {
+    if (!state.pins.length) return;
+    const ok = await copyText(urlFor(state.pins));
+    if (!ok) {
+      toast('Couldn’t copy — select the address bar');
+      return;
+    }
+    toast(linkIsLong(urlFor(state.pins))
+      ? 'Link copied — it’s long, some apps may truncate it'
+      : 'Link copied');
+  }
+
+  /* ---------------------------------------------------------- share image --- */
+
+  /* The native share sheet can carry a real image: the plan with only the
+     selected pin on it, so the recipient sees the spot, not the whole board. */
+  const PREVIEW_WIDTH = 1200;
+
+  function loadImage(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('plan failed to load'));
+      img.src = url;
+    });
+  }
+
+  function drawMarker(ctx, cx, cy, radius, colourId, number) {
+    const colour = colourFor(colourId);
+    const colours = colour ? colour.colours : ['#3a352c'];
+    const ink = colour ? colour.ink : '#fffdf8';
+    const dotR = radius * 0.16;
+    const bubbleY = cy - radius * 1.75;
+
+    ctx.save();
+    ctx.strokeStyle = colours[0];
+    ctx.lineWidth = Math.max(2, radius * 0.07);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, bubbleY);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, dotR + radius * 0.1, 0, Math.PI * 2);
+    ctx.strokeStyle = '#1d1a15';
+    ctx.lineWidth = Math.max(1, radius * 0.03);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, dotR + radius * 0.06, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fffdf8';
+    ctx.lineWidth = Math.max(1, radius * 0.03);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
+    ctx.fillStyle = colours[0];
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, bubbleY, radius, 0, Math.PI * 2);
+    if (colours.length > 1) {
+      const g = ctx.createLinearGradient(cx - radius, bubbleY - radius, cx + radius, bubbleY + radius);
+      g.addColorStop(0, colours[0]);
+      g.addColorStop(0.499, colours[0]);
+      g.addColorStop(0.5, colours[1]);
+      g.addColorStop(1, colours[1]);
+      ctx.fillStyle = g;
+    } else {
+      ctx.fillStyle = colours[0];
+    }
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, radius * 0.105);
+    ctx.strokeStyle = '#1d1a15';
+    ctx.stroke();
+    ctx.restore();
+
+    if (number) {
+      ctx.save();
+      ctx.font = `750 ${radius * 0.66}px Inter, ui-sans-serif, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = radius * 0.1;
+      ctx.strokeStyle = '#1d1a15';
+      ctx.fillStyle = '#fff';
+      ctx.strokeText(number, cx, bubbleY + radius * 0.03);
+      ctx.fillText(number, cx, bubbleY + radius * 0.03);
+      ctx.restore();
+      return;
+    }
+
+    ctx.save();
+    const size = radius * 0.9;
+    ctx.translate(cx - size / 2, bubbleY - size / 2);
+    ctx.scale(size / 24, size / 24);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D('M4.5 4.5h8l7 7-8 8-7-7v-8Z'));
+    const hole = new Path2D();
+    hole.arc(8.5, 8.5, 1.2, 0, Math.PI * 2);
+    ctx.stroke(hole);
+    ctx.restore();
+  }
+
+  async function buildPreviewFile() {
+    if (state.selected === null || !state.pins[state.selected]) return null;
+    const pin = state.pins[state.selected];
+    const svg = document.querySelector('#plan svg');
+    if (!svg) return null;
+
+    const width = PREVIEW_WIDTH;
+    const height = Math.round((width * MAP.h) / MAP.w);
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(width));
+    clone.setAttribute('height', String(height));
+    const xml = new XMLSerializer().serializeToString(clone);
+    const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
+
+    try {
+      const img = await loadImage(url);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(img, 0, 0, width, height);
+      drawMarker(ctx, pin.x * width, pin.y * height, width * 0.05, pin.colour, pin.number);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      return blob ? new File([blob], 'pinboard.png', { type: 'image/png' }) : null;
+    } catch {
+      return null;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function shareLink() {
+    if (!state.pins.length) return;
+    const url = urlFor(state.pins);
+    const count = state.pins.length;
+    const text = count > 1
+      ? `${count} pins on The Climbing Works plan`
+      : (() => {
+        const pin = state.pins[0];
+        const area = cap(nearestArea(pin.x, pin.y));
+        return pin.caption ? `${pin.caption} — ${area}, The Climbing Works` : `${area} — The Climbing Works`;
+      })();
+
+    /* Where the platform can share files, send a real image of the pin. */
+    if (navigator.share && navigator.canShare) {
+      try {
+        const file = await buildPreviewFile();
+        if (file && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Pinboard', text: `${text}\n${url}` });
+          return;
+        }
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+      }
+    }
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Pinboard', text, url });
+        return;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyText(url);
+    toast(ok ? 'Link copied' : 'Couldn’t copy the link');
+  }
+
+  function setDetails(visible) {
+    state.details = Boolean(visible);
+    if (state.details) state.cardView = 'details';
+    render();
+    // At fit, let the plan reclaim the space; when zoomed in, leave the view alone.
+    if (state.zoom < 1.001) relayout();
+    const next = state.details ? els.cardHide : els.cardShow;
+    next.focus({ preventScroll: true });
+  }
+
+  function setLabels(visible) {
+    state.labels = Boolean(visible);
+    els.stage.classList.toggle('labels-off', !state.labels);
+    const label = state.labels ? 'Hide place labels' : 'Show place labels';
+    els.labelsBtn.setAttribute('aria-pressed', String(state.labels));
+    els.labelsBtn.setAttribute('aria-label', label);
+    els.labelsBtn.title = label;
+    try {
+      localStorage.setItem(LABELS_KEY, state.labels ? '1' : '0');
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  /* Pin display: full pins, dots only, or hidden. */
+  const MODE_KEY = 'pinboard.pins.v1';
+
+  function loadPinMode() {
+    try {
+      const mode = localStorage.getItem(MODE_KEY);
+      return mode === 'dot' || mode === 'hide' ? mode : 'pin';
+    } catch {
+      return 'pin';
+    }
+  }
+
+  function applyPinMode() {
+    els.markers.classList.toggle('markers--dots', state.pinMode === 'dot');
+    els.markers.classList.toggle('markers--hidden', state.pinMode === 'hide');
+    for (const button of els.displayModes.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === state.pinMode));
+    }
+  }
+
+  function setPinMode(mode) {
+    if (!['pin', 'dot', 'hide'].includes(mode) || mode === state.pinMode) return;
+    state.pinMode = mode;
+    applyPinMode();
+    if (mode === 'pin') placeBubbles(); else resetBubbleStyles();
+    try {
+      localStorage.setItem(MODE_KEY, mode);
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  /* Pin head size: small, medium or large. */
+  const HEAD_KEY = 'pinboard.head.v1';
+  const HEAD_SCALE = { s: 0.8, m: 1, l: 1.25 };
+
+  function loadHeadSize() {
+    try {
+      const size = localStorage.getItem(HEAD_KEY);
+      return size === 's' || size === 'l' ? size : 'm';
+    } catch {
+      return 'm';
+    }
+  }
+
+  function applyHeadSize() {
+    els.markers.style.setProperty('--head-scale', String(HEAD_SCALE[state.headSize] || 1));
+    for (const button of els.headSizes.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.head === state.headSize));
+    }
+  }
+
+  function setHeadSize(size) {
+    if (!['s', 'm', 'l'].includes(size) || size === state.headSize) return;
+    state.headSize = size;
+    applyHeadSize();
+    placeBubbles();
+    try {
+      localStorage.setItem(HEAD_KEY, size);
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  function loadLabels() {
+    try {
+      return localStorage.getItem(LABELS_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  }
+
+  let toastTimer = 0;
+  let toastUndo = null;
+
+  function hideToast() {
+    els.toast.classList.remove('is-on');
+    els.toastAction.hidden = true;
+    els.toastAction.textContent = '';
+    toastUndo = null;
+  }
+
+  function toast(message, undo = null) {
+    els.toastText.textContent = message;
+    toastUndo = undo;
+    els.toastAction.hidden = !undo;
+    els.toastAction.textContent = undo ? undo.label : '';
+    els.toast.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, undo ? 6000 : 2800);
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* fall through to the ancient way */
+    }
+    try {
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.top = '0';
+      field.style.left = '-9999px';
+      document.body.append(field);
+      field.select();
+      const ok = document.execCommand('copy');
+      field.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /* ------------------------------------------------------------------ boot --- */
+
+  function bind() {
+    els.dropBtn.addEventListener('click', () => startPicking());
+    els.addBtn.addEventListener('click', () => startPicking());
+    els.tidyBtn.addEventListener('click', tidyMarkers);
+    els.pickCancel.addEventListener('click', () => {
+      stopPicking();
+      if (state.draft) closeComposer();
+    });
+    els.copyBtn.addEventListener('click', copyLink);
+    els.shareBtn.addEventListener('click', shareLink);
+    els.listCopyBtn.addEventListener('click', copyLink);
+    els.listShareBtn.addEventListener('click', shareLink);
+    els.editBtn.addEventListener('click', () => {
+      if (state.selected === null) return;
+      startPicking({ editing: true });
+    });
+    els.removeBtn.addEventListener('click', removeSelected);
+    els.problemsBtn.addEventListener('click', openProblems);
+    els.problemsClose.addEventListener('click', closeProblems);
+    els.prevPin.addEventListener('click', () => stepPin(-1));
+    els.nextPin.addEventListener('click', () => stepPin(1));
+
+    els.savedBtn.addEventListener('click', openSaved);
+    els.savedForm.addEventListener('submit', saveCurrent);
+    els.savedUndo.addEventListener('click', undoDeleteSaved);
+    for (const button of document.querySelectorAll('[data-saved-close]')) {
+      button.addEventListener('click', () => els.saved.close());
+    }
+    els.saved.addEventListener('click', (event) => {
+      if (event.target === els.saved) els.saved.close();
+    });
+    els.saved.addEventListener('close', () => {
+      resetSavedDelete();
+      clearSavedUndo();
+    });
+
+    els.toastAction.addEventListener('click', () => {
+      if (!toastUndo) return;
+      const undo = toastUndo;
+      hideToast();
+      undo.run();
+    });
+
+    els.cardHide.addEventListener('click', () => setDetails(false));
+    els.cardShow.addEventListener('click', () => setDetails(true));
+    els.locateBtn.addEventListener('click', () => {
+      if (state.selected !== null) {
+        focusPin(state.pins[state.selected], Math.max(state.zoom, 1.9), true);
+      }
+    });
+
+    els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
+    for (const button of els.displayModes.querySelectorAll('button')) {
+      button.addEventListener('click', () => setPinMode(button.dataset.mode));
+    }
+    for (const button of els.headSizes.querySelectorAll('button')) {
+      button.addEventListener('click', () => setHeadSize(button.dataset.head));
+    }
+    $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
+    $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
+    $('zoomFit').addEventListener('click', () => {
+      centreOn(0.5, 0.5, 1, true);
+    });
+
+    els.viewport.addEventListener('wheel', onWheel, { passive: false });
+    els.viewport.addEventListener('pointerdown', onPointerDown);
+    els.viewport.addEventListener('pointermove', onPointerMove);
+    els.viewport.addEventListener('pointerup', onPointerUp);
+    els.viewport.addEventListener('pointercancel', onPointerUp);
+    els.viewport.addEventListener('dblclick', (event) => event.preventDefault());
+
+    els.pinForm.addEventListener('submit', submitPin);
+    els.caption.addEventListener('input', () => {
+      if (!state.draft) return;
+      if (!state.draft.colourPicked) {
+        const found = detectColour(els.caption.value);
+        state.draft.colour = found || state.draft.colourBase;
+        state.draft.colourDetected = Boolean(found);
+        syncColours();
+      }
+      if (!state.draft.numberPicked) {
+        const found = detectNumber(els.caption.value);
+        state.draft.number = found || state.draft.numberBase;
+        state.draft.numberDetected = Boolean(found);
+        els.number.value = state.draft.number;
+        updateNumberHint();
+        renderMarkers();
+      }
+    });
+    els.number.addEventListener('input', () => setNumber(els.number.value));
+    for (const button of document.querySelectorAll('#composer [data-close]')) {
+      button.addEventListener('click', () => els.composer.close());
+    }
+    els.composer.addEventListener('close', resetComposer);
+    els.composer.addEventListener('click', (event) => {
+      if (event.target !== els.composer) return;
+      // A tap that opened the sheet can still deliver its click to the backdrop.
+      if (performance.now() - openedAt < 450) return;
+      els.composer.close();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state.picking && !els.composer.open) {
+        stopPicking();
+        return;
+      }
+      if (event.key === 'Escape' && state.cardView === 'list' && !els.composer.open && !els.saved.open) {
+        closeProblems();
+        return;
+      }
+      if (els.composer.open || els.saved.open || els.pinForm.contains(event.target)) return;
+      if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
+
+      const step = event.shiftKey ? 120 : 44;
+      if (event.key === 'ArrowLeft') { state.tx += step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === 'ArrowRight') { state.tx -= step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === 'ArrowUp') { state.ty += step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === 'ArrowDown') { state.ty -= step; clampPan(); apply(); event.preventDefault(); }
+      else if (event.key === '+' || event.key === '=') { zoomFromCentre(1.4); event.preventDefault(); }
+      else if (event.key === '-') { zoomFromCentre(1 / 1.4); event.preventDefault(); }
+      else if (event.key === 'Enter' && !state.pins.length) {
+        const centre = screenCentre();
+        const point = {
+          x: (centre.x - state.tx) / (state.baseW * state.zoom),
+          y: (centre.y - state.ty) / (state.baseH * state.zoom),
+        };
+        if (point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1) {
+          openComposer(point.x, point.y, null);
+          event.preventDefault();
+        }
+      }
+    });
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        relayout();
+        updateChromeVar();
+      }, 120);
+    });
+
+    mobileQuery.addEventListener('change', () => {
+      updateChromeVar();
+      relayout();
+    });
+
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(() => updateChromeVar());
+      observer.observe(els.card);
+      observer.observe(els.dropBtn);
+    }
+
+    window.addEventListener('hashchange', () => {
+      // A new link supersedes whatever was half-written in the composer.
+      if (els.composer.open) els.composer.close();
+      if (els.saved.open) els.saved.close();
+      state.cardView = 'details';
+
+      const next = readBoard(location.hash);
+      if (!next.length) {
+        if (!state.pins.length) return;
+        state.pins = [];
+        state.selected = null;
+        state.draft = null;
+        render();
+        relayout();
+        return;
+      }
+      const nextSelected = readSelected(location.hash, next.length);
+      if (boardHash(next, nextSelected) === boardHash(state.pins, state.selected)) return;
+
+      state.pins = next;
+      state.selected = nextSelected;
+      state.draft = null;
+      state.editing = false;
+      state.editingIndex = null;
+      state.details = true;
+      render();
+      fitBase();
+      focusBoard(true);
+    });
+  }
+
+  function updateChromeVar() {
+    const height = mobileQuery.matches ? chromeHeight() : 0;
+    document.documentElement.style.setProperty('--chrome-h', `${height}px`);
+  }
+
+  function boot() {
+    populateColours();
+    setLabels(loadLabels());
+    state.pinMode = loadPinMode();
+    state.headSize = loadHeadSize();
+    bind();
+    applyPinMode();
+    applyHeadSize();
+
+    const board = readBoard(location.hash);
+    if (board.length) {
+      state.pins = board;
+      state.selected = readSelected(location.hash, board.length);
+    }
+
+    wallGrid = buildWalls();
+    render();
+    fitBase();
+    if (state.pins.length) focusBoard(false);
+    else centreOn(0.5, 0.5, 1, false);
+  }
+
+  boot();
+})();

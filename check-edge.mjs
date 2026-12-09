@@ -1,9 +1,20 @@
-import puppeteer from '../tools/chrome/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js';
+import { fileURLToPath } from 'node:url';
+import { openBrowser, closeBrowser } from './scripts/chrome.mjs';
 
-const browser = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9222', defaultViewport: null });
+const session = await openBrowser();
+const browser = session.browser;
 const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
 const url = new URL('index.html', import.meta.url).href;
+
+/* Screenshots are opt-in (npm run docs) and resolve next to this file. */
+const wantScreenshots = process.argv.includes('--screenshots');
+const shot = async (name) => {
+  if (!wantScreenshots) return;
+  await page.evaluate(() => { document.getElementById('toast').style.visibility = 'hidden'; });
+  await page.screenshot({ path: fileURLToPath(new URL(`docs/${name}`, import.meta.url)) });
+  await page.evaluate(() => { document.getElementById('toast').style.visibility = ''; });
+};
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -14,6 +25,14 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/* Wait for the map to stop animating and the markers to settle. */
+const settle = async () => {
+  await page.waitForFunction(
+    () => !document.getElementById('stage').classList.contains('is-animating'),
+    { timeout: 5000 },
+  );
+  await wait(400);
+};
 
 /* unicode + plus + html in the caption */
 const tricky = 'Crimp <b>not bold</b> & 50% + “quotes” 😀';
@@ -118,12 +137,126 @@ await page.waitForSelector('#composer[open]');
 await page.click('[data-colour="wasp"]');
 await page.type('#caption', 'New set on the comp wall — 24 on the left arête');
 await wait(350);
-await page.screenshot({ path: 'pin-share/docs/composer.png' });
+await shot('composer.png');
+
+/* stepping between pins from the card, and undo after removing one */
+const navBoard = [
+  '5109,4714,murple,24,First',
+  '3100,6200,green,7,Second',
+  '7000,7000,wasp,,Third',
+].join(';');
+await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await wait(250);
+const navStart = await page.evaluate(() => ({
+  shown: !document.getElementById('pinNav').hidden,
+  pos: document.getElementById('pinPos').textContent,
+  title: document.getElementById('spotTitle').textContent,
+}));
+check('pin nav shows the position', navStart.shown && navStart.pos === '1 / 3', JSON.stringify(navStart));
+
+await page.click('#nextPin');
+await wait(500);
+const navNext = await page.evaluate(() => ({
+  pos: document.getElementById('pinPos').textContent,
+  title: document.getElementById('spotTitle').textContent,
+}));
+check('next steps to the second pin', navNext.pos === '2 / 3' && navNext.title === 'Green 7', JSON.stringify(navNext));
+
+await page.click('#prevPin');
+await wait(500);
+const navPrev = await page.evaluate(() => document.getElementById('pinPos').textContent);
+check('previous steps back', navPrev === '1 / 3', navPrev);
+
+/* Each marker remembers its spot: selecting a different pin, or adding one,
+   must not shuffle the markers that are already settled. */
+const readSpots = () => page.evaluate(() => [...document.querySelectorAll('.pin')].map((pin) => {
+  const bubble = pin.querySelector('.pin__bubble');
+  const stem = pin.querySelector('.pin__stem');
+  return {
+    left: bubble.style.left,
+    top: bubble.style.top,
+    stemHeight: stem.style.height,
+    stemTransform: stem.style.transform,
+  };
+}));
+
+await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await settle();
+const spotsBefore = await readSpots();
+await page.click('#nextPin');
+const spotsImmediately = await readSpots();
+await wait(800);
+const spotsAfter = await readSpots();
+check('selection reapplies the marker spots without a reset',
+  JSON.stringify(spotsBefore) === JSON.stringify(spotsImmediately),
+  JSON.stringify(spotsBefore));
+check('selection leaves every marker in place',
+  JSON.stringify(spotsBefore) === JSON.stringify(spotsAfter),
+  JSON.stringify(spotsAfter));
+
+await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await settle();
+const beforeAdd = await readSpots();
+await page.click('#addBtn');
+await wait(200);
+const newSpot = await page.evaluate(() => {
+  const r = document.getElementById('viewport').getBoundingClientRect();
+  return { x: r.left + r.width * 0.62, y: r.top + r.height * 0.32 };
+});
+await page.mouse.click(newSpot.x, newSpot.y);
+await page.waitForSelector('#composer[open]');
+await page.type('#caption', 'A new spot');
+await page.click('#savePin');
+await settle();
+const afterAdd = await page.evaluate(() => [...document.querySelectorAll('.pin')].slice(0, 3).map((pin) => {
+  const bubble = pin.querySelector('.pin__bubble');
+  const stem = pin.querySelector('.pin__stem');
+  return {
+    left: bubble.style.left,
+    top: bubble.style.top,
+    stemHeight: stem.style.height,
+    stemTransform: stem.style.transform,
+  };
+}));
+check('adding a pin leaves the existing markers in place',
+  JSON.stringify(beforeAdd) === JSON.stringify(afterAdd),
+  JSON.stringify({ beforeAdd, afterAdd }));
+check('a fourth pin is placed', await page.evaluate(() => document.querySelectorAll('.pin').length) === 4);
+check('multi-pin boards offer tidy', await page.evaluate(() => !document.getElementById('tidyBtn').hidden));
+
+/* markers are positioned before the first paint, not deferred */
+await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+const atFirstPaint = await readSpots();
+check('markers are placed before the first paint',
+  atFirstPaint.length === 3 && atFirstPaint.every((spot) => spot.left && spot.top),
+  JSON.stringify(atFirstPaint));
+
+/* back to the three-pin board for the undo checks */
+await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await settle();
+
+await page.click('#removeBtn');
+await page.click('#removeBtn');
+await wait(400);
+const afterRemove = await page.evaluate(() => document.querySelectorAll('.pin').length);
+await page.click('#toastAction');
+await wait(400);
+const afterUndo = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  toast: document.getElementById('toast').textContent,
+}));
+check('removing a pin offers undo', afterRemove === 2, String(afterRemove));
+check('undo restores the removed pin', afterUndo.pins === 3 && /restored/i.test(afterUndo.toast), JSON.stringify(afterUndo));
 
 check('no errors in edge runs', errors.length === 0, errors.join(' | '));
 
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
 await page.close();
-browser.disconnect();
+await closeBrowser(session);
 process.exit(failed.length ? 1 : 0);

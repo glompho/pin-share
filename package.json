@@ -1,0 +1,22 @@
+{
+  "name": "pin-share",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A single-file share page for The Climbing Works floor plan. The pin lives in the link.",
+  "scripts": {
+    "build": "node build.mjs",
+    "check:build": "node build.mjs --check",
+    "test": "node test/board.test.mjs",
+    "check": "node check.mjs",
+    "check:edge": "node check-edge.mjs",
+    "docs": "node check.mjs --screenshots && node check-edge.mjs --screenshots",
+    "verify": "npm run test && npm run check:build && npm run check && npm run check:edge"
+  },
+  "devDependencies": {
+    "puppeteer-core": "24.43.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

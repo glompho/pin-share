@@ -1,6 +1,8 @@
-import puppeteer from '../tools/chrome/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js';
+import { fileURLToPath } from 'node:url';
+import { openBrowser, closeBrowser } from './scripts/chrome.mjs';
 
-const browser = await puppeteer.connect({ browserURL: 'http://127.0.0.1:9222', defaultViewport: null });
+const session = await openBrowser();
+const browser = session.browser;
 const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
 
@@ -11,6 +13,16 @@ page.on('pageerror', (err) => errors.push(String(err)));
 page.on('request', (req) => requests.push(req.url()));
 
 const url = new URL('index.html', import.meta.url).href;
+
+/* Screenshots are opt-in (npm run docs) and resolve next to this file, not
+   the working directory, so a test run never dirties the tree. */
+const wantScreenshots = process.argv.includes('--screenshots');
+const shot = async (name) => {
+  if (!wantScreenshots) return;
+  await page.evaluate(() => { document.getElementById('toast').style.visibility = 'hidden'; });
+  await page.screenshot({ path: fileURLToPath(new URL(`docs/${name}`, import.meta.url)) });
+  await page.evaluate(() => { document.getElementById('toast').style.visibility = ''; });
+};
 
 // Start from a clean slate: the labels preference and remembered name survive runs.
 await page.goto(url, { waitUntil: 'load' });
@@ -53,9 +65,6 @@ check('pin numbers cannot be selected', view.pinSelect === 'none', view.pinSelec
 check('link → number on the pin', view.pinNumber === '24', view.pinNumber);
 check('link → opens zoomed on the spot', /scale\(1\.45\)/.test(view.zoom), view.zoom);
 check('heading font is Excalifont', view.font.includes('Excalifont'), view.font);
-
-await new Promise((r) => setTimeout(r, 400));
-await page.screenshot({ path: 'pin-share/docs/desktop.png' });
 
 await page.click('#zoomFit');
 await new Promise((r) => setTimeout(r, 700));
@@ -116,7 +125,31 @@ await page.click('[data-mode="pin"]');
 await new Promise((r) => setTimeout(r, 200));
 const backToPins = await modeInfo();
 check('full pins come back', backToPins.mode === 'pin' && backToPins.stem === 'block', JSON.stringify(backToPins));
-await page.evaluate(() => localStorage.removeItem('pinboard.pins.v1'));
+
+/* 2c — pin head size */
+const headInfo = () => page.evaluate(() => ({
+  pressed: [...document.querySelectorAll('#headSizes button')]
+    .find((button) => button.getAttribute('aria-pressed') === 'true')?.dataset.head,
+  width: document.querySelector('.pin__bubble').getBoundingClientRect().width,
+}));
+const headM = await headInfo();
+check('heads default to medium', headM.pressed === 'm', JSON.stringify(headM));
+await page.click('[data-head="s"]');
+await new Promise((r) => setTimeout(r, 200));
+const headS = await headInfo();
+await page.click('[data-head="l"]');
+await new Promise((r) => setTimeout(r, 200));
+const headL = await headInfo();
+check('head size resizes the marker heads',
+  headS.pressed === 's' && headL.pressed === 'l' && headS.width < headM.width && headL.width > headM.width,
+  JSON.stringify({ headM, headS, headL }));
+await page.click('[data-head="m"]');
+await new Promise((r) => setTimeout(r, 200));
+
+await page.evaluate(() => {
+  localStorage.removeItem('pinboard.pins.v1');
+  localStorage.removeItem('pinboard.head.v1');
+});
 
 /* 3 — empty landing */
 await page.goto(url, { waitUntil: 'load' });
@@ -129,7 +162,6 @@ const landing = await page.evaluate(() => ({
 check('no hash → prompt shown', landing.prompt && landing.card);
 check('no hash → no pin', landing.pin === 0);
 check('no hash → default title', landing.title === 'Pinboard — The Climbing Works', landing.title);
-await page.screenshot({ path: 'pin-share/docs/landing.png' });
 
 /* 3b — the card can be tucked away and brought back */
 await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
@@ -550,6 +582,13 @@ check('board → marker bubbles keep clear of the walls',
   boardBubbles.onWall === 0,
   JSON.stringify(boardBubbles));
 
+/* the board in dots mode (used by the README) */
+await page.click('[data-mode="dot"]');
+await new Promise((r) => setTimeout(r, 250));
+await shot('dots.png');
+await page.click('[data-mode="pin"]');
+await new Promise((r) => setTimeout(r, 250));
+
 /* Where the platform can share files, the share sheet gets a per-pin image. */
 await page.evaluate(() => {
   window.__share = null;
@@ -578,7 +617,7 @@ check('share → carries a per-pin image',
 
 await new Promise((r) => setTimeout(r, 400));
 await page.evaluate(() => document.activeElement?.blur());
-await page.screenshot({ path: 'pin-share/docs/board.png' });
+await shot('board.png');
 
 await page.click('#problemsBtn');
 await new Promise((r) => setTimeout(r, 300));
@@ -596,7 +635,7 @@ check('problems list opens with every pin', list.rows === 3, String(list.rows));
 check('problems list marks the selection', list.selected === 1, String(list.selected));
 check('problems list labels the rows', list.first === 'Murple 24', list.first);
 
-await page.screenshot({ path: 'pin-share/docs/card-list.png' });
+await shot('card-list.png');
 
 /* The list view's copy/share buttons use the same handlers as the card. */
 await page.evaluate(() => { navigator.share = undefined; });
@@ -690,6 +729,9 @@ check('save adds a named board to localStorage',
   saved.rows === 1 && saved.stored === 1 && /Sunday session/.test(saved.status),
   JSON.stringify(saved));
 
+/* the Saved dialog (used by the README) */
+await shot('saved.png');
+
 await page.reload({ waitUntil: 'load' });
 await new Promise((r) => setTimeout(r, 300));
 await page.click('#savedBtn');
@@ -732,6 +774,18 @@ const deleted = await page.evaluate(() => ({
 check('confirming deletes the saved board',
   deleted.rows === 0 && deleted.empty && deleted.stored === 0,
   JSON.stringify(deleted));
+
+await page.click('#savedUndo');
+await new Promise((r) => setTimeout(r, 250));
+const restoredEntry = await page.evaluate(() => ({
+  rows: document.querySelectorAll('.saved').length,
+  stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
+  status: document.getElementById('savedStatusText').textContent,
+}));
+check('undo restores the deleted saved board',
+  restoredEntry.rows === 1 && restoredEntry.stored === 1 && /Restored/.test(restoredEntry.status),
+  JSON.stringify(restoredEntry));
+
 await page.evaluate(() => document.getElementById('saved').close());
 
 /* 6d — a new pin continues the last numbered circuit */
@@ -833,7 +887,7 @@ check('mobile → the pin is in the visible part of the plan', mobile.pinVisible
 check('mobile → no horizontal overflow', mobile.scrollW <= mobile.innerW + 1, `${mobile.scrollW}/${mobile.innerW}`);
 const modesRight = await page.evaluate(() => Math.round(document.getElementById('displayModes').getBoundingClientRect().right));
 check('mobile → pin modes sit inside the screen', modesRight <= 380, String(modesRight));
-await page.screenshot({ path: 'pin-share/docs/mobile.png' });
+await shot('mobile.png');
 
 await page.click('#zoomFit');
 await new Promise((r) => setTimeout(r, 750));
@@ -881,7 +935,7 @@ await page.waitForSelector('#composer[open]');
 await new Promise((r) => setTimeout(r, 700));
 const stillOpen = await page.evaluate(() => document.getElementById('composer').open);
 check('mobile tap → composer stays open', stillOpen);
-await page.screenshot({ path: 'pin-share/docs/mobile-composer.png' });
+await shot('mobile-composer.png');
 const sheetPos = await page.evaluate(() => {
   const r = document.querySelector('#composer .sheet').getBoundingClientRect();
   return { bottom: Math.round(r.bottom), vh: window.innerHeight, width: Math.round(r.width) };
@@ -894,5 +948,5 @@ console.log(`\n${results.length - failed.length}/${results.length} checks passed
 if (failed.length) console.log(failed.map((f) => `  ✗ ${f.name} (${f.detail})`).join('\n'));
 
 await page.close();
-browser.disconnect();
+await closeBrowser(session);
 process.exit(failed.length ? 1 : 0);

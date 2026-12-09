@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Pinboard — The Climbing Works</title>
 <meta name="description" content="Share one spot on The Climbing Works floor plan. The pin lives in the link — no server, no account.">
-<meta name="theme-color" content="#f3eee3">
+<meta name="theme-color" content="#ffffff">
 <meta property="og:title" content="Pinboard — The Climbing Works">
 <meta property="og:description" content="One pin, in the link. Share a single spot on the plan.">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <style>
 /* ------------------------------------------------------------------ tokens --- */
 :root {
-  --paper: #f3eee3;
+  --paper: #ffffff;
   --paper-deep: #e9e1d1;
   --surface: #fffdf8;
   --ink: #1d1a15;
@@ -26,7 +26,6 @@
   --accent: #cf4720;
   --accent-deep: #b03a18;
   --accent-soft: #fbe5dc;
-  --dot: #d8ccb6;
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-hand: "Excalifont", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
   --chrome-h: 0px;
@@ -173,6 +172,40 @@ button { cursor: pointer; }
 .card__minor button:hover { text-decoration-color: var(--ink-soft); }
 .card__minor button.is-armed { color: var(--accent-deep); }
 
+/* --------------------------------------------------------------- card nav --- */
+.card__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.card__step {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.card__step:hover { background: var(--paper-deep); border-color: var(--ink-soft); }
+.card__step svg { width: 15px; height: 15px; }
+
+.card__pos {
+  min-width: 44px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ------------------------------------------------------------------ prompt --- */
 .prompt {
   position: absolute;
@@ -269,17 +302,7 @@ button { cursor: pointer; }
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background-color: #ece5d7;
-  background-image: radial-gradient(var(--dot) 1px, transparent 1.15px);
-  background-size: 20px 20px;
-}
-
-.map-area::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(115% 75% at 50% 42%, transparent 52%, rgba(110, 90, 58, 0.14));
+  background: #fff;
 }
 
 .viewport {
@@ -310,9 +333,7 @@ body.is-picking .viewport:active { cursor: crosshair; }
   height: 729px;
   transform-origin: 0 0;
   background: #fff;
-  border: 1px solid var(--line-strong);
   border-radius: 14px;
-  box-shadow: 0 30px 60px -42px rgba(45, 32, 10, 0.65), 0 2px 6px rgba(45, 32, 10, 0.08);
   will-change: transform;
 }
 
@@ -360,25 +381,24 @@ body.is-picking .viewport:active { cursor: crosshair; }
   left: 50%;
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
-  margin-left: -29px;
+  width: calc(58px * var(--head-scale, 1));
+  height: calc(58px * var(--head-scale, 1));
+  margin-left: calc(-29px * var(--head-scale, 1));
   border: 3px solid var(--ink);
   border-radius: 50%;
   background: var(--pin-bg, var(--ink-soft));
   background-origin: border-box;
   color: var(--pin-ink, #fff);
   box-shadow: 0 8px 16px -10px rgba(35, 24, 6, 0.75);
-  transition: transform 0.18s cubic-bezier(0.3, 0.9, 0.4, 1.2), left 0.18s ease, top 0.18s ease;
   z-index: 2;
 }
 
-.pin__bubble svg { width: 26px; height: 26px; }
+.pin__bubble svg { width: calc(26px * var(--head-scale, 1)); height: calc(26px * var(--head-scale, 1)); }
 
 .pin__num {
   font-family: var(--font-sans);
   font-weight: 750;
-  font-size: 19px;
+  font-size: calc(19px * var(--head-scale, 1));
   line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -395,7 +415,6 @@ body.is-picking .viewport:active { cursor: crosshair; }
   height: 16px;
   margin-left: -1px;
   background: var(--pin-bg, var(--accent));
-  transition: height 0.18s ease, transform 0.18s ease;
   z-index: 1;
 }
 
@@ -430,43 +449,34 @@ body.is-picking .viewport:active { cursor: crosshair; }
   outline-offset: 2px;
 }
 
-.pin.is-fresh .pin__bubble { animation: pin-pop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1); }
-.pin.is-fresh .pin__dot::after { animation: pin-ping 1.3s ease-out 2; }
-
-@keyframes pin-pop {
-  from { transform: scale(0.4); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
-}
-
-@keyframes pin-ping {
-  0% { transform: scale(0.4); opacity: 0.75; }
-  70% { transform: scale(2.6); opacity: 0; }
-  100% { transform: scale(2.6); opacity: 0; }
-}
-
 .pin--draft { opacity: 0.55; pointer-events: none; }
 .pin--draft .pin__bubble { border-style: dashed; }
 
 .pin.is-selected { z-index: 40; }
-.pin.is-selected .pin__bubble { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pin.is-selected .pin__bubble {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px rgba(207, 71, 32, 0.16), 0 8px 16px -10px rgba(35, 24, 6, 0.75);
+}
 
-/* Dots: one circle per pin, centred on the spot, no stem or anchor. */
+/* Dots: one circle per pin, centred on the spot, no stem or anchor. The box is
+   a little wider than the circle so the touch target stays comfortable. */
 .markers--dots .pin {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   transform: translate(-50%, -50%) scale(var(--pin-scale, 1));
   transform-origin: 50% 50%;
 }
 
 .markers--dots .pin__bubble {
-  top: 0;
-  width: 40px;
-  height: 40px;
-  margin-left: -20px;
+  top: calc(22px - 20px * var(--head-scale, 1));
+  width: calc(40px * var(--head-scale, 1));
+  height: calc(40px * var(--head-scale, 1));
+  margin-left: calc(-20px * var(--head-scale, 1));
   border-width: 2.5px;
 }
 
-.markers--dots .pin__num { font-size: 15px; }
+.markers--dots .pin__num { font-size: calc(15px * var(--head-scale, 1)); }
 .markers--dots .pin__stem,
 .markers--dots .pin__dot { display: none; }
 
@@ -474,9 +484,9 @@ body.is-picking .viewport:active { cursor: crosshair; }
 
 /* Past a handful of pins, shrink them so the plan stays readable. */
 .markers--dense .pin { width: 50px; height: 68px; }
-.markers--dense .pin__bubble { width: 44px; height: 44px; margin-left: -22px; }
-.markers--dense .pin__bubble svg { width: 20px; height: 20px; }
-.markers--dense .pin__num { font-size: 15px; }
+.markers--dense .pin__bubble { width: calc(44px * var(--head-scale, 1)); height: calc(44px * var(--head-scale, 1)); margin-left: calc(-22px * var(--head-scale, 1)); }
+.markers--dense .pin__bubble svg { width: calc(20px * var(--head-scale, 1)); height: calc(20px * var(--head-scale, 1)); }
+.markers--dense .pin__num { font-size: calc(15px * var(--head-scale, 1)); }
 .markers--dense .pin__stem { top: 45px; height: 14px; }
 .markers--dense .pin__dot { bottom: 2px; }
 
@@ -597,10 +607,24 @@ body.is-picking .viewport:active { cursor: crosshair; }
 }
 
 .saved-status {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   min-height: 14px;
   margin: 0;
   font-size: 10.5px;
   color: var(--accent-deep);
+}
+
+.saved-status__undo {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .saved-list {
@@ -709,6 +733,12 @@ body.is-picking .viewport:active { cursor: crosshair; }
 }
 
 .display-modes svg { width: 16px; height: 16px; }
+
+.head-sizes button {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
 
 .map-tool {
   display: inline-flex;
@@ -999,6 +1029,9 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   left: 50%;
   bottom: 26px;
   z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   transform: translate(-50%, 12px);
   padding: 10px 16px;
   border: 1px solid #3a352c;
@@ -1013,6 +1046,20 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 }
 
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+.toast__action {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent-soft);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  pointer-events: auto;
+}
+
+.toast__action:hover { color: #fff; }
 
 /* -------------------------------------------------------------- responsive --- */
 @media (max-width: 920px) {
@@ -1088,8 +1135,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   .problem-list { max-height: 32dvh; }
 
   .pin { width: 56px; height: 76px; }
-  .pin__bubble { width: 50px; height: 50px; margin-left: -25px; }
-  .pin__bubble svg { width: 23px; height: 23px; }
+  .pin__bubble { width: calc(50px * var(--head-scale, 1)); height: calc(50px * var(--head-scale, 1)); margin-left: calc(-25px * var(--head-scale, 1)); }
+  .pin__bubble svg { width: calc(23px * var(--head-scale, 1)); height: calc(23px * var(--head-scale, 1)); }
   .pin__stem { top: 51px; height: 18px; }
 }
 
@@ -1134,9 +1181,20 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
           </button>
         </div>
       </div>
+      <div class="map-modes">
+        <div class="display-modes head-sizes" id="headSizes" role="group" aria-label="Pin head size">
+          <button type="button" data-head="s" aria-pressed="false" title="Small heads" aria-label="Small heads">S</button>
+          <button type="button" data-head="m" aria-pressed="true" title="Medium heads" aria-label="Medium heads">M</button>
+          <button type="button" data-head="l" aria-pressed="false" title="Large heads" aria-label="Large heads">L</button>
+        </div>
+      </div>
       <button class="map-tool" id="addBtn" type="button" aria-label="Add a pin" title="Add a pin" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span>Add pin</span>
+      </button>
+      <button class="map-tool" id="tidyBtn" type="button" aria-label="Tidy the pin markers" title="Tidy the pin markers" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+        <span>Tidy</span>
       </button>
       <button class="map-tool" id="locateBtn" type="button" aria-label="Centre on the pin" title="Centre on the pin" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
@@ -1183,6 +1241,15 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
         </div>
         <button class="card__hide" id="cardHide" type="button" aria-label="Hide pin details" title="Hide pin details">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+      <div class="card__nav" id="pinNav" hidden>
+        <button class="card__step" id="prevPin" type="button" aria-label="Previous pin" title="Previous pin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+        </button>
+        <span class="card__pos" id="pinPos" aria-live="polite">1 / 1</span>
+        <button class="card__step" id="nextPin" type="button" aria-label="Next pin" title="Next pin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </button>
       </div>
       <p class="card__note" id="spotCaption" hidden></p>
@@ -1297,7 +1364,10 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
           <button class="btn btn--primary" type="submit">Save</button>
         </div>
       </label>
-      <p class="saved-status" id="savedStatus" role="status"></p>
+      <div class="saved-status" id="savedStatus" role="status">
+        <span id="savedStatusText"></span>
+        <button class="saved-status__undo" id="savedUndo" type="button" hidden>Undo</button>
+      </div>
     </form>
 
     <ul class="saved-list" id="savedList"></ul>
@@ -1305,7 +1375,10 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   </div>
 </dialog>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button class="toast__action" id="toastAction" type="button" hidden>Undo</button>
+</div>
 
 <noscript>
   <p style="position:fixed;inset:auto 0 0;margin:0;padding:14px;background:#1d1a15;color:#fff;text-align:center;font:13px system-ui">This page needs JavaScript to draw the plan and read the pin out of the link.</p>
@@ -1315,28 +1388,191 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 (() => {
   'use strict';
 
+  /* The pure board logic (codec, colours, note parsing) is inlined from
+     src/board.mjs at build time — edit that file, not this copy. */
+  /**
+ * The board's pure logic: circuit catalogue, note parsing, and the link codec.
+ *
+ * No DOM, no storage, no globals. `build.mjs` inlines this file into the page
+ * with the `export` keywords stripped, and `test/board.test.mjs` imports it
+ * directly — so the page and the tests run exactly the same code.
+ */
+
+const SCALE = 10000; // pin coords are stored as 0–10000 integers
+const MAX_PINS = 40;
+const MAX_HASH = 4000;
+
+/* No circuit: a problem that is not on one of the colour-coded sets. */
+const OFF_PISTE = 'Off-piste';
+
+/* The colour-coded circuits at The Climbing Works, in the order they appear in
+   the picker. The id is what travels in the URL. */
+const COLOURS = [
+  { id: 'blue', label: 'Blue', colours: ['#2f6fa8'], ink: '#ffffff' },
+  { id: 'green', label: 'Green', colours: ['#2f7a5c'], ink: '#ffffff' },
+  { id: 'purple', label: 'Purple', colours: ['#7a4fa3'], ink: '#ffffff' },
+  { id: 'red', label: 'Red', colours: ['#c0392b'], ink: '#ffffff' },
+  { id: 'irn-bru', label: 'Irn Bru', colours: ['#e2661f', '#2f6f9e'], ink: '#ffffff' },
+  { id: 'mint', label: 'Mint', colours: ['#57b79a'], ink: '#1d1a15' },
+  { id: 'wasp', label: 'Wasp', colours: ['#e8b62a', '#26221d'], ink: '#ffffff' },
+  { id: 'murple', label: 'Murple', colours: ['#7a4fa3', '#57b79a'], ink: '#1d1a15' },
+  { id: 'yellow', label: 'Yellow', colours: ['#d9a520'], ink: '#1d1a15' },
+];
+
+function colourFor(id) {
+  return COLOURS.find((colour) => colour.id === id) || null;
+}
+
+/* If the note names a circuit, we can pick the colour for them. */
+const normalise = (text) => String(text)
+  .toLowerCase()
+  .replace(/[^\p{L}\p{N}]+/gu, ' ')
+  .trim();
+
+const COLOUR_WORDS = new Map(
+  COLOURS.map((colour) => [normalise(colour.label), colour.id]),
+);
+COLOUR_WORDS.set('irnbru', 'irn-bru');
+
+function detectColour(text) {
+  const tokens = normalise(text).split(' ').filter(Boolean);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const pair = `${tokens[i]} ${tokens[i + 1]}`;
+    if (COLOUR_WORDS.has(pair)) return COLOUR_WORDS.get(pair);
+    if (COLOUR_WORDS.has(tokens[i])) return COLOUR_WORDS.get(tokens[i]);
+  }
+  return null;
+}
+
+/* The first number in the note becomes the problem number. */
+function detectNumber(text) {
+  const match = String(text).match(/\d+/);
+  return match ? match[0].slice(0, 4) : '';
+}
+
+function cleanNumber(value) {
+  return String(value).replace(/\D+/g, '').slice(0, 4);
+}
+
+/* The next pin in a numbered circuit: 24 → 25, 009 → 010. */
+function nextNumber(value) {
+  const digits = cleanNumber(value);
+  if (!digits) return '';
+  const next = Math.min(Number(digits) + 1, 9999);
+  return String(next).padStart(digits.length, '0').slice(0, 4);
+}
+
+/* ------------------------------------------------------------ the link codec --- */
+
+const clamp01 = (value) => Math.min(1, Math.max(0, value));
+
+function encodeField(value) {
+  return encodeURIComponent(String(value)).replace(/%20/g, '+');
+}
+
+function decodeField(value) {
+  try {
+    return decodeURIComponent(String(value).replace(/\+/g, '%20'));
+  } catch {
+    return '';
+  }
+}
+
+/* The board codec: #pins=x,y,colour,number,note;x,y,…;… */
+function readBoard(hash) {
+  const raw = String(hash || '').replace(/^#/, '');
+  const match = /(?:^|&)pins=([^&]*)/.exec(raw);
+  if (!match) return [];
+
+  const pins = [];
+  for (const tuple of match[1].split(';')) {
+    if (!tuple) continue;
+    const fields = tuple.split(',');
+    if (fields.length < 2) continue;
+    const x = Number(fields[0]);
+    const y = Number(fields[1]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const colour = colourFor(fields[2] || '');
+    pins.push({
+      x: clamp01(x / SCALE),
+      y: clamp01(y / SCALE),
+      colour: colour ? colour.id : null,
+      number: cleanNumber(fields[3] || ''),
+      caption: decodeField(fields[4] || '').trim().slice(0, 140),
+    });
+    if (pins.length >= MAX_PINS) break;
+  }
+  return pins;
+}
+
+/* The optional &sel=N names the selected pin (0-based); the first pin is
+   implicit, which keeps every existing link working. */
+function readSelected(hash, count) {
+  if (!count) return null;
+  const match = /(?:^|&)sel=(\d+)/.exec(String(hash || '').replace(/^#/, ''));
+  if (!match) return 0;
+  const index = Number(match[1]);
+  return index >= 0 && index < count ? index : 0;
+}
+
+function boardHash(pins, selected) {
+  const payload = pins.map((pin) => [
+    Math.round(pin.x * SCALE),
+    Math.round(pin.y * SCALE),
+    pin.colour || '',
+    pin.number || '',
+    pin.caption ? encodeField(pin.caption) : '',
+  ].join(',')).join(';');
+  const pick = Number.isInteger(selected) && selected > 0 && selected < pins.length
+    ? `&sel=${selected}`
+    : '';
+  return `#pins=${payload}${pick}`;
+}
+
+function linkIsLong(url) {
+  return String(url).length > MAX_HASH;
+}
+
+/* Saved boards are stored as plain objects; keep only the valid ones. */
+function cleanPins(value) {
+  if (!Array.isArray(value)) return [];
+  const pins = [];
+  for (const raw of value.slice(0, MAX_PINS)) {
+    const x = Number(raw && raw.x);
+    const y = Number(raw && raw.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const colour = colourFor((raw && raw.colour) || '');
+    pins.push({
+      x: clamp01(x),
+      y: clamp01(y),
+      colour: colour ? colour.id : null,
+      number: cleanNumber((raw && raw.number) || ''),
+      caption: String((raw && raw.caption) || '').slice(0, 140),
+    });
+  }
+  return pins;
+}
+
+
   /* ------------------------------------------------------------- constants --- */
 
+  /* The map size and the area-label anchors are generated from src/map.svg by
+     build.mjs. Edit the drawing, not this block. */
   const MAP = { w: 467.05213068541156, h: 729.3004009097243 };
-  const SCALE = 10000;          // pin coords are stored as 0–10000 integers
-  const MAX_ZOOM = 6;
-  const LABELS_KEY = 'pinboard.labels.v1';
-
-  /* Label anchors lifted from the SVG, in map-normalised coordinates. */
   const AREAS = [
     { name: 'back cave', x: 0.8785, y: 0.8729 },
-    { name: 'back slab', x: 0.7645, y: 0.5612 },
+    { name: 'back slab', x: 0.7645, y: 0.549 },
     { name: 'barrel', x: 0.5109, y: 0.4714 },
     { name: 'circuits', x: 0.0556, y: 0.9587 },
     { name: 'comp wall', x: 0.5744, y: 0.0701 },
     { name: 'far comp slab', x: 0.7495, y: 0.1173 },
     { name: 'far sofas', x: 0.179, y: 0.1368 },
     { name: 'front desk', x: 0.0556, y: 0.7134 },
-    { name: 'front slab', x: 0.1979, y: 0.429 },
+    { name: 'front slab', x: 0.1979, y: 0.4291 },
     { name: 'motherboard', x: 0.1996, y: 0.9224 },
     { name: 'near comp slab', x: 0.1404, y: 0.0673 },
     { name: 'new board', x: 0.8827, y: 0.6075 },
-    { name: 'new prow', x: 0.6648, y: 0.183 },
+    { name: 'new prow', x: 0.6958, y: 0.1565 },
     { name: 'portal room', x: 0.5349, y: 0.6643 },
     { name: 'rab wall', x: 0.3954, y: 0.9581 },
     { name: 'room of doom', x: 0.4854, y: 0.3895 },
@@ -1345,62 +1581,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     { name: 'toilets', x: 0.0466, y: 0.3912 },
     { name: 'training', x: 0.8539, y: 0.4115 },
   ];
-
-  /* The colour-coded circuits at The Climbing Works, in the order they appear
-     in the picker. The id is what travels in the URL. */
-  const COLOURS = [
-    { id: 'blue', label: 'Blue', colours: ['#2f6fa8'], ink: '#ffffff' },
-    { id: 'green', label: 'Green', colours: ['#2f7a5c'], ink: '#ffffff' },
-    { id: 'purple', label: 'Purple', colours: ['#7a4fa3'], ink: '#ffffff' },
-    { id: 'red', label: 'Red', colours: ['#c0392b'], ink: '#ffffff' },
-    { id: 'irn-bru', label: 'Irn Bru', colours: ['#e2661f', '#2f6f9e'], ink: '#ffffff' },
-    { id: 'mint', label: 'Mint', colours: ['#57b79a'], ink: '#1d1a15' },
-    { id: 'wasp', label: 'Wasp', colours: ['#e8b62a', '#26221d'], ink: '#ffffff' },
-    { id: 'murple', label: 'Murple', colours: ['#7a4fa3', '#57b79a'], ink: '#1d1a15' },
-    { id: 'yellow', label: 'Yellow', colours: ['#d9a520'], ink: '#1d1a15' },
-  ];
-
-  /* No circuit: a problem that is not on one of the colour-coded sets. */
-  const OFF_PISTE = 'Off-piste';
-
-  /* If the note names a circuit, we can pick the colour for them. */
-  const normalise = (text) => String(text)
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-
-  const COLOUR_WORDS = new Map(
-    COLOURS.map((colour) => [normalise(colour.label), colour.id]),
-  );
-  COLOUR_WORDS.set('irnbru', 'irn-bru');
-
-  function detectColour(text) {
-    const tokens = normalise(text).split(' ').filter(Boolean);
-    for (let i = 0; i < tokens.length; i += 1) {
-      const pair = `${tokens[i]} ${tokens[i + 1]}`;
-      if (COLOUR_WORDS.has(pair)) return COLOUR_WORDS.get(pair);
-      if (COLOUR_WORDS.has(tokens[i])) return COLOUR_WORDS.get(tokens[i]);
-    }
-    return null;
-  }
-
-  /* The first number in the note becomes the problem number. */
-  function detectNumber(text) {
-    const match = String(text).match(/\d+/);
-    return match ? match[0].slice(0, 4) : '';
-  }
-
-  function cleanNumber(value) {
-    return String(value).replace(/\D+/g, '').slice(0, 4);
-  }
-
-  /* The next pin in a numbered circuit: 24 → 25, 009 → 010. */
-  function nextNumber(value) {
-    const digits = cleanNumber(value);
-    if (!digits) return '';
-    const next = Math.min(Number(digits) + 1, 9999);
-    return String(next).padStart(digits.length, '0').slice(0, 4);
-  }
+  const MAX_ZOOM = 6;
+  const LABELS_KEY = 'pinboard.labels.v1';
 
   const TAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
 
@@ -1421,6 +1603,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     cardNote: $('spotCaption'),
     dropBtn: $('dropBtn'),
     addBtn: $('addBtn'),
+    tidyBtn: $('tidyBtn'),
     copyBtn: $('copyBtn'),
     shareBtn: $('shareBtn'),
     listCopyBtn: $('listCopyBtn'),
@@ -1434,9 +1617,14 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     cardList: $('cardList'),
     listCount: $('listCount'),
     problemsClose: $('problemsClose'),
+    pinNav: $('pinNav'),
+    pinPos: $('pinPos'),
+    prevPin: $('prevPin'),
+    nextPin: $('nextPin'),
     locateBtn: $('locateBtn'),
     labelsBtn: $('labelsBtn'),
     displayModes: $('displayModes'),
+    headSizes: $('headSizes'),
     savedBtn: $('savedBtn'),
     pickbar: $('pickbar'),
     pickText: $('pickText'),
@@ -1446,6 +1634,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     savedForm: $('savedForm'),
     savedName: $('savedName'),
     savedStatus: $('savedStatus'),
+    savedStatusText: $('savedStatusText'),
+    savedUndo: $('savedUndo'),
     savedList: $('savedList'),
     savedEmpty: $('savedEmpty'),
     composer: $('composer'),
@@ -1460,6 +1650,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     numberHint: $('numberHint'),
     savePin: $('savePin'),
     toast: $('toast'),
+    toastText: $('toastText'),
+    toastAction: $('toastAction'),
   };
 
   const mobileQuery = window.matchMedia('(max-width: 920px)');
@@ -1478,7 +1670,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     details: true,
     cardView: 'details',
     pinMode: 'pin',
-    freshIndex: null,
+    headSize: 'm',
     editing: false,
     editingIndex: null,
   };
@@ -1493,10 +1685,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     .join(' ');
 
   /* --------------------------------------------------------------- helpers --- */
-
-  function colourFor(id) {
-    return COLOURS.find((c) => c.id === id) || null;
-  }
 
   function lookFor(colour) {
     if (!colour) return { bg: '#3a352c', ink: '#fffdf8', label: OFF_PISTE };
@@ -1525,72 +1713,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   }
 
   /* -------------------------------------------------------------- hash i/o --- */
-
-  /* The board codec: #pins=x,y,colour,number,note;x,y,…;… */
-  const MAX_PINS = 40;
-  const MAX_HASH = 4000;
-
-  function encodeField(value) {
-    return encodeURIComponent(String(value)).replace(/%20/g, '+');
-  }
-
-  function decodeField(value) {
-    try {
-      return decodeURIComponent(value.replace(/\+/g, '%20'));
-    } catch {
-      return '';
-    }
-  }
-
-  function readBoard() {
-    const raw = location.hash.replace(/^#/, '');
-    const match = /(?:^|&)pins=([^&]*)/.exec(raw);
-    if (!match) return [];
-
-    const pins = [];
-    for (const tuple of match[1].split(';')) {
-      if (!tuple) continue;
-      const fields = tuple.split(',');
-      if (fields.length < 2) continue;
-      const x = Number(fields[0]);
-      const y = Number(fields[1]);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-      const colour = colourFor(fields[2] || '');
-      pins.push({
-        x: clamp(x / SCALE, 0, 1),
-        y: clamp(y / SCALE, 0, 1),
-        colour: colour ? colour.id : null,
-        number: cleanNumber(fields[3] || ''),
-        caption: decodeField(fields[4] || '').trim().slice(0, 140),
-      });
-      if (pins.length >= MAX_PINS) break;
-    }
-    return pins;
-  }
-
-  /* The optional &sel=N names the selected pin (0-based); the first pin is
-     implicit, which keeps every existing link working. */
-  function readSelected(count) {
-    if (!count) return null;
-    const match = /(?:^|&)sel=(\d+)/.exec(location.hash.replace(/^#/, ''));
-    if (!match) return 0;
-    const index = Number(match[1]);
-    return index >= 0 && index < count ? index : 0;
-  }
-
-  function boardHash(pins, selected) {
-    const payload = pins.map((pin) => [
-      Math.round(pin.x * SCALE),
-      Math.round(pin.y * SCALE),
-      pin.colour || '',
-      pin.number || '',
-      pin.caption ? encodeField(pin.caption) : '',
-    ].join(',')).join(';');
-    const pick = Number.isInteger(selected) && selected > 0 && selected < pins.length
-      ? `&sel=${selected}`
-      : '';
-    return `#pins=${payload}${pick}`;
-  }
 
   function baseUrl() {
     return location.href.split('#')[0];
@@ -1621,10 +1743,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     } catch {
       location.hash = '';
     }
-  }
-
-  function linkIsLong(pins) {
-    return urlFor(pins).length > MAX_HASH;
   }
 
   /* ------------------------------------------------------------------ view --- */
@@ -1708,14 +1826,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   }
 
   function focusPin(pin, zoom, animate) {
-    const index = state.pins.indexOf(pin);
-    if (index >= 0) state.freshIndex = index;
     centreOn(pin.x, pin.y, zoom, animate);
     renderMarkers();
-    setTimeout(() => {
-      state.freshIndex = null;
-      for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
-    }, 2800);
   }
 
   /* Open on the whole board: one pin zooms in, several fit their bounds. */
@@ -1900,10 +2012,14 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     els.cardShow.hidden = !hasSelection || state.details;
     els.dropBtn.hidden = hasPins;
     els.addBtn.hidden = !hasPins;
+    els.tidyBtn.hidden = state.pins.length < 2;
     els.locateBtn.hidden = !hasSelection;
     els.problemsBtn.hidden = state.pins.length < 2;
     els.problemsSep.hidden = state.pins.length < 2;
     els.problemsCount.textContent = String(state.pins.length);
+    const canStep = hasSelection && state.pins.length > 1;
+    els.pinNav.hidden = !canStep;
+    if (canStep) els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
     els.cardDetails.hidden = state.cardView !== 'details';
     els.cardList.hidden = state.cardView !== 'list';
     document.body.classList.toggle('is-picking', state.picking);
@@ -1925,23 +2041,46 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     }
 
     updateChromeVar();
-    scheduleBubbles();
   }
 
   function renderMarkers() {
     const frag = document.createDocumentFragment();
+    const built = [];
     state.pins.forEach((pin, index) => {
-      frag.append(buildPin(pin, { draft: false, index }));
+      const el = buildPin(pin, { draft: false, index });
+      el.__pin = pin;
+      built.push(el);
+      frag.append(el);
     });
+    let draftEl = null;
     if (state.draft) {
-      frag.append(buildPin({
+      draftEl = buildPin({
         x: state.draft.x,
         y: state.draft.y,
         colour: state.draft.colour,
         number: state.draft.number,
-      }, { draft: true }));
+      }, { draft: true });
+      frag.append(draftEl);
     }
     els.markers.replaceChildren(frag);
+
+    /* Put every remembered marker back before the next paint. Rebuilding the
+       nodes is unavoidable (selection changes classes), but this way a pin's
+       bubble never flickers to its default spot first. Dots/hidden modes use
+       their own CSS, so only full pins carry the inline offsets. */
+    if (state.pinMode === 'pin') {
+      for (const el of built) {
+        const spot = bubbleSpots.get(el.__pin);
+        if (spot) applySpot(el, spot);
+      }
+      /* Give the draft preview a normal spot too, so its stem meets the head
+         at any head size. */
+      if (draftEl) applySpot(draftEl, { angle: 0, scale: 1 });
+      /* Position every marker that lacks a spot before the next paint, so a new
+         or edited pin never flashes at its default spot first. placeBubbles
+         re-checks the remembered spots and only moves what it has to. */
+      placeBubbles();
+    }
   }
 
   function buildPin(pin, { draft, index }) {
@@ -1953,7 +2092,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     el.className = 'pin' + (draft ? ' pin--draft' : '');
     if (!draft) {
       el.type = 'button';
-      if (index === state.freshIndex) el.classList.add('is-fresh');
       if (selected) el.classList.add('is-selected');
       el.setAttribute(
         'aria-label',
@@ -2015,6 +2153,11 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
   let wallGrid;             // { n, cells: Map<"i,j", [[ax,ay,bx,by], …]> }
   let bubblesTimer = 0;
+  /* A chosen marker spot is remembered per pin as an angle and leader scale,
+     so a re-render or a selection change can reapply it exactly — and so a
+     marker only moves when it actually has to. */
+  let bubbleSpots = new WeakMap();
+  let spotOrder = 0;
 
   /* Parse the plan's own translate/rotate rather than getCTM(), so the wall
      grid is identical in every engine (getCTM can differ subtly across
@@ -2190,7 +2333,12 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       seen.add(key);
       for (const deg of BUBBLE_ANGLES) {
         const a = (deg * Math.PI) / 180;
-        list.push({ x: dotX + Math.sin(a) * r, y: dotY - Math.cos(a) * r });
+        list.push({
+          angle: deg,
+          scale,
+          x: dotX + Math.sin(a) * r,
+          y: dotY - Math.cos(a) * r,
+        });
       }
     }
     return list;
@@ -2203,6 +2351,55 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       right: outer.left + cx + bw / 2,
       bottom: outer.top + cy + bh / 2,
     };
+  }
+
+  /* Measure the pieces of a full pin marker. */
+  function measurePin(el) {
+    const bubble = el.querySelector('.pin__bubble');
+    const stem = el.querySelector('.pin__stem');
+    if (!bubble || !stem) return null;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const bw = bubble.offsetWidth;
+    const bh = bubble.offsetHeight;
+    if (!w || !h || !bw || !bh) return null;
+    return { el, bubble, stem, w, h, bw, bh };
+  }
+
+  /* Turn a remembered { angle, scale } into a bubble centre relative to the
+     pin's top-left, for the current pin/bubble size. */
+  function spotPoint(spot, w, h, bw, bh) {
+    const dotX = w / 2;
+    const dotY = h - 6.5;
+    const radius = Math.max(0, dotY - bh / 2);
+    const minRadius = bw / 2 + DOT_CLEAR + 0.5;
+    const r = Math.max(minRadius, radius * spot.scale);
+    const angle = (spot.angle * Math.PI) / 180;
+    return { x: dotX + Math.sin(angle) * r, y: dotY - Math.cos(angle) * r, dotX, dotY };
+  }
+
+  function applySpotTo(parts, spot) {
+    const point = spotPoint(spot, parts.w, parts.h, parts.bw, parts.bh);
+    const dx = point.x - point.dotX;
+    const dy = point.y - point.dotY;
+
+    parts.bubble.style.left = `${point.x - parts.bw / 2}px`;
+    parts.bubble.style.top = `${point.y - parts.bh / 2}px`;
+    parts.bubble.style.marginLeft = '0';
+
+    parts.stem.style.left = `${point.dotX - 1}px`;
+    parts.stem.style.top = 'auto';
+    parts.stem.style.bottom = `${parts.h - point.dotY}px`;
+    parts.stem.style.height = `${Math.hypot(dx, dy)}px`;
+    parts.stem.style.marginLeft = '0';
+    parts.stem.style.transformOrigin = '50% 100%';
+    parts.stem.style.transform = `rotate(${(Math.atan2(dx, -dy) * 180) / Math.PI}deg)`;
+    return point;
+  }
+
+  function applySpot(el, spot) {
+    const parts = measurePin(el);
+    return parts ? applySpotTo(parts, spot) : null;
   }
 
   function resetBubbleStyles() {
@@ -2240,36 +2437,35 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     const stage = els.stage.getBoundingClientRect();
     if (!stage.width || !stage.height) { scheduleBubbles(60); return; }
 
+    const view = els.viewport.getBoundingClientRect();
     const items = [];
-    let index = 0;
     for (const el of els.markers.querySelectorAll('.pin')) {
       if (el.classList.contains('pin--draft')) continue;
-      const bubble = el.querySelector('.pin__bubble');
-      const stem = el.querySelector('.pin__stem');
-      if (!bubble || !stem) continue;
+      const pin = el.__pin;
+      const parts = measurePin(el);
+      if (!pin || !parts) continue;
       items.push({
-        index,
-        bubble,
-        stem,
+        pin,
+        index: items.length,
+        ...parts,
         rect: el.getBoundingClientRect(),
-        w: el.offsetWidth,
-        h: el.offsetHeight,
-        bw: bubble.offsetWidth,
-        bh: bubble.offsetHeight,
+        spot: bubbleSpots.get(pin) || null,
       });
-      index += 1;
     }
     if (!items.length) return;
 
-    const view = els.viewport.getBoundingClientRect();
-    const placed = [];
+    const dots = [];
     for (const item of items) {
       item.dot = { x: item.rect.left + item.w / 2, y: item.rect.top + item.h - 6.5 };
+      dots.push(item.dot);
+      const spot = item.spot || { angle: 0, scale: 1 };
+      item.center = spotPoint(spot, item.w, item.h, item.bw, item.bh);
+      item.box = bubbleRect(item.rect, item.center.x, item.center.y, item.bw, item.bh);
+      /* Reapply a remembered spot: after switching back from dots, the inline
+         offsets were cleared, and this is where they come back. */
+      if (item.spot) applySpotTo(item, item.spot);
     }
-    const dots = items.map((item) => item.dot);
 
-    /* Place the most crowded pins first (after the selected one), so pins at
-       the tail of a tight cluster are not left with nowhere to go. */
     for (const item of items) {
       let density = 0;
       for (const other of items) {
@@ -2281,27 +2477,53 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       item.density = density;
     }
 
-    items.sort((a, b) => {
-      if (a.index === state.selected) return -1;
-      if (b.index === state.selected) return 1;
-      if (a.density !== b.density) return b.density - a.density;
-      return a.index - b.index;
+    /* Only markers that are new or actually overlapping may move. Everything
+       else keeps the spot it already had, so selecting a pin never shuffles the
+       board. */
+    const moving = new Set();
+    for (const item of items) if (!item.spot) moving.add(item);
+
+    for (let i = 0; i < items.length; i += 1) {
+      for (let j = i + 1; j < items.length; j += 1) {
+        const a = items[i];
+        const b = items[j];
+        if (!overlaps(a.box, b.box, 2)) continue;
+        if (!a.spot && !b.spot) { moving.add(a); moving.add(b); }
+        else if (!a.spot) moving.add(a);
+        else if (!b.spot) moving.add(b);
+        else moving.add(a.spot.order <= b.spot.order ? a : b);
+      }
+    }
+
+    const occupied = items
+      .filter((item) => !moving.has(item))
+      .map((item) => item.box);
+
+    const queue = [...moving];
+    queue.sort((a, b) => {
+      if (!a.spot && b.spot) return -1;
+      if (a.spot && !b.spot) return 1;
+      if (!a.spot) {
+        if (a.index === state.selected) return -1;
+        if (b.index === state.selected) return 1;
+        return b.density - a.density || a.index - b.index;
+      }
+      return a.spot.order - b.spot.order;
     });
 
-    for (const item of items) {
+    let nextOrder = spotOrder;
+    for (const item of queue) {
       const dotX = item.w / 2;
       const dotY = item.h - 6.5;             // the dot's centre (bottom: 2, 9px tall)
       const radius = Math.max(0, dotY - item.bh / 2);
-      if (!radius) continue;
       const minRadius = item.bw / 2 + DOT_CLEAR + 0.5;
-
       const reach = item.bw / 2 + DOT_CLEAR;
       let choice = null;
       let bestKey = null;
 
       for (const [order, candidate] of bubbleCandidates(dotX, dotY, radius, minRadius).entries()) {
-        const rect = bubbleRect(item.rect, candidate.x, candidate.y, item.bw, item.bh);
-        if (!insideView(rect, view)) continue;
+        const box = bubbleRect(item.rect, candidate.x, candidate.y, item.bw, item.bh);
+        if (!insideView(box, view)) continue;
 
         const cx = item.rect.left + candidate.x;
         const cy = item.rect.top + candidate.y;
@@ -2312,32 +2534,45 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
           if (dx * dx + dy * dy < reach * reach) dotHits += 1;
         }
         let bubbleHits = 0;
-        for (const other of placed) if (overlaps(rect, other, 2)) bubbleHits += 1;
+        for (const other of occupied) if (overlaps(box, other, 2)) bubbleHits += 1;
         const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, item.bw / 2, stage));
 
-        /* Avoid the pins' exact spots first, then other bubbles, then walls. */
-        const key = [dotHits, bubbleHits, wallScore, order];
-        if (!bestKey || lexLess(key, bestKey)) { bestKey = key; choice = candidate; }
+        /* The overlap is what forced the move, so clear it first; then stay off
+           the pins' exact spots and the hand-drawn walls. */
+        const key = [bubbleHits, dotHits, wallScore, order];
+        if (!bestKey || lexLess(key, bestKey)) {
+          bestKey = key;
+          choice = { angle: candidate.angle, scale: candidate.scale, box };
+        }
       }
 
-      if (!choice) choice = { x: dotX, y: dotY - radius };
-      const dx = choice.x - dotX;
-      const dy = choice.y - dotY;
+      if (!choice) {
+        const point = spotPoint({ angle: 0, scale: 1 }, item.w, item.h, item.bw, item.bh);
+        choice = {
+          angle: 0,
+          scale: 1,
+          box: bubbleRect(item.rect, point.x, point.y, item.bw, item.bh),
+        };
+      }
 
-      item.bubble.style.left = `${choice.x - item.bw / 2}px`;
-      item.bubble.style.top = `${choice.y - item.bh / 2}px`;
-      item.bubble.style.marginLeft = '0';
-
-      item.stem.style.left = `${dotX - 1}px`;
-      item.stem.style.top = 'auto';
-      item.stem.style.bottom = `${item.h - dotY}px`;
-      item.stem.style.height = `${Math.hypot(dx, dy)}px`;
-      item.stem.style.marginLeft = '0';
-      item.stem.style.transformOrigin = '50% 100%';
-      item.stem.style.transform = `rotate(${(Math.atan2(dx, -dy) * 180) / Math.PI}deg)`;
-
-      placed.push(bubbleRect(item.rect, choice.x, choice.y, item.bw, item.bh));
+      const spot = { angle: choice.angle, scale: choice.scale, order: nextOrder };
+      nextOrder += 1;
+      bubbleSpots.set(item.pin, spot);
+      item.spot = spot;
+      applySpotTo(item, spot);
+      item.box = choice.box;
+      occupied.push(choice.box);
     }
+    spotOrder = nextOrder;
+  }
+
+  /* Forget every remembered spot and lay the whole board out from scratch. */
+  function tidyMarkers() {
+    bubbleSpots = new WeakMap();
+    spotOrder = 0;
+    renderMarkers();
+    placeBubbles();
+    toast('Markers tidied');
   }
 
   function renderCard() {
@@ -2372,10 +2607,15 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     state.cardView = 'details';
     writeHash(state.pins);
     render();
-    if (focus) {
-      state.freshIndex = index;
-      focusPin(state.pins[index], Math.max(state.zoom, 1.9), true);
-    }
+    if (focus) focusPin(state.pins[index], Math.max(state.zoom, 1.9), true);
+  }
+
+  /* Walk the board from the card without opening the Problems list. */
+  function stepPin(delta) {
+    if (state.pins.length < 2 || state.selected === null) return;
+    const next = (state.selected + delta + state.pins.length) % state.pins.length;
+    selectPin(next);
+    focusPin(state.pins[next], Math.max(state.zoom, 1.2), true);
   }
 
   let removeArmed = false;
@@ -2399,9 +2639,10 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     }
     resetRemove();
     const index = state.selected;
+    const removed = state.pins[index];
+    if (!removed) return;
     state.pins.splice(index, 1);
     state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
-    state.freshIndex = state.selected;
     writeHash(state.pins);
     render();
     relayout();
@@ -2409,6 +2650,15 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       centreOn(0.5, 0.5, 1, true);
       els.dropBtn.focus({ preventScroll: true });
     }
+    toast('Pin removed', {
+      label: 'Undo',
+      run: () => {
+        const at = Math.min(index, state.pins.length);
+        state.pins.splice(at, 0, removed);
+        selectPin(at, { focus: true });
+        toast('Pin restored');
+      },
+    });
   }
 
   function renderProblems() {
@@ -2465,25 +2715,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   const SAVED_KEY = 'pinboard.saved.v1';
   const MAX_SAVED = 25;
 
-  function cleanPins(value) {
-    if (!Array.isArray(value)) return [];
-    const pins = [];
-    for (const raw of value.slice(0, MAX_PINS)) {
-      const x = Number(raw && raw.x);
-      const y = Number(raw && raw.y);
-      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-      const colour = colourFor((raw && raw.colour) || '');
-      pins.push({
-        x: clamp(x, 0, 1),
-        y: clamp(y, 0, 1),
-        colour: colour ? colour.id : null,
-        number: cleanNumber((raw && raw.number) || ''),
-        caption: String((raw && raw.caption) || '').slice(0, 140),
-      });
-    }
-    return pins;
-  }
-
   function readSaved() {
     try {
       const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
@@ -2513,8 +2744,52 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   }
 
+  let savedUndo = null;
+  let savedUndoTimer = 0;
+  let savedStatusTimer = 0;
+
+  function clearSavedUndo() {
+    savedUndo = null;
+    clearTimeout(savedUndoTimer);
+    els.savedUndo.hidden = true;
+    els.savedUndo.textContent = '';
+  }
+
   function setSavedStatus(text) {
-    els.savedStatus.textContent = text || '';
+    clearTimeout(savedStatusTimer);
+    els.savedStatusText.textContent = text || '';
+    clearSavedUndo();
+  }
+
+  function flashSavedStatus(text) {
+    setSavedStatus(text);
+    savedStatusTimer = setTimeout(() => {
+      els.savedStatusText.textContent = '';
+    }, 3000);
+  }
+
+  function showSavedUndo(entry, index) {
+    setSavedStatus(`Deleted “${entry.name}”.`);
+    savedUndo = { entry, index };
+    els.savedUndo.textContent = 'Undo';
+    els.savedUndo.hidden = false;
+    clearTimeout(savedUndoTimer);
+    savedUndoTimer = setTimeout(() => {
+      clearSavedUndo();
+      els.savedStatusText.textContent = '';
+    }, 8000);
+  }
+
+  function undoDeleteSaved() {
+    if (!savedUndo) return;
+    const { entry, index } = savedUndo;
+    clearSavedUndo();
+    const entries = readSaved();
+    const at = index >= 0 && index <= entries.length ? index : entries.length;
+    entries.splice(at, 0, entry);
+    writeSaved(entries);
+    renderSaved();
+    flashSavedStatus(`Restored “${entry.name}”.`);
   }
 
   function renderSaved() {
@@ -2579,9 +2854,11 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
     clearTimeout(savedDeleteTimer);
     savedDeleteArmed = null;
-    writeSaved(readSaved().filter((saved) => saved.id !== entry.id));
+    const entries = readSaved();
+    const index = entries.findIndex((saved) => saved.id === entry.id);
+    writeSaved(entries.filter((saved) => saved.id !== entry.id));
     renderSaved();
-    setSavedStatus(`Deleted “${entry.name}”.`);
+    showSavedUndo(entry, index);
   }
 
   function openSaved() {
@@ -2629,7 +2906,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     if (!entry.pins.length) return;
     state.pins = entry.pins.map((pin) => ({ ...pin }));
     state.selected = 0;
-    state.freshIndex = 0;
     state.details = true;
     state.cardView = 'details';
     state.draft = null;
@@ -2811,7 +3087,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       state.pins.push(pin);
       state.selected = state.pins.length - 1;
     }
-    state.freshIndex = state.selected;
     state.editingIndex = null;
 
     writeHash(state.pins);
@@ -2823,7 +3098,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     const count = state.pins.length;
 
     copyText(urlFor(state.pins)).then((ok) => {
-      const long = linkIsLong(state.pins);
+      const long = linkIsLong(urlFor(state.pins));
       if (!ok) toast(`${area} pinned — copy the link below`);
       else if (long) toast(`${area} pinned — link copied, but it’s long`);
       else if (count > 1) toast(`${area} pinned — ${count} pins, link copied`);
@@ -2864,7 +3139,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       toast('Couldn’t copy — select the address bar');
       return;
     }
-    toast(linkIsLong(state.pins)
+    toast(linkIsLong(urlFor(state.pins))
       ? 'Link copied — it’s long, some apps may truncate it'
       : 'Link copied');
   }
@@ -3085,9 +3360,41 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     if (!['pin', 'dot', 'hide'].includes(mode) || mode === state.pinMode) return;
     state.pinMode = mode;
     applyPinMode();
-    if (mode === 'pin') scheduleBubbles(); else resetBubbleStyles();
+    if (mode === 'pin') placeBubbles(); else resetBubbleStyles();
     try {
       localStorage.setItem(MODE_KEY, mode);
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  /* Pin head size: small, medium or large. */
+  const HEAD_KEY = 'pinboard.head.v1';
+  const HEAD_SCALE = { s: 0.8, m: 1, l: 1.25 };
+
+  function loadHeadSize() {
+    try {
+      const size = localStorage.getItem(HEAD_KEY);
+      return size === 's' || size === 'l' ? size : 'm';
+    } catch {
+      return 'm';
+    }
+  }
+
+  function applyHeadSize() {
+    els.markers.style.setProperty('--head-scale', String(HEAD_SCALE[state.headSize] || 1));
+    for (const button of els.headSizes.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.head === state.headSize));
+    }
+  }
+
+  function setHeadSize(size) {
+    if (!['s', 'm', 'l'].includes(size) || size === state.headSize) return;
+    state.headSize = size;
+    applyHeadSize();
+    placeBubbles();
+    try {
+      localStorage.setItem(HEAD_KEY, size);
     } catch {
       /* storage may be unavailable */
     }
@@ -3102,12 +3409,23 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   }
 
   let toastTimer = 0;
+  let toastUndo = null;
 
-  function toast(message) {
-    els.toast.textContent = message;
+  function hideToast() {
+    els.toast.classList.remove('is-on');
+    els.toastAction.hidden = true;
+    els.toastAction.textContent = '';
+    toastUndo = null;
+  }
+
+  function toast(message, undo = null) {
+    els.toastText.textContent = message;
+    toastUndo = undo;
+    els.toastAction.hidden = !undo;
+    els.toastAction.textContent = undo ? undo.label : '';
     els.toast.classList.add('is-on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => els.toast.classList.remove('is-on'), 2800);
+    toastTimer = setTimeout(hideToast, undo ? 6000 : 2800);
   }
 
   async function copyText(text) {
@@ -3139,6 +3457,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   function bind() {
     els.dropBtn.addEventListener('click', () => startPicking());
     els.addBtn.addEventListener('click', () => startPicking());
+    els.tidyBtn.addEventListener('click', tidyMarkers);
     els.pickCancel.addEventListener('click', () => {
       stopPicking();
       if (state.draft) closeComposer();
@@ -3154,22 +3473,34 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     els.removeBtn.addEventListener('click', removeSelected);
     els.problemsBtn.addEventListener('click', openProblems);
     els.problemsClose.addEventListener('click', closeProblems);
+    els.prevPin.addEventListener('click', () => stepPin(-1));
+    els.nextPin.addEventListener('click', () => stepPin(1));
 
     els.savedBtn.addEventListener('click', openSaved);
     els.savedForm.addEventListener('submit', saveCurrent);
+    els.savedUndo.addEventListener('click', undoDeleteSaved);
     for (const button of document.querySelectorAll('[data-saved-close]')) {
       button.addEventListener('click', () => els.saved.close());
     }
     els.saved.addEventListener('click', (event) => {
       if (event.target === els.saved) els.saved.close();
     });
-    els.saved.addEventListener('close', resetSavedDelete);
+    els.saved.addEventListener('close', () => {
+      resetSavedDelete();
+      clearSavedUndo();
+    });
+
+    els.toastAction.addEventListener('click', () => {
+      if (!toastUndo) return;
+      const undo = toastUndo;
+      hideToast();
+      undo.run();
+    });
 
     els.cardHide.addEventListener('click', () => setDetails(false));
     els.cardShow.addEventListener('click', () => setDetails(true));
     els.locateBtn.addEventListener('click', () => {
       if (state.selected !== null) {
-        state.freshIndex = state.selected;
         focusPin(state.pins[state.selected], Math.max(state.zoom, 1.9), true);
       }
     });
@@ -3178,10 +3509,12 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     for (const button of els.displayModes.querySelectorAll('button')) {
       button.addEventListener('click', () => setPinMode(button.dataset.mode));
     }
+    for (const button of els.headSizes.querySelectorAll('button')) {
+      button.addEventListener('click', () => setHeadSize(button.dataset.head));
+    }
     $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
     $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
     $('zoomFit').addEventListener('click', () => {
-      state.freshIndex = null;
       centreOn(0.5, 0.5, 1, true);
     });
 
@@ -3280,18 +3613,17 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       if (els.saved.open) els.saved.close();
       state.cardView = 'details';
 
-      const next = readBoard();
+      const next = readBoard(location.hash);
       if (!next.length) {
         if (!state.pins.length) return;
         state.pins = [];
         state.selected = null;
         state.draft = null;
-        state.freshIndex = null;
         render();
         relayout();
         return;
       }
-      const nextSelected = readSelected(next.length);
+      const nextSelected = readSelected(location.hash, next.length);
       if (boardHash(next, nextSelected) === boardHash(state.pins, state.selected)) return;
 
       state.pins = next;
@@ -3300,7 +3632,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       state.editing = false;
       state.editingIndex = null;
       state.details = true;
-      state.freshIndex = nextSelected;
       render();
       fitBase();
       focusBoard(true);
@@ -3316,26 +3647,22 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     populateColours();
     setLabels(loadLabels());
     state.pinMode = loadPinMode();
+    state.headSize = loadHeadSize();
     bind();
     applyPinMode();
+    applyHeadSize();
 
-    const board = readBoard();
+    const board = readBoard(location.hash);
     if (board.length) {
       state.pins = board;
-      state.selected = readSelected(board.length);
-      state.freshIndex = state.selected;
+      state.selected = readSelected(location.hash, board.length);
     }
 
+    wallGrid = buildWalls();
     render();
     fitBase();
-    wallGrid = buildWalls();
     if (state.pins.length) focusBoard(false);
     else centreOn(0.5, 0.5, 1, false);
-
-    setTimeout(() => {
-      state.freshIndex = null;
-      for (const el of els.markers.querySelectorAll('.is-fresh')) el.classList.remove('is-fresh');
-    }, 3200);
   }
 
   boot();
