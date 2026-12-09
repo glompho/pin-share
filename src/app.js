@@ -68,6 +68,13 @@
     savedUndo: $('savedUndo'),
     savedList: $('savedList'),
     savedEmpty: $('savedEmpty'),
+    reset: $('reset'),
+    resetForm: $('resetForm'),
+    resetName: $('resetName'),
+    resetSummary: $('resetSummary'),
+    resetConfirm: $('resetConfirm'),
+    resetBtn: $('resetBtn'),
+    resetSep: $('resetSep'),
     composer: $('composer'),
     pinForm: $('pinForm'),
     composerEyebrow: $('composerEyebrow'),
@@ -444,6 +451,8 @@
     els.problemsBtn.hidden = state.pins.length < 2;
     els.problemsSep.hidden = state.pins.length < 2;
     els.problemsCount.textContent = String(state.pins.length);
+    els.resetBtn.hidden = !hasPins;
+    els.resetSep.hidden = !hasPins;
     const canStep = hasSelection && state.pins.length > 1;
     els.pinNav.hidden = !canStep;
     if (canStep) els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
@@ -1346,6 +1355,72 @@
     toast(`Loaded ${entry.name}`);
   }
 
+  /* ------------------------------------------------------------ start again --- */
+
+  function openReset() {
+    if (!state.pins.length) return;
+    els.resetName.value = '';
+    els.resetConfirm.textContent = 'Start again';
+    const n = state.pins.length;
+    els.resetSummary.textContent = `${n} ${n === 1 ? 'pin' : 'pins'} on the plan`;
+    els.reset.showModal();
+    els.resetName.focus({ preventScroll: true });
+  }
+
+  /* Save the board under the typed name (best effort), then clear it. The
+     previous board is remembered so the toast's Undo can put it all back. */
+  function startAgain(event) {
+    event.preventDefault();
+    const previous = state.pins.slice();
+    const previousSelected = state.selected;
+    const name = els.resetName.value.trim().slice(0, 40);
+
+    let savedText = '';
+    if (name) {
+      const entries = readSaved();
+      if (entries.length < MAX_SAVED) {
+        entries.unshift({
+          id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          savedAt: Date.now(),
+          pins: previous.map((pin) => ({ ...pin })),
+        });
+        if (writeSaved(entries)) savedText = `Saved “${name}”. `;
+      }
+    }
+
+    state.pins = [];
+    state.selected = null;
+    state.draft = null;
+    state.editing = false;
+    state.editingIndex = null;
+    state.details = true;
+    state.cardView = 'details';
+    clearHash();
+    els.reset.close();
+    render();
+    relayout();
+    centreOn(0.5, 0.5, 1, true);
+    els.dropBtn.focus({ preventScroll: true });
+
+    toast(`${savedText}Board cleared`, {
+      label: 'Undo',
+      run: () => {
+        state.pins = previous;
+        state.selected = previousSelected;
+        state.details = true;
+        state.cardView = 'details';
+        writeHash(state.pins);
+        render();
+        relayout();
+        if (previousSelected !== null && state.pins[previousSelected]) {
+          focusPin(state.pins[previousSelected], Math.max(state.zoom, 1.2), true);
+        }
+        toast('Board restored');
+      },
+    });
+  }
+
   /* --------------------------------------------------------------- composer --- */
 
   function populateColours() {
@@ -1887,6 +1962,18 @@
       clearSavedUndo();
     });
 
+    els.resetBtn.addEventListener('click', openReset);
+    els.resetForm.addEventListener('submit', startAgain);
+    els.resetName.addEventListener('input', () => {
+      els.resetConfirm.textContent = els.resetName.value.trim() ? 'Save & start again' : 'Start again';
+    });
+    for (const button of document.querySelectorAll('[data-reset-close]')) {
+      button.addEventListener('click', () => els.reset.close());
+    }
+    els.reset.addEventListener('click', (event) => {
+      if (event.target === els.reset) els.reset.close();
+    });
+
     els.toastAction.addEventListener('click', () => {
       if (!toastUndo) return;
       const undo = toastUndo;
@@ -1958,7 +2045,7 @@
         closeProblems();
         return;
       }
-      if (els.composer.open || els.saved.open || els.pinForm.contains(event.target)) return;
+      if (els.composer.open || els.saved.open || els.reset.open || els.pinForm.contains(event.target)) return;
       if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
 
       const step = event.shiftKey ? 120 : 44;

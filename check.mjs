@@ -837,6 +837,70 @@ check('undo restores the deleted saved board',
 
 await page.evaluate(() => document.getElementById('saved').close());
 
+/* 6c2 — start again clears the board and can save it first */
+await page.evaluate(() => localStorage.clear());
+await page.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 250));
+
+const resetOffered = await page.evaluate(() => !document.getElementById('resetBtn').hidden);
+check('start again is offered when there are pins', resetOffered, String(resetOffered));
+
+await page.click('#resetBtn');
+await page.waitForSelector('#reset[open]');
+const resetOpen = await page.evaluate(() => ({
+  summary: document.getElementById('resetSummary').textContent,
+  confirm: document.getElementById('resetConfirm').textContent,
+}));
+check('start again opens with the pin count',
+  resetOpen.summary === '3 pins on the plan' && resetOpen.confirm === 'Start again',
+  JSON.stringify(resetOpen));
+
+await page.type('#resetName', 'Session two');
+await new Promise((r) => setTimeout(r, 100));
+const confirmSaved = await page.evaluate(() => document.getElementById('resetConfirm').textContent);
+check('typing a name offers to save first', confirmSaved === 'Save & start again', confirmSaved);
+
+await page.click('#resetConfirm');
+await new Promise((r) => setTimeout(r, 300));
+const resetCleared = await page.evaluate(() => ({
+  hash: location.hash,
+  pins: document.querySelectorAll('.pin').length,
+  prompt: !document.getElementById('dropBtn').hidden,
+  card: document.getElementById('card').hidden,
+  toast: document.getElementById('toastText').textContent,
+  saved: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').map((e) => e.name),
+}));
+check('start again clears the board',
+  resetCleared.hash === '' && resetCleared.pins === 0 && resetCleared.prompt && resetCleared.card,
+  JSON.stringify(resetCleared));
+check('start again saves the board when named',
+  /Saved “Session two”/.test(resetCleared.toast) && resetCleared.saved.includes('Session two'),
+  JSON.stringify(resetCleared));
+
+await page.click('#toastAction');
+await new Promise((r) => setTimeout(r, 300));
+const restoredBoard = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  card: !document.getElementById('card').hidden,
+  hash: location.hash,
+}));
+check('start again undo restores the board',
+  restoredBoard.pins === 3 && restoredBoard.card && /murple,24/.test(restoredBoard.hash),
+  JSON.stringify(restoredBoard));
+
+await page.click('#resetBtn');
+await page.waitForSelector('#reset[open]');
+await page.click('#resetConfirm');
+await new Promise((r) => setTimeout(r, 300));
+const clearedNoSave = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  toast: document.getElementById('toastText').textContent,
+}));
+check('start again without a name clears without saving',
+  clearedNoSave.pins === 0 && /Board cleared/.test(clearedNoSave.toast) && !/Saved/.test(clearedNoSave.toast),
+  JSON.stringify(clearedNoSave));
+
 /* 6d — a new pin continues the last numbered circuit */
 const addPinAt = async (fx, fy) => {
   await page.click('#addBtn');

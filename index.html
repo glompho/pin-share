@@ -595,6 +595,11 @@ body.is-picking .viewport:active { cursor: crosshair; }
   gap: 16px;
 }
 
+.sheet--reset {
+  width: min(420px, calc(100vw - 32px));
+  gap: 16px;
+}
+
 .saved-form { display: flex; flex-direction: column; gap: 8px; }
 
 .saved-form__row { display: flex; gap: 8px; }
@@ -1147,7 +1152,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
 @media (max-width: 600px) {
   #composer,
-  #saved { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
+  #saved,
+  #reset { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
 
   .sheet {
     width: 100%;
@@ -1292,6 +1298,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
         <button type="button" id="removeBtn">Remove</button>
         <span aria-hidden="true" id="problemsSep" hidden>·</span>
         <button type="button" id="problemsBtn" hidden>Problems (<span id="problemsCount">0</span>)</button>
+        <span aria-hidden="true" id="resetSep" hidden>·</span>
+        <button type="button" id="resetBtn" hidden>Start again</button>
       </div>
     </div>
 
@@ -1392,6 +1400,33 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     <ul class="saved-list" id="savedList"></ul>
     <p class="saved-empty" id="savedEmpty">Nothing saved yet.</p>
   </div>
+</dialog>
+
+<dialog id="reset" aria-labelledby="resetTitle" tabindex="-1">
+  <form class="sheet sheet--reset" id="resetForm" novalidate>
+    <div class="sheet__head">
+      <div>
+        <p class="eyebrow">This board</p>
+        <h2 id="resetTitle">Start again</h2>
+        <p class="sheet__where" id="resetSummary">No pins yet</p>
+      </div>
+      <button class="iconbtn" type="button" data-reset-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <label class="field">
+      <span class="field__label" for="resetName">Save this board first <span class="optional">optional</span></span>
+      <div class="saved-form__row">
+        <input id="resetName" type="text" maxlength="40" placeholder="Sunday session" autocomplete="off">
+      </div>
+    </label>
+
+    <div class="sheet__foot">
+      <button class="btn btn--quiet" type="button" data-reset-close>Cancel</button>
+      <button class="btn btn--primary" type="submit" id="resetConfirm">Start again</button>
+    </div>
+  </form>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
@@ -1658,6 +1693,13 @@ function cleanPins(value) {
     savedUndo: $('savedUndo'),
     savedList: $('savedList'),
     savedEmpty: $('savedEmpty'),
+    reset: $('reset'),
+    resetForm: $('resetForm'),
+    resetName: $('resetName'),
+    resetSummary: $('resetSummary'),
+    resetConfirm: $('resetConfirm'),
+    resetBtn: $('resetBtn'),
+    resetSep: $('resetSep'),
     composer: $('composer'),
     pinForm: $('pinForm'),
     composerEyebrow: $('composerEyebrow'),
@@ -2034,6 +2076,8 @@ function cleanPins(value) {
     els.problemsBtn.hidden = state.pins.length < 2;
     els.problemsSep.hidden = state.pins.length < 2;
     els.problemsCount.textContent = String(state.pins.length);
+    els.resetBtn.hidden = !hasPins;
+    els.resetSep.hidden = !hasPins;
     const canStep = hasSelection && state.pins.length > 1;
     els.pinNav.hidden = !canStep;
     if (canStep) els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
@@ -2936,6 +2980,72 @@ function cleanPins(value) {
     toast(`Loaded ${entry.name}`);
   }
 
+  /* ------------------------------------------------------------ start again --- */
+
+  function openReset() {
+    if (!state.pins.length) return;
+    els.resetName.value = '';
+    els.resetConfirm.textContent = 'Start again';
+    const n = state.pins.length;
+    els.resetSummary.textContent = `${n} ${n === 1 ? 'pin' : 'pins'} on the plan`;
+    els.reset.showModal();
+    els.resetName.focus({ preventScroll: true });
+  }
+
+  /* Save the board under the typed name (best effort), then clear it. The
+     previous board is remembered so the toast's Undo can put it all back. */
+  function startAgain(event) {
+    event.preventDefault();
+    const previous = state.pins.slice();
+    const previousSelected = state.selected;
+    const name = els.resetName.value.trim().slice(0, 40);
+
+    let savedText = '';
+    if (name) {
+      const entries = readSaved();
+      if (entries.length < MAX_SAVED) {
+        entries.unshift({
+          id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          savedAt: Date.now(),
+          pins: previous.map((pin) => ({ ...pin })),
+        });
+        if (writeSaved(entries)) savedText = `Saved “${name}”. `;
+      }
+    }
+
+    state.pins = [];
+    state.selected = null;
+    state.draft = null;
+    state.editing = false;
+    state.editingIndex = null;
+    state.details = true;
+    state.cardView = 'details';
+    clearHash();
+    els.reset.close();
+    render();
+    relayout();
+    centreOn(0.5, 0.5, 1, true);
+    els.dropBtn.focus({ preventScroll: true });
+
+    toast(`${savedText}Board cleared`, {
+      label: 'Undo',
+      run: () => {
+        state.pins = previous;
+        state.selected = previousSelected;
+        state.details = true;
+        state.cardView = 'details';
+        writeHash(state.pins);
+        render();
+        relayout();
+        if (previousSelected !== null && state.pins[previousSelected]) {
+          focusPin(state.pins[previousSelected], Math.max(state.zoom, 1.2), true);
+        }
+        toast('Board restored');
+      },
+    });
+  }
+
   /* --------------------------------------------------------------- composer --- */
 
   function populateColours() {
@@ -3477,6 +3587,18 @@ function cleanPins(value) {
       clearSavedUndo();
     });
 
+    els.resetBtn.addEventListener('click', openReset);
+    els.resetForm.addEventListener('submit', startAgain);
+    els.resetName.addEventListener('input', () => {
+      els.resetConfirm.textContent = els.resetName.value.trim() ? 'Save & start again' : 'Start again';
+    });
+    for (const button of document.querySelectorAll('[data-reset-close]')) {
+      button.addEventListener('click', () => els.reset.close());
+    }
+    els.reset.addEventListener('click', (event) => {
+      if (event.target === els.reset) els.reset.close();
+    });
+
     els.toastAction.addEventListener('click', () => {
       if (!toastUndo) return;
       const undo = toastUndo;
@@ -3548,7 +3670,7 @@ function cleanPins(value) {
         closeProblems();
         return;
       }
-      if (els.composer.open || els.saved.open || els.pinForm.contains(event.target)) return;
+      if (els.composer.open || els.saved.open || els.reset.open || els.pinForm.contains(event.target)) return;
       if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
 
       const step = event.shiftKey ? 120 : 44;

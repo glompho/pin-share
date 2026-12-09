@@ -126,6 +126,8 @@
         <button type="button" id="removeBtn">Remove</button>
         <span aria-hidden="true" id="problemsSep" hidden>·</span>
         <button type="button" id="problemsBtn" hidden>Problems (<span id="problemsCount">0</span>)</button>
+        <span aria-hidden="true" id="resetSep" hidden>·</span>
+        <button type="button" id="resetBtn" hidden>Start again</button>
       </div>
     </div>
 
@@ -226,6 +228,33 @@
     <ul class="saved-list" id="savedList"></ul>
     <p class="saved-empty" id="savedEmpty">Nothing saved yet.</p>
   </div>
+</dialog>
+
+<dialog id="reset" aria-labelledby="resetTitle" tabindex="-1">
+  <form class="sheet sheet--reset" id="resetForm" novalidate>
+    <div class="sheet__head">
+      <div>
+        <p class="eyebrow">This board</p>
+        <h2 id="resetTitle">Start again</h2>
+        <p class="sheet__where" id="resetSummary">No pins yet</p>
+      </div>
+      <button class="iconbtn" type="button" data-reset-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <label class="field">
+      <span class="field__label" for="resetName">Save this board first <span class="optional">optional</span></span>
+      <div class="saved-form__row">
+        <input id="resetName" type="text" maxlength="40" placeholder="Sunday session" autocomplete="off">
+      </div>
+    </label>
+
+    <div class="sheet__foot">
+      <button class="btn btn--quiet" type="button" data-reset-close>Cancel</button>
+      <button class="btn btn--primary" type="submit" id="resetConfirm">Start again</button>
+    </div>
+  </form>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
