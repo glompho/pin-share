@@ -450,8 +450,6 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .markers--dots .pin__stem,
 .markers--dots .pin__dot { display: none; }
 
-.markers--hidden .pin { display: none; }
-
 /* Past a handful of pins, shrink them so the plan stays readable. */
 .markers--dense .pin { width: 50px; height: 68px; }
 .markers--dense .pin__bubble { width: calc(44px * var(--head-scale, 1)); height: calc(44px * var(--head-scale, 1)); margin-left: calc(-22px * var(--head-scale, 1)); }
@@ -459,6 +457,33 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .markers--dense .pin__num { font-size: calc(15px * var(--head-scale, 1)); }
 .markers--dense .pin__stem { top: 45px; height: 14px; }
 .markers--dense .pin__dot { bottom: 2px; }
+
+/* Tiny pins: a numbered dot at each pin's exact spot, with no stem or tip. It
+   is the smallest view — just enough room for the number. Kept after the dense
+   rules so a crowded board never grows these back up. */
+.markers--tiny .pin {
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%) scale(var(--pin-scale, 1));
+  transform-origin: 50% 50%;
+}
+
+.markers--tiny .pin__bubble {
+  top: calc(12px - 12px * var(--head-scale, 1));
+  width: calc(24px * var(--head-scale, 1));
+  height: calc(24px * var(--head-scale, 1));
+  margin-left: calc(-12px * var(--head-scale, 1));
+  border-width: 2px;
+}
+
+.markers--tiny .pin__num {
+  font-size: calc(10px * var(--head-scale, 1));
+  -webkit-text-stroke: 1px var(--ink);
+}
+
+.markers--tiny .pin__bubble svg { display: none; }
+.markers--tiny .pin__stem,
+.markers--tiny .pin__dot { display: none; }
 
 /* ------------------------------------------------------------ card list --- */
 .card__listhead {

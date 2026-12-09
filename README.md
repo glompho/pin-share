@@ -38,8 +38,8 @@ plan and the font are inlined, and the pins live in the URL.
   pin's details.
 - **Saved** keeps the current board in this browser under a name; load or delete it later
   (delete asks once, then offers Undo).
-- **Pin display** — the segmented control on the right shows full pins, mid-size numbered
-  dots, or hides them. The choice is remembered. The numbered heads always use the small
+- **Pin display** — the segmented control on the right shows full pins, numbered dots, or
+  tiny numbered dots. The choice is remembered. The numbered heads always use the small
   size.
 - **Markers** — each pin's number bubble keeps a remembered spot around its pin.
   Selecting a pin or adding another never shuffles the settled ones; a bubble only
@@ -107,7 +107,7 @@ src/map.svg              the hand-drawn plan
 test/board.test.mjs      unit tests for src/board.mjs (18)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (151)
+check.mjs                browser checks (152)
 check-edge.mjs           edge cases (45)
 docs/                    screenshots
 .github/workflows/ci.yml  CI: install + npm run verify
@@ -117,7 +117,7 @@ docs/                    screenshots
 npm ci
 npm test               # 18 unit tests, no browser needed
 npm run build
-npm run check          # 151 browser checks
+npm run check          # 152 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run docs           # regenerate docs/*.png (only when you want to)

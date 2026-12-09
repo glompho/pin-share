@@ -493,7 +493,7 @@
 
     /* Put every remembered marker back before the next paint. Rebuilding the
        nodes is unavoidable (selection changes classes), but this way a pin's
-       bubble never flickers to its default spot first. Dots/hidden modes use
+       bubble never flickers to its default spot first. Dots/tiny modes use
        their own CSS, so only full pins carry the inline offsets. */
     if (state.pinMode === 'pin') {
       for (const el of built) {
@@ -1765,13 +1765,13 @@
     }
   }
 
-  /* Pin display: full pins, dots only, or hidden. */
+  /* Pin display: full pins, dots, or tiny numbered dots. */
   const MODE_KEY = 'pinboard.pins.v1';
 
   function loadPinMode() {
     try {
       const mode = localStorage.getItem(MODE_KEY);
-      return mode === 'dot' || mode === 'hide' ? mode : 'pin';
+      return mode === 'dot' || mode === 'tiny' ? mode : 'pin';
     } catch {
       return 'pin';
     }
@@ -1779,14 +1779,14 @@
 
   function applyPinMode() {
     els.markers.classList.toggle('markers--dots', state.pinMode === 'dot');
-    els.markers.classList.toggle('markers--hidden', state.pinMode === 'hide');
+    els.markers.classList.toggle('markers--tiny', state.pinMode === 'tiny');
     for (const button of els.displayModes.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset.mode === state.pinMode));
     }
   }
 
   function setPinMode(mode) {
-    if (!['pin', 'dot', 'hide'].includes(mode) || mode === state.pinMode) return;
+    if (!['pin', 'dot', 'tiny'].includes(mode) || mode === state.pinMode) return;
     state.pinMode = mode;
     applyPinMode();
     if (mode === 'pin') placeBubbles(); else resetBubbleStyles();

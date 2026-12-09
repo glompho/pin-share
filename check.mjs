@@ -112,9 +112,12 @@ const modeInfo = () => page.evaluate(() => {
     mode: [...document.querySelectorAll('.display-modes button')]
       .find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.mode,
     dots: document.getElementById('markers').classList.contains('markers--dots'),
-    hidden: document.getElementById('markers').classList.contains('markers--hidden'),
+    tiny: document.getElementById('markers').classList.contains('markers--tiny'),
     stem: pin ? getComputedStyle(pin.querySelector('.pin__stem')).display : null,
+    dot: pin ? getComputedStyle(pin.querySelector('.pin__dot')).display : null,
     display: pin ? getComputedStyle(pin).display : null,
+    bubble: pin ? Math.round(pin.querySelector('.pin__bubble').getBoundingClientRect().width) : null,
+    hasNumber: pin ? Boolean(pin.querySelector('.pin__num')) : null,
   };
 });
 const pinMode = await modeInfo();
@@ -125,11 +128,16 @@ await new Promise((r) => setTimeout(r, 200));
 const dotMode = await modeInfo();
 check('dot mode keeps one circle per pin', dotMode.mode === 'dot' && dotMode.dots && dotMode.stem === 'none' && dotMode.display === 'block', JSON.stringify(dotMode));
 
-await page.click('[data-mode="hide"]');
+await page.click('[data-mode="tiny"]');
 await new Promise((r) => setTimeout(r, 200));
-const hideMode = await modeInfo();
-const cardStill = await page.evaluate(() => !document.getElementById('card').hidden);
-check('hide mode removes the pins but keeps the card', hideMode.mode === 'hide' && hideMode.hidden && hideMode.display === 'none' && cardStill, JSON.stringify(hideMode));
+const tinyMode = await modeInfo();
+const tinyCard = await page.evaluate(() => !document.getElementById('card').hidden);
+check('tiny mode keeps the numbered pins and the card',
+  tinyMode.mode === 'tiny' && tinyMode.tiny && tinyMode.display === 'block' && tinyCard,
+  JSON.stringify(tinyMode));
+check('tiny pins are small dots with the number in',
+  tinyMode.stem === 'none' && tinyMode.dot === 'none' && tinyMode.hasNumber && tinyMode.bubble !== null && tinyMode.bubble < 24,
+  JSON.stringify(tinyMode));
 
 await page.click('[data-mode="pin"]');
 await new Promise((r) => setTimeout(r, 200));
