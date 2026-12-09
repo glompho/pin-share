@@ -51,12 +51,13 @@ check('caption is rendered as text, not HTML', escaped.injected === 0 && escaped
 check('area at the back cave', escaped.area === 'Back Cave', escaped.area);
 check('irn bru pin draws a marker', escaped.bubble, String(escaped.bubble));
 
-/* a copied link round-trips exactly */
+/* the one primary action shares, or copies where there is no share sheet */
 const copied = await page.evaluate(() => {
-  const a = [...document.querySelectorAll('.btn')].find((b) => b.textContent.includes('Copy link'));
-  return a ? 'found' : 'missing';
+  const button = document.getElementById('shareBtn');
+  const label = button.textContent.trim();
+  return label === 'Share' || label === 'Copy link' ? 'found' : `missing (${label})`;
 });
-check('copy button present', copied === 'found');
+check('share/copy button present', copied === 'found', copied);
 
 /* unknown colour is ignored, coordinate is clamped */
 await page.goto(`${url}#pins=99999,-200,chartreuse`, { waitUntil: 'load' });
@@ -149,7 +150,7 @@ await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await wait(250);
 const navStart = await page.evaluate(() => ({
-  shown: !document.getElementById('pinNav').hidden,
+  shown: !document.getElementById('nextPin').hidden,
   pos: document.getElementById('pinPos').textContent,
   title: document.getElementById('spotTitle').textContent,
 }));

@@ -141,7 +141,7 @@ export function linkIsLong(url) {
   return String(url).length > MAX_HASH;
 }
 
-/* Saved boards are stored as plain objects; keep only the valid ones. */
+/* Saved sets are stored as plain objects; keep only the valid ones. */
 export function cleanPins(value) {
   if (!Array.isArray(value)) return [];
   const pins = [];

@@ -68,17 +68,45 @@ check('heading font is Excalifont', view.font.includes('Excalifont'), view.font)
 
 await page.click('#zoomFit');
 await new Promise((r) => setTimeout(r, 700));
-const fittedDesktop = await page.evaluate(() => document.getElementById('stage').style.transform);
-check('fit button shows the whole plan', /scale\(1\)/.test(fittedDesktop), fittedDesktop);
+const fittedDesktop = await page.evaluate(() => {
+  const zoom = getComputedStyle(document.querySelector('.zoom'));
+  return {
+    transform: document.getElementById('stage').style.transform,
+    opacity: zoom.opacity,
+    pointer: zoom.pointerEvents,
+  };
+});
+check('fit button shows the whole plan', /scale\(1\)/.test(fittedDesktop.transform), fittedDesktop.transform);
+check('zoom controls hide while the plan is at fit',
+  fittedDesktop.opacity === '0' && fittedDesktop.pointer === 'none',
+  JSON.stringify(fittedDesktop));
+
+/* At fit the key path still zooms, which brings the controls back. */
+await page.focus('#viewport');
+await page.keyboard.press('+');
+await new Promise((r) => setTimeout(r, 800));
+const peeked = await page.evaluate(() => {
+  const zoom = getComputedStyle(document.querySelector('.zoom'));
+  return {
+    transform: document.getElementById('stage').style.transform,
+    opacity: zoom.opacity,
+    pointer: zoom.pointerEvents,
+  };
+});
+check('zoom keys work while the controls are hidden',
+  /scale\(1\.4\)/.test(peeked.transform) && peeked.opacity === '1' && peeked.pointer === 'auto',
+  JSON.stringify(peeked));
 
 await page.click('#zoomIn');
 await new Promise((r) => setTimeout(r, 700));
 const zoomed = await page.evaluate(() => ({
   transform: document.getElementById('stage').style.transform,
   pinScale: getComputedStyle(document.getElementById('stage')).getPropertyValue('--pin-scale'),
+  zoomVisible: getComputedStyle(document.querySelector('.zoom')).opacity,
 }));
-check('zoom button zooms the plan', /scale\(1\.5\)/.test(zoomed.transform), zoomed.transform);
-check('pin keeps its size while zooming', Math.abs(Number(zoomed.pinScale) - 1 / 1.5) < 0.01, zoomed.pinScale);
+check('zoom button zooms the plan', /scale\(2\.1\)/.test(zoomed.transform), zoomed.transform);
+check('pin keeps its size while zooming', Math.abs(Number(zoomed.pinScale) - 1 / 2.1) < 0.01, zoomed.pinScale);
+check('zoom controls stay visible once zoomed', zoomed.zoomVisible === '1', zoomed.zoomVisible);
 await page.click('#zoomFit');
 await new Promise((r) => setTimeout(r, 700));
 
@@ -105,12 +133,14 @@ const labelsBack = await page.evaluate(() => ({
 check('labels button flips back to Hide Places',
   labelsBack.label === 'Hide Places' && labelsBack.pressed === 'true', JSON.stringify(labelsBack));
 
-/* 2b — pin display modes */
+/* 2b — the one pin-size button cycles full → dots → tiny */
 const modeInfo = () => page.evaluate(() => {
   const pin = document.querySelector('.pin');
+  const button = document.getElementById('pinSizeBtn');
   return {
-    mode: [...document.querySelectorAll('.display-modes button')]
-      .find((b) => b.getAttribute('aria-pressed') === 'true')?.dataset.mode,
+    mode: button.dataset.mode,
+    label: button.textContent.trim(),
+    aria: button.getAttribute('aria-label'),
     dots: document.getElementById('markers').classList.contains('markers--dots'),
     tiny: document.getElementById('markers').classList.contains('markers--tiny'),
     stem: pin ? getComputedStyle(pin.querySelector('.pin__stem')).display : null,
@@ -118,31 +148,39 @@ const modeInfo = () => page.evaluate(() => {
     display: pin ? getComputedStyle(pin).display : null,
     bubble: pin ? Math.round(pin.querySelector('.pin__bubble').getBoundingClientRect().width) : null,
     hasNumber: pin ? Boolean(pin.querySelector('.pin__num')) : null,
+    segments: document.querySelectorAll('.display-modes button').length,
   };
 });
 const pinMode = await modeInfo();
-check('pins default to the full marker', pinMode.mode === 'pin' && pinMode.stem === 'block' && pinMode.display === 'block', JSON.stringify(pinMode));
+check('one pin-size button replaces the segmented control',
+  pinMode.segments === 0 && pinMode.mode === 'pin' && pinMode.label === 'Full pins',
+  JSON.stringify(pinMode));
+check('pins default to the full marker', pinMode.stem === 'block' && pinMode.display === 'block', JSON.stringify(pinMode));
 
-await page.click('[data-mode="dot"]');
+await page.click('#pinSizeBtn');
 await new Promise((r) => setTimeout(r, 200));
 const dotMode = await modeInfo();
-check('dot mode keeps one circle per pin', dotMode.mode === 'dot' && dotMode.dots && dotMode.stem === 'none' && dotMode.display === 'block', JSON.stringify(dotMode));
+check('the button cycles to dots',
+  dotMode.mode === 'dot' && dotMode.label === 'Dots' && dotMode.aria === 'Pin size: Dots'
+    && dotMode.dots && dotMode.stem === 'none' && dotMode.display === 'block',
+  JSON.stringify(dotMode));
 
-await page.click('[data-mode="tiny"]');
+await page.click('#pinSizeBtn');
 await new Promise((r) => setTimeout(r, 200));
 const tinyMode = await modeInfo();
 const tinyCard = await page.evaluate(() => !document.getElementById('card').hidden);
-check('tiny mode keeps the numbered pins and the card',
+check('the button cycles on to tiny pins',
   tinyMode.mode === 'tiny' && tinyMode.tiny && tinyMode.display === 'block' && tinyCard,
   JSON.stringify(tinyMode));
 check('tiny pins are small dots with the number in',
   tinyMode.stem === 'none' && tinyMode.dot === 'none' && tinyMode.hasNumber && tinyMode.bubble !== null && tinyMode.bubble < 24,
   JSON.stringify(tinyMode));
 
-await page.click('[data-mode="pin"]');
+await page.click('#pinSizeBtn');
 await new Promise((r) => setTimeout(r, 200));
 const backToPins = await modeInfo();
-check('full pins come back', backToPins.mode === 'pin' && backToPins.stem === 'block', JSON.stringify(backToPins));
+check('the cycle wraps back to full pins',
+  backToPins.mode === 'pin' && backToPins.stem === 'block', JSON.stringify(backToPins));
 
 /* 2c — pin head size is fixed at the smallest */
 const head = await page.evaluate(() => ({
@@ -523,13 +561,13 @@ const boardView = await page.evaluate(() => ({
   selected: document.querySelectorAll('.pin.is-selected').length,
   title: document.getElementById('spotTitle').textContent,
   problems: !document.getElementById('problemsBtn').hidden,
-  count: document.getElementById('problemsCount').textContent,
+  count: document.getElementById('pinPos').textContent,
   docTitle: document.title,
 }));
 check('board → three pins', boardView.pins === 3, String(boardView.pins));
 check('board → exactly one selected', boardView.selected === 1, String(boardView.selected));
 check('board → card shows the first pin', boardView.title === 'Murple 24', boardView.title);
-check('board → problems button counts them', boardView.problems && boardView.count === '3', boardView.count);
+check('board → the pin counter counts them', boardView.problems && boardView.count === '1 / 3', boardView.count);
 check('board → document title counts pins', boardView.docTitle === '3 pins — Pinboard', boardView.docTitle);
 
 /* The marker bubbles are placed around their pins: none may overlap another
@@ -632,10 +670,11 @@ check('board → marker bubbles keep clear of the walls',
   JSON.stringify(boardBubbles));
 
 /* the board in dots mode (used by the README) */
-await page.click('[data-mode="dot"]');
+await page.click('#pinSizeBtn');
 await new Promise((r) => setTimeout(r, 250));
 await shot('dots.png');
-await page.click('[data-mode="pin"]');
+await page.click('#pinSizeBtn');
+await page.click('#pinSizeBtn');
 await new Promise((r) => setTimeout(r, 250));
 
 /* Where the platform can share files, the share sheet gets a per-pin image. */
@@ -677,36 +716,49 @@ const list = await page.evaluate(() => ({
   selected: document.querySelectorAll('.problem.is-selected').length,
   first: document.querySelector('.problem__title').textContent,
   cardVisible: !document.getElementById('card').hidden,
+  title: document.getElementById('spotTitle').textContent,
+  pressed: document.getElementById('problemsBtn').getAttribute('aria-pressed'),
+  headVisible: !document.getElementById('cardHide').closest('.card__head').hidden,
   top: Math.round(document.getElementById('card').getBoundingClientRect().top),
 }));
 check('the list replaces the card, not a modal', list.inCard && !list.modal && list.cardVisible, JSON.stringify(list));
 check('problems list opens with every pin', list.rows === 3, String(list.rows));
 check('problems list marks the selection', list.selected === 1, String(list.selected));
 check('problems list labels the rows', list.first === 'Murple 24', list.first);
+check('the pin counter opens the list',
+  list.title === 'Problems' && list.pressed === 'true' && list.headVisible, JSON.stringify(list));
 
 await shot('card-list.png');
 
-/* The list view's copy/share buttons use the same handlers as the card. */
+/* Toggling the list back leaves the actions (share, find) in place. */
+await page.evaluate(() => document.getElementById('problemsBtn').click());
+await new Promise((r) => setTimeout(r, 250));
+
+/* Share falls back to copying when there is no share sheet. */
 await page.evaluate(() => { navigator.share = undefined; });
-await page.click('#listCopyBtn');
+await page.click('#shareBtn');
 await new Promise((r) => setTimeout(r, 300));
 const listCopyToast = await page.evaluate(() => document.getElementById('toast').textContent);
-check('list → copy link gives feedback', /Link copied/.test(listCopyToast), listCopyToast);
+check('list → share falls back to copy', /Link copied/.test(listCopyToast), listCopyToast);
 
-await page.click('#listShareBtn');
-await new Promise((r) => setTimeout(r, 300));
-const listShareToast = await page.evaluate(() => document.getElementById('toast').textContent);
-check('list → share falls back to copy', /Link copied/.test(listShareToast), listShareToast);
+const shareOnly = await page.evaluate(() => ({
+  hasShareSheet: Boolean(navigator.share),
+  label: document.getElementById('shareBtn').textContent.trim(),
+}));
+check('the card leads with one share action',
+  shareOnly.label === 'Share', JSON.stringify(shareOnly));
+await page.evaluate(() => { navigator.share = undefined; });
 
 await page.evaluate(() => document.querySelectorAll('.problem')[2].click());
 await new Promise((r) => setTimeout(r, 400));
 const jumped = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   backToDetails: !document.getElementById('cardDetails').hidden && document.getElementById('cardList').hidden,
+  pressed: document.getElementById('problemsBtn').getAttribute('aria-pressed'),
   pin: document.querySelector('.pin.is-selected .pin__num')?.textContent,
 }));
 check('picking from the list selects that pin',
-  jumped.title === 'Wasp 7' && jumped.pin === '7' && jumped.backToDetails,
+  jumped.title === 'Wasp 7' && jumped.pin === '7' && jumped.backToDetails && jumped.pressed === 'false',
   JSON.stringify(jumped));
 
 /* The selected pin travels in the link, so a shared link opens on it. */
@@ -740,12 +792,12 @@ const added = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   tuples: location.hash.replace(/^#pins=/, '').split(';').length,
   title: document.getElementById('spotTitle').textContent,
-  count: document.getElementById('problemsCount').textContent,
+  count: document.getElementById('pinPos').textContent,
 }));
 check('add → a fourth pin appears', added.pins === 4, String(added.pins));
 check('add → the link carries four pins', added.tuples === 4, String(added.tuples));
 check('add → the new pin is selected', added.title === 'Blue 9', added.title);
-check('add → the problems count follows', added.count === '4', added.count);
+check('add → the pin counter follows', added.count === '4 / 4', added.count);
 
 /* removing a pin */
 await page.click('#removeBtn');
@@ -786,9 +838,9 @@ await new Promise((r) => setTimeout(r, 300));
 await page.click('#savedBtn');
 await page.waitForSelector('#saved[open]');
 const persisted = await page.evaluate(() => document.querySelectorAll('.saved').length);
-check('saved boards survive a reload', persisted === 1, String(persisted));
+check('saved sets survive a reload', persisted === 1, String(persisted));
 
-await page.click('.saved__load');
+await page.click('.saved__body');
 await new Promise((r) => setTimeout(r, 600));
 const loaded = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
@@ -800,8 +852,27 @@ check('loading restores the pins', loaded.pins === 3, String(loaded.pins));
 check('loading keeps the link in step', loaded.hash === `#pins=${board}`, loaded.hash);
 check('loading closes the dialog and says so', !loaded.open && /Sunday session/.test(loaded.toast), loaded.toast);
 
+/* Deleting lives behind the row's "…" so a tap on the row just loads. */
 await page.click('#savedBtn');
 await page.waitForSelector('#saved[open]');
+const rowChrome = await page.evaluate(() => ({
+  buttons: [...document.querySelectorAll('.saved button')].map((b) => b.className || b.tagName),
+  loadButton: Boolean(document.querySelector('.saved__load')),
+  menuOpen: Boolean(document.querySelector('.saved__delete')),
+}));
+check('saved sets load on a row tap, not a Load button',
+  rowChrome.buttons.length === 2 && !rowChrome.loadButton && !rowChrome.menuOpen,
+  JSON.stringify(rowChrome));
+
+await page.click('.saved__more');
+await new Promise((r) => setTimeout(r, 150));
+const menuOpen = await page.evaluate(() => ({
+  expanded: document.querySelector('.saved__more').getAttribute('aria-expanded'),
+  deleteShown: Boolean(document.querySelector('.saved__delete')),
+}));
+check('the row menu holds Delete',
+  menuOpen.expanded === 'true' && menuOpen.deleteShown, JSON.stringify(menuOpen));
+
 await page.evaluate(() => document.querySelector('.saved__delete').click());
 await new Promise((r) => setTimeout(r, 200));
 const armedDelete = await page.evaluate(() => ({
@@ -809,7 +880,7 @@ const armedDelete = await page.evaluate(() => ({
   rows: document.querySelectorAll('.saved').length,
   stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
 }));
-check('deleting a saved board asks first',
+check('deleting a saved set asks first',
   armedDelete.text === 'Delete?' && armedDelete.rows === 1 && armedDelete.stored === 1,
   JSON.stringify(armedDelete));
 
@@ -820,7 +891,7 @@ const deleted = await page.evaluate(() => ({
   empty: !document.getElementById('savedEmpty').hidden,
   stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
 }));
-check('confirming deletes the saved board',
+check('confirming deletes the saved set',
   deleted.rows === 0 && deleted.empty && deleted.stored === 0,
   JSON.stringify(deleted));
 
@@ -831,7 +902,7 @@ const restoredEntry = await page.evaluate(() => ({
   stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
   status: document.getElementById('savedStatusText').textContent,
 }));
-check('undo restores the deleted saved board',
+check('undo restores the deleted saved set',
   restoredEntry.rows === 1 && restoredEntry.stored === 1 && /Restored/.test(restoredEntry.status),
   JSON.stringify(restoredEntry));
 
@@ -843,18 +914,27 @@ await page.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await new Promise((r) => setTimeout(r, 250));
 
-const resetOffered = await page.evaluate(() => !document.getElementById('resetBtn').hidden);
-check('start again is offered when there are pins', resetOffered, String(resetOffered));
+const resetOffered = await page.evaluate(() => {
+  const cardHasReset = Boolean(document.querySelector('#card .card__minor #resetBtn'));
+  return { inDialog: Boolean(document.querySelector('#saved #resetBtn')), hidden: document.getElementById('resetBtn').hidden, cardHasReset };
+});
+check('start again lives in the saved-sets dialog, not the card',
+  resetOffered.inDialog && !resetOffered.cardHasReset && !resetOffered.hidden,
+  JSON.stringify(resetOffered));
 
+await page.click('#savedBtn');
+await page.waitForSelector('#saved[open]');
 await page.click('#resetBtn');
 await page.waitForSelector('#reset[open]');
 const resetOpen = await page.evaluate(() => ({
   summary: document.getElementById('resetSummary').textContent,
   confirm: document.getElementById('resetConfirm').textContent,
+  savedClosed: !document.getElementById('saved').open,
 }));
 check('start again opens with the pin count',
   resetOpen.summary === '3 pins on the plan' && resetOpen.confirm === 'Start again',
   JSON.stringify(resetOpen));
+check('start again replaces the saved-sets dialog', resetOpen.savedClosed, JSON.stringify(resetOpen));
 
 await page.type('#resetName', 'Session two');
 await new Promise((r) => setTimeout(r, 100));
@@ -889,6 +969,8 @@ check('start again undo restores the board',
   restoredBoard.pins === 3 && restoredBoard.card && /murple,24/.test(restoredBoard.hash),
   JSON.stringify(restoredBoard));
 
+await page.click('#savedBtn');
+await page.waitForSelector('#saved[open]');
 await page.click('#resetBtn');
 await page.waitForSelector('#reset[open]');
 await page.click('#resetConfirm');
@@ -900,6 +982,129 @@ const clearedNoSave = await page.evaluate(() => ({
 check('start again without a name clears without saving',
   clearedNoSave.pins === 0 && /Board cleared/.test(clearedNoSave.toast) && !/Saved/.test(clearedNoSave.toast),
   JSON.stringify(clearedNoSave));
+
+/* 6c3 — export and import sets */
+await page.evaluate(() => localStorage.clear());
+await page.goto(`${url}#pins=5109,4714,murple,24,Only`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 250));
+
+await page.click('#savedBtn');
+await page.waitForSelector('#saved[open]');
+await page.type('#savedName', 'Keep me');
+await page.click('#savedForm button[type="submit"]');
+await new Promise((r) => setTimeout(r, 150));
+
+/* Export… / Import… ask what the file holds. */
+await page.evaluate(() => {
+  window.__downloads = [];
+  const realClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function patched() {
+    if (this.download) { window.__downloads.push(this.download); return; }
+    return realClick.call(this);
+  };
+});
+
+await page.click('#exportBtn');
+await page.waitForSelector('#transfer[open]');
+const exportChoice = await page.evaluate(() => ({
+  title: document.getElementById('transferTitle').textContent,
+  choices: [...document.querySelectorAll('[data-choice]')].map((b) => b.dataset.choice),
+  buttons: [...document.querySelectorAll('.sets-actions button')].map((b) => b.textContent.trim()),
+}));
+check('export offers sets or everything',
+  exportChoice.title === 'Export…' && exportChoice.choices.join(',') === 'sets,all'
+    && exportChoice.buttons.join('|') === 'Export…|Import…|Start again…',
+  JSON.stringify(exportChoice));
+
+await page.click('#transferSets');
+await new Promise((r) => setTimeout(r, 200));
+const exported = await page.evaluate(() => ({
+  status: document.getElementById('savedStatusText').textContent,
+  files: window.__downloads.slice(),
+  transferClosed: !document.getElementById('transfer').open,
+}));
+check('export sets downloads the sets file',
+  /Exported 1 set/.test(exported.status) && exported.files.includes('pin-share-sets.json') && exported.transferClosed,
+  JSON.stringify(exported));
+
+await page.click('#exportBtn');
+await page.waitForSelector('#transfer[open]');
+await page.click('#transferAll');
+await new Promise((r) => setTimeout(r, 200));
+const exportedAll = await page.evaluate(() => ({
+  status: document.getElementById('savedStatusText').textContent,
+  files: window.__downloads.slice(),
+}));
+check('export everything downloads the all file',
+  /Exported everything/.test(exportedAll.status) && exportedAll.files.includes('pin-share-all.json'),
+  JSON.stringify(exportedAll));
+
+await page.click('#importBtn');
+await page.waitForSelector('#transfer[open]');
+const importChoice = await page.evaluate(() => document.getElementById('transferTitle').textContent);
+check('import offers the same choice', importChoice === 'Import…', importChoice);
+await page.evaluate(() => document.getElementById('transfer').close());
+
+await page.evaluate(() => { document.getElementById('saved').close(); localStorage.clear(); });
+await page.evaluate(() => {
+  const input = document.getElementById('importFile');
+  input.dataset.mode = 'sets';
+  const data = JSON.stringify({ app: 'pin-share', version: 1, sets: [
+    { id: 'imp1', name: 'Imported one', savedAt: 1, pins: [{ x: 0.2, y: 0.2, colour: 'green', number: '5', caption: '' }] },
+    { id: 'imp2', name: 'Imported two', savedAt: 2, pins: [{ x: 0.3, y: 0.3, colour: '', number: '', caption: '' }] },
+  ] });
+  const file = new File([data], 'sets.json', { type: 'application/json' });
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  input.files = dt.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+});
+await new Promise((r) => setTimeout(r, 400));
+const importedNames = await page.evaluate(() =>
+  JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').map((e) => e.name));
+check('import sets merges the file into storage',
+  importedNames.length === 2 && importedNames.includes('Imported one') && importedNames.includes('Imported two'),
+  JSON.stringify(importedNames));
+
+await page.evaluate(() => {
+  const input = document.getElementById('importFile');
+  input.dataset.mode = 'all';
+  const data = JSON.stringify({
+    app: 'pin-share', version: 1,
+    sets: [{ id: 'imp3', name: 'Imported three', savedAt: 3, pins: [{ x: 0.4, y: 0.4, colour: 'red', number: '9', caption: '' }] }],
+    board: [{ x: 0.7, y: 0.7, colour: 'wasp', number: '7', caption: 'Wasp 7' }],
+    selected: 0,
+    prefs: { labels: false, pinMode: 'dot' },
+  });
+  const file = new File([data], 'all.json', { type: 'application/json' });
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  input.files = dt.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+});
+await new Promise((r) => setTimeout(r, 500));
+const importedAll = await page.evaluate(() => ({
+  names: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').map((e) => e.name),
+  hash: location.hash,
+  labelsPressed: document.getElementById('labelsBtn').getAttribute('aria-pressed'),
+  mode: document.getElementById('pinSizeBtn').dataset.mode,
+}));
+check('import all merges sets, restores the board and prefs',
+  importedAll.names.includes('Imported three')
+    && /wasp,7/.test(importedAll.hash)
+    && importedAll.labelsPressed === 'false'
+    && importedAll.mode === 'dot',
+  JSON.stringify(importedAll));
+
+/* Put the display preferences back: tiny → full, and labels on again. */
+await page.evaluate(() => {
+  while (document.getElementById('pinSizeBtn').dataset.mode !== 'pin') {
+    document.getElementById('pinSizeBtn').click();
+  }
+});
+await page.click('#labelsBtn');
+await new Promise((r) => setTimeout(r, 200));
 
 /* 6d — a new pin continues the last numbered circuit */
 const addPinAt = async (fx, fy) => {
@@ -968,10 +1173,15 @@ check('adding past the cap is refused', /40 pins/.test(capToast), capToast);
 const longPins = Array.from({ length: 40 }, (_, i) => `${1000 + i * 40},${1000 + i * 40},blue,${i},${'x'.repeat(100)}`).join(';');
 await page.goto(`${url}#pins=${longPins}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await page.click('#copyBtn');
-await new Promise((r) => setTimeout(r, 350));
+await page.waitForFunction(() => !document.getElementById('shareBtn').hidden, { timeout: 5000 });
+/* One share action: with no share sheet it copies, and still warns on length.
+   (Deleting navigator.share does nothing — it is on the prototype — so shadow it.) */
+await page.evaluate(() => { navigator.share = undefined; });
+await page.click('#shareBtn');
+await new Promise((r) => setTimeout(r, 1500));
 const longToast = await page.evaluate(() => document.getElementById('toast').textContent);
 check('long links warn when copied', /long/i.test(longToast), longToast);
+await page.evaluate(() => { navigator.share = undefined; });
 
 /* 7 — network + console */
 const nonFile = requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:') && !u.startsWith('blob:'));
@@ -998,8 +1208,8 @@ const mobile = await page.evaluate(() => {
 check('mobile → card docked to the bottom', mobile.cardBottom >= mobile.viewportH - 12, `${mobile.cardBottom}/${mobile.viewportH}`);
 check('mobile → the pin is in the visible part of the plan', mobile.pinVisible, `pin x ${mobile.pinX}, card top ${mobile.cardTop}`);
 check('mobile → no horizontal overflow', mobile.scrollW <= mobile.innerW + 1, `${mobile.scrollW}/${mobile.innerW}`);
-const modesRight = await page.evaluate(() => Math.round(document.getElementById('displayModes').getBoundingClientRect().right));
-check('mobile → pin modes sit inside the screen', modesRight <= 380, String(modesRight));
+const modesRight = await page.evaluate(() => Math.round(document.getElementById('pinSizeBtn').getBoundingClientRect().right));
+check('mobile → the pin-size button sits inside the screen', modesRight <= 380, String(modesRight));
 const zoomPosition = await page.evaluate(() => {
   const zoom = document.querySelector('.zoom').getBoundingClientRect();
   const card = document.getElementById('card').getBoundingClientRect();
@@ -1035,19 +1245,41 @@ await shot('mobile.png');
 
 await page.click('#zoomFit');
 await new Promise((r) => setTimeout(r, 750));
+/* L — the zoom controls only appear once the plan is zoomed in. A wheel zoom
+   started from fit peeks them in, then the zoomed state keeps them. */
+await page.evaluate(() => {
+  const r = document.getElementById('viewport').getBoundingClientRect();
+  window.__wheelAt = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+});
+const wheelAt = await page.evaluate(() => window.__wheelAt);
+await page.mouse.move(wheelAt.x, wheelAt.y);
+await page.mouse.wheel({ deltaY: -300 });await new Promise((r) => setTimeout(r, 750));
+const zoomedChrome = await page.evaluate(() => {
+  const zoom = getComputedStyle(document.querySelector('.zoom'));
+  return { zoomed: document.body.classList.contains('is-zoomed'), opacity: zoom.opacity, pointer: zoom.pointerEvents };
+});
+check('mobile → zoom controls return once zoomed in',
+  zoomedChrome.zoomed && zoomedChrome.opacity === '1' && zoomedChrome.pointer === 'auto',
+  JSON.stringify(zoomedChrome));
+
+await page.click('#zoomFit');
+await new Promise((r) => setTimeout(r, 2400));
 const fitted = await page.evaluate(() => {
   const card = document.getElementById('card').getBoundingClientRect();
   const stage = document.getElementById('stage').getBoundingClientRect();
   const tools = document.querySelector('.map-tools').getBoundingClientRect();
+  const zoom = getComputedStyle(document.querySelector('.zoom'));
   return {
     fitsAboveSheet: stage.top >= -1 && stage.bottom <= card.top + 1,
     fitsAcross: stage.left >= -1 && stage.right <= window.innerWidth + 1,
     toolsAboveSheet: tools.bottom <= card.top + 1,
+    zoomHidden: zoom.opacity === '0' && zoom.pointerEvents === 'none',
   };
 });
 check('mobile → fit view sits above the card', fitted.fitsAboveSheet, JSON.stringify(fitted));
 check('mobile → fit view fits across the screen', fitted.fitsAcross);
 check('mobile → map tools clear the card', fitted.toolsAboveSheet);
+check('mobile → zoom controls hide again at fit', fitted.zoomHidden, JSON.stringify(fitted));
 
 const fitBottom = await page.evaluate(() => Math.round(document.getElementById('stage').getBoundingClientRect().bottom));
 await page.click('#cardHide');
@@ -1077,7 +1309,7 @@ check('mobile → details sits in the bottom row', detailsTool.sameRow, JSON.str
 
 const toolbar = await page.evaluate(() => {
   const rect = document.querySelector('.map-tools').getBoundingClientRect();
-  const centres = ['displayModes', 'addBtn', 'labelsBtn', 'savedBtn', 'cardShow']
+  const centres = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'savedBtn', 'cardShow']
     .map((id) => document.getElementById(id).getBoundingClientRect())
     .map((r) => r.top + r.height / 2);
   return {

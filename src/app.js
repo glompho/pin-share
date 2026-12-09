@@ -36,25 +36,20 @@
     tidyBtn: $('tidyBtn'),
     copyBtn: $('copyBtn'),
     shareBtn: $('shareBtn'),
-    listCopyBtn: $('listCopyBtn'),
-    listShareBtn: $('listShareBtn'),
+    shareBtnText: $('shareBtnText'),
     editBtn: $('editBtn'),
     removeBtn: $('removeBtn'),
     problemsBtn: $('problemsBtn'),
-    problemsCount: $('problemsCount'),
-    problemsSep: $('problemsSep'),
     cardDetails: $('cardDetails'),
     cardList: $('cardList'),
-    listCount: $('listCount'),
-    problemsClose: $('problemsClose'),
-    pinNav: $('pinNav'),
     pinPos: $('pinPos'),
     prevPin: $('prevPin'),
     nextPin: $('nextPin'),
     locateBtn: $('locateBtn'),
     labelsBtn: $('labelsBtn'),
     labelsText: $('labelsText'),
-    displayModes: $('displayModes'),
+    pinSizeBtn: $('pinSizeBtn'),
+    pinSizeText: $('pinSizeText'),
     savedBtn: $('savedBtn'),
     pickbar: $('pickbar'),
     pickText: $('pickText'),
@@ -68,13 +63,21 @@
     savedUndo: $('savedUndo'),
     savedList: $('savedList'),
     savedEmpty: $('savedEmpty'),
+    exportBtn: $('exportBtn'),
+    importBtn: $('importBtn'),
+    importFile: $('importFile'),
+    transfer: $('transfer'),
+    transferEyebrow: $('transferEyebrow'),
+    transferTitle: $('transferTitle'),
+    transferHintText: $('transferHintText'),
+    transferSetsMeta: $('transferSetsMeta'),
+    transferAllMeta: $('transferAllMeta'),
     reset: $('reset'),
     resetForm: $('resetForm'),
     resetName: $('resetName'),
     resetSummary: $('resetSummary'),
     resetConfirm: $('resetConfirm'),
     resetBtn: $('resetBtn'),
-    resetSep: $('resetSep'),
     composer: $('composer'),
     pinForm: $('pinForm'),
     composerEyebrow: $('composerEyebrow'),
@@ -220,6 +223,9 @@
   function apply() {
     els.stage.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.zoom})`;
     els.stage.style.setProperty('--pin-scale', String(1 / state.zoom));
+    /* While the plan sits at fit, zooming is a no-op beyond fit — so the
+       zoom controls stay out of the way until the view is actually zoomed in. */
+    document.body.classList.toggle('is-zoomed', state.zoom > 1.001);
     if (!els.stage.classList.contains('is-animating')) scheduleBubbles(120);
   }
 
@@ -305,6 +311,9 @@
   function zoomAt(px, py, factor) {
     const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
     if (Math.abs(next - state.zoom) < 0.0005) return;
+    /* A wheel or pinch that is already at fit zooms in, which brings the zoom
+       controls back; reveal them a beat later so the gesture feels untouched. */
+    if (state.zoom <= 1.001 && next > state.zoom) nudgeZoomControls();
     const k = next / state.zoom;
     state.tx = px - (px - state.tx) * k;
     state.ty = py - (py - state.ty) * k;
@@ -313,12 +322,41 @@
     apply();
   }
 
+  /* ------------------------------------------------------------ zoom reveal --- */
+
+  /* The zoom controls are hidden while the plan sits at fit. A pinch, wheel or
+     key that starts to zoom from there peeks them in for a moment, after which
+     the zoomed-in state itself keeps them on screen. */
+  let zoomPeekTimer = 0;
+
+  function scheduleZoomPeekEnd() {
+    clearTimeout(zoomPeekTimer);
+    zoomPeekTimer = setTimeout(() => {
+      clearTimeout(zoomPeekTimer);
+      zoomPeekTimer = 0;
+      document.body.classList.remove('is-zoom-peek');
+    }, 2200);
+  }
+
+  function nudgeZoomControls() {
+    document.body.classList.add('is-zoom-peek');
+    scheduleZoomPeekEnd();
+  }
+
+  function endZoomPeek() {
+    if (!zoomPeekTimer) return;
+    clearTimeout(zoomPeekTimer);
+    zoomPeekTimer = 0;
+    document.body.classList.remove('is-zoom-peek');
+  }
+
   function zoomFromCentre(factor) {
     const rect = els.viewport.getBoundingClientRect();
     const i = insets();
     const px = i.left + (rect.width - i.left - i.right) / 2;
     const py = i.top + (rect.height - i.top - i.bottom) / 2;
     const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
+    if (next <= 1 && state.zoom <= 1) nudgeZoomControls();
     const k = next / state.zoom;
     state.tx = px - (px - state.tx) * k;
     state.ty = py - (py - state.ty) * k;
@@ -378,6 +416,7 @@
       const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const target = clamp(pinch.zoom * (dist / pinch.dist), 1, MAX_ZOOM);
+      if (state.zoom <= 1.001 && target > state.zoom) nudgeZoomControls();
       const k = target / state.zoom;
       const px = mid.x - rect.left;
       const py = mid.y - rect.top;
@@ -440,7 +479,6 @@
   function render() {
     renderMarkers();
     renderCard();
-
     const hasPins = state.pins.length > 0;
     const hasSelection = hasPins && state.selected !== null;
     els.card.hidden = !hasSelection || !state.details;
@@ -448,16 +486,21 @@
     els.dropBtn.hidden = hasPins;
     els.addBtn.hidden = !hasPins;
     els.tidyBtn.hidden = state.pins.length < 2;
-    els.problemsBtn.hidden = state.pins.length < 2;
-    els.problemsSep.hidden = state.pins.length < 2;
-    els.problemsCount.textContent = String(state.pins.length);
     els.resetBtn.hidden = !hasPins;
-    els.resetSep.hidden = !hasPins;
     const canStep = hasSelection && state.pins.length > 1;
-    els.pinNav.hidden = !canStep;
-    if (canStep) els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
+    els.prevPin.hidden = !canStep;
+    els.nextPin.hidden = !canStep;
+    els.problemsBtn.hidden = state.pins.length < 2;
+    if (canStep) {
+      els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
+      els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
+      els.problemsBtn.title = state.cardView === 'list' ? 'Back to pin details' : 'All problems';
+    }
     els.cardDetails.hidden = state.cardView !== 'details';
     els.cardList.hidden = state.cardView !== 'list';
+    els.problemsBtn.setAttribute('aria-pressed', String(state.cardView === 'list'));
+    /* The pin counter and the hide-details chevron sit in the card head; the
+       list view only swaps the title, the note and the actions below it. */
     document.body.classList.toggle('is-picking', state.picking);
     els.pickbar.hidden = !state.picking;
 
@@ -1019,10 +1062,11 @@
     const colour = colourFor(pin.colour);
     const look = lookFor(colour);
     const area = cap(nearestArea(pin.x, pin.y));
+    const list = state.cardView === 'list';
 
     els.cardDisc.style.setProperty('--pin-bg', look.bg);
-    els.cardTitle.textContent = pin.number ? `${look.label} ${pin.number}` : look.label;
-    els.cardArea.textContent = area;
+    els.cardTitle.textContent = list ? 'Problems' : (pin.number ? `${look.label} ${pin.number}` : look.label);
+    els.cardArea.textContent = list ? `${state.pins.length} pins on this board` : area;
 
     if (pin.caption) {
       els.cardNote.textContent = pin.caption;
@@ -1083,6 +1127,7 @@
     render();
     relayout();
     if (!state.pins.length) {
+      endZoomPeek();
       centreOn(0.5, 0.5, 1, true);
       els.dropBtn.focus({ preventScroll: true });
     }
@@ -1128,7 +1173,6 @@
       frag.append(item);
     });
     els.problemList.replaceChildren(frag);
-    els.listCount.textContent = String(state.pins.length);
   }
 
   function openProblems() {
@@ -1136,7 +1180,7 @@
     state.cardView = 'list';
     state.details = true;
     render();
-    els.problemsClose.focus({ preventScroll: true });
+    els.problemsBtn.focus({ preventScroll: true });
   }
 
   function closeProblems() {
@@ -1146,21 +1190,35 @@
     els.problemsBtn.focus({ preventScroll: true });
   }
 
-  /* ---------------------------------------------------------- saved boards --- */
+  /* The pin counter doubles as the problems-list toggle. */
+  function toggleProblems() {
+    if (state.pins.length < 2) return;
+    if (state.cardView === 'list') closeProblems(); else openProblems();
+  }
+
+  /* ------------------------------------------------------------ saved sets --- */
 
   const SAVED_KEY = 'pinboard.saved.v1';
   const MAX_SAVED = 25;
+
+  function cleanSet(entry) {
+    if (!entry || typeof entry !== 'object') return null;
+    const id = String(entry.id || '');
+    const pins = cleanPins(entry.pins);
+    if (!id || !pins.length) return null;
+    return {
+      id,
+      name: String(entry.name || 'Untitled').slice(0, 40),
+      savedAt: Number(entry.savedAt) || 0,
+      pins,
+    };
+  }
 
   function readSaved() {
     try {
       const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
       if (!Array.isArray(raw)) return [];
-      return raw.slice(0, MAX_SAVED).map((entry) => ({
-        id: String((entry && entry.id) || ''),
-        name: String((entry && entry.name) || 'Untitled').slice(0, 40),
-        savedAt: Number(entry && entry.savedAt) || 0,
-        pins: cleanPins(entry && entry.pins),
-      })).filter((entry) => entry.id && entry.pins.length);
+      return raw.slice(0, MAX_SAVED).map(cleanSet).filter(Boolean);
     } catch {
       return [];
     }
@@ -1228,6 +1286,18 @@
     flashSavedStatus(`Restored “${entry.name}”.`);
   }
 
+  /* Which set's "…" menu is open: an id, or null. */
+  let savedMenuOpen = null;
+
+  function toggleSavedMenu(entry) {
+    savedMenuOpen = savedMenuOpen === entry.id ? null : entry.id;
+    renderSaved();
+    if (savedMenuOpen) {
+      const menu = els.savedList.querySelector(`.saved__menu[data-for="${entry.id}"] .saved__delete`);
+      if (menu) menu.focus({ preventScroll: true });
+    }
+  }
+
   function renderSaved() {
     const entries = readSaved();
     const frag = document.createDocumentFragment();
@@ -1236,31 +1306,46 @@
       const item = document.createElement('li');
       item.className = 'saved';
 
-      const body = document.createElement('span');
-      body.className = 'saved__body';
+      const load = document.createElement('button');
+      load.type = 'button';
+      load.className = 'saved__body';
+      load.setAttribute('aria-label', `Load ${entry.name}`);
       const name = document.createElement('span');
       name.className = 'saved__name';
       name.textContent = entry.name;
       const meta = document.createElement('span');
       meta.className = 'saved__meta';
       meta.textContent = `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'} · ${savedDate(entry.savedAt)}`;
-      body.append(name, meta);
-
-      const load = document.createElement('button');
-      load.type = 'button';
-      load.className = 'saved__load';
-      load.textContent = 'Load';
+      load.append(name, meta);
       load.addEventListener('click', () => loadSavedBoard(entry));
 
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      const armed = savedDeleteArmed === entry.id;
-      remove.className = 'saved__delete' + (armed ? ' is-armed' : '');
-      remove.textContent = armed ? 'Delete?' : 'Delete';
-      remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
-      remove.addEventListener('click', () => requestDeleteSaved(entry));
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'saved__more';
+      more.textContent = '…';
+      more.setAttribute('aria-label', `Options for ${entry.name}`);
+      more.setAttribute('aria-expanded', String(savedMenuOpen === entry.id));
+      more.addEventListener('click', () => toggleSavedMenu(entry));
 
-      item.append(body, load, remove);
+      item.append(load, more);
+
+      if (savedMenuOpen === entry.id) {
+        const menu = document.createElement('div');
+        menu.className = 'saved__menu';
+        menu.dataset.for = entry.id;
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        const armed = savedDeleteArmed === entry.id;
+        remove.className = 'saved__delete' + (armed ? ' is-armed' : '');
+        remove.textContent = armed ? 'Delete?' : 'Delete';
+        remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
+        remove.addEventListener('click', () => requestDeleteSaved(entry));
+
+        menu.append(remove);
+        item.append(menu);
+      }
+
       frag.append(item);
     }
 
@@ -1309,7 +1394,7 @@
     event.preventDefault();
     const name = els.savedName.value.trim().slice(0, 40);
     if (!name) {
-      setSavedStatus('Give the board a name first.');
+      setSavedStatus('Give the set a name first.');
       els.savedName.focus({ preventScroll: true });
       return;
     }
@@ -1319,7 +1404,7 @@
     }
     const entries = readSaved();
     if (entries.length >= MAX_SAVED) {
-      setSavedStatus('Saved boards are full — delete one first.');
+      setSavedStatus('Saved sets are full — delete one first.');
       return;
     }
     entries.unshift({
@@ -1355,14 +1440,167 @@
     toast(`Loaded ${entry.name}`);
   }
 
+  /* ------------------------------------------------- export / import --- */
+
+  function downloadText(filename, text) {
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportSets() {
+    const sets = readSaved();
+    downloadText('pin-share-sets.json', JSON.stringify({ app: 'pin-share', version: 1, sets }, null, 2));
+    flashSavedStatus(`Exported ${sets.length} ${sets.length === 1 ? 'set' : 'sets'}.`);
+  }
+
+  function exportAll() {
+    const data = {
+      app: 'pin-share',
+      version: 1,
+      sets: readSaved(),
+      board: state.pins.map((pin) => ({ ...pin })),
+      selected: state.selected,
+      prefs: { labels: state.labels, pinMode: state.pinMode },
+    };
+    downloadText('pin-share-all.json', JSON.stringify(data, null, 2));
+    flashSavedStatus('Exported everything.');
+  }
+
+  /* One Export… / Import… pair; a small dialog picks what the file holds. */
+  let transferMode = 'export';
+  let transferChoice = 'all';
+
+  function openTransfer(mode) {
+    transferMode = mode;
+    transferChoice = mode === 'import' ? 'all' : 'all';
+    const count = readSaved().length;
+    els.transferEyebrow.textContent = 'Saved sets';
+    els.transferTitle.textContent = mode === 'export' ? 'Export…' : 'Import…';
+    els.transferHintText.textContent = mode === 'export'
+      ? 'Choose what to put in the file.'
+      : 'Choose a file to bring in. Imported sets are added; nothing is replaced.';
+    els.transferSetsMeta.textContent = mode === 'export'
+      ? `${count} saved ${count === 1 ? 'set' : 'sets'}`
+      : 'Add just the saved sets';
+    els.transferAllMeta.textContent = mode === 'export'
+      ? 'Sets, this board and display settings'
+      : 'Add the sets and restore the board and settings';
+    syncTransferChoice();
+    els.transfer.showModal();
+  }
+
+  function syncTransferChoice() {
+    for (const button of els.transfer.querySelectorAll('[data-choice]')) {
+      const on = button.dataset.choice === transferChoice;
+      button.setAttribute('aria-pressed', String(on));
+    }
+  }
+
+  function chooseTransfer(choice) {
+    transferChoice = choice;
+    syncTransferChoice();
+    els.transfer.close();
+    if (transferMode === 'export') {
+      if (choice === 'all') exportAll(); else exportSets();
+    } else {
+      requestImport(choice);
+    }
+  }
+
+  function requestImport(mode) {
+    els.importFile.dataset.mode = mode;
+    els.importFile.value = '';
+    els.importFile.click();
+  }
+
+  /* Add the imported sets to the saved ones, skipping ids already present. */
+  function mergeSets(incoming) {
+    const clean = incoming.map(cleanSet).filter(Boolean);
+    const entries = readSaved();
+    const seen = new Set(entries.map((entry) => entry.id));
+    let added = 0;
+    for (const entry of clean) {
+      if (seen.has(entry.id)) continue;
+      seen.add(entry.id);
+      entries.unshift(entry);
+      added += 1;
+    }
+    writeSaved(entries.slice(0, MAX_SAVED));
+    renderSaved();
+    return added;
+  }
+
+  function applyImport(data, mode) {
+    const sets = Array.isArray(data && data.sets) ? data.sets : [];
+    const added = mergeSets(sets);
+
+    if (mode === 'all' && data) {
+      if (Array.isArray(data.board) && data.board.length) {
+        const pins = cleanPins(data.board);
+        if (pins.length) {
+          state.pins = pins;
+          state.selected = (typeof data.selected === 'number' && data.selected >= 0 && data.selected < pins.length)
+            ? data.selected : 0;
+          state.details = true;
+          state.cardView = 'details';
+          state.draft = null;
+          state.editing = false;
+          state.editingIndex = null;
+          writeHash(state.pins);
+          render();
+          fitBase();
+          focusBoard(true);
+        }
+      }
+      if (data.prefs && typeof data.prefs === 'object') {
+        if (typeof data.prefs.labels === 'boolean') setLabels(data.prefs.labels);
+        if (data.prefs.pinMode === 'pin' || data.prefs.pinMode === 'dot' || data.prefs.pinMode === 'tiny') {
+          setPinMode(data.prefs.pinMode);
+        }
+      }
+      els.saved.close();
+      toast(`Imported ${added} ${added === 1 ? 'set' : 'sets'}`);
+    } else {
+      flashSavedStatus(`Imported ${added} ${added === 1 ? 'set' : 'sets'}.`);
+    }
+  }
+
+  function handleImportFile(event) {
+    const file = els.importFile.files && els.importFile.files[0];
+    const mode = els.importFile.dataset.mode;
+    els.importFile.dataset.mode = '';
+    if (!file || !mode) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        applyImport(JSON.parse(String(reader.result)), mode);
+      } catch {
+        flashSavedStatus('Couldn’t read that file.');
+      }
+    };
+    reader.onerror = () => flashSavedStatus('Couldn’t read that file.');
+    reader.readAsText(file);
+  }
+
   /* ------------------------------------------------------------ start again --- */
 
   function openReset() {
-    if (!state.pins.length) return;
+    if (!state.pins.length) {
+      setSavedStatus('There are no pins to clear.');
+      return;
+    }
     els.resetName.value = '';
     els.resetConfirm.textContent = 'Start again';
     const n = state.pins.length;
     els.resetSummary.textContent = `${n} ${n === 1 ? 'pin' : 'pins'} on the plan`;
+    els.saved.close();
     els.reset.showModal();
     els.resetName.focus({ preventScroll: true });
   }
@@ -1389,6 +1627,10 @@
       }
     }
 
+    const importKind = els.importFile.dataset.mode;
+    els.importFile.dataset.mode = '';
+    if (name && importKind) els.importFile.value = '';
+
     state.pins = [];
     state.selected = null;
     state.draft = null;
@@ -1398,8 +1640,10 @@
     state.cardView = 'details';
     clearHash();
     els.reset.close();
+    els.saved.close();
     render();
     relayout();
+    endZoomPeek();
     centreOn(0.5, 0.5, 1, true);
     els.dropBtn.focus({ preventScroll: true });
 
@@ -1814,6 +2058,16 @@
     toast(ok ? 'Link copied' : 'Couldn’t copy the link');
   }
 
+  /* One visible action: Share where a share sheet exists, Copy link where it
+     does not. The icon button beside it always copies. */
+  function setupShareButtons() {
+    const canShare = Boolean(navigator.share);
+    els.shareBtnText.textContent = canShare ? 'Share' : 'Copy link';
+    els.shareBtn.setAttribute('aria-label', canShare ? 'Share this board' : 'Copy the link');
+    els.shareBtn.title = canShare ? 'Share this board' : 'Copy the link';
+    els.copyBtn.hidden = !canShare;
+  }
+
   function setDetails(visible) {
     state.details = Boolean(visible);
     if (state.details) state.cardView = 'details';
@@ -1840,8 +2094,16 @@
     }
   }
 
-  /* Pin display: full pins, dots, or tiny numbered dots. */
+  /* Pin display: full pins, dots, or tiny numbered dots — one button cycles
+     through them, naming the mode it is on. */
   const MODE_KEY = 'pinboard.pins.v1';
+  const PIN_MODES = ['pin', 'dot', 'tiny'];
+  const PIN_MODE_ICONS = {
+    pin: '<path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/>',
+    dot: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+    tiny: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
+  };
+  const PIN_MODE_LABELS = { pin: 'Full pins', dot: 'Dots', tiny: 'Tiny pins' };
 
   function loadPinMode() {
     try {
@@ -1855,13 +2117,17 @@
   function applyPinMode() {
     els.markers.classList.toggle('markers--dots', state.pinMode === 'dot');
     els.markers.classList.toggle('markers--tiny', state.pinMode === 'tiny');
-    for (const button of els.displayModes.querySelectorAll('button')) {
-      button.setAttribute('aria-pressed', String(button.dataset.mode === state.pinMode));
-    }
+    const label = `Pin size: ${PIN_MODE_LABELS[state.pinMode]}`;
+    els.pinSizeBtn.setAttribute('aria-label', label);
+    els.pinSizeBtn.title = label;
+    els.pinSizeBtn.dataset.mode = state.pinMode;
+    els.pinSizeText.textContent = PIN_MODE_LABELS[state.pinMode];
+    const icon = els.pinSizeBtn.querySelector('svg');
+    if (icon) icon.innerHTML = PIN_MODE_ICONS[state.pinMode];
   }
 
   function setPinMode(mode) {
-    if (!['pin', 'dot', 'tiny'].includes(mode) || mode === state.pinMode) return;
+    if (!PIN_MODES.includes(mode) || mode === state.pinMode) return;
     state.pinMode = mode;
     applyPinMode();
     if (mode === 'pin') placeBubbles(); else resetBubbleStyles();
@@ -1870,6 +2136,11 @@
     } catch {
       /* storage may be unavailable */
     }
+  }
+
+  function cyclePinMode() {
+    const next = PIN_MODES[(PIN_MODES.indexOf(state.pinMode) + 1) % PIN_MODES.length];
+    setPinMode(next);
   }
 
   function loadLabels() {
@@ -1935,16 +2206,17 @@
       if (state.draft) closeComposer();
     });
     els.copyBtn.addEventListener('click', copyLink);
-    els.shareBtn.addEventListener('click', shareLink);
-    els.listCopyBtn.addEventListener('click', copyLink);
-    els.listShareBtn.addEventListener('click', shareLink);
+    /* A share sheet is what the primary button is for; where there is none it
+       is simply a copy button. Decide per click so the two always agree. */
+    els.shareBtn.addEventListener('click', () => {
+      if (navigator.share) shareLink(); else copyLink();
+    });
     els.editBtn.addEventListener('click', () => {
       if (state.selected === null) return;
       startPicking({ editing: true });
     });
     els.removeBtn.addEventListener('click', removeSelected);
-    els.problemsBtn.addEventListener('click', openProblems);
-    els.problemsClose.addEventListener('click', closeProblems);
+    els.problemsBtn.addEventListener('click', toggleProblems);
     els.prevPin.addEventListener('click', () => stepPin(-1));
     els.nextPin.addEventListener('click', () => stepPin(1));
 
@@ -1960,6 +2232,19 @@
     els.saved.addEventListener('close', () => {
       resetSavedDelete();
       clearSavedUndo();
+    });
+
+    els.exportBtn.addEventListener('click', () => openTransfer('export'));
+    els.importBtn.addEventListener('click', () => openTransfer('import'));
+    els.importFile.addEventListener('change', handleImportFile);
+    for (const button of els.transfer.querySelectorAll('[data-choice]')) {
+      button.addEventListener('click', () => chooseTransfer(button.dataset.choice));
+    }
+    for (const button of document.querySelectorAll('[data-transfer-close]')) {
+      button.addEventListener('click', () => els.transfer.close());
+    }
+    els.transfer.addEventListener('click', (event) => {
+      if (event.target === els.transfer) els.transfer.close();
     });
 
     els.resetBtn.addEventListener('click', openReset);
@@ -1990,12 +2275,11 @@
     });
 
     els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
-    for (const button of els.displayModes.querySelectorAll('button')) {
-      button.addEventListener('click', () => setPinMode(button.dataset.mode));
-    }
+    els.pinSizeBtn.addEventListener('click', cyclePinMode);
     $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
     $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
     $('zoomFit').addEventListener('click', () => {
+      endZoomPeek();
       centreOn(0.5, 0.5, 1, true);
     });
 
@@ -2032,8 +2316,7 @@
     els.composer.addEventListener('click', (event) => {
       if (event.target !== els.composer) return;
       // A tap that opened the sheet can still deliver its click to the backdrop.
-      if (performance.now() - openedAt < 450) return;
-      els.composer.close();
+      if (performance.now() - openedAt < 450) return;      els.composer.close();
     });
 
     document.addEventListener('keydown', (event) => {
@@ -2045,7 +2328,8 @@
         closeProblems();
         return;
       }
-      if (els.composer.open || els.saved.open || els.reset.open || els.pinForm.contains(event.target)) return;
+      if (els.composer.open || els.saved.open || els.reset.open || els.transfer.open
+        || els.pinForm.contains(event.target)) return;
       if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
 
       const step = event.shiftKey ? 120 : 44;
@@ -2130,6 +2414,7 @@
     state.pinMode = loadPinMode();
     bind();
     applyPinMode();
+    setupShareButtons();
 
     const board = readBoard(location.hash);
     if (board.length) {

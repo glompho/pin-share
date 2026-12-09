@@ -30,19 +30,10 @@
     </div>
 
     <div class="map-tools">
-      <div class="map-modes">
-        <div class="display-modes" id="displayModes" role="group" aria-label="Pin display">
-          <button type="button" data-mode="pin" aria-pressed="true" title="Full pins" aria-label="Show full pins">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
-          </button>
-          <button type="button" data-mode="dot" aria-pressed="false" title="Dots only" aria-label="Show pins as dots">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
-          </button>
-          <button type="button" data-mode="tiny" aria-pressed="false" title="Tiny pins" aria-label="Show tiny numbered pins">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/></svg>
-          </button>
-        </div>
-      </div>
+      <button class="map-tool" id="pinSizeBtn" type="button" aria-label="Pin size: full pins" title="Pin size: full pins">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
+        <span id="pinSizeText">Full pins</span>
+      </button>
       <button class="map-tool" id="addBtn" type="button" aria-label="Add a pin" title="Add a pin" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span>Add pin</span>
@@ -59,7 +50,7 @@
         </svg>
         <span id="labelsText">Hide Places</span>
       </button>
-      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved boards" title="Saved boards">
+      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved sets" title="Saved sets">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>
         <span>Saved</span>
       </button>
@@ -87,34 +78,38 @@
   </button>
 
   <section class="card" id="card" hidden>
-    <div class="card__details" id="cardDetails">
-      <div class="card__head">
-        <span class="card__disc" id="spotDisc" aria-hidden="true"></span>
-        <div class="card__names">
-          <h2 class="card__title" id="spotTitle">A spot</h2>
-          <p class="card__area" id="spotArea">on the plan</p>
-        </div>
+    <div class="card__head">
+      <span class="card__disc" id="spotDisc" aria-hidden="true"></span>
+      <div class="card__names">
+        <h2 class="card__title" id="spotTitle">A spot</h2>
+        <p class="card__area" id="spotArea">on the plan</p>
+      </div>
+      <div class="card__headnav">
+        <button class="card__step" id="prevPin" type="button" aria-label="Previous pin" title="Previous pin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+        </button>
+        <button class="card__pos" id="problemsBtn" type="button" title="All problems">
+          <span id="pinPos">1 / 1</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        </button>
+        <button class="card__step" id="nextPin" type="button" aria-label="Next pin" title="Next pin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
         <button class="card__hide" id="cardHide" type="button" aria-label="Hide pin details" title="Hide pin details">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
       </div>
-      <div class="card__nav" id="pinNav" hidden>
-        <button class="card__step" id="prevPin" type="button" aria-label="Previous pin" title="Previous pin">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
-        </button>
-        <span class="card__pos" id="pinPos" aria-live="polite">1 / 1</span>
-        <button class="card__step" id="nextPin" type="button" aria-label="Next pin" title="Next pin">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        </button>
-      </div>
+    </div>
+
+    <div class="card__details" id="cardDetails">
       <p class="card__note" id="spotCaption" hidden></p>
       <div class="card__actions">
-        <button class="btn btn--primary" id="copyBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
-          Copy link
-        </button>
-        <button class="iconbtn" id="shareBtn" type="button" aria-label="Share this board" title="Share">
+        <button class="btn btn--primary" id="shareBtn" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
+          <span id="shareBtnText">Share</span>
+        </button>
+        <button class="iconbtn" id="copyBtn" type="button" aria-label="Copy the link" title="Copy the link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
         </button>
         <button class="iconbtn" id="locateBtn" type="button" aria-label="Find pin" title="Find pin">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
@@ -124,30 +119,11 @@
         <button type="button" id="editBtn">Edit pin</button>
         <span aria-hidden="true">·</span>
         <button type="button" id="removeBtn">Remove</button>
-        <span aria-hidden="true" id="problemsSep" hidden>·</span>
-        <button type="button" id="problemsBtn" hidden>Problems (<span id="problemsCount">0</span>)</button>
-        <span aria-hidden="true" id="resetSep" hidden>·</span>
-        <button type="button" id="resetBtn" hidden>Start again</button>
       </div>
     </div>
 
     <div class="card__list" id="cardList" hidden>
-      <div class="card__listhead">
-        <span class="card__listtitle">Problems <span class="card__listcount" id="listCount">0</span></span>
-        <button class="card__back" id="problemsClose" type="button" aria-label="Back to pin details" title="Back to pin details">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
-      </div>
       <ul class="problem-list" id="problemList"></ul>
-      <div class="card__actions">
-        <button class="btn btn--primary" id="listCopyBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
-          Copy link
-        </button>
-        <button class="iconbtn" id="listShareBtn" type="button" aria-label="Share this board" title="Share">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
-        </button>
-      </div>
     </div>
   </section>
 </main>
@@ -204,7 +180,7 @@
     <div class="sheet__head">
       <div>
         <p class="eyebrow">On this device</p>
-        <h2 id="savedTitle">Saved boards</h2>
+        <h2 id="savedTitle">Saved sets</h2>
       </div>
       <button class="iconbtn" type="button" data-saved-close aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
@@ -213,7 +189,7 @@
 
     <form class="saved-form" id="savedForm">
       <label class="field">
-        <span class="field__label" for="savedName">Save this board as</span>
+        <span class="field__label" for="savedName">Save as set</span>
         <div class="saved-form__row">
           <input id="savedName" type="text" maxlength="40" placeholder="Sunday session" autocomplete="off">
           <button class="btn btn--primary" type="submit">Save</button>
@@ -227,6 +203,43 @@
 
     <ul class="saved-list" id="savedList"></ul>
     <p class="saved-empty" id="savedEmpty">Nothing saved yet.</p>
+
+    <div class="sets-actions">
+      <button type="button" id="exportBtn">Export…</button>
+      <button type="button" id="importBtn">Import…</button>
+      <button type="button" id="resetBtn" class="sets-actions__end">Start again…</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="transfer" aria-labelledby="transferTitle" tabindex="-1">
+  <div class="sheet sheet--transfer">
+    <div class="sheet__head">
+      <div>
+        <p class="eyebrow" id="transferEyebrow">Saved sets</p>
+        <h2 id="transferTitle">Export sets</h2>
+      </div>
+      <button class="iconbtn" type="button" data-transfer-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <p class="sheet__hint" id="transferHint">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
+      <span id="transferHintText">Choose what to put in the file.</span>
+    </p>
+
+    <div class="transfer-choices">
+      <button type="button" class="transfer-choice" data-choice="sets" id="transferSets">
+        <span class="transfer-choice__title">Saved sets</span>
+        <span class="transfer-choice__meta" id="transferSetsMeta">Just the saved sets</span>
+      </button>
+      <button type="button" class="transfer-choice" data-choice="all" id="transferAll">
+        <span class="transfer-choice__title">Everything</span>
+        <span class="transfer-choice__meta" id="transferAllMeta">Sets, this board and display settings</span>
+      </button>
+    </div>
   </div>
 </dialog>
 
@@ -244,7 +257,7 @@
     </div>
 
     <label class="field">
-      <span class="field__label" for="resetName">Save this board first <span class="optional">optional</span></span>
+      <span class="field__label" for="resetName">Save as a set first <span class="optional">optional</span></span>
       <div class="saved-form__row">
         <input id="resetName" type="text" maxlength="40" placeholder="Sunday session" autocomplete="off">
       </div>

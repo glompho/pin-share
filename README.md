@@ -19,8 +19,8 @@ plan and the font are inlined, and the pins live in the URL.
    in the note is used; the first number in the note fills the **Number** field.
 3. **Create link** puts the board in the address bar and copies it — including which pin is
    selected. Send it.
-4. Tap a pin to select it, use the card's **‹ / ›** to walk the board, or **Problems (n)**
-   to swap the card for the list and jump between them.
+4. Tap a pin to select it and use the card's **‹ / ›** to walk the board; tap the pin
+   counter (**1 / 3**) to swap the card for the list and jump between them.
 
 ![The composer](docs/composer.png)
 
@@ -30,19 +30,21 @@ plan and the font are inlined, and the pins live in the URL.
 - **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
   followed by Murple 25 — while a colour or number typed in the note still wins.
 - **Edit pin** moves it. **Remove** asks once, then deletes it — and leaves an **Undo** in
-  the toast. Deleting a saved board leaves an **Undo** in the dialog.
-- **‹ / ›** in the card steps through the pins and re-centres on each one.
+  the toast. Deleting a saved set leaves an **Undo** in the dialog.
+- **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
+  counter between them opens the list of every pin.
 - **Find pin** (the crosshair in the card) zooms to the selected pin wherever the plan has
   been panned.
-- **Problems (n)** replaces the card with a scrollable list; pick a row to go back to that
-  pin's details.
-- **Saved** keeps the current board in this browser under a name; load or delete it later
-  (delete asks once, then offers Undo).
-- **Start again** clears every pin. It offers to save the current board under a name first,
-  and leaves an **Undo** in the toast.
-- **Pin display** — the segmented control on the right shows full pins, numbered dots, or
-  tiny numbered dots. The choice is remembered. The numbered heads always use the small
-  size.
+- **Share** is the card's one action: it opens the share sheet, or copies the link where the
+  browser has none.
+- **Saved** keeps the current board in this browser as a named set; tap a set to load it, or
+  use its **…** menu to delete it (delete asks once, then offers Undo). **Export…** and
+  **Import…** move sets between devices as a JSON file — pick **Saved sets** for just the
+  sets, or **Everything** to carry the current board and display settings too.
+- **Start again…** in the saved-sets dialog clears every pin. It offers to save the current
+  board under a name first, and leaves an **Undo** in the toast.
+- **Pin size** — one button on the right cycles full pins → numbered dots → tiny numbered
+  dots. The choice is remembered. The numbered heads always use the small size.
 - **Markers** — each pin's number bubble keeps a remembered spot around its pin.
   Selecting a pin or adding another never shuffles the settled ones; a bubble only
   moves when it would overlap another, and the stem still points at the exact spot.
@@ -51,13 +53,13 @@ plan and the font are inlined, and the pins live in the URL.
 - **Hide Places** hides the area names (the button becomes **Show Places**); the chevron on
   the card tucks it away, and a **Details** button brings it back.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
-  focus.
+  focus. The zoom buttons only appear once the plan is zoomed in.
 
 ![Dots only](docs/dots.png)
 
 ![The problems list in the card](docs/card-list.png)
 
-![Saved boards](docs/saved.png)
+![Saved sets](docs/saved.png)
 
 On a phone the card docks to the bottom, the zoom buttons move to the top of the screen,
 and the remaining controls share one row at the bottom, where a collapsed card becomes an
@@ -109,7 +111,7 @@ src/map.svg              the hand-drawn plan
 test/board.test.mjs      unit tests for src/board.mjs (18)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (159)
+check.mjs                browser checks (175)
 check-edge.mjs           edge cases (45)
 docs/                    screenshots
 .github/workflows/ci.yml  CI: install + npm run verify
@@ -119,7 +121,7 @@ docs/                    screenshots
 npm ci
 npm test               # 18 unit tests, no browser needed
 npm run build
-npm run check          # 159 browser checks
+npm run check          # 175 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run docs           # regenerate docs/*.png (only when you want to)
@@ -146,6 +148,6 @@ label in the plan and rebuild — nothing to keep in sync by hand.
 
 - Up to 40 pins per link. Long links warn when copied — notes are what stretch them.
 - Notes ≤140 characters.
-- Up to 25 saved boards per browser; they live in `localStorage`, on that device only.
-- Nothing is uploaded. The link is the whole board; only saved boards and display
+- Up to 25 saved sets per browser; they live in `localStorage`, on that device only.
+- Nothing is uploaded. The link is the whole board; only saved sets and display
   preferences stay in this browser.

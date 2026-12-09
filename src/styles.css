@@ -62,7 +62,8 @@ button { cursor: pointer; }
 .card__head {
   display: flex;
   align-items: center;
-  gap: 11px;
+  flex-wrap: wrap;
+  gap: 4px 11px;
 }
 
 .card__disc {
@@ -76,7 +77,14 @@ button { cursor: pointer; }
   box-shadow: inset 0 0 0 2px rgba(255, 253, 248, 0.5);
 }
 
-.card__names { min-width: 0; }
+/* The name gives way to the stepper rather than wrapping itself. */
+.card__names { flex: 1 1 auto; min-width: 0; }
+
+.card__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 .card__hide {
   display: grid;
@@ -161,37 +169,54 @@ button { cursor: pointer; }
 
 /* --------------------------------------------------------------- card nav --- */
 .card__nav {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 8px;
+  display: none;
 }
 
 .card__step {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--ink-soft);
-  transition: background 0.15s ease, border-color 0.15s ease;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.card__step:hover { background: var(--paper-deep); border-color: var(--ink-soft); }
+.card__step:hover { background: var(--paper-deep); color: var(--ink); }
 .card__step svg { width: 15px; height: 15px; }
 
+/* The pin counter doubles as the problems-list toggle. It stays in the card
+   head when the card is showing the list, so the toggle never vanishes. */
 .card__pos {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-width: 44px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--faint);
-  text-align: center;
   font-variant-numeric: tabular-nums;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
+
+.card__pos:hover { background: var(--paper-deep); color: var(--ink-soft); }
+.card__pos svg { width: 13px; height: 13px; }
+.card__pos[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.card__headnav { display: flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
+.card__headnav .card__hide { margin-left: 0; }
 
 /* ------------------------------------------------------------------ prompt --- */
 .prompt {
@@ -576,7 +601,7 @@ body.is-picking .viewport:active { cursor: crosshair; }
   color: var(--faint);
 }
 
-/* ---------------------------------------------------------- saved boards --- */
+/* ---------------------------------------------------------- saved sets --- */
 .sheet--saved {
   width: min(420px, calc(100vw - 32px));
   gap: 16px;
@@ -627,6 +652,58 @@ body.is-picking .viewport:active { cursor: crosshair; }
   text-underline-offset: 2px;
 }
 
+.sets-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.sets-actions button {
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--ink-soft);
+}
+
+.sets-actions button:hover { background: var(--paper-deep); border-color: var(--ink-soft); }
+.sets-actions__end { margin-left: auto; }
+.sets-actions__end:hover { color: var(--accent-deep); border-color: var(--accent); }
+
+/* Export… / Import… ask what the file should hold. */
+.sheet--transfer {
+  width: min(420px, calc(100vw - 32px));
+  gap: 14px;
+}
+
+.transfer-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.transfer-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--surface);
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.transfer-choice:hover { background: var(--sunken); border-color: var(--ink-soft); }
+.transfer-choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.transfer-choice__title { font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.transfer-choice__meta { font-size: 10.5px; color: var(--muted); }
+
 .saved-list {
   display: flex;
   flex-direction: column;
@@ -641,13 +718,27 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .saved {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 8px 9px;
   border-radius: 9px;
 }
 
 .saved:hover { background: var(--sunken); }
-.saved__body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+
+/* Tapping the row loads the set; "…" opens the per-set actions. */
+.saved__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+}
+.saved__body:hover .saved__name { color: var(--accent-deep); }
 .saved__name {
   overflow: hidden;
   font-size: 12.5px;
@@ -657,30 +748,42 @@ body.is-picking .viewport:active { cursor: crosshair; }
 }
 .saved__meta { font-size: 9.5px; color: var(--faint); }
 
-.saved__load {
+.saved__more {
+  flex: none;
+  width: 28px;
   height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--surface);
-  font-size: 10.5px;
-  font-weight: 650;
-  color: var(--ink-soft);
-}
-.saved__load:hover { border-color: var(--ink-soft); }
-
-.saved__delete {
-  height: 28px;
-  padding: 0 9px;
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--faint);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+.saved__more:hover { background: var(--paper-deep); color: var(--ink-soft); }
+.saved__more[aria-expanded="true"] { background: var(--paper-deep); color: var(--ink); }
+
+.saved__menu {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.saved__delete {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-soft);
   font-size: 10.5px;
   font-weight: 650;
 }
-.saved__delete:hover { background: var(--paper-deep); color: var(--accent-deep); }
-.saved__delete.is-armed { background: var(--accent-soft); color: var(--accent-deep); }
+.saved__delete:hover { background: var(--paper-deep); color: var(--accent-deep); border-color: var(--accent); }
+.saved__delete.is-armed { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
 
 .saved-empty {
   margin: 0;
@@ -700,39 +803,20 @@ body.is-picking .viewport:active { cursor: crosshair; }
   gap: 8px;
 }
 
-.display-modes {
-  display: flex;
-  overflow: hidden;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--surface);
+#pinSizeBtn[data-mode="dot"],
+#pinSizeBtn[data-mode="tiny"] { color: var(--ink); }
+
+/* Zoom only matters once the plan is zoomed in: at fit the column is tucked
+   away, and reappears (with a short peek) as soon as a zoom begins. */
+.zoom {
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
-.map-modes {
-  display: flex;
-  justify-content: flex-end;
+body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
 }
-
-.display-modes button {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-right: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink-soft);
-}
-
-.display-modes button:last-child { border-right: 0; }
-.display-modes button:hover { background: var(--paper-deep); }
-
-.display-modes button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--surface);
-}
-
-.display-modes svg { width: 16px; height: 16px; }
 
 .map-tool {
   display: inline-flex;
