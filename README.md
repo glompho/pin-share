@@ -43,7 +43,8 @@ plan and the font are inlined, and the pins live in the URL.
 - **Markers** — each pin's number bubble keeps a remembered spot around its pin.
   Selecting a pin or adding another never shuffles the settled ones; a bubble only
   moves when it would overlap another, and the stem still points at the exact spot.
-  **Tidy** re-lays the whole board out if it has drifted.
+  **Tidy** re-lays the whole board out if it has drifted. Spots are visual only —
+  they aren't stored in the link.
 - **Place Labels** hides the area names; the chevron on the card tucks it away, and
   **Details** brings it back.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
@@ -94,6 +95,7 @@ Cloudflare Pages or any bucket.
 ```
 index.html               the built, self-contained page (generated — don't edit)
 package.json             npm scripts, Node engine, pinned puppeteer-core
+package-lock.json        locked dependency tree (CI installs with npm ci)
 src/index.template.html  source: the markup
 src/styles.css           source: the stylesheet
 src/app.js               source: the application script
@@ -123,6 +125,9 @@ The browser checks reuse a Chrome already listening on
 `http://127.0.0.1:9222` (override with `PIN_SHARE_CDP`); if none is running they
 launch Chrome themselves, or use `CHROME_PATH`. Screenshots are opt-in, so a
 normal test run never dirties `docs/`.
+
+The checks need Node 20+ and Chrome/Chromium. CI runs `npm run verify` on every
+push and pull request.
 
 `src/board.mjs` is inlined into the page at build time (with its `export`
 keywords stripped) and imported directly by the unit tests, so the page and the
