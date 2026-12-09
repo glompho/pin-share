@@ -37,6 +37,7 @@ const view = await page.evaluate(() => ({
   bubble: Boolean(document.querySelector('.pin__bubble')),
   stem: Boolean(document.querySelector('.pin__stem')),
   pinNumber: document.querySelector('.pin__num')?.textContent,
+  pinSelect: getComputedStyle(document.querySelector('.pin')).userSelect,
   zoom: document.getElementById('stage').style.transform,
   pinScale: getComputedStyle(document.getElementById('stage')).getPropertyValue('--pin-scale'),
   font: getComputedStyle(document.querySelector('.card__title')).fontFamily,
@@ -48,6 +49,7 @@ check('link → card shown, prompt hidden', !view.cardHidden && view.promptHidde
 check('link → document title', view.docTitle === 'Nice crimp by the arêtes — Pinboard', view.docTitle);
 check('link → one pin marker', view.pinCount === 1, String(view.pinCount));
 check('link → pin draws a bubble and stem', view.bubble && view.stem);
+check('pin numbers cannot be selected', view.pinSelect === 'none', view.pinSelect);
 check('link → number on the pin', view.pinNumber === '24', view.pinNumber);
 check('link → opens zoomed on the spot', /scale\(1\.45\)/.test(view.zoom), view.zoom);
 check('heading font is Excalifont', view.font.includes('Excalifont'), view.font);
