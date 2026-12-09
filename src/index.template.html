@@ -2868,6 +2868,137 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       : 'Link copied');
   }
 
+  /* ---------------------------------------------------------- share image --- */
+
+  /* The native share sheet can carry a real image: the plan with only the
+     selected pin on it, so the recipient sees the spot, not the whole board. */
+  const PREVIEW_WIDTH = 1200;
+
+  function loadImage(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('plan failed to load'));
+      img.src = url;
+    });
+  }
+
+  function drawMarker(ctx, cx, cy, radius, colourId, number) {
+    const colour = colourFor(colourId);
+    const colours = colour ? colour.colours : ['#3a352c'];
+    const ink = colour ? colour.ink : '#fffdf8';
+    const dotR = radius * 0.16;
+    const bubbleY = cy - radius * 1.75;
+
+    ctx.save();
+    ctx.strokeStyle = colours[0];
+    ctx.lineWidth = Math.max(2, radius * 0.07);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, bubbleY);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, dotR + radius * 0.1, 0, Math.PI * 2);
+    ctx.strokeStyle = '#1d1a15';
+    ctx.lineWidth = Math.max(1, radius * 0.03);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, dotR + radius * 0.06, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fffdf8';
+    ctx.lineWidth = Math.max(1, radius * 0.03);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
+    ctx.fillStyle = colours[0];
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, bubbleY, radius, 0, Math.PI * 2);
+    if (colours.length > 1) {
+      const g = ctx.createLinearGradient(cx - radius, bubbleY - radius, cx + radius, bubbleY + radius);
+      g.addColorStop(0, colours[0]);
+      g.addColorStop(0.499, colours[0]);
+      g.addColorStop(0.5, colours[1]);
+      g.addColorStop(1, colours[1]);
+      ctx.fillStyle = g;
+    } else {
+      ctx.fillStyle = colours[0];
+    }
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, radius * 0.105);
+    ctx.strokeStyle = '#1d1a15';
+    ctx.stroke();
+    ctx.restore();
+
+    if (number) {
+      ctx.save();
+      ctx.font = `750 ${radius * 0.66}px Inter, ui-sans-serif, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = radius * 0.1;
+      ctx.strokeStyle = '#1d1a15';
+      ctx.fillStyle = '#fff';
+      ctx.strokeText(number, cx, bubbleY + radius * 0.03);
+      ctx.fillText(number, cx, bubbleY + radius * 0.03);
+      ctx.restore();
+      return;
+    }
+
+    ctx.save();
+    const size = radius * 0.9;
+    ctx.translate(cx - size / 2, bubbleY - size / 2);
+    ctx.scale(size / 24, size / 24);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D('M4.5 4.5h8l7 7-8 8-7-7v-8Z'));
+    const hole = new Path2D();
+    hole.arc(8.5, 8.5, 1.2, 0, Math.PI * 2);
+    ctx.stroke(hole);
+    ctx.restore();
+  }
+
+  async function buildPreviewFile() {
+    if (state.selected === null || !state.pins[state.selected]) return null;
+    const pin = state.pins[state.selected];
+    const svg = document.querySelector('#plan svg');
+    if (!svg) return null;
+
+    const width = PREVIEW_WIDTH;
+    const height = Math.round((width * MAP.h) / MAP.w);
+    const clone = svg.cloneNode(true);
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(width));
+    clone.setAttribute('height', String(height));
+    const xml = new XMLSerializer().serializeToString(clone);
+    const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
+
+    try {
+      const img = await loadImage(url);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(img, 0, 0, width, height);
+      drawMarker(ctx, pin.x * width, pin.y * height, width * 0.05, pin.colour, pin.number);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      return blob ? new File([blob], 'pinboard.png', { type: 'image/png' }) : null;
+    } catch {
+      return null;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
   async function shareLink() {
     if (!state.pins.length) return;
     const url = urlFor(state.pins);
@@ -2879,6 +3010,19 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
         const area = cap(nearestArea(pin.x, pin.y));
         return pin.caption ? `${pin.caption} — ${area}, The Climbing Works` : `${area} — The Climbing Works`;
       })();
+
+    /* Where the platform can share files, send a real image of the pin. */
+    if (navigator.share && navigator.canShare) {
+      try {
+        const file = await buildPreviewFile();
+        if (file && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: 'Pinboard', text: `${text}\n${url}` });
+          return;
+        }
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+      }
+    }
 
     if (navigator.share) {
       try {

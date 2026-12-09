@@ -550,6 +550,32 @@ check('board → marker bubbles keep clear of the walls',
   boardBubbles.onWall === 0,
   JSON.stringify(boardBubbles));
 
+/* Where the platform can share files, the share sheet gets a per-pin image. */
+await page.evaluate(() => {
+  window.__share = null;
+  navigator.canShare = (data) => Boolean(data && data.files && data.files.length);
+  navigator.share = async (data) => { window.__share = data; };
+});
+await page.click('#shareBtn');
+await page.waitForFunction(() => window.__share !== null, { timeout: 8000 });
+const shareImage = await page.evaluate(async () => {
+  const data = window.__share;
+  const file = data && data.files && data.files[0];
+  if (!file) return { files: data && data.files ? data.files.length : 0 };
+  const bitmap = await createImageBitmap(file);
+  return {
+    files: data.files.length,
+    type: file.type,
+    size: file.size,
+    width: bitmap.width,
+    height: bitmap.height,
+  };
+});
+check('share → carries a per-pin image',
+  shareImage.files === 1 && shareImage.type === 'image/png'
+    && shareImage.size > 1000 && shareImage.width === 1200 && shareImage.height > 1000,
+  JSON.stringify(shareImage));
+
 await new Promise((r) => setTimeout(r, 400));
 await page.evaluate(() => document.activeElement?.blur());
 await page.screenshot({ path: 'pin-share/docs/board.png' });
@@ -781,7 +807,7 @@ const longToast = await page.evaluate(() => document.getElementById('toast').tex
 check('long links warn when copied', /long/i.test(longToast), longToast);
 
 /* 7 — network + console */
-const nonFile = requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:'));
+const nonFile = requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:') && !u.startsWith('blob:'));
 check('no external requests', nonFile.length === 0, nonFile.join(', '));
 check('no console errors', errors.length === 0, errors.join(' | '));
 
