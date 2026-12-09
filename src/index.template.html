@@ -43,13 +43,6 @@
           </button>
         </div>
       </div>
-      <div class="map-modes">
-        <div class="display-modes head-sizes" id="headSizes" role="group" aria-label="Pin head size">
-          <button type="button" data-head="s" aria-pressed="false" title="Small heads" aria-label="Small heads">S</button>
-          <button type="button" data-head="m" aria-pressed="true" title="Medium heads" aria-label="Medium heads">M</button>
-          <button type="button" data-head="l" aria-pressed="false" title="Large heads" aria-label="Large heads">L</button>
-        </div>
-      </div>
       <button class="map-tool" id="addBtn" type="button" aria-label="Add a pin" title="Add a pin" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span>Add pin</span>
@@ -58,21 +51,21 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
         <span>Tidy</span>
       </button>
-      <button class="map-tool" id="locateBtn" type="button" aria-label="Centre on the pin" title="Centre on the pin" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-        <span>Find pin</span>
-      </button>
-      <button class="map-tool" id="labelsBtn" type="button" aria-pressed="true" aria-label="Hide place labels" title="Hide place labels">
+      <button class="map-tool" id="labelsBtn" type="button" aria-pressed="true" aria-label="Hide Places" title="Hide Places">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2.5 12S6 5.6 12 5.6 21.5 12 21.5 12 18 18.4 12 18.4 2.5 12 2.5 12Z"/>
           <circle cx="12" cy="12" r="3"/>
           <path class="eye-slash" d="M4 4 20 20"/>
         </svg>
-        <span>Place Labels</span>
+        <span id="labelsText">Hide Places</span>
       </button>
       <button class="map-tool" id="savedBtn" type="button" aria-label="Saved boards" title="Saved boards">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>
         <span>Saved</span>
+      </button>
+      <button class="map-tool card-show" id="cardShow" type="button" aria-label="Show pin details" title="Show pin details" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8v.01"/></svg>
+        <span>Details</span>
       </button>
       <div class="zoom" role="group" aria-label="Zoom">
         <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">
@@ -123,6 +116,9 @@
         <button class="iconbtn" id="shareBtn" type="button" aria-label="Share this board" title="Share">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
         </button>
+        <button class="iconbtn" id="locateBtn" type="button" aria-label="Find pin" title="Find pin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+        </button>
       </div>
       <div class="card__minor">
         <button type="button" id="editBtn">Edit pin</button>
@@ -152,11 +148,6 @@
       </div>
     </div>
   </section>
-
-  <button class="card-show" id="cardShow" type="button" aria-label="Show pin details" title="Show pin details" hidden>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8v.01"/></svg>
-    <span id="cardShowLabel">Details</span>
-  </button>
 </main>
 
 <dialog id="composer" aria-labelledby="composerTitle" tabindex="-1">

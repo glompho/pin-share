@@ -32,21 +32,22 @@ plan and the font are inlined, and the pins live in the URL.
 - **Edit pin** moves it. **Remove** asks once, then deletes it — and leaves an **Undo** in
   the toast. Deleting a saved board leaves an **Undo** in the dialog.
 - **‹ / ›** in the card steps through the pins and re-centres on each one.
+- **Find pin** (the crosshair in the card) zooms to the selected pin wherever the plan has
+  been panned.
 - **Problems (n)** replaces the card with a scrollable list; pick a row to go back to that
   pin's details.
 - **Saved** keeps the current board in this browser under a name; load or delete it later
   (delete asks once, then offers Undo).
 - **Pin display** — the segmented control on the right shows full pins, mid-size numbered
-  dots, or hides them. The choice is remembered.
-- **Head size** — the S / M / L control sets how large the numbered pin heads are; the
-  choice is remembered too.
+  dots, or hides them. The choice is remembered. The numbered heads always use the small
+  size.
 - **Markers** — each pin's number bubble keeps a remembered spot around its pin.
   Selecting a pin or adding another never shuffles the settled ones; a bubble only
   moves when it would overlap another, and the stem still points at the exact spot.
   **Tidy** re-lays the whole board out if it has drifted. Spots are visual only —
   they aren't stored in the link.
-- **Place Labels** hides the area names; the chevron on the card tucks it away, and
-  **Details** brings it back.
+- **Hide Places** hides the area names (the button becomes **Show Places**); the chevron on
+  the card tucks it away, and a **Details** button brings it back.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
   focus.
 
@@ -56,7 +57,9 @@ plan and the font are inlined, and the pins live in the URL.
 
 ![Saved boards](docs/saved.png)
 
-On a phone the card docks to the bottom and the composer becomes a sheet:
+On a phone the card docks to the bottom, the zoom buttons move to the top of the screen,
+and the remaining controls share one row at the bottom, where a collapsed card becomes an
+**i** button. The composer becomes a sheet:
 
 ![On a phone](docs/mobile.png)
 
@@ -104,7 +107,7 @@ src/map.svg              the hand-drawn plan
 test/board.test.mjs      unit tests for src/board.mjs (18)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (135)
+check.mjs                browser checks (151)
 check-edge.mjs           edge cases (45)
 docs/                    screenshots
 .github/workflows/ci.yml  CI: install + npm run verify
@@ -114,7 +117,7 @@ docs/                    screenshots
 npm ci
 npm test               # 18 unit tests, no browser needed
 npm run build
-npm run check          # 135 browser checks
+npm run check          # 151 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run docs           # regenerate docs/*.png (only when you want to)

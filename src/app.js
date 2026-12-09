@@ -53,8 +53,8 @@
     nextPin: $('nextPin'),
     locateBtn: $('locateBtn'),
     labelsBtn: $('labelsBtn'),
+    labelsText: $('labelsText'),
     displayModes: $('displayModes'),
-    headSizes: $('headSizes'),
     savedBtn: $('savedBtn'),
     pickbar: $('pickbar'),
     pickText: $('pickText'),
@@ -100,7 +100,6 @@
     details: true,
     cardView: 'details',
     pinMode: 'pin',
-    headSize: 'm',
     editing: false,
     editingIndex: null,
   };
@@ -179,9 +178,8 @@
 
   function chromeHeight() {
     const card = els.card.hidden ? 0 : els.card.offsetHeight;
-    const show = els.cardShow.hidden ? 0 : els.cardShow.offsetHeight;
     const prompt = els.dropBtn.hidden ? 0 : els.dropBtn.offsetHeight;
-    return Math.max(card, show, prompt);
+    return Math.max(card, prompt);
   }
 
   function insets() {
@@ -443,7 +441,6 @@
     els.dropBtn.hidden = hasPins;
     els.addBtn.hidden = !hasPins;
     els.tidyBtn.hidden = state.pins.length < 2;
-    els.locateBtn.hidden = !hasSelection;
     els.problemsBtn.hidden = state.pins.length < 2;
     els.problemsSep.hidden = state.pins.length < 2;
     els.problemsCount.textContent = String(state.pins.length);
@@ -1755,10 +1752,12 @@
   function setLabels(visible) {
     state.labels = Boolean(visible);
     els.stage.classList.toggle('labels-off', !state.labels);
-    const label = state.labels ? 'Hide place labels' : 'Show place labels';
+    /* The button names the action, so its label flips with the state. */
+    const label = state.labels ? 'Hide Places' : 'Show Places';
     els.labelsBtn.setAttribute('aria-pressed', String(state.labels));
     els.labelsBtn.setAttribute('aria-label', label);
     els.labelsBtn.title = label;
+    els.labelsText.textContent = label;
     try {
       localStorage.setItem(LABELS_KEY, state.labels ? '1' : '0');
     } catch {
@@ -1793,38 +1792,6 @@
     if (mode === 'pin') placeBubbles(); else resetBubbleStyles();
     try {
       localStorage.setItem(MODE_KEY, mode);
-    } catch {
-      /* storage may be unavailable */
-    }
-  }
-
-  /* Pin head size: small, medium or large. */
-  const HEAD_KEY = 'pinboard.head.v1';
-  const HEAD_SCALE = { s: 0.8, m: 1, l: 1.25 };
-
-  function loadHeadSize() {
-    try {
-      const size = localStorage.getItem(HEAD_KEY);
-      return size === 's' || size === 'l' ? size : 'm';
-    } catch {
-      return 'm';
-    }
-  }
-
-  function applyHeadSize() {
-    els.markers.style.setProperty('--head-scale', String(HEAD_SCALE[state.headSize] || 1));
-    for (const button of els.headSizes.querySelectorAll('button')) {
-      button.setAttribute('aria-pressed', String(button.dataset.head === state.headSize));
-    }
-  }
-
-  function setHeadSize(size) {
-    if (!['s', 'm', 'l'].includes(size) || size === state.headSize) return;
-    state.headSize = size;
-    applyHeadSize();
-    placeBubbles();
-    try {
-      localStorage.setItem(HEAD_KEY, size);
     } catch {
       /* storage may be unavailable */
     }
@@ -1938,9 +1905,6 @@
     els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
     for (const button of els.displayModes.querySelectorAll('button')) {
       button.addEventListener('click', () => setPinMode(button.dataset.mode));
-    }
-    for (const button of els.headSizes.querySelectorAll('button')) {
-      button.addEventListener('click', () => setHeadSize(button.dataset.head));
     }
     $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
     $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
@@ -2077,10 +2041,8 @@
     populateColours();
     setLabels(loadLabels());
     state.pinMode = loadPinMode();
-    state.headSize = loadHeadSize();
     bind();
     applyPinMode();
-    applyHeadSize();
 
     const board = readBoard(location.hash);
     if (board.length) {

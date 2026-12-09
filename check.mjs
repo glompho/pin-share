@@ -89,11 +89,21 @@ await new Promise((r) => setTimeout(r, 300));
 const labelsAfter = await page.evaluate(() => ({
   opacity: getComputedStyle(document.querySelector('.plan text')).opacity,
   pressed: document.getElementById('labelsBtn').getAttribute('aria-pressed'),
+  label: document.getElementById('labelsText').textContent,
+  aria: document.getElementById('labelsBtn').getAttribute('aria-label'),
 }));
 check('labels toggle hides the hand labels', labelsBefore === '1' && labelsAfter.opacity === '0', `${labelsBefore} → ${labelsAfter.opacity}`);
 check('labels toggle updates aria-pressed', labelsAfter.pressed === 'false', labelsAfter.pressed);
+check('labels button offers to show them again',
+  labelsAfter.label === 'Show Places' && labelsAfter.aria === 'Show Places', JSON.stringify(labelsAfter));
 await page.click('#labelsBtn');
 await new Promise((r) => setTimeout(r, 300));
+const labelsBack = await page.evaluate(() => ({
+  label: document.getElementById('labelsText').textContent,
+  pressed: document.getElementById('labelsBtn').getAttribute('aria-pressed'),
+}));
+check('labels button flips back to Hide Places',
+  labelsBack.label === 'Hide Places' && labelsBack.pressed === 'true', JSON.stringify(labelsBack));
 
 /* 2b — pin display modes */
 const modeInfo = () => page.evaluate(() => {
@@ -126,29 +136,45 @@ await new Promise((r) => setTimeout(r, 200));
 const backToPins = await modeInfo();
 check('full pins come back', backToPins.mode === 'pin' && backToPins.stem === 'block', JSON.stringify(backToPins));
 
-/* 2c — pin head size */
-const headInfo = () => page.evaluate(() => ({
-  pressed: [...document.querySelectorAll('#headSizes button')]
-    .find((button) => button.getAttribute('aria-pressed') === 'true')?.dataset.head,
+/* 2c — pin head size is fixed at the smallest */
+const head = await page.evaluate(() => ({
+  control: Boolean(document.getElementById('headSizes')),
+  buttons: document.querySelectorAll('[data-head]').length,
+  scale: getComputedStyle(document.getElementById('markers')).getPropertyValue('--head-scale').trim(),
   width: document.querySelector('.pin__bubble').getBoundingClientRect().width,
 }));
-const headM = await headInfo();
-check('heads default to medium', headM.pressed === 'm', JSON.stringify(headM));
-await page.click('[data-head="s"]');
-await new Promise((r) => setTimeout(r, 200));
-const headS = await headInfo();
-await page.click('[data-head="l"]');
-await new Promise((r) => setTimeout(r, 200));
-const headL = await headInfo();
-check('head size resizes the marker heads',
-  headS.pressed === 's' && headL.pressed === 'l' && headS.width < headM.width && headL.width > headM.width,
-  JSON.stringify({ headM, headS, headL }));
-await page.click('[data-head="m"]');
-await new Promise((r) => setTimeout(r, 200));
+check('the S/M/L head size control is gone', !head.control && head.buttons === 0, JSON.stringify(head));
+check('pin heads stay at the smallest size', head.scale === '0.8' && Math.abs(head.width - 46.4) < 1, JSON.stringify(head));
+
+/* 2d — find pin lives in the card */
+const findPlacement = await page.evaluate(() => {
+  const button = document.getElementById('locateBtn');
+  return {
+    inCard: Boolean(button.closest('#card')),
+    inActions: Boolean(button.closest('.card__actions')),
+    inTools: Boolean(button.closest('.map-tools')),
+    label: button.getAttribute('aria-label'),
+  };
+});
+check('find pin sits in the card actions', findPlacement.inCard && findPlacement.inActions && !findPlacement.inTools, JSON.stringify(findPlacement));
+await page.click('#locateBtn');
+await new Promise((r) => setTimeout(r, 700));
+const found = await page.evaluate(() => {
+  const dot = document.querySelector('.pin__dot').getBoundingClientRect();
+  return {
+    transform: document.getElementById('stage').style.transform,
+    x: Math.round(dot.x + dot.width / 2),
+    y: Math.round(dot.y + dot.height / 2),
+    vw: window.innerWidth,
+    vh: window.innerHeight,
+  };
+});
+check('find pin zooms to the selected pin', /scale\(1\.9\)/.test(found.transform), found.transform);
+check('find pin centres the selected pin',
+  Math.abs(found.x - found.vw / 2) < 20 && Math.abs(found.y - found.vh / 2) < 20, `${found.x},${found.y}`);
 
 await page.evaluate(() => {
   localStorage.removeItem('pinboard.pins.v1');
-  localStorage.removeItem('pinboard.head.v1');
 });
 
 /* 3 — empty landing */
@@ -172,10 +198,25 @@ const hiddenCard = await page.evaluate(() => ({
   card: document.getElementById('card').hidden,
   show: !document.getElementById('cardShow').hidden,
   text: document.getElementById('cardShow').textContent.trim(),
+  inTools: Boolean(document.getElementById('cardShow').closest('.map-tools')),
   focus: document.activeElement.id,
 }));
 check('hide button tucks the card away', hiddenCard.card && hiddenCard.show, JSON.stringify(hiddenCard));
+check('the details toggle joins the map tools', hiddenCard.inTools, JSON.stringify(hiddenCard));
 check('a details button is left behind', hiddenCard.text === 'Details', hiddenCard.text);
+const desktopShow = await page.evaluate(() => {
+  const el = document.getElementById('cardShow');
+  const rect = el.getBoundingClientRect();
+  return {
+    position: getComputedStyle(el).position,
+    left: Math.round(rect.left),
+    bottom: Math.round(window.innerHeight - rect.bottom),
+    label: getComputedStyle(el.querySelector('span')).display !== 'none',
+  };
+});
+check('desktop → details floats bottom-left with its label',
+  desktopShow.position === 'fixed' && desktopShow.left === 18 && desktopShow.bottom === 18 && desktopShow.label,
+  JSON.stringify(desktopShow));
 await page.click('#cardShow');
 const restoredCard = await page.evaluate(() => ({
   card: !document.getElementById('card').hidden,
@@ -887,6 +928,37 @@ check('mobile → the pin is in the visible part of the plan', mobile.pinVisible
 check('mobile → no horizontal overflow', mobile.scrollW <= mobile.innerW + 1, `${mobile.scrollW}/${mobile.innerW}`);
 const modesRight = await page.evaluate(() => Math.round(document.getElementById('displayModes').getBoundingClientRect().right));
 check('mobile → pin modes sit inside the screen', modesRight <= 380, String(modesRight));
+const zoomPosition = await page.evaluate(() => {
+  const zoom = document.querySelector('.zoom').getBoundingClientRect();
+  const card = document.getElementById('card').getBoundingClientRect();
+  return {
+    top: Math.round(zoom.top),
+    bottom: Math.round(zoom.bottom),
+    width: Math.round(zoom.width),
+    height: Math.round(zoom.height),
+    right: Math.round(window.innerWidth - zoom.right),
+    cardTop: Math.round(card.top),
+    viewportH: window.innerHeight,
+  };
+});
+check('mobile → zoom controls move to the top of the screen',
+  zoomPosition.top >= 8 && zoomPosition.bottom < zoomPosition.viewportH / 2, JSON.stringify(zoomPosition));
+check('mobile → zoom controls are a horizontal row', zoomPosition.width > zoomPosition.height, JSON.stringify(zoomPosition));
+check('mobile → zoom controls stay inside the screen', zoomPosition.right >= 0, JSON.stringify(zoomPosition));
+check('mobile → zoom controls clear the card', zoomPosition.bottom < zoomPosition.cardTop, JSON.stringify(zoomPosition));
+
+await page.click('#addBtn');
+await new Promise((r) => setTimeout(r, 250));
+const pickingChrome = await page.evaluate(() => {
+  const zoom = document.querySelector('.zoom').getBoundingClientRect();
+  const pickbar = document.getElementById('pickbar').getBoundingClientRect();
+  const overlap = !(pickbar.left > zoom.right || pickbar.right < zoom.left
+    || pickbar.top > zoom.bottom || pickbar.bottom < zoom.top);
+  return { picking: document.body.classList.contains('is-picking'), overlap };
+});
+check('mobile → picking bar clears the zoom controls', pickingChrome.picking && !pickingChrome.overlap, JSON.stringify(pickingChrome));
+await page.click('#pickCancel');
+await new Promise((r) => setTimeout(r, 250));
 await shot('mobile.png');
 
 await page.click('#zoomFit');
@@ -914,6 +986,39 @@ const freed = await page.evaluate(() => ({
   bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
 }));
 check('mobile → hiding the card gives the plan more room', freed.card && freed.show && freed.bottom > fitBottom + 40, `${fitBottom} → ${freed.bottom}`);
+
+const detailsTool = await page.evaluate(() => {
+  const show = document.getElementById('cardShow');
+  const saved = document.getElementById('savedBtn').getBoundingClientRect();
+  const rect = show.getBoundingClientRect();
+  return {
+    inTools: Boolean(show.closest('.map-tools')),
+    visible: !show.hidden,
+    labelShown: getComputedStyle(show.querySelector('span')).display !== 'none',
+    square: Math.abs(rect.width - rect.height) <= 2,
+    sameRow: Math.abs(rect.top - saved.top) <= 2,
+  };
+});
+check('mobile → details joins the bottom controls', detailsTool.inTools && detailsTool.visible, JSON.stringify(detailsTool));
+check('mobile → collapsed details is an i icon', !detailsTool.labelShown && detailsTool.square, JSON.stringify(detailsTool));
+check('mobile → details sits in the bottom row', detailsTool.sameRow, JSON.stringify(detailsTool));
+
+const toolbar = await page.evaluate(() => {
+  const rect = document.querySelector('.map-tools').getBoundingClientRect();
+  const centres = ['displayModes', 'addBtn', 'labelsBtn', 'savedBtn', 'cardShow']
+    .map((id) => document.getElementById(id).getBoundingClientRect())
+    .map((r) => r.top + r.height / 2);
+  return {
+    height: Math.round(rect.height),
+    left: Math.round(rect.left),
+    right: Math.round(rect.right),
+    vw: window.innerWidth,
+    rowSpread: Math.round(Math.max(...centres) - Math.min(...centres)),
+  };
+});
+check('mobile → all the bottom controls share one line',
+  toolbar.height <= 44 && toolbar.rowSpread <= 4 && toolbar.left >= 0 && toolbar.right <= toolbar.vw,
+  JSON.stringify(toolbar));
 
 await page.click('#cardShow');
 await new Promise((r) => setTimeout(r, 500));

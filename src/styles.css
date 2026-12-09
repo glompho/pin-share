@@ -218,30 +218,6 @@ button { cursor: pointer; }
 .prompt:active { transform: translateY(1px); }
 .prompt svg { width: 17px; height: 17px; }
 
-/* ------------------------------------------------------------- details toggle --- */
-.card-show {
-  position: absolute;
-  left: 18px;
-  bottom: 18px;
-  z-index: 40;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 40px;
-  padding: 0 14px 0 11px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-soft);
-  font-size: 11.5px;
-  font-weight: 650;
-  box-shadow: 0 12px 24px -20px rgba(35, 24, 6, 0.8);
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.card-show:hover { background: var(--paper-deep); border-color: var(--line-strong); }
-.card-show svg { width: 15px; height: 15px; }
-
 /* ---------------------------------------------------------------- buttons --- */
 .btn {
   display: inline-flex;
@@ -343,7 +319,14 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .plan text { transition: opacity 0.22s ease; }
 .stage.labels-off .plan text { opacity: 0; }
 
-.markers { position: absolute; inset: 0; }
+/* --------------------------------------------------------------- markers --- */
+/* Numbered heads always use the small size; --head-scale keeps the one knob
+   that the pin, dot and dense layouts all scale from. */
+.markers {
+  position: absolute;
+  inset: 0;
+  --head-scale: 0.8;
+}
 
 /* -------------------------------------------------------------------- pin --- */
 .pin {
@@ -721,12 +704,6 @@ body.is-picking .viewport:active { cursor: crosshair; }
 
 .display-modes svg { width: 16px; height: 16px; }
 
-.head-sizes button {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
 .map-tool {
   display: inline-flex;
   align-items: center;
@@ -746,6 +723,19 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .map-tool .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
 .map-tool[aria-pressed="false"] { background: var(--accent-soft); border-color: #ecc4b5; color: var(--accent-deep); }
 .map-tool[aria-pressed="false"] .eye-slash { opacity: 1; }
+
+/* On a desktop the collapsed card floats bottom-left, clear of the tool stack;
+   on a phone it is just another tool (see the responsive section). */
+.map-tool.card-show {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  height: 40px;
+  padding: 0 14px 0 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  box-shadow: 0 12px 24px -20px rgba(35, 24, 6, 0.8);
+}
 
 .zoom {
   display: flex;
@@ -1068,32 +1058,45 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
   .prompt:active { transform: translateX(-50%) translateY(1px); }
 
-  .card-show {
-    left: 12px;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    height: 38px;
-  }
-
   .map-tools {
     right: 12px;
-    bottom: calc(var(--chrome-h) + 22px);
+    bottom: calc(var(--chrome-h) + 22px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 6px;
   }
-
-  .map-modes { flex-basis: 100%; }
 
   .map-tool { height: 38px; padding: 0 12px 0 10px; font-size: 11px; }
   .map-tool span { display: none; }
 
-  .zoom { flex-direction: row; }
+  /* All the bottom controls share a single row when they fit; the details
+     toggle is simply one of them on a phone. */
+  .map-tool.card-show {
+    position: static;
+    height: 38px;
+    padding: 0 12px 0 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    box-shadow: none;
+  }
+
+  /* On a phone the zoom buttons move to the top right, out of the card's way;
+     the rest of the tools stay docked above the card. */
+  .zoom {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 12px);
+    right: calc(env(safe-area-inset-right) + 12px);
+    flex-direction: row;
+    border-radius: 10px;
+  }
   .zoom button { width: 40px; height: 40px; border-right: 1px solid var(--line); border-bottom: 0; }
   .zoom button:last-child { border-right: 0; }
 
   .pickbar {
-    top: calc(env(safe-area-inset-top) + 14px);
+    top: calc(env(safe-area-inset-top) + 64px);
     font-size: 11.5px;
     padding: 8px 8px 8px 13px;
   }
