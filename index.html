@@ -2014,19 +2014,59 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   let wallGrid;             // { n, cells: Map<"i,j", [[ax,ay,bx,by], …]> }
   let bubblesTimer = 0;
 
+  /* Parse the plan's own translate/rotate rather than getCTM(), so the wall
+     grid is identical in every engine (getCTM can differ subtly across
+     browsers, e.g. whether it folds in ancestor CSS transforms). */
+  const numRe = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
+  const numsOf = (s) => (s.match(numRe) || []).map(Number);
+
+  function mulMat(a, b) {
+    return {
+      a: a.a * b.a + a.c * b.b,
+      b: a.b * b.a + a.d * b.b,
+      c: a.a * b.c + a.c * b.d,
+      d: a.b * b.c + a.d * b.d,
+      e: a.a * b.e + a.c * b.f + a.e,
+      f: a.b * b.e + a.d * b.f + a.f,
+    };
+  }
+
+  function parseTransform(t) {
+    let m = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    for (const [, kind, argText] of t.matchAll(/(translate|rotate|scale|matrix)\(([^)]*)\)/g)) {
+      const n = numsOf(argText);
+      if (kind === 'translate') {
+        m = mulMat(m, { a: 1, b: 0, c: 0, d: 1, e: n[0], f: n[1] });
+      } else if (kind === 'rotate') {
+        const ang = (n[0] * Math.PI) / 180;
+        const cos = Math.cos(ang);
+        const sin = Math.sin(ang);
+        m = mulMat(m, mulMat(
+          mulMat({ a: 1, b: 0, c: 0, d: 1, e: n[1], f: n[2] },
+            { a: cos, b: sin, c: -sin, d: cos, e: 0, f: 0 }),
+          { a: 1, b: 0, c: 0, d: 1, e: -n[1], f: -n[2] },
+        ));
+      } else if (kind === 'scale') {
+        m = mulMat(m, { a: n[0], b: 0, c: 0, d: n.length > 1 ? n[1] : n[0], e: 0, f: 0 });
+      } else if (kind === 'matrix') {
+        m = mulMat(m, { a: n[0], b: n[1], c: n[2], d: n[3], e: n[4], f: n[5] });
+      }
+    }
+    return m;
+  }
+
   function buildWalls() {
     const svg = document.querySelector('#plan svg');
-    if (!svg || typeof svg.getCTM !== 'function' || !svg.viewBox) return null;
-    const box = svg.viewBox.baseVal;
-    if (!box || !box.width || !box.height) return null;
-
-    let root;
-    try { root = svg.getCTM().inverse(); } catch { return null; }
-    if (!root) return null;
+    if (!svg) return null;
+    const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    const vx = vb[0] || 0;
+    const vy = vb[1] || 0;
+    const vw = vb[2];
+    const vh = vb[3];
+    if (!vw || !vh) return null;
 
     const n = WALL_CELLS;
     const cells = new Map();
-    const number = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
     let count = 0;
 
     const add = (ax, ay, bx, by) => {
@@ -2046,22 +2086,21 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     };
 
     for (const path of svg.querySelectorAll('path')) {
-      const ctm = path.getCTM();
-      if (!ctm) continue;
-      const m = root.multiply(ctm);
+      const host = path.closest('g[transform]');
+      const m = host ? parseTransform(host.getAttribute('transform')) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
       const at = (x, y) => [
-        (m.a * x + m.c * y + m.e - box.x) / box.width,
-        (m.b * x + m.d * y + m.f - box.y) / box.height,
+        (m.a * x + m.c * y + m.e - vx) / vw,
+        (m.b * x + m.d * y + m.f - vy) / vh,
       ];
 
       let from = null;
       for (const [, cmd, args] of (path.getAttribute('d') || '').matchAll(/([MC])([^MC]*)/g)) {
-        const nums = (args.match(number) || []).map(Number);
+        const n = numsOf(args);
         if (cmd === 'M') {
-          from = [nums[0], nums[1]];
+          from = [n[0], n[1]];
         } else if (from) {
-          for (let i = 0; i + 5 < nums.length; i += 6) {
-            const to = [nums[i + 4], nums[i + 5]];
+          for (let i = 0; i + 5 < n.length; i += 6) {
+            const to = [n[i + 4], n[i + 5]];
             const a = at(from[0], from[1]);
             const b = at(to[0], to[1]);
             add(a[0], a[1], b[0], b[1]);
