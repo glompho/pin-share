@@ -2260,14 +2260,28 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
     const view = els.viewport.getBoundingClientRect();
     const placed = [];
-    const dots = items.map((item) => ({
-      x: item.rect.left + item.w / 2,
-      y: item.rect.top + item.h - 6.5,
-    }));
+    for (const item of items) {
+      item.dot = { x: item.rect.left + item.w / 2, y: item.rect.top + item.h - 6.5 };
+    }
+    const dots = items.map((item) => item.dot);
+
+    /* Place the most crowded pins first (after the selected one), so pins at
+       the tail of a tight cluster are not left with nowhere to go. */
+    for (const item of items) {
+      let density = 0;
+      for (const other of items) {
+        if (other === item) continue;
+        const dx = other.dot.x - item.dot.x;
+        const dy = other.dot.y - item.dot.y;
+        density += 1 / (Math.hypot(dx, dy) + 20);
+      }
+      item.density = density;
+    }
 
     items.sort((a, b) => {
       if (a.index === state.selected) return -1;
       if (b.index === state.selected) return 1;
+      if (a.density !== b.density) return b.density - a.density;
       return a.index - b.index;
     });
 
