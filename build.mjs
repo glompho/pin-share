@@ -148,11 +148,16 @@ if (!plan.areas.length) throw new Error('map.svg contains no area labels');
 
 const mapDims = `{ w: ${plan.w}, h: ${plan.h} }`;
 const quoteName = (name) => `'${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+/* The generated lines are the only ones this file writes, so they take their
+   newline from the template. Git hands out CRLF on a Windows checkout, and
+   hard-coding `\n` here left the page with mixed endings, which made
+   `--check` fail on exactly the checkouts it is meant to guard. */
+const EOL = template.includes('\r\n') ? '\r\n' : '\n';
 const areaTable = [
   '[',
   ...plan.areas.map((area) => `    { name: ${quoteName(area.name)}, x: ${area.x}, y: ${area.y} },`),
   '  ]',
-].join('\n');
+].join(EOL);
 
 for (const marker of ['<!--MAP-->', '<!--STYLES-->', '<!--SCRIPT-->']) {
   if (!template.includes(marker)) throw new Error(`template is missing the ${marker} placeholder`);
@@ -186,7 +191,11 @@ if (external.test(html.replace(/<!--[\s\S]*?-->/g, ''))) {
 }
 
 /* `node build.mjs --check` verifies the committed page matches the sources
-   without writing anything — handy as a CI or pre-commit guard. */
+   without writing anything — handy as a CI or pre-commit guard. Line endings
+   are not content: a checkout may hold CRLF or LF depending on the platform
+   and Git's settings, and either is the same page. */
+const withoutEol = (text) => text.replace(/\r\n/g, '\n');
+
 if (process.argv.includes('--check')) {
   let existing = '';
   try {
@@ -194,7 +203,7 @@ if (process.argv.includes('--check')) {
   } catch {
     /* a missing index.html is out of date too */
   }
-  if (existing !== html) {
+  if (withoutEol(existing) !== withoutEol(html)) {
     console.error('index.html is out of date — run `node build.mjs`.');
     process.exit(1);
   }

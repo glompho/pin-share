@@ -109,17 +109,19 @@ src/app.js               source: the application script
 src/board.mjs            pure board logic: link codec, colours, note parsing
 src/map.svg              the hand-drawn plan
 test/board.test.mjs      unit tests for src/board.mjs (18)
+test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
 check.mjs                browser checks (179)
 check-edge.mjs           edge cases (45)
 docs/                    screenshots
 .github/workflows/ci.yml  CI: install + npm run verify
+.gitattributes           keeps committed text LF whatever the platform
 ```
 
 ```bash
 npm ci
-npm test               # 18 unit tests, no browser needed
+npm test               # 21 unit tests, no browser needed
 npm run build
 npm run check          # 179 browser checks
 npm run check:edge     # 45 edge cases

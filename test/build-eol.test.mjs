@@ -1,0 +1,121 @@
+/**
+ * Regression tests for the build guard's line endings.
+ *
+ * Git hands a Windows checkout CRLF sources and a Linux CI checkout LF ones.
+ * Either must build a page that `build.mjs --check` accepts, and the page must
+ * not end up mixing the two. These run everywhere: each copies the project to a
+ * temp directory, rewrites the sources to the line endings under test, and
+ * builds there.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { closeSync, cpSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+const SOURCES = [
+  'src/index.template.html',
+  'src/styles.css',
+  'src/app.js',
+  'src/board.mjs',
+  'src/map.svg',
+];
+
+/* Build output goes to a log file rather than a pipe, so this works even where
+   spawning a child with piped stdio is not allowed. */
+function runBuild(dir, ...args) {
+  const log = join(dir, 'build.log');
+  const fd = openSync(log, 'w');
+  try {
+    const { status } = spawnSync(process.execPath, ['build.mjs', ...args], {
+      cwd: dir,
+      stdio: ['ignore', fd, fd],
+    });
+    return { status, output: readFileSync(log, 'utf8') };
+  } finally {
+    closeSync(fd);
+  }
+}
+
+function makeProject() {
+  const dir = mkdtempSync(join(tmpdir(), 'pin-share-eol-'));
+  cpSync(join(root, 'build.mjs'), join(dir, 'build.mjs'));
+  cpSync(join(root, 'src'), join(dir, 'src'), { recursive: true });
+  return dir;
+}
+
+const toCrlf = (text) => text.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
+const toLf = (text) => text.replace(/\r\n/g, '\n');
+const rewrite = (path, transform) => writeFileSync(path, transform(readFileSync(path, 'utf8')));
+
+/* How many of the page's lines end CRLF, and how many lines it has. */
+function endings(text) {
+  const lines = text.split('\n');
+  lines.pop(); // the empty tail after the final newline
+  return { total: lines.length, crlf: lines.filter((line) => line.endsWith('\r')).length };
+}
+
+function withProject(body) {
+  const dir = makeProject();
+  try {
+    body(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('a CRLF checkout builds a uniformly CRLF page', () => {
+  withProject((dir) => {
+    for (const file of SOURCES) rewrite(join(dir, file), toCrlf);
+
+    const built = runBuild(dir);
+    assert.equal(built.status, 0, built.output);
+
+    const page = readFileSync(join(dir, 'index.html'), 'utf8');
+    const eol = endings(page);
+    assert.ok(eol.total > 1000, `the page has ${eol.total} lines`);
+    assert.equal(eol.crlf, eol.total, 'every line ends CRLF, so none is mixed');
+
+    const check = runBuild(dir, '--check');
+    assert.equal(check.status, 0, check.output);
+  });
+});
+
+test('an LF checkout builds a uniformly LF page', () => {
+  withProject((dir) => {
+    for (const file of SOURCES) rewrite(join(dir, file), toLf);
+
+    const built = runBuild(dir);
+    assert.equal(built.status, 0, built.output);
+
+    const page = readFileSync(join(dir, 'index.html'), 'utf8');
+    const eol = endings(page);
+    assert.ok(eol.total > 1000, `the page has ${eol.total} lines`);
+    assert.equal(eol.crlf, 0, 'no line ends CRLF');
+
+    const check = runBuild(dir, '--check');
+    assert.equal(check.status, 0, check.output);
+  });
+});
+
+test('--check ignores line endings but not content', () => {
+  withProject((dir) => {
+    assert.equal(runBuild(dir).status, 0);
+
+    const page = join(dir, 'index.html');
+    rewrite(page, toLf);
+    assert.equal(runBuild(dir, '--check').status, 0, 'an LF page matches CRLF sources');
+
+    rewrite(page, toCrlf);
+    assert.equal(runBuild(dir, '--check').status, 0, 'a CRLF page matches CRLF sources');
+
+    writeFileSync(page, readFileSync(page, 'utf8').replace('Pinboard', 'Pinbord'));
+    const stale = runBuild(dir, '--check');
+    assert.notEqual(stale.status, 0, 'a changed page is still out of date');
+    assert.match(stale.output, /out of date/);
+  });
+});

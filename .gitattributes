@@ -1,0 +1,8 @@
+# Keep the repository's text files LF in the index whatever the platform, so a
+# Windows checkout cannot make the committed sources (and so the built page)
+# disagree with a Linux CI build. Working trees may still be CRLF; build.mjs
+# takes the newline style from the sources and `--check` ignores line endings.
+* text=auto
+
+# The hand-drawn plan and the docs screenshots are binary.
+*.png binary
