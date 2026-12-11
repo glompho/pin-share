@@ -52,6 +52,8 @@
     labelsText: $('labelsText'),
     pinSizeBtn: $('pinSizeBtn'),
     pinSizeText: $('pinSizeText'),
+    undoBtn: $('undoBtn'),
+    redoBtn: $('redoBtn'),
     savedBtn: $('savedBtn'),
     pickbar: $('pickbar'),
     pickText: $('pickText'),
@@ -1101,6 +1103,106 @@
     focusPin(state.pins[next], Math.max(state.zoom, 1.2), true);
   }
 
+  /* ------------------------------------------------------------ undo / redo --- */
+
+  /* Every change to the board captures the pins and selection *before* it runs,
+     so Undo can put the board back exactly. A step is a snapshot, not a diff:
+     boards are at most 40 pins, so the memory is trivial and restoring one can
+     never leave a half-applied change behind. Redo is the mirror: undoing moves
+     the current snapshot onto the redo pile, and any fresh change clears it. */
+  const UNDO_LIMIT = 30;
+
+  let undoStack = [];   // [{ pins: [...], selected, label }]
+  let redoStack = [];
+  /* A change that arrives while a snapshot is being restored would record the
+     restored board as if the user had done it; this flag suppresses that. */
+  let restoring = false;
+
+  const snapshot = () => ({
+    pins: state.pins.map((pin) => ({ ...pin })),
+    selected: state.selected,
+  });
+
+  /* Record the board as it stands now. Call this before the change, from any
+     routine that alters state.pins or state.selected. `label` names the undo in
+     the button's tooltip ("Undo remove"). */
+  function commit(label) {
+    if (restoring) return;
+    undoStack.push({ ...snapshot(), label });
+    if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+    redoStack = [];
+    refreshUndoControls();
+  }
+
+  /* Put a snapshot back on screen: pins, selection, link and layout. */
+  function applySnapshot(snap) {
+    restoring = true;
+    state.pins = snap.pins.map((pin) => ({ ...pin }));
+    state.selected = snap.selected !== null && state.pins[snap.selected] ? snap.selected : null;
+    state.draft = null;
+    state.editing = false;
+    state.editingIndex = null;
+    state.details = true;
+    state.cardView = 'details';
+    writeHash(state.pins);
+    render();
+    relayout();
+    const pin = state.selected !== null ? state.pins[state.selected] : null;
+    if (pin) focusPin(pin, Math.max(state.zoom, 1.2), true);
+    else {
+      endZoomPeek();
+      centreOn(0.5, 0.5, 1, true);
+    }
+    restoring = false;
+  }
+
+  function undo() {
+    const step = undoStack.pop();
+    if (!step) {
+      toast('Nothing to undo');
+      return;
+    }
+    redoStack.push({ ...snapshot(), label: step.label });
+    applySnapshot(step);
+    toast(`Undid ${step.label}`);
+    refreshUndoControls();
+  }
+
+  function redo() {
+    const step = redoStack.pop();
+    if (!step) {
+      toast('Nothing to redo');
+      return;
+    }
+    undoStack.push({ ...snapshot(), label: step.label });
+    applySnapshot(step);
+    toast(`Redid ${step.label}`);
+    refreshUndoControls();
+  }
+
+  /* A fresh link is a new board, not an edit of this one: history would let a
+     reader undo their way into someone else's pins. */
+  function clearHistory() {
+    undoStack = [];
+    redoStack = [];
+    refreshUndoControls();
+  }
+
+  function refreshUndoControls() {
+    const undoStep = undoStack[undoStack.length - 1];
+    const redoStep = redoStack[redoStack.length - 1];
+    els.undoBtn.disabled = !undoStep;
+    els.redoBtn.disabled = !redoStep;
+    const undoName = undoStep ? `Undo ${undoStep.label}` : 'Nothing to undo';
+    const redoName = redoStep ? `Redo ${redoStep.label}` : 'Nothing to redo';
+    els.undoBtn.setAttribute('aria-label', undoName);
+    els.undoBtn.title = undoName;
+    els.redoBtn.setAttribute('aria-label', redoName);
+    els.redoBtn.title = redoName;
+    if (undoStep) els.undoBtn.dataset.count = String(undoStack.length);
+    else delete els.undoBtn.dataset.count;
+  }
+
   let removeArmed = false;
   let removeTimer = 0;
 
@@ -1124,6 +1226,7 @@
     const index = state.selected;
     const removed = state.pins[index];
     if (!removed) return;
+    commit(`remove of ${lookFor(colourFor(removed.colour)).label}${removed.number ? ` ${removed.number}` : ''}`);
     state.pins.splice(index, 1);
     state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
     writeHash(state.pins);
@@ -1134,13 +1237,10 @@
       centreOn(0.5, 0.5, 1, true);
       els.dropBtn.focus({ preventScroll: true });
     }
-    toast('Pin removed', {
+    toast('Pin removed — Undo (or Ctrl+Z) brings it back', {
       label: 'Undo',
       run: () => {
-        const at = Math.min(index, state.pins.length);
-        state.pins.splice(at, 0, removed);
-        selectPin(at, { focus: true });
-        toast('Pin restored');
+        undo();
       },
     });
   }
@@ -1434,6 +1534,7 @@
 
   function loadSavedBoard(entry) {
     if (!entry.pins.length) return;
+    commit(`loading “${entry.name}”`);
     state.pins = entry.pins.map((pin) => ({ ...pin }));
     state.selected = 0;
     state.details = true;
@@ -1543,6 +1644,7 @@
       if (Array.isArray(data.board) && data.board.length) {
         const pins = cleanPins(data.board);
         if (pins.length) {
+          commit('imported board');
           state.pins = pins;
           state.selected = (typeof data.selected === 'number' && data.selected >= 0 && data.selected < pins.length)
             ? data.selected : 0;
@@ -1608,8 +1710,6 @@
      Ctrl+Z) can put it all back. */
   function startAgain(event) {
     event.preventDefault();
-    const previous = state.pins.slice();
-    const previousSelected = state.selected;
     const name = els.resetName.value.trim().slice(0, 40);
 
     let savedText = '';
@@ -1626,6 +1726,7 @@
       }
     }
 
+    commit('cleared board');
     state.pins = [];
     state.selected = null;
     state.draft = null;
@@ -1645,17 +1746,7 @@
     toast(`${savedText}Board cleared`, {
       label: 'Undo',
       run: () => {
-        state.pins = previous;
-        state.selected = previousSelected;
-        state.details = true;
-        state.cardView = 'details';
-        writeHash(state.pins);
-        render();
-        relayout();
-        if (previousSelected !== null && state.pins[previousSelected]) {
-          focusPin(state.pins[previousSelected], Math.max(state.zoom, 1.2), true);
-        }
-        toast('Board restored');
+        undo();
       },
     });
   }
@@ -1821,10 +1912,15 @@
     state.draft = null;
     state.details = true;
 
+    const look = lookFor(colourFor(pin.colour));
+    const name = `${look.label}${pin.number ? ` ${pin.number}` : ''}`;
+
     if (editingIndex !== null && state.pins[editingIndex]) {
+      commit(`move of ${name}`);
       state.pins[editingIndex] = pin;
       state.selected = editingIndex;
     } else {
+      commit(`pin ${name}`);
       state.pins.push(pin);
       state.selected = state.pins.length - 1;
     }
@@ -2205,6 +2301,8 @@
       stopPicking();
       if (state.draft) closeComposer();
     });
+    els.undoBtn.addEventListener('click', undo);
+    els.redoBtn.addEventListener('click', redo);
     els.copyBtn.addEventListener('click', copyLink);
     /* A share sheet is what the primary button is for; where there is none it
        is simply a copy button. Decide per click so the two always agree. */
@@ -2330,6 +2428,18 @@
         closeProblems();
         return;
       }
+      /* Undo and redo work from anywhere the board is in view — Ctrl+Z and
+         Ctrl+Shift+Z (or Ctrl+Y), and Cmd on a Mac. They stay out of the way
+         while a dialog or a text field owns the keystroke, so editing a note
+         still undoes typing first. */
+      const mod = event.ctrlKey || event.metaKey;
+      const typing = event.target.closest && event.target.closest('input, textarea, [contenteditable="true"]');
+      const inDialog = els.composer.open || els.saved.open || els.reset.open || els.transfer.open;
+      if (mod && !event.altKey && !typing && !inDialog) {
+        const key = event.key.toLowerCase();
+        if (key === 'z' && !event.shiftKey) { undo(); event.preventDefault(); return; }
+        if ((key === 'z' && event.shiftKey) || key === 'y') { redo(); event.preventDefault(); return; }
+      }
       if (els.composer.open || els.saved.open || els.reset.open || els.transfer.open
         || els.pinForm.contains(event.target)) return;
       if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
@@ -2375,6 +2485,9 @@
     }
 
     window.addEventListener('hashchange', () => {
+      /* Undo and redo write the link themselves; their own hashchange must not
+         be mistaken for someone pasting a new board in. */
+      if (restoring) return;
       // A new link supersedes whatever was half-written in the composer.
       if (els.composer.open) els.composer.close();
       if (els.saved.open) els.saved.close();
@@ -2383,6 +2496,7 @@
       const next = readBoard(location.hash);
       if (!next.length) {
         if (!state.pins.length) return;
+        clearHistory();
         state.pins = [];
         state.selected = null;
         state.draft = null;
@@ -2393,6 +2507,7 @@
       const nextSelected = readSelected(location.hash, next.length);
       if (boardHash(next, nextSelected) === boardHash(state.pins, state.selected)) return;
 
+      clearHistory();
       state.pins = next;
       state.selected = nextSelected;
       state.draft = null;
@@ -2418,6 +2533,7 @@
     applyPinMode();
     setupShareButtons();
     wallGrid = buildWalls();
+    refreshUndoControls();
 
     const board = readBoard(location.hash);
     if (board.length) {

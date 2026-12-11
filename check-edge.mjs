@@ -252,7 +252,8 @@ const afterUndo = await page.evaluate(() => ({
   toast: document.getElementById('toast').textContent,
 }));
 check('removing a pin offers undo', afterRemove === 2, String(afterRemove));
-check('undo restores the removed pin', afterUndo.pins === 3 && /restored/i.test(afterUndo.toast), JSON.stringify(afterUndo));
+check('undo restores the removed pin',
+  afterUndo.pins === 3 && /(undid|restored)/i.test(afterUndo.toast), JSON.stringify(afterUndo));
 
 check('no errors in edge runs', errors.length === 0, errors.join(' | '));
 

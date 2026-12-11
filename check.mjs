@@ -1444,6 +1444,111 @@ const sheetPos = await page.evaluate(() => {
 check('mobile composer → bottom sheet', Math.abs(sheetPos.bottom - sheetPos.vh) <= 2, `${sheetPos.bottom}/${sheetPos.vh}`);
 check('mobile composer → full width', sheetPos.width === 390, String(sheetPos.width));
 
+/* 10 — undo, redo and snap to walls */
+await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+const twoPins = `${url}#pins=5109,4714,murple,24,One;3100,6200,green,7,Two`;
+await page.goto(twoPins, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 500));
+const historyStart = await page.evaluate(() => ({
+  undo: document.getElementById('undoBtn').disabled,
+  redo: document.getElementById('redoBtn').disabled,
+}));
+check('history starts empty on a link', historyStart.undo && historyStart.redo, JSON.stringify(historyStart));
+
+await page.click('#removeBtn');
+await page.click('#removeBtn');
+await new Promise((r) => setTimeout(r, 400));
+const recorded = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  label: document.getElementById('undoBtn').getAttribute('aria-label'),
+  disabled: document.getElementById('undoBtn').disabled,
+}));
+check('removing a pin records an undo step',
+  recorded.pins === 1 && !recorded.disabled && /remove/i.test(recorded.label), JSON.stringify(recorded));
+
+await page.click('#undoBtn');
+await new Promise((r) => setTimeout(r, 700));
+const undone = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  title: document.getElementById('spotTitle').textContent,
+  redo: document.getElementById('redoBtn').disabled,
+}));
+check('undo puts the pin and its selection back', undone.pins === 2 && undone.title === 'Murple 24', JSON.stringify(undone));
+check('undo can be redone', !undone.redo, JSON.stringify(undone));
+
+await page.click('#redoBtn');
+await new Promise((r) => setTimeout(r, 700));
+const redone = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  redo: document.getElementById('redoBtn').disabled,
+}));
+check('redo re-applies the change', redone.pins === 1 && redone.redo, JSON.stringify(redone));
+
+await page.keyboard.down('Control');
+await page.keyboard.press('KeyZ');
+await page.keyboard.up('Control');
+await new Promise((r) => setTimeout(r, 700));
+const keyUndo = await page.evaluate(() => document.querySelectorAll('.pin').length);
+check('Ctrl+Z undoes', keyUndo === 2, String(keyUndo));
+
+await page.keyboard.down('Control');
+await page.keyboard.down('Shift');
+await page.keyboard.press('KeyZ');
+await page.keyboard.up('Shift');
+await page.keyboard.up('Control');
+await new Promise((r) => setTimeout(r, 700));
+const keyRedo = await page.evaluate(() => document.querySelectorAll('.pin').length);
+check('Ctrl+Shift+Z redoes', keyRedo === 1, String(keyRedo));
+
+await page.click('.pin');
+await page.click('#removeBtn');
+await page.click('#removeBtn');
+await new Promise((r) => setTimeout(r, 400));
+const droppedRedo = await page.evaluate(() => document.getElementById('redoBtn').disabled);
+check('a fresh change clears the redo pile', droppedRedo);
+
+/* A new link is someone else's board: history would let undo reach across it. */
+await page.goto(twoPins, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 400));
+await page.click('#removeBtn');
+await page.click('#removeBtn');
+await new Promise((r) => setTimeout(r, 400));
+await page.goto(`${url}#pins=5000,5000,blue,1,Shared`, { waitUntil: 'load' });
+await new Promise((r) => setTimeout(r, 500));
+const crossLink = await page.evaluate(() => document.getElementById('undoBtn').disabled);
+check('a pasted link starts with a clean history', crossLink);
+
+/* Ctrl+Z while a note has focus belongs to the text field, not the board. */
+await page.goto(`${url}#pins=5109,4714,murple,24,One;3100,6200,green,7,Two`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 400));
+await page.click('#removeBtn');
+await page.click('#removeBtn');
+await new Promise((r) => setTimeout(r, 400));
+const beforeNote = await page.evaluate(() => location.hash);
+await page.click('#editBtn');
+const noteSpot = await page.evaluate(() => {
+  const r = document.getElementById('stage').getBoundingClientRect();
+  return { x: r.x + r.width * 0.4, y: r.y + r.height * 0.5 };
+});
+await page.mouse.click(noteSpot.x, noteSpot.y);
+await page.waitForSelector('#composer[open]');
+await new Promise((r) => setTimeout(r, 500));
+await page.click('#caption');
+await page.keyboard.down('Control');
+await page.keyboard.press('KeyZ');
+await page.keyboard.up('Control');
+await new Promise((r) => setTimeout(r, 300));
+const noteUndo = await page.evaluate(() => ({
+  hash: location.hash,
+  open: document.getElementById('composer').open,
+}));
+check('Ctrl+Z in a note leaves the board alone', noteUndo.open && noteUndo.hash === beforeNote, JSON.stringify(noteUndo));
+await page.keyboard.press('Escape');
+await new Promise((r) => setTimeout(r, 300));
+
 /* A drag is a pan, so the preview steps aside rather than pointing at a moving spot. */
 await page.evaluate(() => document.getElementById('dropBtn').click());
 await new Promise((r) => setTimeout(r, 300));

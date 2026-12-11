@@ -33,7 +33,11 @@ plan and the font are inlined, and the pins live in the URL.
   the toast. Deleting a saved set leaves an **Undo** in the dialog.
 - **Picking a spot** dims the rest of the board: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
-own **Undo** in the dialog.
+- **Undo / redo** steps back and forward through every change to the board — a pin added,
+  moved or removed, a set loaded, an import or **Start again**. `Ctrl+Z` undoes and
+  `Ctrl+Shift+Z` (or `Ctrl+Y`, `Cmd` on a Mac) redoes; inside a note, `Ctrl+Z` edits the text
+  as usual. Opening a different link starts a fresh history. Deleting a saved set keeps its
+  own **Undo** in the dialog.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
 - **Share** stays with the card whichever view it is showing: it opens the share sheet, or
