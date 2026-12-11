@@ -13,6 +13,7 @@
   const AREAS = /*AREAS_TABLE*/;
   const MAX_ZOOM = 6;
   const LABELS_KEY = 'pinboard.labels.v1';
+  const SNAP_KEY = 'pinboard.snap.v1';
 
   const TAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
 
@@ -52,6 +53,8 @@
     labelsText: $('labelsText'),
     pinSizeBtn: $('pinSizeBtn'),
     pinSizeText: $('pinSizeText'),
+    snapBtn: $('snapBtn'),
+    snapText: $('snapText'),
     undoBtn: $('undoBtn'),
     redoBtn: $('redoBtn'),
     savedBtn: $('savedBtn'),
@@ -112,6 +115,7 @@
     baseH: 0,
     labels: true,
     details: true,
+    snap: true,
     cardView: 'details',
     pinMode: 'pin',
     editing: false,
@@ -463,12 +467,23 @@
     return { x, y };
   }
 
+  /* A tap lands inside a pin's touch box or on the ink between walls; when
+     snapping is on, nudge the point onto the nearest wall line so the pin
+     records the wall the climber meant, not a pixel beside it. Off, or when no
+     wall is within reach, the tap is used as it landed. */
+  function snappedPoint(point) {
+    if (!state.snap) return { ...point, snapped: false };
+    const wall = nearestWallPoint(point.x, point.y);
+    return wall ? { ...wall, snapped: true } : { ...point, snapped: false };
+  }
+
   function handleTap(event) {
     if (event.target.closest('button, a, .pickbar, .zoom, .map-tool')) return;
     const point = normalisedAt(event.clientX, event.clientY);
     if (!point) return;
     if (!state.picking && state.pins.length) return;
-    openComposer(point.x, point.y, state.editing ? state.pins[state.editingIndex] : null);
+    const spot = snappedPoint(point);
+    openComposer(spot.x, spot.y, state.editing ? state.pins[state.editingIndex] : null, spot.snapped);
   }
 
   function onWheel(event) {
@@ -787,6 +802,47 @@
       }
     }
     return nearest === Infinity ? Infinity : nearest - radius - inkHalf;
+  }
+
+  /* The closest point on any wall to a normalised plan point (0..1), searched
+     in the grid cells within SNAP_REACH. Returns null when the walls have not
+     been lifted (no plan drawn yet), or when the nearest wall is further away
+     than a tap should reasonably be nudged. */
+
+  function nearestWallPoint(nx, ny) {
+    if (!wallGrid) return null;
+    const n = wallGrid.n;
+    const i0 = Math.max(0, Math.floor((nx - SNAP_REACH) * n));
+    const i1 = Math.min(n - 1, Math.floor((nx + SNAP_REACH) * n));
+    const j0 = Math.max(0, Math.floor((ny - SNAP_REACH) * n));
+    const j1 = Math.min(n - 1, Math.floor((ny + SNAP_REACH) * n));
+
+    const seen = new Set();
+    let best = null;
+    let bestDistance = SNAP_REACH;
+    for (let i = i0; i <= i1; i += 1) {
+      for (let j = j0; j <= j1; j += 1) {
+        const list = wallGrid.cells.get(`${i},${j}`);
+        if (!list) continue;
+        for (const seg of list) {
+          if (seen.has(seg)) continue;
+          seen.add(seg);
+          const [ax, ay, bx, by] = seg;
+          const dx = bx - ax;
+          const dy = by - ay;
+          const len = dx * dx + dy * dy;
+          const t = len ? Math.max(0, Math.min(1, ((nx - ax) * dx + (ny - ay) * dy) / len)) : 0;
+          const px = ax + t * dx;
+          const py = ay + t * dy;
+          const distance = Math.hypot(nx - px, ny - py);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            best = { x: px, y: py };
+          }
+        }
+      }
+    }
+    return best;
   }
 
   const overlaps = (a, b, pad = 0) => a.left < b.right + pad
@@ -1835,7 +1891,7 @@
     renderMarkers();
   }
 
-  function openComposer(x, y, source) {
+  function openComposer(x, y, source, snapped = false) {
     const last = state.pins[state.pins.length - 1];
     const inherit = !source && last && last.colour && last.number ? last : null;
     const colourBase = source ? source.colour : inherit ? inherit.colour : null;
@@ -1857,7 +1913,10 @@
     const area = cap(nearestArea(x, y));
     els.composerEyebrow.textContent = source ? 'Your pin' : 'New pin';
     els.composerTitle.textContent = source ? 'Edit pin' : 'Drop a pin';
-    els.composerWhere.textContent = `near ${area}`;
+    /* Say when the spot was pulled onto a wall, so the move never looks like a
+       mis-aimed tap. */
+    els.composerWhere.textContent = snapped ? `on the wall at ${area}` : `near ${area}`;
+    els.composerWhere.classList.toggle('is-snapped', Boolean(snapped));
     els.caption.value = source ? source.caption : '';
     els.number.value = state.draft.number;
     els.savePin.textContent = source ? 'Update link' : 'Create link';
@@ -1945,6 +2004,15 @@
 
   /* --------------------------------------------------------------- actions --- */
 
+  /* The picking prompt names the snap state, so flipping Snap mid-pick reads
+     correctly straight away. `message` overrides it for a caller with a reason. */
+  function pickMessage(editing) {
+    if (editing) return 'Tap the new spot for this pin';
+    return state.snap
+      ? 'Tap a wall — the pin settles onto it'
+      : 'Tap the plan where the pin belongs';
+  }
+
   function startPicking({ editing = false, message = '' } = {}) {
     if (!editing && state.pins.length >= MAX_PINS) {
       toast(`That’s ${MAX_PINS} pins — the limit for one link`);
@@ -1953,9 +2021,7 @@
     state.picking = true;
     state.editing = Boolean(editing && state.selected !== null);
     state.editingIndex = state.editing ? state.selected : null;
-    els.pickText.textContent = message || (state.editing
-      ? 'Tap the new spot for this pin'
-      : 'Tap the plan where the pin belongs');
+    els.pickText.textContent = message || pickMessage(state.editing);
     render();
     els.viewport.focus({ preventScroll: true });
   }
@@ -2190,6 +2256,33 @@
     }
   }
 
+  /* Snapping pulls a picked spot onto the nearest wall. It is on by default —
+     the plan is all walls, and most spots belong on one — but a pin can also
+     mark open floor, so it turns off and the choice is remembered. */
+  const SNAP_REACH = 0.02; // plan-space radius a tap may travel to meet a wall
+  function setSnap(on) {
+    state.snap = Boolean(on);
+    const label = state.snap ? 'Snap to walls: on' : 'Snap to walls: off';
+    els.snapBtn.setAttribute('aria-pressed', String(state.snap));
+    els.snapBtn.setAttribute('aria-label', label);
+    els.snapBtn.title = label;
+    els.snapText.textContent = state.snap ? 'Snap on' : 'Snap off';
+    if (state.picking) els.pickText.textContent = pickMessage(state.editing);
+    try {
+      localStorage.setItem(SNAP_KEY, state.snap ? '1' : '0');
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  function loadSnap() {
+    try {
+      return localStorage.getItem(SNAP_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  }
+
   /* Pin display: full pins, dots, or tiny numbered dots — one button cycles
      through them, naming the mode it is on. */
   const MODE_KEY = 'pinboard.pins.v1';
@@ -2301,6 +2394,7 @@
       stopPicking();
       if (state.draft) closeComposer();
     });
+    els.snapBtn.addEventListener('click', () => setSnap(!state.snap));
     els.undoBtn.addEventListener('click', undo);
     els.redoBtn.addEventListener('click', redo);
     els.copyBtn.addEventListener('click', copyLink);
@@ -2458,7 +2552,8 @@
           y: (centre.y - state.ty) / (state.baseH * state.zoom),
         };
         if (point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1) {
-          openComposer(point.x, point.y, null);
+          const spot = snappedPoint(point);
+          openComposer(spot.x, spot.y, null, spot.snapped);
           event.preventDefault();
         }
       }
@@ -2528,6 +2623,7 @@
   function boot() {
     populateColours();
     setLabels(loadLabels());
+    setSnap(loadSnap());
     state.pinMode = loadPinMode();
     bind();
     applyPinMode();

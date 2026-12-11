@@ -1549,6 +1549,59 @@ check('Ctrl+Z in a note leaves the board alone', noteUndo.open && noteUndo.hash 
 await page.keyboard.press('Escape');
 await new Promise((r) => setTimeout(r, 300));
 
+/* Snap: on by default, pulls a tap onto a wall, off leaves it where it landed. */
+await page.goto(url, { waitUntil: 'load' });
+await page.evaluate(() => localStorage.removeItem('pinboard.snap.v1'));
+await page.reload({ waitUntil: 'load' });
+await page.waitForSelector('#dropBtn');
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await new Promise((r) => setTimeout(r, 400));
+const snapbar = await page.evaluate(() => ({
+  shown: !document.getElementById('pickbar').hidden,
+  snap: !document.getElementById('snapBtn').hidden,
+  pressed: document.getElementById('snapBtn').getAttribute('aria-pressed'),
+  text: document.getElementById('pickText').textContent,
+}));
+check('the picking bar offers snap', snapbar.shown && snapbar.snap && snapbar.pressed === 'true', JSON.stringify(snapbar));
+check('the prompt says what snap does', /wall/i.test(snapbar.text), snapbar.text);
+
+/* Aim just beside a real wall. The page draws the plan with paths inside
+   transformed groups, so rather than re-derive that maths here, use the
+   browser's own layout: take a long path's on-screen box and step a few pixels
+   off its edge into open floor. Snapping should then pull the tap back onto it. */
+const snapTarget = await page.evaluate(() => {
+  const stage = document.getElementById('stage').getBoundingClientRect();
+  const paths = [...document.querySelectorAll('#plan svg path')]
+    .map((p) => ({ p, r: p.getBoundingClientRect() }))
+    .filter(({ r }) => r.width > 60 || r.height > 60)
+    .sort((a, b) => (b.r.width * b.r.height) - (a.r.width * a.r.height));
+  for (const { r } of paths) {
+    // step 6px past the right edge of a long horizontal run, or the bottom of a
+    // tall vertical one, at its midpoint
+    const off = 6;
+    const cands = [
+      { x: r.right + off, y: r.top + r.height / 2 },
+      { x: r.left + r.width / 2, y: r.bottom + off },
+    ];
+    for (const c of cands) {
+      if (c.x > stage.left + 8 && c.x < stage.right - 8 && c.y > stage.top + 8 && c.y < stage.bottom - 8) {
+        return c;
+      }
+    }
+  }
+  return null;
+});
+check('the plan offers a wall to aim at', Boolean(snapTarget));
+
+await page.mouse.click(snapTarget.x, snapTarget.y);
+await page.waitForSelector('#composer[open]');
+await new Promise((r) => setTimeout(r, 500));
+const onWall = await page.evaluate(() => ({
+  where: document.getElementById('composerWhere').textContent,
+  snapped: document.getElementById('composerWhere').classList.contains('is-snapped'),
+}));
+check('snap reports the tap settling onto a wall', onWall.snapped && /on the wall/i.test(onWall.where), onWall.where);
+
 /* A drag is a pan, so the preview steps aside rather than pointing at a moving spot. */
 await page.evaluate(() => document.getElementById('dropBtn').click());
 await new Promise((r) => setTimeout(r, 300));

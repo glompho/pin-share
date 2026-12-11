@@ -33,6 +33,9 @@ plan and the font are inlined, and the pins live in the URL.
   the toast. Deleting a saved set leaves an **Undo** in the dialog.
 - **Picking a spot** dims the rest of the board: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
+- **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall, and says so
+  in the composer — most spots are problems *on* a wall. Turn it off to mark open floor; the
+  choice is remembered. With it off, the tap lands exactly where you pressed.
 - **Undo / redo** steps back and forward through every change to the board — a pin added,
   moved or removed, a set loaded, an import or **Start again**. `Ctrl+Z` undoes and
   `Ctrl+Shift+Z` (or `Ctrl+Y`, `Cmd` on a Mac) redoes; inside a note, `Ctrl+Z` edits the text

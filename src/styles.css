@@ -977,6 +977,12 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   color: var(--muted);
 }
 .sheet__where svg { width: 12px; height: 12px; }
+.sheet__where.is-snapped {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+}
 
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
