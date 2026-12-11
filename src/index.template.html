@@ -196,99 +196,54 @@
   </form>
 </dialog>
 
-<dialog id="saved" aria-labelledby="savedTitle" tabindex="-1">
-  <div class="sheet sheet--saved">
+<dialog id="collections" aria-labelledby="collectionsTitle" tabindex="-1">
+  <div class="sheet sheet--collections">
     <div class="sheet__head">
       <div>
-        <p class="eyebrow">On this device</p>
-        <h2 id="savedTitle">Saved sets</h2>
+        <p class="eyebrow">Saved in this browser</p>
+        <h2 id="collectionsTitle">Collections</h2>
       </div>
-      <button class="iconbtn" type="button" data-saved-close aria-label="Close">
+      <button class="iconbtn" type="button" data-collections-close aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
 
-    <form class="saved-form" id="savedForm">
-      <label class="field">
-        <span class="field__label" for="savedName">Save as set</span>
-        <div class="saved-form__row">
-          <input id="savedName" type="text" maxlength="40" placeholder="Sunday session" autocomplete="off">
-          <button class="btn btn--primary" type="submit">Save</button>
-        </div>
-      </label>
-      <div class="saved-status" id="savedStatus" role="status">
-        <span id="savedStatusText"></span>
-        <button class="saved-status__undo" id="savedUndo" type="button" hidden>Undo</button>
-      </div>
-    </form>
+    <p class="collections__lead">The collection you are on saves as you edit it.</p>
 
-    <ul class="saved-list" id="savedList"></ul>
-    <p class="saved-empty" id="savedEmpty">Nothing saved yet.</p>
+    <ul class="collections" id="collectionList"></ul>
+    <p class="collections__empty" id="collectionsEmpty" hidden>Nothing saved yet — pin a problem and it appears here.</p>
 
-    <div class="sets-actions">
-      <button type="button" id="exportBtn">Export…</button>
+    <div class="collections__status" id="collectionsStatus" role="status">
+      <span id="collectionsStatusText"></span>
+      <button class="collections__undo" id="collectionsUndo" type="button" hidden>Undo</button>
+    </div>
+
+    <div class="collections__make">
+      <button type="button" id="newCollectionBtn">New collection</button>
+      <button type="button" id="duplicateBtn">Duplicate</button>
+    </div>
+
+    <div class="collections__files">
+      <span class="collections__label">Files</span>
       <button type="button" id="importBtn">Import…</button>
-      <button type="button" id="resetBtn" class="sets-actions__end">Start again…</button>
+      <button type="button" id="exportCollectionsBtn">Export collections</button>
+      <button type="button" id="exportAllBtn">Export everything</button>
+    </div>
+
+    <div class="collections__danger">
+      <button type="button" id="startAgainBtn">Start again</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
-  </div>
-</dialog>
 
-<dialog id="transfer" aria-labelledby="transferTitle" tabindex="-1">
-  <div class="sheet sheet--transfer">
-    <div class="sheet__head">
-      <div>
-        <p class="eyebrow" id="transferEyebrow">Saved sets</p>
-        <h2 id="transferTitle">Export sets</h2>
+    <!-- Answers replace a dialog: the question appears in place, the sheet stays put. -->
+    <div class="collections__ask" id="startAgainAsk" hidden>
+      <p id="startAgainText">Clear every pin from this collection?</p>
+      <div class="collections__ask-actions">
+        <button type="button" id="startAgainCancel">Cancel</button>
+        <button type="button" id="startAgainYes" class="is-danger">Clear pins</button>
       </div>
-      <button class="iconbtn" type="button" data-transfer-close aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-    </div>
-
-    <p class="sheet__hint" id="transferHint">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
-      <span id="transferHintText">Choose what to put in the file.</span>
-    </p>
-
-    <div class="transfer-choices">
-      <button type="button" class="transfer-choice" data-choice="sets" id="transferSets">
-        <span class="transfer-choice__title">Saved sets</span>
-        <span class="transfer-choice__meta" id="transferSetsMeta">Just the saved sets</span>
-      </button>
-      <button type="button" class="transfer-choice" data-choice="all" id="transferAll">
-        <span class="transfer-choice__title">Everything</span>
-        <span class="transfer-choice__meta" id="transferAllMeta">Sets, this board and display settings</span>
-      </button>
     </div>
   </div>
-</dialog>
-
-<dialog id="reset" aria-labelledby="resetTitle" tabindex="-1">
-  <form class="sheet sheet--reset" id="resetForm" novalidate>
-    <div class="sheet__head">
-      <div>
-        <p class="eyebrow">This board</p>
-        <h2 id="resetTitle">Start again</h2>
-        <p class="sheet__where" id="resetSummary">No pins yet</p>
-      </div>
-      <button class="iconbtn" type="button" data-reset-close aria-label="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-    </div>
-
-    <label class="field">
-      <span class="field__label" for="resetName">Save as a set first <span class="optional">optional</span></span>
-      <div class="saved-form__row">
-        <input id="resetName" type="text" maxlength="40" placeholder="Sunday session" autocomplete="off">
-      </div>
-    </label>
-
-    <div class="sheet__foot">
-      <button class="btn btn--quiet" type="button" data-reset-close>Cancel</button>
-      <button class="btn btn--primary" type="submit" id="resetConfirm">Start again</button>
-    </div>
-  </form>
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite">

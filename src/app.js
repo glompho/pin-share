@@ -64,29 +64,22 @@
     pickText: $('pickText'),
     pickCancel: $('pickCancel'),
     problemList: $('problemList'),
-    saved: $('saved'),
-    savedForm: $('savedForm'),
-    savedName: $('savedName'),
-    savedStatus: $('savedStatus'),
-    savedStatusText: $('savedStatusText'),
-    savedUndo: $('savedUndo'),
-    savedList: $('savedList'),
-    savedEmpty: $('savedEmpty'),
-    exportBtn: $('exportBtn'),
+    collections: $('collections'),
+    collectionList: $('collectionList'),
+    collectionsEmpty: $('collectionsEmpty'),
+    collectionsStatusText: $('collectionsStatusText'),
+    collectionsUndo: $('collectionsUndo'),
+    newCollectionBtn: $('newCollectionBtn'),
+    duplicateBtn: $('duplicateBtn'),
     importBtn: $('importBtn'),
+    exportCollectionsBtn: $('exportCollectionsBtn'),
+    exportAllBtn: $('exportAllBtn'),
+    startAgainBtn: $('startAgainBtn'),
+    startAgainAsk: $('startAgainAsk'),
+    startAgainText: $('startAgainText'),
+    startAgainCancel: $('startAgainCancel'),
+    startAgainYes: $('startAgainYes'),
     importFile: $('importFile'),
-    transfer: $('transfer'),
-    transferEyebrow: $('transferEyebrow'),
-    transferTitle: $('transferTitle'),
-    transferHintText: $('transferHintText'),
-    transferSetsMeta: $('transferSetsMeta'),
-    transferAllMeta: $('transferAllMeta'),
-    reset: $('reset'),
-    resetForm: $('resetForm'),
-    resetName: $('resetName'),
-    resetSummary: $('resetSummary'),
-    resetConfirm: $('resetConfirm'),
-    resetBtn: $('resetBtn'),
     composer: $('composer'),
     pinForm: $('pinForm'),
     composerEyebrow: $('composerEyebrow'),
@@ -620,7 +613,8 @@
     els.dropBtn.hidden = hasPins;
     els.addBtn.hidden = !hasPins;
     els.tidyBtn.hidden = state.pins.length < 2;
-    els.resetBtn.hidden = !hasPins;
+    /* Clearing is only meaningful with something on the board. */
+    els.startAgainBtn.disabled = !hasPins;
     const canStep = hasSelection && state.pins.length > 1;
     els.prevPin.hidden = !canStep;
     els.nextPin.hidden = !canStep;
@@ -1325,6 +1319,8 @@
       centreOn(0.5, 0.5, 1, true);
     }
     restoring = false;
+    /* Undo and redo are edits too, so the collection follows them. */
+    saveCurrentCollection();
   }
 
   function undo() {
@@ -1401,6 +1397,7 @@
     state.pins.splice(index, 1);
     state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
     writeHash(state.pins);
+    saveCurrentCollection();
     render();
     relayout();
     if (!state.pins.length) {
@@ -1470,258 +1467,432 @@
     if (state.cardView === 'list') closeProblems(); else openProblems();
   }
 
-  /* ------------------------------------------------------------ saved sets --- */
+  /* ---------------------------------------------------------- collections --- */
 
-  const SAVED_KEY = 'pinboard.saved.v1';
-  const MAX_SAVED = 25;
+  /* A collection is a named set of pins kept in this browser — and the board you
+     are looking at is always one of them. It saves as you edit, so there is no
+     separate "save a copy" step to explain: naming something is renaming the
+     board you are on. Opening a link makes a collection rather than overwriting
+     the current one, because a link is somebody else's board arriving in yours. */
+  const COLLECTIONS_KEY = 'pinboard.collections.v1';
+  const LEGACY_SAVED_KEY = 'pinboard.saved.v1';
+  const MAX_COLLECTIONS = 25;
+  const NEW_NAME = 'New collection';
+  const LINK_NAME = 'Shared collection';
 
-  function cleanSet(entry) {
+  function cleanCollection(entry) {
     if (!entry || typeof entry !== 'object') return null;
     const id = String(entry.id || '');
-    const pins = cleanPins(entry.pins);
-    if (!id || !pins.length) return null;
+    if (!id) return null;
     return {
       id,
       name: String(entry.name || 'Untitled').slice(0, 40),
       savedAt: Number(entry.savedAt) || 0,
-      pins,
+      /* A collection may be empty: a new one starts that way, and clearing the
+         board leaves one behind rather than deleting it. */
+      pins: cleanPins(entry.pins),
     };
   }
 
-  function readSaved() {
+  function cleanStore(value) {
+    const items = Array.isArray(value && value.items)
+      ? value.items.map(cleanCollection).filter(Boolean).slice(0, MAX_COLLECTIONS)
+      : [];
+    const current = items.some((entry) => entry.id === value.current)
+      ? value.current
+      : (items[0] ? items[0].id : null);
+    return { current, items };
+  }
+
+  /* The old shape was a bare array of "sets". Adopt it once so nobody loses what
+     they had saved before the names changed. */
+  function migrateLegacy() {
     try {
-      const raw = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
-      if (!Array.isArray(raw)) return [];
-      return raw.slice(0, MAX_SAVED).map(cleanSet).filter(Boolean);
+      const raw = JSON.parse(localStorage.getItem(LEGACY_SAVED_KEY) || '[]');
+      if (!Array.isArray(raw) || !raw.length) return { current: null, items: [] };
+      const store = cleanStore({ items: raw, current: raw[0] && raw[0].id });
+      writeCollections(store);
+      localStorage.removeItem(LEGACY_SAVED_KEY);
+      return store;
     } catch {
-      return [];
+      return { current: null, items: [] };
     }
   }
 
-  function writeSaved(entries) {
+  function readCollections() {
     try {
-      localStorage.setItem(SAVED_KEY, JSON.stringify(entries));
+      const raw = localStorage.getItem(COLLECTIONS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.items)) return cleanStore(parsed);
+      }
+    } catch {
+      /* a broken value reads as empty below */
+    }
+    return migrateLegacy();
+  }
+
+  function writeCollections(store) {
+    try {
+      localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(store));
       return true;
     } catch {
       return false;
     }
   }
 
-  function savedDate(ts) {
-    if (!ts) return '';
-    return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  function currentCollection(store = readCollections()) {
+    return store.items.find((entry) => entry.id === store.current) || null;
   }
 
-  let savedUndo = null;
-  let savedUndoTimer = 0;
-  let savedStatusTimer = 0;
-
-  function clearSavedUndo() {
-    savedUndo = null;
-    clearTimeout(savedUndoTimer);
-    els.savedUndo.hidden = true;
-    els.savedUndo.textContent = '';
+  /* Rows are told apart by name, so a name already in use gains a number rather
+     than repeating silently. */
+  function uniqueName(base, items) {
+    const taken = new Set(items.map((entry) => entry.name));
+    if (!taken.has(base)) return base;
+    for (let n = 2; n < 100; n += 1) {
+      const candidate = `${base} ${n}`.slice(0, 40);
+      if (!taken.has(candidate)) return candidate;
+    }
+    return base.slice(0, 40);
   }
 
-  function setSavedStatus(text) {
-    clearTimeout(savedStatusTimer);
-    els.savedStatusText.textContent = text || '';
-    clearSavedUndo();
+  function newId() {
+    return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   }
 
-  function flashSavedStatus(text) {
-    setSavedStatus(text);
-    savedStatusTimer = setTimeout(() => {
-      els.savedStatusText.textContent = '';
+  /* Make a collection and adopt it. `pins` may be empty — a new collection starts
+     with nothing on the board. */
+  function addCollection(name, pins) {
+    const store = readCollections();
+    const entry = {
+      id: newId(),
+      name: uniqueName(name, store.items),
+      savedAt: Date.now(),
+      pins: pins.map((pin) => ({ ...pin })),
+    };
+    store.items.unshift(entry);
+    store.items = store.items.slice(0, MAX_COLLECTIONS);
+    store.current = entry.id;
+    writeCollections(store);
+    return entry;
+  }
+
+  /* Keep the current collection in step with the board. Called after every edit
+     instead of asking the user to save one. */
+  function saveCurrentCollection() {
+    const store = readCollections();
+    const entry = currentCollection(store);
+    if (!entry) {
+      if (state.pins.length) addCollection(NEW_NAME, state.pins);
+      return;
+    }
+    entry.pins = state.pins.map((pin) => ({ ...pin }));
+    entry.savedAt = Date.now();
+    writeCollections(store);
+  }
+
+  const sameBoard = (a, b) => a.length === b.length
+    && boardHash(a, 0) === boardHash(b, 0);
+
+  /* Adopt the board the URL describes. A link for a board we already hold opens
+     that collection rather than making a duplicate, so reloading and following
+     the same link twice are both harmless. */
+  function adoptHashBoard(pins, selected) {
+    const store = readCollections();
+    const current = currentCollection(store);
+    const known = store.items.find((entry) => sameBoard(entry.pins, pins));
+
+    if (known) {
+      store.current = known.id;
+      writeCollections(store);
+      state.pins = known.pins.map((pin) => ({ ...pin }));
+      state.selected = Math.min(selected, state.pins.length - 1);
+      return known;
+    }
+    if (current && sameBoard(current.pins, pins)) {
+      state.pins = pins;
+      state.selected = Math.min(selected, pins.length - 1);
+      return current;
+    }
+
+    const entry = addCollection(LINK_NAME, pins);
+    state.pins = entry.pins.map((pin) => ({ ...pin }));
+    state.selected = Math.min(selected, state.pins.length - 1);
+    return entry;
+  }
+
+  let collectionsUndo = null;
+  let collectionsUndoTimer = 0;
+  let collectionsStatusTimer = 0;
+  let renameId = null;
+  let openMenuId = null;
+  let deleteArmedId = null;
+  let deleteArmTimer = 0;
+
+  function clearCollectionsUndo() {
+    collectionsUndo = null;
+    clearTimeout(collectionsUndoTimer);
+    els.collectionsUndo.hidden = true;
+    els.collectionsUndo.textContent = '';
+  }
+
+  function setCollectionsStatus(text) {
+    clearTimeout(collectionsStatusTimer);
+    els.collectionsStatusText.textContent = text || '';
+    clearCollectionsUndo();
+  }
+
+  function flashCollectionsStatus(text) {
+    setCollectionsStatus(text);
+    collectionsStatusTimer = setTimeout(() => {
+      els.collectionsStatusText.textContent = '';
     }, 3000);
   }
 
-  function showSavedUndo(entry, index) {
-    setSavedStatus(`Deleted “${entry.name}”.`);
-    savedUndo = { entry, index };
-    els.savedUndo.textContent = 'Undo';
-    els.savedUndo.hidden = false;
-    clearTimeout(savedUndoTimer);
-    savedUndoTimer = setTimeout(() => {
-      clearSavedUndo();
-      els.savedStatusText.textContent = '';
+  function showCollectionsUndo(entry, index) {
+    setCollectionsStatus(`Deleted “${entry.name}”.`);
+    collectionsUndo = { entry, index };
+    els.collectionsUndo.textContent = 'Undo';
+    els.collectionsUndo.hidden = false;
+    clearTimeout(collectionsUndoTimer);
+    collectionsUndoTimer = setTimeout(() => {
+      clearCollectionsUndo();
+      els.collectionsStatusText.textContent = '';
     }, 8000);
   }
 
-  function undoDeleteSaved() {
-    if (!savedUndo) return;
-    const { entry, index } = savedUndo;
-    clearSavedUndo();
-    const entries = readSaved();
-    const at = index >= 0 && index <= entries.length ? index : entries.length;
-    entries.splice(at, 0, entry);
-    writeSaved(entries);
-    renderSaved();
-    flashSavedStatus(`Restored “${entry.name}”.`);
+  function undoDeleteCollection() {
+    if (!collectionsUndo) return;
+    const { entry, index } = collectionsUndo;
+    clearCollectionsUndo();
+    const store = readCollections();
+    const at = index >= 0 && index <= store.items.length ? index : store.items.length;
+    store.items.splice(at, 0, entry);
+    store.items = store.items.slice(0, MAX_COLLECTIONS);
+    writeCollections(store);
+    renderCollections();
+    flashCollectionsStatus(`Restored “${entry.name}”.`);
   }
 
-  /* Which set's "…" menu is open: an id, or null. It never outlives the
-     dialog, so reopening the sheet always starts with every row closed. */
-  let savedMenuOpen = null;
+  const pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'}`;
 
-  function closeSavedMenu() {
-    savedMenuOpen = null;
-  }
+  const savedDate = (ts) => {
+    if (!ts) return '';
+    return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  };
 
-  function toggleSavedMenu(entry) {
-    savedMenuOpen = savedMenuOpen === entry.id ? null : entry.id;
-    renderSaved();
-    if (savedMenuOpen) {
-      const menu = els.savedList.querySelector(`.saved__menu[data-for="${entry.id}"] .saved__delete`);
-      if (menu) menu.focus({ preventScroll: true });
-    }
-  }
-
-  function renderSaved() {
-    const entries = readSaved();
+  function renderCollections() {
+    const store = readCollections();
     const frag = document.createDocumentFragment();
 
-    for (const entry of entries) {
+    for (const entry of store.items) {
+      const isCurrent = entry.id === store.current;
       const item = document.createElement('li');
-      item.className = 'saved';
+      item.className = 'collec' + (isCurrent ? ' is-current' : '');
+      item.dataset.id = entry.id;
 
-      const load = document.createElement('button');
-      load.type = 'button';
-      load.className = 'saved__body';
-      load.setAttribute('aria-label', `Load ${entry.name}`);
+      if (renameId === entry.id) {
+        const input = document.createElement('input');
+        input.className = 'collec__rename';
+        input.type = 'text';
+        input.maxLength = 40;
+        input.value = entry.name;
+        input.setAttribute('aria-label', `Name for ${entry.name}`);
+        let settled = false;
+        const finish = (commitName) => {
+          if (settled) return;
+          settled = true;
+          renameId = null;
+          if (commitName) renameCollection(entry, input.value);
+          else renderCollections();
+        };
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') { event.preventDefault(); finish(true); }
+          else if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+        });
+        input.addEventListener('blur', () => finish(true));
+        item.append(input);
+        frag.append(item);
+        queueMicrotask(() => { input.focus(); input.select(); });
+        continue;
+      }
+
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'collec__body';
+      open.setAttribute('aria-label', isCurrent ? `Current collection, ${entry.name}` : `Open ${entry.name}`);
       const name = document.createElement('span');
-      name.className = 'saved__name';
+      name.className = 'collec__name';
       name.textContent = entry.name;
       const meta = document.createElement('span');
-      meta.className = 'saved__meta';
-      meta.textContent = `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'} · ${savedDate(entry.savedAt)}`;
-      load.append(name, meta);
-      load.addEventListener('click', () => loadSavedBoard(entry));
+      meta.className = 'collec__meta';
+      meta.textContent = `${pinCount(entry)} · ${savedDate(entry.savedAt)}`;
+      open.append(name, meta);
+      open.addEventListener('click', () => switchCollection(entry));
+
+      item.append(open);
+
+      if (isCurrent) {
+        const badge = document.createElement('span');
+        badge.className = 'collec__badge';
+        badge.textContent = 'Current';
+        item.append(badge);
+      }
 
       const more = document.createElement('button');
       more.type = 'button';
-      more.className = 'saved__more';
-      more.textContent = '…';
+      more.className = 'collec__more';
+      more.textContent = '⋯';
       more.setAttribute('aria-label', `Options for ${entry.name}`);
-      more.setAttribute('aria-expanded', String(savedMenuOpen === entry.id));
-      more.addEventListener('click', () => toggleSavedMenu(entry));
+      more.setAttribute('aria-expanded', String(openMenuId === entry.id));
+      more.addEventListener('click', () => {
+        openMenuId = openMenuId === entry.id ? null : entry.id;
+        deleteArmedId = null;
+        renderCollections();
+      });
+      item.append(more);
 
-      item.append(load, more);
-
-      if (savedMenuOpen === entry.id) {
+      if (openMenuId === entry.id) {
         const menu = document.createElement('div');
-        menu.className = 'saved__menu';
-        menu.dataset.for = entry.id;
+        menu.className = 'collec__menu';
 
+        const rename = document.createElement('button');
+        rename.type = 'button';
+        rename.className = 'collec__act';
+        rename.textContent = 'Rename';
+        rename.addEventListener('click', () => {
+          openMenuId = null;
+          deleteArmedId = null;
+          renameId = entry.id;
+          renderCollections();
+        });
+
+        const armed = deleteArmedId === entry.id;
         const remove = document.createElement('button');
         remove.type = 'button';
-        const armed = savedDeleteArmed === entry.id;
-        remove.className = 'saved__delete' + (armed ? ' is-armed' : '');
+        remove.className = 'collec__act collec__delete' + (armed ? ' is-armed' : '');
         remove.textContent = armed ? 'Delete?' : 'Delete';
         remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
-        remove.addEventListener('click', () => requestDeleteSaved(entry));
+        remove.addEventListener('click', () => requestDeleteCollection(entry));
 
-        menu.append(remove);
+        menu.append(rename, remove);
         item.append(menu);
       }
 
       frag.append(item);
     }
 
-    els.savedList.replaceChildren(frag);
-    els.savedEmpty.hidden = entries.length > 0;
+    els.collectionList.replaceChildren(frag);
+    els.collectionsEmpty.hidden = store.items.length > 0;
+    els.duplicateBtn.disabled = !currentCollection(store);
   }
 
-  let savedDeleteArmed = null;
-  let savedDeleteTimer = 0;
-
-  function resetSavedDelete() {
-    savedDeleteArmed = null;
-    clearTimeout(savedDeleteTimer);
-  }
-
-  function requestDeleteSaved(entry) {
-    if (savedDeleteArmed !== entry.id) {
-      savedDeleteArmed = entry.id;
-      clearTimeout(savedDeleteTimer);
-      savedDeleteTimer = setTimeout(() => {
-        savedDeleteArmed = null;
-        renderSaved();
-      }, 4000);
-      renderSaved();
-      return;
-    }
-
-    clearTimeout(savedDeleteTimer);
-    savedDeleteArmed = null;
-    const entries = readSaved();
-    const index = entries.findIndex((saved) => saved.id === entry.id);
-    writeSaved(entries.filter((saved) => saved.id !== entry.id));
-    renderSaved();
-    showSavedUndo(entry, index);
-  }
-
-  function openSaved() {
-    resetSavedDelete();
-    closeSavedMenu();
-    renderSaved();
-    setSavedStatus('');
-    els.saved.showModal();
-    els.saved.focus({ preventScroll: true });
-  }
-
-  function saveCurrent(event) {
-    event.preventDefault();
-    const name = els.savedName.value.trim().slice(0, 40);
+  function renameCollection(entry, value) {
+    const name = String(value || '').trim().slice(0, 40);
     if (!name) {
-      setSavedStatus('Give the set a name first.');
-      els.savedName.focus({ preventScroll: true });
+      renderCollections();
       return;
     }
-    if (!state.pins.length) {
-      setSavedStatus('There are no pins to save.');
+    const store = readCollections();
+    const item = store.items.find((candidate) => candidate.id === entry.id);
+    if (!item) {
+      renderCollections();
       return;
     }
-    const entries = readSaved();
-    if (entries.length >= MAX_SAVED) {
-      setSavedStatus('Saved sets are full — delete one first.');
-      return;
-    }
-    entries.unshift({
-      id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-      name,
-      savedAt: Date.now(),
-      pins: state.pins.map((pin) => ({ ...pin })),
-    });
-    if (!writeSaved(entries)) {
-      setSavedStatus('Couldn’t save — storage is unavailable.');
-      return;
-    }
-    els.savedName.value = '';
-    setSavedStatus(`Saved “${name}”.`);
-    resetSavedDelete();
-    renderSaved();
+    item.name = name;
+    writeCollections(store);
+    renderCollections();
+    flashCollectionsStatus(`Renamed to “${item.name}”.`);
   }
 
-  function loadSavedBoard(entry) {
-    if (!entry.pins.length) return;
-    commit(`loading “${entry.name}”`);
-    state.pins = entry.pins.map((pin) => ({ ...pin }));
-    state.selected = 0;
-    state.details = true;
-    state.cardView = 'details';
+  function requestDeleteCollection(entry) {
+    if (deleteArmedId !== entry.id) {
+      deleteArmedId = entry.id;
+      clearTimeout(deleteArmTimer);
+      deleteArmTimer = setTimeout(() => {
+        deleteArmedId = null;
+        renderCollections();
+      }, 4000);
+      renderCollections();
+      return;
+    }
+
+    clearTimeout(deleteArmTimer);
+    deleteArmedId = null;
+    openMenuId = null;
+    const store = readCollections();
+    const index = store.items.findIndex((candidate) => candidate.id === entry.id);
+    const wasCurrent = store.current === entry.id;
+    store.items = store.items.filter((candidate) => candidate.id !== entry.id);
+    if (wasCurrent) store.current = store.items[index] ? store.items[index].id
+      : (store.items[index - 1] ? store.items[index - 1].id : null);
+    writeCollections(store);
+    if (wasCurrent) loadCurrentOrEmpty();
+    renderCollections();
+    showCollectionsUndo(entry, index);
+  }
+
+  /* Put whichever collection is current on the board, or an empty board when
+     there is none left. */
+  function loadCurrentOrEmpty() {
+    const current = currentCollection();
+    state.pins = current ? current.pins.map((pin) => ({ ...pin })) : [];
+    state.selected = state.pins.length ? 0 : null;
     state.draft = null;
     state.editing = false;
     state.editingIndex = null;
+    state.details = true;
+    state.cardView = 'details';
+    clearHistory();
     writeHash(state.pins);
-    els.saved.close();
     render();
-    fitBase();
-    focusBoard(true);
-    toast(`Loaded ${entry.name}`);
+    relayout();
+    if (state.pins.length) focusBoard(true);
+    else {
+      endZoomPeek();
+      centreOn(0.5, 0.5, 1, true);
+    }
   }
 
-  /* ------------------------------------------------- export / import --- */
+  function switchCollection(entry) {
+    const store = readCollections();
+    if (!store.items.some((candidate) => candidate.id === entry.id)) return;
+    store.current = entry.id;
+    writeCollections(store);
+    els.collections.close();
+    loadCurrentOrEmpty();
+    if (state.pins.length) toast(`Opened “${entry.name}”`);
+  }
+
+  function newCollection() {
+    const entry = addCollection(NEW_NAME, []);
+    els.collections.close();
+    loadCurrentOrEmpty();
+    toast(`“${entry.name}” — drop a pin to start it`);
+  }
+
+  function duplicateCollection() {
+    const current = currentCollection();
+    if (!current) return;
+    const copy = addCollection(`${current.name} copy`, state.pins);
+    els.collections.close();
+    loadCurrentOrEmpty();
+    toast(`Copied to “${copy.name}”`);
+  }
+
+  function openCollections() {
+    renameId = null;
+    openMenuId = null;
+    deleteArmedId = null;
+    els.startAgainAsk.hidden = true;
+    setCollectionsStatus('');
+    renderCollections();
+    els.collections.showModal();
+    els.collections.focus({ preventScroll: true });
+  }
+
+  /* ------------------------------------------------------------- files --- */
 
   function downloadText(filename, text) {
     const blob = new Blob([text], { type: 'application/json' });
@@ -1735,169 +1906,134 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function exportSets() {
-    const sets = readSaved();
-    downloadText('pin-share-sets.json', JSON.stringify({ app: 'pin-share', version: 1, sets }, null, 2));
-    flashSavedStatus(`Exported ${sets.length} ${sets.length === 1 ? 'set' : 'sets'}.`);
+  function exportCollections() {
+    const store = readCollections();
+    downloadText('pin-share-collections.json', JSON.stringify({
+      app: 'pin-share',
+      version: 2,
+      collections: store.items,
+      current: store.current,
+    }, null, 2));
+    flashCollectionsStatus(`Exported ${store.items.length} ${store.items.length === 1 ? 'collection' : 'collections'}.`);
   }
 
   function exportAll() {
-    const data = {
+    const store = readCollections();
+    downloadText('pin-share-all.json', JSON.stringify({
       app: 'pin-share',
-      version: 1,
-      sets: readSaved(),
+      version: 2,
+      collections: store.items,
+      current: store.current,
       board: state.pins.map((pin) => ({ ...pin })),
       selected: state.selected,
       prefs: { labels: state.labels, pinMode: state.pinMode },
-    };
-    downloadText('pin-share-all.json', JSON.stringify(data, null, 2));
-    flashSavedStatus('Exported everything.');
+    }, null, 2));
+    flashCollectionsStatus('Exported everything.');
   }
 
-  /* One Export… / Import… pair; a small dialog picks what the file holds. The
-     choice acts as soon as it is made, so there is no selected state to keep. */
-  let transferMode = 'export';
-
-  function openTransfer(mode) {
-    transferMode = mode;
-    const count = readSaved().length;
-    els.transferEyebrow.textContent = 'Saved sets';
-    els.transferTitle.textContent = mode === 'export' ? 'Export…' : 'Import…';
-    els.transferHintText.textContent = mode === 'export'
-      ? 'Choose what to put in the file.'
-      : 'Choose a file to bring in. Imported sets are added; nothing is replaced.';
-    els.transferSetsMeta.textContent = mode === 'export'
-      ? `${count} saved ${count === 1 ? 'set' : 'sets'}`
-      : 'Add just the saved sets';
-    els.transferAllMeta.textContent = mode === 'export'
-      ? 'Sets, this board and display settings'
-      : 'Add the sets and restore the board and settings';
-    els.transfer.showModal();
-  }
-
-  function chooseTransfer(choice) {
-    els.transfer.close();
-    if (transferMode === 'export') {
-      if (choice === 'all') exportAll(); else exportSets();
-    } else {
-      requestImport(choice);
-    }
-  }
-
-  function requestImport(mode) {
-    els.importFile.dataset.mode = mode;
-    els.importFile.value = '';
-    els.importFile.click();
-  }
-
-  /* Add the imported sets to the saved ones, skipping ids already present. */
-  function mergeSets(incoming) {
-    const clean = incoming.map(cleanSet).filter(Boolean);
-    const entries = readSaved();
-    const seen = new Set(entries.map((entry) => entry.id));
+  /* Add incoming collections, skipping ids already present. */
+  function mergeCollections(incoming) {
+    const store = readCollections();
+    const seen = new Set(store.items.map((entry) => entry.id));
     let added = 0;
-    for (const entry of clean) {
-      if (seen.has(entry.id)) continue;
+    for (const candidate of incoming) {
+      const entry = cleanCollection(candidate);
+      if (!entry || seen.has(entry.id)) continue;
       seen.add(entry.id);
-      entries.unshift(entry);
+      store.items.unshift(entry);
       added += 1;
     }
-    writeSaved(entries.slice(0, MAX_SAVED));
-    renderSaved();
+    store.items = store.items.slice(0, MAX_COLLECTIONS);
+    writeCollections(store);
     return added;
   }
 
-  function applyImport(data, mode) {
-    const sets = Array.isArray(data && data.sets) ? data.sets : [];
-    const added = mergeSets(sets);
+  /* A file holds collections, and may also hold the board and settings it was
+     exported with. Import brings in everything the file carries, so there is no
+     second question to answer. The old `sets` shape is still accepted. */
+  function applyImport(data) {
+    const incoming = Array.isArray(data && data.collections) ? data.collections
+      : (Array.isArray(data && data.sets) ? data.sets : []);
+    const added = mergeCollections(incoming);
 
-    if (mode === 'all' && data) {
-      if (Array.isArray(data.board) && data.board.length) {
-        const pins = cleanPins(data.board);
-        if (pins.length) {
-          commit('imported board');
-          state.pins = pins;
-          state.selected = (typeof data.selected === 'number' && data.selected >= 0 && data.selected < pins.length)
-            ? data.selected : 0;
-          state.details = true;
-          state.cardView = 'details';
-          state.draft = null;
-          state.editing = false;
-          state.editingIndex = null;
-          writeHash(state.pins);
-          render();
-          fitBase();
-          focusBoard(true);
-        }
+    let boardText = '';
+    if (data && Array.isArray(data.board) && data.board.length) {
+      const pins = cleanPins(data.board);
+      if (pins.length) {
+        const selected = typeof data.selected === 'number' && data.selected >= 0 && data.selected < pins.length
+          ? data.selected : 0;
+        clearHistory();
+        const entry = addCollection('Imported board', pins);
+        state.pins = entry.pins.map((pin) => ({ ...pin }));
+        state.selected = selected;
+        state.details = true;
+        state.cardView = 'details';
+        state.draft = null;
+        state.editing = false;
+        state.editingIndex = null;
+        writeHash(state.pins);
+        els.collections.close();
+        render();
+        fitBase();
+        focusBoard(true);
+        boardText = ' and its board';
       }
-      if (data.prefs && typeof data.prefs === 'object') {
-        if (typeof data.prefs.labels === 'boolean') setLabels(data.prefs.labels);
-        if (data.prefs.pinMode === 'pin' || data.prefs.pinMode === 'dot' || data.prefs.pinMode === 'tiny') {
-          setPinMode(data.prefs.pinMode);
-        }
-      }
-      els.saved.close();
-      toast(`Imported ${added} ${added === 1 ? 'set' : 'sets'}`);
-    } else {
-      flashSavedStatus(`Imported ${added} ${added === 1 ? 'set' : 'sets'}.`);
     }
+
+    if (data && data.prefs && typeof data.prefs === 'object') {
+      if (typeof data.prefs.labels === 'boolean') setLabels(data.prefs.labels);
+      if (data.prefs.pinMode === 'pin' || data.prefs.pinMode === 'dot' || data.prefs.pinMode === 'tiny') {
+        setPinMode(data.prefs.pinMode);
+      }
+    }
+
+    renderCollections();
+    const said = `Imported ${added} ${added === 1 ? 'collection' : 'collections'}${boardText}`;
+    if (boardText) toast(said); else flashCollectionsStatus(`${said}.`);
   }
 
   function handleImportFile(event) {
     const file = els.importFile.files && els.importFile.files[0];
-    const mode = els.importFile.dataset.mode;
-    els.importFile.dataset.mode = '';
-    if (!file || !mode) return;
+    els.importFile.value = '';
+    if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        applyImport(JSON.parse(String(reader.result)), mode);
+        applyImport(JSON.parse(String(reader.result)));
       } catch {
-        flashSavedStatus('Couldn’t read that file.');
+        flashCollectionsStatus('Couldn’t read that file.');
       }
     };
-    reader.onerror = () => flashSavedStatus('Couldn’t read that file.');
+    reader.onerror = () => flashCollectionsStatus('Couldn’t read that file.');
     reader.readAsText(file);
   }
 
-  /* ------------------------------------------------------------ start again --- */
+  /* ---------------------------------------------------------- start again --- */
 
-  function openReset() {
+  /* Clearing the board is an edit of the collection you are on, not a file
+     operation, so it asks in place and leaves the sheet where it was. */
+  function askStartAgain() {
     if (!state.pins.length) {
-      setSavedStatus('There are no pins to clear.');
+      setCollectionsStatus('There are no pins to clear.');
       return;
     }
-    els.resetName.value = '';
-    els.resetConfirm.textContent = 'Start again';
+    const current = currentCollection();
     const n = state.pins.length;
-    els.resetSummary.textContent = `${n} ${n === 1 ? 'pin' : 'pins'} on the plan`;
-    els.saved.close();
-    els.reset.showModal();
-    els.resetName.focus({ preventScroll: true });
+    els.startAgainText.textContent = current
+      ? `Clear all ${n} ${n === 1 ? 'pin' : 'pins'} from “${current.name}”?`
+      : `Clear all ${n} ${n === 1 ? 'pin' : 'pins'}?`;
+    els.startAgainAsk.hidden = false;
+    els.startAgainYes.focus({ preventScroll: true });
   }
 
-  /* Save the board under the typed name (best effort), then clear it. The
-     board as it was is recorded on the undo stack, so the toast's Undo (and
-     Ctrl+Z) can put it all back. */
-  function startAgain(event) {
-    event.preventDefault();
-    const name = els.resetName.value.trim().slice(0, 40);
+  function closeStartAgain() {
+    els.startAgainAsk.hidden = true;
+    els.startAgainBtn.focus({ preventScroll: true });
+  }
 
-    let savedText = '';
-    if (name) {
-      const entries = readSaved();
-      if (entries.length < MAX_SAVED) {
-        entries.unshift({
-          id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-          name,
-          savedAt: Date.now(),
-          pins: state.pins.map((pin) => ({ ...pin })),
-        });
-        if (writeSaved(entries)) savedText = `Saved “${name}”. `;
-      }
-    }
-
-    commit('cleared board');
+  function startAgain() {
+    els.startAgainAsk.hidden = true;
+    commit('cleared collection');
     state.pins = [];
     state.selected = null;
     state.draft = null;
@@ -1906,15 +2042,14 @@
     state.details = true;
     state.cardView = 'details';
     clearHash();
-    els.reset.close();
-    els.saved.close();
+    els.collections.close();
     render();
     relayout();
     endZoomPeek();
     centreOn(0.5, 0.5, 1, true);
+    saveCurrentCollection();
     els.dropBtn.focus({ preventScroll: true });
-
-    toast(`${savedText}Board cleared`, {
+    toast('Collection cleared', {
       label: 'Undo',
       run: () => {
         undo();
@@ -2101,6 +2236,7 @@
     state.editingIndex = null;
 
     writeHash(state.pins);
+    saveCurrentCollection();
     closeComposer();
     render();
     relayout();
@@ -2531,45 +2667,35 @@
     els.prevPin.addEventListener('click', () => stepPin(-1));
     els.nextPin.addEventListener('click', () => stepPin(1));
 
-    els.savedBtn.addEventListener('click', openSaved);
-    els.savedForm.addEventListener('submit', saveCurrent);
-    els.savedUndo.addEventListener('click', undoDeleteSaved);
-    for (const button of document.querySelectorAll('[data-saved-close]')) {
-      button.addEventListener('click', () => els.saved.close());
+    els.savedBtn.addEventListener('click', openCollections);
+    els.collectionsUndo.addEventListener('click', undoDeleteCollection);
+    for (const button of document.querySelectorAll('[data-collections-close]')) {
+      button.addEventListener('click', () => els.collections.close());
     }
-    els.saved.addEventListener('click', (event) => {
-      if (event.target === els.saved) els.saved.close();
+    els.collections.addEventListener('click', (event) => {
+      if (event.target === els.collections) els.collections.close();
     });
-    els.saved.addEventListener('close', () => {
-      resetSavedDelete();
-      clearSavedUndo();
-      closeSavedMenu();
+    els.collections.addEventListener('close', () => {
+      renameId = null;
+      openMenuId = null;
+      deleteArmedId = null;
+      clearCollectionsUndo();
+      els.startAgainAsk.hidden = true;
     });
 
-    els.exportBtn.addEventListener('click', () => openTransfer('export'));
-    els.importBtn.addEventListener('click', () => openTransfer('import'));
+    els.newCollectionBtn.addEventListener('click', newCollection);
+    els.duplicateBtn.addEventListener('click', duplicateCollection);
+    els.importBtn.addEventListener('click', () => {
+      els.importFile.value = '';
+      els.importFile.click();
+    });
     els.importFile.addEventListener('change', handleImportFile);
-    for (const button of els.transfer.querySelectorAll('[data-choice]')) {
-      button.addEventListener('click', () => chooseTransfer(button.dataset.choice));
-    }
-    for (const button of document.querySelectorAll('[data-transfer-close]')) {
-      button.addEventListener('click', () => els.transfer.close());
-    }
-    els.transfer.addEventListener('click', (event) => {
-      if (event.target === els.transfer) els.transfer.close();
-    });
+    els.exportCollectionsBtn.addEventListener('click', exportCollections);
+    els.exportAllBtn.addEventListener('click', exportAll);
 
-    els.resetBtn.addEventListener('click', openReset);
-    els.resetForm.addEventListener('submit', startAgain);
-    els.resetName.addEventListener('input', () => {
-      els.resetConfirm.textContent = els.resetName.value.trim() ? 'Save & start again' : 'Start again';
-    });
-    for (const button of document.querySelectorAll('[data-reset-close]')) {
-      button.addEventListener('click', () => els.reset.close());
-    }
-    els.reset.addEventListener('click', (event) => {
-      if (event.target === els.reset) els.reset.close();
-    });
+    els.startAgainBtn.addEventListener('click', askStartAgain);
+    els.startAgainCancel.addEventListener('click', closeStartAgain);
+    els.startAgainYes.addEventListener('click', startAgain);
 
     els.toastAction.addEventListener('click', () => {
       if (!toastUndo) return;
@@ -2642,8 +2768,14 @@
         stopPicking();
         return;
       }
-      if (event.key === 'Escape' && state.cardView === 'list' && !els.composer.open && !els.saved.open) {
+      if (event.key === 'Escape' && state.cardView === 'list' && !els.composer.open && !els.collections.open) {
         closeProblems();
+        return;
+      }
+      /* An answer asked inside the sheet takes the Escape first, so it backs out
+         of the question rather than the whole sheet. */
+      if (event.key === 'Escape' && els.collections.open && !els.startAgainAsk.hidden) {
+        closeStartAgain();
         return;
       }
       /* Undo and redo work from anywhere the board is in view — Ctrl+Z and
@@ -2652,13 +2784,13 @@
          still undoes typing first. */
       const mod = event.ctrlKey || event.metaKey;
       const typing = event.target.closest && event.target.closest('input, textarea, [contenteditable="true"]');
-      const inDialog = els.composer.open || els.saved.open || els.reset.open || els.transfer.open;
+      const inDialog = els.composer.open || els.collections.open;
       if (mod && !event.altKey && !typing && !inDialog) {
         const key = event.key.toLowerCase();
         if (key === 'z' && !event.shiftKey) { undo(); event.preventDefault(); return; }
         if ((key === 'z' && event.shiftKey) || key === 'y') { redo(); event.preventDefault(); return; }
       }
-      if (els.composer.open || els.saved.open || els.reset.open || els.transfer.open
+      if (els.composer.open || els.collections.open
         || els.pinForm.contains(event.target)) return;
       if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
 
@@ -2709,7 +2841,7 @@
       if (restoring) return;
       // A new link supersedes whatever was half-written in the composer.
       if (els.composer.open) els.composer.close();
-      if (els.saved.open) els.saved.close();
+      if (els.collections.open) els.collections.close();
       state.cardView = 'details';
 
       const next = readBoard(location.hash);
@@ -2727,8 +2859,9 @@
       if (boardHash(next, nextSelected) === boardHash(state.pins, state.selected)) return;
 
       clearHistory();
-      state.pins = next;
-      state.selected = nextSelected;
+      /* A link is somebody else's board: it arrives as a collection of its own
+         unless we already hold that board. */
+      adoptHashBoard(next, nextSelected);
       state.draft = null;
       state.editing = false;
       state.editingIndex = null;
@@ -2755,10 +2888,19 @@
     wallGrid = buildWalls();
     refreshUndoControls();
 
+    /* The board comes from the link when there is one, and from the collection
+       last open when there is not. Either way a collection ends up current, so
+       the next edit has somewhere to save. */
     const board = readBoard(location.hash);
     if (board.length) {
-      state.pins = board;
-      state.selected = readSelected(location.hash, board.length);
+      adoptHashBoard(board, readSelected(location.hash, board.length));
+    } else {
+      const current = currentCollection();
+      if (current) {
+        state.pins = current.pins.map((pin) => ({ ...pin }));
+        state.selected = state.pins.length ? 0 : null;
+        if (state.pins.length) writeHash(state.pins);
+      }
     }
 
     render();

@@ -30,7 +30,7 @@ plan and the font are inlined, and the pins live in the URL.
 - **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
   followed by Murple 25 — while a colour or number typed in the note still wins.
 - **Edit pin** moves it. **Remove** asks once, then deletes it — and leaves an **Undo** in
-  the toast. Deleting a saved set leaves an **Undo** in the dialog.
+  the toast. Deleting a collection leaves an **Undo** in the sheet.
 - **Picking a spot** dims the rest of the board: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
 - **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall, and says so
@@ -41,22 +41,30 @@ plan and the font are inlined, and the pins live in the URL.
   preview away. On a device with a cursor the preview also needs no press — it appears as
   soon as picking starts and follows the mouse.
 - **Undo / redo** steps back and forward through every change to the board — a pin added,
-  moved or removed, a set loaded, an import or **Start again**. `Ctrl+Z` undoes and
+  moved or removed, a collection opened, an import or **Start again**. `Ctrl+Z` undoes and
   `Ctrl+Shift+Z` (or `Ctrl+Y`, `Cmd` on a Mac) redoes; inside a note, `Ctrl+Z` edits the text
-  as usual. Opening a different link starts a fresh history. Deleting a saved set keeps its
-  own **Undo** in the dialog.
+  as usual. Opening a different link starts a fresh history. Deleting a collection keeps its
+  own **Undo** in the sheet.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
 - **Share** stays with the card whichever view it is showing: it opens the share sheet, or
   copies the link where the browser has none.
 - **Find pin** (the crosshair beside it) zooms to the selected pin wherever the plan has
   been panned.
-- **Saved** keeps the current board in this browser as a named set; tap a set to load it, or
-  use its **…** menu to delete it (delete asks once, then offers Undo). **Export…** and
-  **Import…** move sets between devices as a JSON file — pick **Saved sets** for just the
-  sets, or **Everything** to carry the current board and display settings too.
-- **Start again…** in the saved-sets dialog clears every pin. It offers to save the current
-  board under a name first, and leaves an **Undo** in the toast.
+- **Collections** — the board you are on is itself a named collection in this browser, and it
+  **saves as you edit**, so there is no separate save step. **Saved** opens the list: the
+  current one is marked, tap any other to switch to it, and each row's **…** offers
+  **Rename** (in place) and **Delete** (asks once, then offers Undo). **New collection**
+  starts an empty one; **Duplicate** copies the current one.
+- **Opening a link starts a collection.** A link is somebody else's board arriving in yours,
+  so it becomes its own collection rather than overwriting the one you were on — unless you
+  already hold that board, in which case it opens that one. A reload never duplicates it.
+- **Files** sit together in the sheet: **Import…** brings in everything a file holds
+  (collections, and the board and display settings too if the file carries them),
+  **Export collections** writes just the list, **Export everything** adds the current board
+  and settings. Both are plain buttons — no second dialog to answer.
+- **Start again** clears every pin from the current collection, asking in place. The
+  collection itself stays (empty), and the clearing is undoable.
 - **Pin size** — one button on the right cycles full pins → numbered dots → tiny numbered
   dots. The choice is remembered. The numbered heads always use the small size.
 - **Markers** — each pin's number bubble keeps a remembered spot around its pin.
@@ -73,7 +81,7 @@ plan and the font are inlined, and the pins live in the URL.
 
 ![The problems list in the card](docs/card-list.png)
 
-![Saved sets](docs/saved.png)
+![Collections](docs/saved.png)
 
 On a phone the card docks to the bottom, the zoom buttons move to the top of the screen,
 and the remaining controls share one row at the bottom, where a collapsed card becomes an
@@ -126,7 +134,7 @@ test/board.test.mjs      unit tests for src/board.mjs (18)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (209)
+check.mjs                browser checks (216)
 check-edge.mjs           edge cases (45)
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
@@ -138,7 +146,7 @@ docs/                    screenshots
 npm ci
 npm test               # 21 unit tests, no browser needed
 npm run build
-npm run check          # 209 browser checks
+npm run check          # 216 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run check:commit   # the committing habits below
@@ -209,6 +217,6 @@ so a red CI run after a merge is a shipped problem, not a private one.
 
 - Up to 40 pins per link. Long links warn when copied — notes are what stretch them.
 - Notes ≤140 characters.
-- Up to 25 saved sets per browser; they live in `localStorage`, on that device only.
-- Nothing is uploaded. The link is the whole board; only saved sets and display
-  preferences stay in this browser.
+- Up to 25 collections per browser; they live in `localStorage`, on that device only.
+- Nothing is uploaded. The link is the whole board; only collections and display
+  preferences stay in this browser. Collection names never travel in a link.

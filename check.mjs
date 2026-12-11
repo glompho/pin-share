@@ -14,6 +14,14 @@ page.on('request', (req) => requests.push(req.url()));
 
 const url = new URL('index.html', import.meta.url).href;
 
+/* Start a section with no saved collections, but leaving the display
+   preferences alone: snapping is turned off once at the top of the suite and
+   must stay off, or the placement checks land in the wrong place. */
+const resetBoard = () => page.evaluate(() => {
+  localStorage.removeItem('pinboard.collections.v1');
+  localStorage.removeItem('pinboard.saved.v1');
+});
+
 /* Screenshots are opt-in (npm run docs) and resolve next to this file, not
    the working directory, so a test run never dirties the tree. */
 const wantScreenshots = process.argv.includes('--screenshots');
@@ -26,7 +34,7 @@ const shot = async (name) => {
 
 // Start from a clean slate: the labels preference and remembered name survive runs.
 await page.goto(url, { waitUntil: 'load' });
-await page.evaluate(() => localStorage.clear());
+await resetBoard();
 // Snapping moves a tap onto a wall; the placement checks below assert exact
 // coordinates, so they run with it off. Section 10 turns it back on.
 await page.evaluate(() => localStorage.setItem('pinboard.snap.v1', '0'));
@@ -222,11 +230,9 @@ check('find pin zooms to the selected pin', /scale\(1\.9\)/.test(found.transform
 check('find pin centres the selected pin',
   Math.abs(found.x - found.vw / 2) < 20 && Math.abs(found.y - found.vh / 2) < 20, `${found.x},${found.y}`);
 
-await page.evaluate(() => {
-  localStorage.removeItem('pinboard.pins.v1');
-});
+await resetBoard();
 
-/* 3 — empty landing */
+/* 3 — empty landing, on a first visit with nothing saved */
 await page.goto(url, { waitUntil: 'load' });
 const landing = await page.evaluate(() => ({
   prompt: !document.getElementById('dropBtn').hidden,
@@ -237,6 +243,24 @@ const landing = await page.evaluate(() => ({
 check('no hash → prompt shown', landing.prompt && landing.card);
 check('no hash → no pin', landing.pin === 0);
 check('no hash → default title', landing.title === 'Pinboard — The Climbing Works', landing.title);
+
+/* Coming back to the bare URL resumes the collection last edited, because the
+   board saves as you go. */
+await page.goto(`${url}#pins=5109,4714,murple,24,Resume+me`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 300));
+await page.goto(url, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+const resumed = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  title: document.getElementById('spotTitle').textContent,
+}));
+check('the bare URL resumes the last collection',
+  resumed.pins === 1 && resumed.title === 'Murple 24', JSON.stringify(resumed));
+
+/* leave the next section a clean slate */
+await resetBoard();
+await page.goto(url, { waitUntil: 'load' });
 
 /* 3b — the card can be tucked away and brought back */
 await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
@@ -274,6 +298,9 @@ const restoredCard = await page.evaluate(() => ({
 }));
 check('details button brings the card back', restoredCard.card && restoredCard.show);
 check('focus follows the toggle', hiddenCard.focus === 'cardShow' && restoredCard.focus === 'cardHide', `${hiddenCard.focus} → ${restoredCard.focus}`);
+
+/* The board resumes on a bare URL, so start this section from nothing. */
+await resetBoard();
 
 await page.goto(url, { waitUntil: 'load' });
 
@@ -345,6 +372,8 @@ const generatedHash = created.hash;
 
 /* 4b — a note naming a circuit picks the colour when none is chosen */
 async function openComposerAt(fx, fy) {
+  /* A tap only opens the composer on an empty board. */
+  await resetBoard();
   await page.goto(url, { waitUntil: 'load' });
   const at = await page.evaluate((rx, ry) => {
     const r = document.getElementById('stage').getBoundingClientRect();
@@ -538,6 +567,7 @@ check('edit → caption updated', moved.caption === 'Moved to the good hold', mo
 check('edit → picking mode ends', !moved.pickbar);
 
 /* 5c — keyboard path */
+await resetBoard();
 await page.goto(url, { waitUntil: 'load' });
 await page.focus('#viewport');
 await page.keyboard.press('Enter');
@@ -890,204 +920,232 @@ check('remove → asks first', armedText === 'Remove?', armedText);
 check('remove → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
 check('remove → selection moves to a neighbour', Boolean(removed.title), removed.title);
 
-/* 6c — saving and loading a board */
+/* 6c — collections: the board you are on is one of them */
+await resetBoard();
 await page.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await page.click('#savedBtn');
-await page.waitForSelector('#saved[open]');
-await page.type('#savedName', 'Sunday session');
-await page.click('#savedForm button[type="submit"]');
-await new Promise((r) => setTimeout(r, 300));
-const saved = await page.evaluate(() => ({
-  rows: document.querySelectorAll('.saved').length,
-  status: document.getElementById('savedStatus').textContent,
-  stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
-}));
-check('save adds a named board to localStorage',
-  saved.rows === 1 && saved.stored === 1 && /Sunday session/.test(saved.status),
-  JSON.stringify(saved));
+await new Promise((r) => setTimeout(r, 400));
 
-/* the Saved dialog (used by the README) */
+const col_opened = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return { store, hash: location.hash };
+});
+check('opening a link starts a collection',
+  Boolean(col_opened.store) && col_opened.store.items.length === 1
+    && col_opened.store.current === col_opened.store.items[0].id,
+  JSON.stringify(col_opened.store && col_opened.store.items.map((entry) => entry.name)));
+check('the link collection is named for what it is',
+  col_opened.store.items[0].name === 'Shared collection', col_opened.store.items[0].name);
+
+/* A reload of the same link is the same collection, not a duplicate. */
+await page.reload({ waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 300));
+const col_reloaded = await page.evaluate(() =>
+  JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.length);
+check('reloading the same link keeps one collection', col_reloaded === 1, String(col_reloaded));
+
+/* Editing is saving: there is no second step. */
+await page.click('#editBtn');
+const col_editSpot = await page.evaluate(() => {
+  /* Measured in the viewport, not the stage: a zoomed board's stage can stand
+     taller than the window, putting a "30% of the stage" point under the
+     picking bar. */
+  const r = document.getElementById('viewport').getBoundingClientRect();
+  return { x: Math.round(r.x + r.width * 0.55), y: Math.round(r.y + r.height * 0.5) };
+});
+await page.mouse.click(col_editSpot.x, col_editSpot.y);
+await page.waitForSelector('#composer[open]');
+await page.click('#savePin');
+await new Promise((r) => setTimeout(r, 600));
+const col_autosaved = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  const current = store.items.find((entry) => entry.id === store.current);
+  return { x: current.pins[0].x, pins: current.pins.length };
+});
+check('editing saves the collection without asking',
+  col_autosaved.pins === 3 && col_autosaved.x !== 0.5109, JSON.stringify(col_autosaved));
+
+await page.click('#savedBtn');
+await page.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 300));
+const col_sheet = await page.evaluate(() => ({
+  rows: [...document.querySelectorAll('.collec')].map((el) => ({
+    name: el.querySelector('.collec__name').textContent,
+    meta: el.querySelector('.collec__meta').textContent,
+    current: el.classList.contains('is-current'),
+    badge: (el.querySelector('.collec__badge') || {}).textContent || '',
+  })),
+  saveForm: Boolean(document.getElementById('savedName')),
+}));
+check('the sheet lists collections and marks the current one',
+  col_sheet.rows.length === 1 && col_sheet.rows[0].current && col_sheet.rows[0].badge === 'Current',
+  JSON.stringify(col_sheet.rows));
+check('a row says how much is in it', /^3 pins · /.test(col_sheet.rows[0].meta), col_sheet.rows[0].meta);
+check('there is no separate save form to fill in', col_sheet.saveForm === false);
+
+/* the Collections sheet (used by the README) */
 await shot('saved.png');
 
-await page.reload({ waitUntil: 'load' });
-await new Promise((r) => setTimeout(r, 300));
-await page.click('#savedBtn');
-await page.waitForSelector('#saved[open]');
-const persisted = await page.evaluate(() => document.querySelectorAll('.saved').length);
-check('saved sets survive a reload', persisted === 1, String(persisted));
-
-await page.click('.saved__body');
+await page.click('#newCollectionBtn');
 await new Promise((r) => setTimeout(r, 600));
-const loaded = await page.evaluate(() => ({
-  pins: document.querySelectorAll('.pin').length,
-  hash: location.hash,
-  toast: document.getElementById('toast').textContent,
-  open: document.getElementById('saved').open,
-}));
-check('loading restores the pins', loaded.pins === 3, String(loaded.pins));
-check('loading keeps the link in step', loaded.hash === `#pins=${board}`, loaded.hash);
-check('loading closes the dialog and says so', !loaded.open && /Sunday session/.test(loaded.toast), loaded.toast);
-
-/* Deleting lives behind the row's "…" so a tap on the row just loads. */
-await page.click('#savedBtn');
-await page.waitForSelector('#saved[open]');
-const rowChrome = await page.evaluate(() => ({
-  buttons: [...document.querySelectorAll('.saved button')].map((b) => b.className || b.tagName),
-  loadButton: Boolean(document.querySelector('.saved__load')),
-  menuOpen: Boolean(document.querySelector('.saved__delete')),
-}));
-check('saved sets load on a row tap, not a Load button',
-  rowChrome.buttons.length === 2 && !rowChrome.loadButton && !rowChrome.menuOpen,
-  JSON.stringify(rowChrome));
-
-await page.click('.saved__more');
-await new Promise((r) => setTimeout(r, 150));
-const menuOpen = await page.evaluate(() => ({
-  expanded: document.querySelector('.saved__more').getAttribute('aria-expanded'),
-  deleteShown: Boolean(document.querySelector('.saved__delete')),
-}));
-check('the row menu holds Delete',
-  menuOpen.expanded === 'true' && menuOpen.deleteShown, JSON.stringify(menuOpen));
-
-/* Closing the sheet drops the open menu, so a reopen starts clean. */
-await page.evaluate(() => document.getElementById('saved').close());
-await page.click('#savedBtn');
-await page.waitForSelector('#saved[open]');
-await new Promise((r) => setTimeout(r, 200));
-const menuReset = await page.evaluate(() => ({
-  deleteShown: Boolean(document.querySelector('.saved__delete')),
-  expanded: document.querySelector('.saved__more').getAttribute('aria-expanded'),
-}));
-check('the row menu does not survive a reopen',
-  !menuReset.deleteShown && menuReset.expanded === 'false', JSON.stringify(menuReset));
-
-await page.click('.saved__more');
-await new Promise((r) => setTimeout(r, 150));
-
-await page.evaluate(() => document.querySelector('.saved__delete').click());
-await new Promise((r) => setTimeout(r, 200));
-const armedDelete = await page.evaluate(() => ({
-  text: document.querySelector('.saved__delete').textContent,
-  rows: document.querySelectorAll('.saved').length,
-  stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
-}));
-check('deleting a saved set asks first',
-  armedDelete.text === 'Delete?' && armedDelete.rows === 1 && armedDelete.stored === 1,
-  JSON.stringify(armedDelete));
-
-await page.evaluate(() => document.querySelector('.saved__delete').click());
-await new Promise((r) => setTimeout(r, 200));
-const deleted = await page.evaluate(() => ({
-  rows: document.querySelectorAll('.saved').length,
-  empty: !document.getElementById('savedEmpty').hidden,
-  stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
-}));
-check('confirming deletes the saved set',
-  deleted.rows === 0 && deleted.empty && deleted.stored === 0,
-  JSON.stringify(deleted));
-
-await page.click('#savedUndo');
-await new Promise((r) => setTimeout(r, 250));
-const restoredEntry = await page.evaluate(() => ({
-  rows: document.querySelectorAll('.saved').length,
-  stored: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').length,
-  status: document.getElementById('savedStatusText').textContent,
-}));
-check('undo restores the deleted saved set',
-  restoredEntry.rows === 1 && restoredEntry.stored === 1 && /Restored/.test(restoredEntry.status),
-  JSON.stringify(restoredEntry));
-
-await page.evaluate(() => document.getElementById('saved').close());
-
-/* 6c2 — start again clears the board and can save it first */
-await page.evaluate(() => localStorage.clear());
-await page.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
-await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 250));
-
-const resetOffered = await page.evaluate(() => {
-  const cardHasReset = Boolean(document.querySelector('#card .card__minor #resetBtn'));
-  return { inDialog: Boolean(document.querySelector('#saved #resetBtn')), hidden: document.getElementById('resetBtn').hidden, cardHasReset };
+const col_created = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    names: store.items.map((entry) => entry.name),
+    currentName: (store.items.find((entry) => entry.id === store.current) || {}).name,
+    pins: document.querySelectorAll('.pin').length,
+    hash: location.hash,
+    open: document.getElementById('collections').open,
+  };
 });
-check('start again lives in the saved-sets dialog, not the card',
-  resetOffered.inDialog && !resetOffered.cardHasReset && !resetOffered.hidden,
-  JSON.stringify(resetOffered));
+check('New collection adds an empty one and opens it',
+  col_created.names.length === 2 && col_created.currentName === 'New collection' && col_created.pins === 0,
+  JSON.stringify(col_created));
+check('the new collection clears the link', col_created.hash === '', col_created.hash);
+check('choosing a collection closes the sheet', !col_created.open);
 
 await page.click('#savedBtn');
-await page.waitForSelector('#saved[open]');
-await page.click('#resetBtn');
-await page.waitForSelector('#reset[open]');
-const resetOpen = await page.evaluate(() => ({
-  summary: document.getElementById('resetSummary').textContent,
-  confirm: document.getElementById('resetConfirm').textContent,
-  savedClosed: !document.getElementById('saved').open,
+await page.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 250));
+await page.click('.collec.is-current .collec__more');
+await new Promise((r) => setTimeout(r, 150));
+const col_rowMenu = await page.evaluate(() => ({
+  actions: [...document.querySelectorAll('.collec.is-current .collec__act')].map((b) => b.textContent.trim()),
 }));
-check('start again opens with the pin count',
-  resetOpen.summary === '3 pins on the plan' && resetOpen.confirm === 'Start again',
-  JSON.stringify(resetOpen));
-check('start again replaces the saved-sets dialog', resetOpen.savedClosed, JSON.stringify(resetOpen));
+check('a row menu offers rename and delete',
+  col_rowMenu.actions.join('|') === 'Rename|Delete', JSON.stringify(col_rowMenu));
 
-await page.type('#resetName', 'Session two');
-await new Promise((r) => setTimeout(r, 100));
-const confirmSaved = await page.evaluate(() => document.getElementById('resetConfirm').textContent);
-check('typing a name offers to save first', confirmSaved === 'Save & start again', confirmSaved);
+await page.click('.collec.is-current .collec__act');
+await new Promise((r) => setTimeout(r, 200));
+const col_renaming = await page.evaluate(() => {
+  const input = document.querySelector('.collec__rename');
+  return { present: Boolean(input), focused: document.activeElement === input };
+});
+check('rename happens in the row itself', col_renaming.present && col_renaming.focused, JSON.stringify(col_renaming));
 
-await page.click('#resetConfirm');
+await page.click('.collec__rename', { clickCount: 3 });
+await page.type('.collec__rename', 'Sunday session');
+await page.keyboard.press('Enter');
 await new Promise((r) => setTimeout(r, 300));
-const resetCleared = await page.evaluate(() => ({
-  hash: location.hash,
+const col_named = await page.evaluate(() =>
+  JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.map((entry) => entry.name));
+check('the typed name is kept', col_named.includes('Sunday session'), JSON.stringify(col_named));
+
+/* Opening another collection replaces the board; nothing is lost, because the
+   one being left was already saved. */
+await page.evaluate(() => {
+  const rows = [...document.querySelectorAll('.collec')];
+  const other = rows.find((el) => !el.classList.contains('is-current'));
+  other.querySelector('.collec__body').click();
+});
+await new Promise((r) => setTimeout(r, 700));
+const col_switched = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
-  prompt: !document.getElementById('dropBtn').hidden,
-  card: document.getElementById('card').hidden,
-  toast: document.getElementById('toastText').textContent,
-  saved: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').map((e) => e.name),
+  hash: location.hash,
+  open: document.getElementById('collections').open,
 }));
-check('start again clears the board',
-  resetCleared.hash === '' && resetCleared.pins === 0 && resetCleared.prompt && resetCleared.card,
-  JSON.stringify(resetCleared));
-check('start again saves the board when named',
-  /Saved “Session two”/.test(resetCleared.toast) && resetCleared.saved.includes('Session two'),
-  JSON.stringify(resetCleared));
+check('opening a collection loads its pins', col_switched.pins === 3, JSON.stringify(col_switched));
+check('the link follows the collection', /pins=/.test(col_switched.hash), col_switched.hash);
+check('the sheet closes once a collection is open', !col_switched.open);
+
+await page.click('#savedBtn');
+await page.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 250));
+await page.click('#duplicateBtn');
+await new Promise((r) => setTimeout(r, 600));
+const col_copied = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  const current = store.items.find((entry) => entry.id === store.current);
+  return { count: store.items.length, name: current.name, pins: current.pins.length };
+});
+check('Duplicate copies the current collection',
+  col_copied.count === 3 && / copy$/.test(col_copied.name) && col_copied.pins === 3, JSON.stringify(col_copied));
+
+/* 6c2 — start again asks inside the sheet, and is undoable */
+await page.click('#savedBtn');
+await page.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 250));
+await page.click('#startAgainBtn');
+await new Promise((r) => setTimeout(r, 200));
+const col_asked = await page.evaluate(() => ({
+  shown: !document.getElementById('startAgainAsk').hidden,
+  text: document.getElementById('startAgainText').textContent,
+  sheetOpen: document.getElementById('collections').open,
+  dialogs: document.querySelectorAll('dialog[open]').length,
+}));
+check('start again asks in the sheet, not in another dialog',
+  col_asked.shown && col_asked.sheetOpen && col_asked.dialogs === 1, JSON.stringify(col_asked));
+check('the question says what will be cleared', /Clear all 3 pins/.test(col_asked.text), col_asked.text);
+
+await page.click('#startAgainYes');
+await new Promise((r) => setTimeout(r, 600));
+const col_cleared = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  const current = store.items.find((entry) => entry.id === store.current);
+  return {
+    pins: document.querySelectorAll('.pin').length,
+    storedPins: current.pins.length,
+    count: store.items.length,
+    hash: location.hash,
+    toast: document.getElementById('toastText').textContent,
+  };
+});
+check('start again empties the collection but keeps it',
+  col_cleared.pins === 0 && col_cleared.storedPins === 0 && col_cleared.count === 3 && col_cleared.hash === '',
+  JSON.stringify(col_cleared));
+check('clearing is undoable from the toast', /cleared/i.test(col_cleared.toast), col_cleared.toast);
 
 await page.click('#toastAction');
-await new Promise((r) => setTimeout(r, 300));
-const restoredBoard = await page.evaluate(() => ({
-  pins: document.querySelectorAll('.pin').length,
-  card: !document.getElementById('card').hidden,
-  hash: location.hash,
-}));
-check('start again undo restores the board',
-  restoredBoard.pins === 3 && restoredBoard.card && /murple,24/.test(restoredBoard.hash),
-  JSON.stringify(restoredBoard));
+await new Promise((r) => setTimeout(r, 700));
+const col_restoredBoard = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  const current = store.items.find((entry) => entry.id === store.current);
+  return { pins: document.querySelectorAll('.pin').length, stored: current.pins.length, hash: location.hash };
+});
+check('undo restores the pins and the collection',
+  col_restoredBoard.pins === 3 && col_restoredBoard.stored === 3 && /pins=/.test(col_restoredBoard.hash),
+  JSON.stringify(col_restoredBoard));
 
 await page.click('#savedBtn');
-await page.waitForSelector('#saved[open]');
-await page.click('#resetBtn');
-await page.waitForSelector('#reset[open]');
-await page.click('#resetConfirm');
-await new Promise((r) => setTimeout(r, 300));
-const clearedNoSave = await page.evaluate(() => ({
-  pins: document.querySelectorAll('.pin').length,
-  toast: document.getElementById('toastText').textContent,
+await page.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 250));
+await page.click('.collec.is-current .collec__more');
+await new Promise((r) => setTimeout(r, 150));
+await page.click('.collec.is-current .collec__delete');
+await new Promise((r) => setTimeout(r, 200));
+const col_armedDelete = await page.evaluate(() => ({
+  text: document.querySelector('.collec.is-current .collec__delete').textContent,
+  rows: document.querySelectorAll('.collec').length,
 }));
-check('start again without a name clears without saving',
-  clearedNoSave.pins === 0 && /Board cleared/.test(clearedNoSave.toast) && !/Saved/.test(clearedNoSave.toast),
-  JSON.stringify(clearedNoSave));
+check('deleting a collection asks first',
+  col_armedDelete.text === 'Delete?' && col_armedDelete.rows === 3, JSON.stringify(col_armedDelete));
 
-/* 6c3 — export and import sets */
-await page.evaluate(() => localStorage.clear());
+await page.click('.collec.is-current .collec__delete');
+await new Promise((r) => setTimeout(r, 300));
+const col_deleted = await page.evaluate(() => ({
+  rows: document.querySelectorAll('.collec').length,
+  status: document.getElementById('collectionsStatusText').textContent,
+}));
+check('confirming deletes the collection',
+  col_deleted.rows === 2 && /Deleted/.test(col_deleted.status), JSON.stringify(col_deleted));
+
+await page.click('#collectionsUndo');
+await new Promise((r) => setTimeout(r, 250));
+const col_undeleted = await page.evaluate(() => ({
+  rows: document.querySelectorAll('.collec').length,
+  status: document.getElementById('collectionsStatusText').textContent,
+}));
+check('undo restores the deleted collection',
+  col_undeleted.rows === 3 && /Restored/.test(col_undeleted.status), JSON.stringify(col_undeleted));
+
+/* 6c3 — export and import are buttons in the sheet */
+await page.evaluate(() => document.getElementById('collections').close());
+await resetBoard();
 await page.goto(`${url}#pins=5109,4714,murple,24,Only`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 250));
+await new Promise((r) => setTimeout(r, 300));
 
-await page.click('#savedBtn');
-await page.waitForSelector('#saved[open]');
-await page.type('#savedName', 'Keep me');
-await page.click('#savedForm button[type="submit"]');
-await new Promise((r) => setTimeout(r, 150));
-
-/* Export… / Import… ask what the file holds. */
 await page.evaluate(() => {
   window.__downloads = [];
   const realClick = HTMLAnchorElement.prototype.click;
@@ -1097,97 +1155,100 @@ await page.evaluate(() => {
   };
 });
 
-await page.click('#exportBtn');
-await page.waitForSelector('#transfer[open]');
-const exportChoice = await page.evaluate(() => ({
-  title: document.getElementById('transferTitle').textContent,
-  choices: [...document.querySelectorAll('[data-choice]')].map((b) => b.dataset.choice),
-  buttons: [...document.querySelectorAll('.sets-actions button')].map((b) => b.textContent.trim()),
+await page.click('#savedBtn');
+await page.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 250));
+const col_files = await page.evaluate(() => ({
+  buttons: [...document.querySelectorAll('.collections__files button')].map((b) => b.textContent.trim()),
+  dialogs: document.querySelectorAll('dialog[open]').length,
 }));
-check('export offers sets or everything',
-  exportChoice.title === 'Export…' && exportChoice.choices.join(',') === 'sets,all'
-    && exportChoice.buttons.join('|') === 'Export…|Import…|Start again…',
-  JSON.stringify(exportChoice));
+check('files are plain buttons in the sheet',
+  col_files.buttons.join('|') === 'Import…|Export collections|Export everything' && col_files.dialogs === 1,
+  JSON.stringify(col_files));
 
-await page.click('#transferSets');
-await new Promise((r) => setTimeout(r, 200));
-const exported = await page.evaluate(() => ({
-  status: document.getElementById('savedStatusText').textContent,
+await page.click('#exportCollectionsBtn');
+await new Promise((r) => setTimeout(r, 250));
+const col_exported = await page.evaluate(() => ({
+  status: document.getElementById('collectionsStatusText').textContent,
   files: window.__downloads.slice(),
-  transferClosed: !document.getElementById('transfer').open,
+  dialogs: document.querySelectorAll('dialog[open]').length,
 }));
-check('export sets downloads the sets file',
-  /Exported 1 set/.test(exported.status) && exported.files.includes('pin-share-sets.json') && exported.transferClosed,
-  JSON.stringify(exported));
+check('export collections writes its own file',
+  /Exported 1 collection/.test(col_exported.status)
+    && col_exported.files.includes('pin-share-collections.json')
+    && col_exported.dialogs === 1,
+  JSON.stringify(col_exported));
 
-await page.click('#exportBtn');
-await page.waitForSelector('#transfer[open]');
-await page.click('#transferAll');
-await new Promise((r) => setTimeout(r, 200));
-const exportedAll = await page.evaluate(() => ({
-  status: document.getElementById('savedStatusText').textContent,
+await page.click('#exportAllBtn');
+await new Promise((r) => setTimeout(r, 250));
+const col_exportedAll = await page.evaluate(() => ({
+  status: document.getElementById('collectionsStatusText').textContent,
   files: window.__downloads.slice(),
 }));
-check('export everything downloads the all file',
-  /Exported everything/.test(exportedAll.status) && exportedAll.files.includes('pin-share-all.json'),
-  JSON.stringify(exportedAll));
+check('export everything writes the full file',
+  /Exported everything/.test(col_exportedAll.status) && col_exportedAll.files.includes('pin-share-all.json'),
+  JSON.stringify(col_exportedAll));
 
-await page.click('#importBtn');
-await page.waitForSelector('#transfer[open]');
-const importChoice = await page.evaluate(() => document.getElementById('transferTitle').textContent);
-check('import offers the same choice', importChoice === 'Import…', importChoice);
-await page.evaluate(() => document.getElementById('transfer').close());
+await page.evaluate(() => document.getElementById('collections').close());
+await resetBoard();
 
-await page.evaluate(() => { document.getElementById('saved').close(); localStorage.clear(); });
-await page.evaluate(() => {
-  const input = document.getElementById('importFile');
-  input.dataset.mode = 'sets';
-  const data = JSON.stringify({ app: 'pin-share', version: 1, sets: [
+const col_sendFile = async (payload) => {
+  await page.evaluate((text) => {
+    const input = document.getElementById('importFile');
+    const file = new File([text], 'collections.json', { type: 'application/json' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, JSON.stringify(payload));
+  await new Promise((r) => setTimeout(r, 500));
+};
+
+await col_sendFile({
+  app: 'pin-share', version: 2,
+  collections: [
     { id: 'imp1', name: 'Imported one', savedAt: 1, pins: [{ x: 0.2, y: 0.2, colour: 'green', number: '5', caption: '' }] },
     { id: 'imp2', name: 'Imported two', savedAt: 2, pins: [{ x: 0.3, y: 0.3, colour: '', number: '', caption: '' }] },
-  ] });
-  const file = new File([data], 'sets.json', { type: 'application/json' });
-  const dt = new DataTransfer();
-  dt.items.add(file);
-  input.files = dt.files;
-  input.dispatchEvent(new Event('change', { bubbles: true }));
+  ],
 });
-await new Promise((r) => setTimeout(r, 400));
-const importedNames = await page.evaluate(() =>
-  JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').map((e) => e.name));
-check('import sets merges the file into storage',
-  importedNames.length === 2 && importedNames.includes('Imported one') && importedNames.includes('Imported two'),
-  JSON.stringify(importedNames));
+const col_importedNames = await page.evaluate(() =>
+  JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.map((entry) => entry.name));
+check('import merges the collections in the file',
+  col_importedNames.length === 2 && col_importedNames.includes('Imported one') && col_importedNames.includes('Imported two'),
+  JSON.stringify(col_importedNames));
 
-await page.evaluate(() => {
-  const input = document.getElementById('importFile');
-  input.dataset.mode = 'all';
-  const data = JSON.stringify({
-    app: 'pin-share', version: 1,
-    sets: [{ id: 'imp3', name: 'Imported three', savedAt: 3, pins: [{ x: 0.4, y: 0.4, colour: 'red', number: '9', caption: '' }] }],
-    board: [{ x: 0.7, y: 0.7, colour: 'wasp', number: '7', caption: 'Wasp 7' }],
-    selected: 0,
-    prefs: { labels: false, pinMode: 'dot' },
-  });
-  const file = new File([data], 'all.json', { type: 'application/json' });
-  const dt = new DataTransfer();
-  dt.items.add(file);
-  input.files = dt.files;
-  input.dispatchEvent(new Event('change', { bubbles: true }));
+/* The old `sets` shape still reads, so files exported before the rename import. */
+await resetBoard();
+await col_sendFile({
+  app: 'pin-share', version: 1,
+  sets: [{ id: 'old1', name: 'From an old file', savedAt: 3, pins: [{ x: 0.4, y: 0.4, colour: 'red', number: '9', caption: '' }] }],
 });
-await new Promise((r) => setTimeout(r, 500));
-const importedAll = await page.evaluate(() => ({
-  names: JSON.parse(localStorage.getItem('pinboard.saved.v1') || '[]').map((e) => e.name),
+const col_legacyNames = await page.evaluate(() =>
+  JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.map((entry) => entry.name));
+check('an old sets file still imports', col_legacyNames.includes('From an old file'), JSON.stringify(col_legacyNames));
+
+/* A file that also carries a board opens it as a collection of its own. */
+await resetBoard();
+await col_sendFile({
+  app: 'pin-share', version: 2,
+  collections: [{ id: 'imp3', name: 'Imported three', savedAt: 3, pins: [{ x: 0.4, y: 0.4, colour: 'red', number: '9', caption: '' }] }],
+  board: [{ x: 0.7, y: 0.7, colour: 'wasp', number: '7', caption: 'Wasp 7' }],
+  selected: 0,
+  prefs: { labels: false, pinMode: 'dot' },
+});
+const col_importedAll = await page.evaluate(() => ({
+  names: JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.map((entry) => entry.name),
   hash: location.hash,
   labelsPressed: document.getElementById('labelsBtn').getAttribute('aria-pressed'),
   mode: document.getElementById('pinSizeBtn').dataset.mode,
 }));
-check('import all merges sets, restores the board and prefs',
-  importedAll.names.includes('Imported three')
-    && /wasp,7/.test(importedAll.hash)
-    && importedAll.labelsPressed === 'false'
-    && importedAll.mode === 'dot',
-  JSON.stringify(importedAll));
+check('import brings in the board and settings too',
+  col_importedAll.names.includes('Imported three')
+    && col_importedAll.names.includes('Imported board')
+    && /wasp,7/.test(col_importedAll.hash)
+    && col_importedAll.labelsPressed === 'false'
+    && col_importedAll.mode === 'dot',
+  JSON.stringify(col_importedAll));
 
 /* Put the display preferences back: tiny → full, and labels on again. */
 await page.evaluate(() => {
@@ -1426,6 +1487,7 @@ check('mobile → details restores the card and the fit', backToFit.card && Math
 
 /* 9 — mobile composer */
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await resetBoard();
 await page.goto(url, { waitUntil: 'load' });
 const mbox = await page.evaluate(() => {
   const r = document.getElementById('stage').getBoundingClientRect();
@@ -1550,6 +1612,7 @@ await page.keyboard.press('Escape');
 await new Promise((r) => setTimeout(r, 300));
 
 /* Snap: on by default, pulls a tap onto a wall, off leaves it where it landed. */
+await resetBoard();
 await page.goto(url, { waitUntil: 'load' });
 await page.evaluate(() => localStorage.removeItem('pinboard.snap.v1'));
 await page.reload({ waitUntil: 'load' });

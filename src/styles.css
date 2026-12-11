@@ -571,47 +571,153 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--faint);
 }
 
-/* ---------------------------------------------------------- saved sets --- */
-.sheet--saved {
-  width: min(420px, calc(100vw - 32px));
-  gap: 16px;
+/* --------------------------------------------------------- collections --- */
+/* Two classes so this wins over the base `.sheet` further down the file. */
+.sheet.sheet--collections {
+  width: min(460px, calc(100vw - 32px));
+  gap: 12px;
 }
 
-.sheet--reset {
-  width: min(420px, calc(100vw - 32px));
-  gap: 16px;
+.collections__lead {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--muted);
 }
 
-.saved-form { display: flex; flex-direction: column; gap: 8px; }
+/* --------------------------------------------------------------- the list --- */
+.collections {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(38vh, 300px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
 
-.saved-form__row { display: flex; gap: 8px; }
-.saved-form__row input {
+.collec {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.collec:hover { background: var(--sunken); border-color: var(--line); }
+
+/* The current collection is where edits are going: it reads as a place, not an
+   action, so it keeps a tint and a badge. */
+.collec.is-current { background: var(--accent-soft); border-color: #ecc4b5; }
+.collec.is-current:hover { background: var(--accent-soft); }
+
+.collec__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+}
+.collec__body:hover .collec__name { color: var(--accent-deep); }
+
+.collec__name {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collec__meta { font-size: 9.5px; color: var(--faint); }
+.collec.is-current .collec__meta { color: var(--accent-deep); }
+
+.collec__badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.collec__more,
+.collec__act {
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.collec__more {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+.collec__more:hover { background: var(--paper-deep); color: var(--ink-soft); }
+.collec__more[aria-expanded="true"] { background: var(--paper-deep); color: var(--ink); }
+
+.collec__menu {
+  display: flex;
+  gap: 6px;
+  flex-basis: 100%;
+  justify-content: flex-end;
+  padding-top: 6px;
+}
+
+.collec__act {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--ink-soft);
+}
+.collec__act:hover { background: var(--paper-deep); border-color: var(--ink-soft); }
+
+.collec__delete:hover { color: var(--accent-deep); border-color: var(--accent); }
+.collec__delete.is-armed { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
+
+/* Renaming happens in the row itself, so the name never leaves its place. */
+.collec__rename {
   flex: 1;
   min-width: 0;
-  padding: 9px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--sunken);
-  font-size: 13px;
-}
-.saved-form__row input:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-  border-color: var(--accent);
+  padding: 7px 9px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
   background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.collec__rename:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.collections__empty {
+  margin: 0;
+  font-size: 11px;
+  color: var(--faint);
 }
 
-.saved-status {
+.collections__status {
   display: flex;
   align-items: baseline;
   gap: 8px;
   min-height: 14px;
-  margin: 0;
   font-size: 10.5px;
   color: var(--accent-deep);
 }
 
-.saved-status__undo {
+.collections__undo {
   padding: 0;
   border: 0;
   background: none;
@@ -622,15 +728,17 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   text-underline-offset: 2px;
 }
 
-.sets-actions {
+/* ------------------------------------------------------------- the actions --- */
+.collections__make,
+.collections__files {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
+  gap: 7px;
 }
 
-.sets-actions button {
+.collections__make button,
+.collections__files button,
+.collections__danger button {
   height: 30px;
   padding: 0 11px;
   border: 1px solid var(--line-strong);
@@ -640,125 +748,77 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-weight: 650;
   color: var(--ink-soft);
 }
-
-.sets-actions button:hover { background: var(--paper-deep); border-color: var(--ink-soft); }
-.sets-actions__end { margin-left: auto; }
-.sets-actions__end:hover { color: var(--accent-deep); border-color: var(--accent); }
-
-/* Export… / Import… ask what the file should hold. */
-.sheet--transfer {
-  width: min(420px, calc(100vw - 32px));
-  gap: 14px;
+.collections__make button:hover,
+.collections__files button:hover,
+.collections__danger button:hover {
+  background: var(--paper-deep);
+  border-color: var(--ink-soft);
 }
 
-.transfer-choices {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.transfer-choice {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 11px 13px;
-  border: 1px solid var(--line-strong);
-  border-radius: 11px;
+.collections__make button:disabled,
+.collections__danger button:disabled {
+  opacity: 0.45;
+  cursor: default;
   background: var(--surface);
-  text-align: left;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  border-color: var(--line);
 }
 
-.transfer-choice:hover { background: var(--sunken); border-color: var(--ink-soft); }
-.transfer-choice__title { font-size: 12.5px; font-weight: 700; color: var(--ink); }
-.transfer-choice__meta { font-size: 10.5px; color: var(--muted); }
-
-.saved-list {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  max-height: min(40vh, 320px);
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.saved {
-  display: flex;
+/* Files sit in their own band: they move collections between devices, which is
+   a different job from anything above. */
+.collections__files {
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 9px;
-  border-radius: 9px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 
-.saved:hover { background: var(--sunken); }
-
-/* Tapping the row loads the set; "…" opens the per-set actions. */
-.saved__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  color: inherit;
-}
-.saved__body:hover .saved__name { color: var(--accent-deep); }
-.saved__name {
-  overflow: hidden;
-  font-size: 12.5px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.saved__meta { font-size: 9.5px; color: var(--faint); }
-
-.saved__more {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
+.collections__label {
+  margin-right: 2px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--faint);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
 }
-.saved__more:hover { background: var(--paper-deep); color: var(--ink-soft); }
-.saved__more[aria-expanded="true"] { background: var(--paper-deep); color: var(--ink); }
 
-.saved__menu {
-  flex-basis: 100%;
+.collections__danger {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.collections__danger button { color: var(--accent-deep); border-color: #ecc4b5; background: var(--accent-soft); }
+.collections__danger button:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+/* A question asked in place, rather than in a dialog on top of a dialog. */
+.collections__ask {
   display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  padding-top: 2px;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid #ecc4b5;
+  border-radius: 11px;
+  background: var(--accent-soft);
 }
+.collections__ask p { margin: 0; font-size: 11.5px; color: var(--accent-deep); }
 
-.saved__delete {
-  height: 28px;
-  padding: 0 11px;
+.collections__ask-actions { display: flex; gap: 7px; justify-content: flex-end; }
+
+.collections__ask-actions button {
+  height: 29px;
+  padding: 0 12px;
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: var(--surface);
-  color: var(--ink-soft);
   font-size: 10.5px;
   font-weight: 650;
+  color: var(--ink-soft);
 }
-.saved__delete:hover { background: var(--paper-deep); color: var(--accent-deep); border-color: var(--accent); }
-.saved__delete.is-armed { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
-
-.saved-empty {
-  margin: 0;
-  font-size: 11px;
-  color: var(--faint);
+.collections__ask-actions button:hover { background: var(--paper-deep); }
+.collections__ask-actions .is-danger {
+  background: var(--accent);
+  border-color: var(--accent-deep);
+  color: #fff;
 }
+.collections__ask-actions .is-danger:hover { background: var(--accent-deep); }
 
 /* --------------------------------------------------------------- chrome --- */
 .map-tools {
@@ -1314,8 +1374,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 
   .sheet__head h2 { font-size: 31px; }
 
-  .sheet--saved { max-height: 84dvh; }
-  .saved-list { max-height: 34dvh; }
+  .sheet--collections { max-height: 84dvh; }
+  .collections { max-height: 34dvh; }
   .problem-list { max-height: 32dvh; }
 
   .pin { width: 56px; height: 76px; }

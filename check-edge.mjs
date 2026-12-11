@@ -128,6 +128,12 @@ for (const [w, h, name] of [[1920, 1080, '1920'], [1280, 720, '1280'], [1024, 80
 
 /* desktop composer screenshot */
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+/* A bare URL resumes the last collection, so clear it to get an empty board:
+   a tap only opens the composer when there is nothing on the plan. */
+await page.evaluate(() => {
+  localStorage.removeItem('pinboard.collections.v1');
+  localStorage.removeItem('pinboard.saved.v1');
+});
 await page.goto(url, { waitUntil: 'load' });
 const box = await page.evaluate(() => {
   const r = document.getElementById('stage').getBoundingClientRect();
