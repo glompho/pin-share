@@ -7,6 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "check:build": "node build.mjs --check",
+    "check:commit": "node check-commits.mjs",
     "test": "node test/board.test.mjs && node test/build-eol.test.mjs",
     "check": "node check.mjs",
     "check:edge": "node check-edge.mjs",

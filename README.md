@@ -126,8 +126,9 @@ test/board.test.mjs      unit tests for src/board.mjs (18)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (196)
+check.mjs                browser checks (209)
 check-edge.mjs           edge cases (45)
+check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
 .github/workflows/ci.yml  CI: install + npm run verify
 .gitattributes           keeps committed text LF whatever the platform
@@ -137,9 +138,10 @@ docs/                    screenshots
 npm ci
 npm test               # 21 unit tests, no browser needed
 npm run build
-npm run check          # 196 browser checks
+npm run check          # 209 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
+npm run check:commit   # the committing habits below
 npm run docs           # regenerate docs/*.png (only when you want to)
 npm run verify         # unit + build guard + both browser suites
 ```
@@ -159,6 +161,49 @@ tests exercise the same code.
 The area names, the map dimensions and the label anchors are generated from
 `src/map.svg` at build time, so the drawing is the source of truth: move a
 label in the plan and rebuild — nothing to keep in sync by hand.
+
+## Committing
+
+Each feature lands as its own commit, as soon as it works, rather than at the
+end of a session. A commit that still needs three more changes to be useful is
+hard to review, impossible to bisect and awkward to revert; one that stands on
+its own can be all three.
+
+A commit is ready when:
+
+- **The page is rebuilt.** `index.html` is generated, so a commit that changes a
+  source without rebuilding ships a page that disagrees with it. `npm run
+  check:build` proves it.
+- **Its tests pass.** `npm test` always; `npm run check` / `npm run check:edge`
+  when the change touches the page. If the browser checks cannot run here, say
+  so in the message rather than implying they passed.
+- **It does one thing.** Source, its tests, the rebuilt page and the README line
+  belong together; two unrelated features do not.
+
+```bash
+npm run check:commit       # stale page? scratch files left behind?
+```
+
+Write the subject as an instruction — "Settle a picked spot onto the nearest
+wall", not "Settled…" — and use the body for the reason the change exists, since
+the diff already shows what it does. When a fix follows a bug worth remembering,
+name the cause in the body: the next reader has the symptom, not the history.
+
+### When bundling is right
+
+Splitting is a default, not a rule. Keep a change in one commit when it cannot
+work apart — a build guard and the test that guards it, a rename and its call
+sites, a fix that is unverifiable without a new check. If a split would leave an
+intermediate commit that fails its own tests, do not split it.
+
+When a session grows past one feature, commit the earlier work before starting
+the next, while its tests still pass and the page still builds. That ordering is
+what makes `git bisect` work later.
+
+### Before pushing
+
+`npm run verify` is the whole suite; CI runs it too. A push to `main` deploys,
+so a red CI run after a merge is a shipped problem, not a private one.
 
 ## Limits
 

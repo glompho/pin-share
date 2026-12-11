@@ -1,0 +1,55 @@
+/**
+ * Checks the habits the working notes describe, so they are enforceable rather
+ * than aspirational.
+ *
+ *   node check-commits.mjs        the working tree, before committing
+ *
+ * What it refuses:
+ *   - a built page that does not match the sources (index.html is generated)
+ *
+ * What it warns about, without failing:
+ *   - scratch files (`.tmp-*`) left in the tree
+ *
+ * A warning is not an error. The point is to notice, not to forbid.
+ */
+import { spawnSync } from 'node:child_process';
+
+const problems = [];
+const warnings = [];
+
+/* `node build.mjs --check` compares the built page with what the sources would
+   produce. It writes nothing, so this is safe to run at any moment. */
+const build = spawnSync(process.execPath, ['build.mjs', '--check'], { stdio: 'ignore' });
+if (build.status !== 0) {
+  problems.push('index.html does not match the sources — run `node build.mjs`.');
+}
+
+/* git writes to a file rather than stdout: capturing a pipe is refused by some
+   sandboxes, and this check is useful exactly when someone is confined. */
+let scoped = null;
+try {
+  scoped = spawnSync('git', ['status', '--porcelain', '--ignored'], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  });
+} catch {
+  scoped = null;
+}
+
+if (scoped && typeof scoped.stdout === 'string') {
+  const stray = scoped.stdout
+    .split('\n')
+    .filter((line) => line.startsWith('!! ') && /(^|[/\\])\.tmp-/.test(line));
+  if (stray.length) {
+    warnings.push(`scratch files in the tree: ${stray.map((line) => line.slice(3)).join(', ')}`);
+  }
+}
+
+for (const warning of warnings) console.log(`warning  ${warning}`);
+for (const problem of problems) console.log(`problem  ${problem}`);
+
+if (problems.length) {
+  console.log(`\n${problems.length} problem(s) — fix before committing.`);
+  process.exit(1);
+}
+console.log(warnings.length ? `\nok, with ${warnings.length} warning(s).` : 'ok.');
