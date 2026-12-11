@@ -1,0 +1,28 @@
+# Working on this repo
+
+## Commit as you go
+
+A feature lands as its own commit as soon as it works, not at the end of the
+session. Commit before starting the next thing, while the intermediate state
+still builds and its tests still pass; a split made afterwards produces commits
+that never existed to be tested, so they cannot be bisected or reverted. If a
+split would leave a commit that fails its own tests, keep the pieces together.
+
+A commit is ready when:
+
+- `npm run build` has been rerun — `index.html` is generated, and `npm run
+  check:build` proves it is in step with the sources.
+- Its tests pass: `npm test` always, plus `npm run check` / `npm run
+  check:edge` when the page changed. If the browser checks could not run, say
+  so in the message rather than implying they passed.
+- It does one thing: source, its tests, the rebuilt page and the README line
+  belong together; two unrelated features do not.
+
+`npm run check:commit` checks the part a machine can (a stale page, scratch
+files). Write the subject as an instruction ("Settle a picked spot onto the
+nearest wall"), and use the body for why the change exists; a bug fix worth
+remembering names its cause.
+
+`README.md` → [Committing](README.md#committing) is the fuller version, with
+when bundling is the right call and what to do before pushing: a push to
+`main` deploys.
