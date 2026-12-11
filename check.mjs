@@ -1805,7 +1805,9 @@ const snapOff = await page.evaluate(() => ({
   prompt: document.getElementById('pickText').textContent,
 }));
 check('snap can be turned off and is remembered',
-  snapOff.pressed === 'false' && snapOff.stored === '0' && /belongs/i.test(snapOff.prompt), JSON.stringify(snapOff));
+  /* the prompt stops naming walls, whatever the copy says word for word */
+  snapOff.pressed === 'false' && snapOff.stored === '0' && !/wall/i.test(snapOff.prompt),
+  JSON.stringify(snapOff));
 
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('#dropBtn');

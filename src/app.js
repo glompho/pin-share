@@ -2261,7 +2261,7 @@
     if (editing) return 'Tap the new spot for this pin';
     return state.snap
       ? 'Tap a wall — the pin settles onto it'
-      : 'Tap the plan where the pin belongs';
+      : 'Tap the plan to place a pin';
   }
 
   function startPicking({ editing = false, message = '' } = {}) {
@@ -2286,7 +2286,7 @@
     state.picking = false;
     state.editing = false;
     state.editingIndex = null;
-    els.pickText.textContent = 'Tap the plan where the pin belongs';
+    els.pickText.textContent = 'Tap the plan to place a pin';
     render();
   }
 
