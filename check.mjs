@@ -1602,6 +1602,64 @@ const onWall = await page.evaluate(() => ({
 }));
 check('snap reports the tap settling onto a wall', onWall.snapped && /on the wall/i.test(onWall.where), onWall.where);
 
+/* The landing spot previews while the pointer is still down, so a held mouse or
+   finger can be aimed before it lifts. */
+await page.keyboard.press('Escape');
+await new Promise((r) => setTimeout(r, 400));
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await new Promise((r) => setTimeout(r, 300));
+await page.mouse.move(snapTarget.x, snapTarget.y);
+await page.mouse.down();
+await new Promise((r) => setTimeout(r, 200));
+const aiming = await page.evaluate(() => {
+  const aim = document.getElementById('aim');
+  const r = aim.getBoundingClientRect();
+  return {
+    hidden: aim.hidden,
+    snapped: aim.classList.contains('is-snapped'),
+    rawShown: !document.getElementById('aimRaw').hidden,
+    width: Math.round(aim.querySelector('.aim__dot').getBoundingClientRect().width),
+    left: Math.round(r.left), top: Math.round(r.top),
+    lead: parseFloat(getComputedStyle(aim).getPropertyValue('--aim-lead-len')) || 0,
+  };
+});
+check('a held pointer previews the landing spot', !aiming.hidden && aiming.width > 0, JSON.stringify(aiming));
+check('the preview marks the snapped point and the press',
+  aiming.snapped && aiming.rawShown && aiming.lead > 0, JSON.stringify(aiming));
+
+await page.mouse.move(snapTarget.x + 12, snapTarget.y + 8, { steps: 3 });
+await new Promise((r) => setTimeout(r, 150));
+const followed = await page.evaluate(() => {
+  const r = document.getElementById('aim').getBoundingClientRect();
+  return { hidden: document.getElementById('aim').hidden, left: Math.round(r.left), top: Math.round(r.top) };
+});
+check('the preview follows a held pointer', !followed.hidden && (followed.left !== aiming.left || followed.top !== aiming.top),
+  `${aiming.left},${aiming.top} → ${followed.left},${followed.top}`);
+
+/* That move was a pan, so lifting here places nothing — the preview just goes. */
+await page.mouse.up();
+await new Promise((r) => setTimeout(r, 300));
+const afterLift = await page.evaluate(() => document.getElementById('aim').hidden);
+check('the preview clears once the pointer lifts', afterLift);
+check('a press that panned does not open the composer',
+  !(await page.evaluate(() => document.getElementById('composer').open)));
+
+/* A clean press-and-lift still places at the previewed spot. */
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await new Promise((r) => setTimeout(r, 300));
+await page.mouse.click(snapTarget.x, snapTarget.y);
+await page.waitForSelector('#composer[open]');
+await new Promise((r) => setTimeout(r, 400));
+const released = await page.evaluate(() => ({
+  where: document.getElementById('composerWhere').textContent,
+  snapped: document.getElementById('composerWhere').classList.contains('is-snapped'),
+  aimHidden: document.getElementById('aim').hidden,
+}));
+check('release still opens the composer at the snapped spot', released.snapped, released.where);
+check('the preview is gone once the composer opens', released.aimHidden);
+await page.keyboard.press('Escape');
+await new Promise((r) => setTimeout(r, 400));
+
 /* A drag is a pan, so the preview steps aside rather than pointing at a moving spot. */
 await page.evaluate(() => document.getElementById('dropBtn').click());
 await new Promise((r) => setTimeout(r, 300));

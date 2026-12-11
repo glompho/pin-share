@@ -25,6 +25,8 @@
     viewport: $('viewport'),
     stage: $('stage'),
     markers: $('markers'),
+    aim: $('aim'),
+    aimRaw: $('aimRaw'),
     card: $('card'),
     cardHide: $('cardHide'),
     cardShow: $('cardShow'),
@@ -392,7 +394,14 @@
     if (pointers.size === 1) {
       panStart = { x: event.clientX, y: event.clientY, tx: state.tx, ty: state.ty };
       moved = false;
+      /* Pressing while picking previews the landing spot straight away. */
+      if (state.picking) {
+        const point = normalisedAt(event.clientX, event.clientY);
+        if (point) showAim(point);
+      }
     } else if (pointers.size === 2) {
+      /* A second finger means a pinch, never a placement. */
+      hideAim();
       const [a, b] = [...pointers.values()];
       panStart = null;
       pinch = {
@@ -414,12 +423,25 @@
       const dy = event.clientY - panStart.y;
       if (Math.hypot(dx, dy) > 5) moved = true;
       if (moved) {
+        /* A drag is a pan, not a placement: the aim marker would point at a
+           spot that is scrolling away under it, so it steps aside. Small
+           corrections inside DRAG_SLOP still preview, so a held finger can be
+           aimed before it lifts. */
+        if (!aimVisible || Math.hypot(dx, dy) > DRAG_SLOP) hideAim();
         state.tx = panStart.tx + dx;
         state.ty = panStart.ty + dy;
         clampPan();
         apply();
+        if (state.picking && aimVisible && Math.hypot(dx, dy) <= DRAG_SLOP) {
+          const point = normalisedAt(event.clientX, event.clientY);
+          if (point) showAim(point);
+        }
+      } else if (state.picking) {
+        const point = normalisedAt(event.clientX, event.clientY);
+        if (point) showAim(point); else hideAim();
       }
     } else if (pointers.size === 2 && pinch) {
+      hideAim();
       const [a, b] = [...pointers.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
@@ -449,6 +471,7 @@
       panStart = null;
       pinch = null;
       multi = false;
+      hideAim();
       if (shouldTap) handleTap(event);
     } else if (pointers.size < 2) {
       pinch = null;
@@ -475,6 +498,47 @@
     if (!state.snap) return { ...point, snapped: false };
     const wall = nearestWallPoint(point.x, point.y);
     return wall ? { ...wall, snapped: true } : { ...point, snapped: false };
+  }
+
+  /* While picking, a held pointer keeps previewing its landing spot until it
+     travels further than DRAG_SLOP, at which point it is clearly panning and
+     the preview steps aside. */
+  const DRAG_SLOP = 24;
+  let aimVisible = false;
+
+  /* While a finger or mouse is held down over the plan, show where the pin will
+     land — the snapped point as a solid dot, and, when snapping actually moved
+     it, the spot pressed as a faint ring joined to the dot. It is positioned
+     directly rather than through renderMarkers(), so a drag costs one style
+     write per move instead of rebuilding every marker. */
+  function showAim(point) {
+    const spot = snappedPoint(point);
+    aimVisible = true;
+    els.aim.hidden = false;
+    els.aim.style.left = `${spot.x * 100}%`;
+    els.aim.style.top = `${spot.y * 100}%`;
+    els.aim.classList.toggle('is-snapped', spot.snapped);
+    els.aimRaw.hidden = !spot.snapped;
+    if (spot.snapped) {
+      /* Screen-space offset back to the pressed spot, un-scaled by the zoom so
+         the leader is a constant thickness however far the plan is zoomed. */
+      const k = state.zoom || 1;
+      const rawX = ((point.x - spot.x) * els.stage.clientWidth) / k;
+      const rawY = ((point.y - spot.y) * els.stage.clientHeight) / k;
+      const len = Math.hypot(rawX, rawY);
+      const angle = (Math.atan2(rawY, rawX) * 180) / Math.PI;
+      els.aim.style.setProperty('--aim-lead-len', `${len}px`);
+      els.aim.style.setProperty('--aim-lead-angle', `${angle}deg`);
+      els.aim.style.setProperty('--aim-raw-x', `${rawX}px`);
+      els.aim.style.setProperty('--aim-raw-y', `${rawY}px`);
+    }
+  }
+
+  function hideAim() {
+    aimVisible = false;
+    if (els.aim.hidden) return;
+    els.aim.hidden = true;
+    els.aim.classList.remove('is-snapped');
   }
 
   function handleTap(event) {
@@ -2028,6 +2092,7 @@
 
   function stopPicking() {
     if (!state.picking) return;
+    hideAim();
     state.picking = false;
     state.editing = false;
     state.editingIndex = null;

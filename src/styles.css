@@ -864,6 +864,73 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
 .zoom button svg { width: 17px; height: 17px; }
 
 /* --------------------------------------------------------------- picking --- */
+
+/* The live landing preview, shown under a held pointer while picking. It sits
+   in the stage, so it pans and zooms with the plan; --pin-scale undoes the zoom
+   so the marker stays the same size on screen however far the plan is in. */
+.aim {
+  position: absolute;
+  z-index: 60;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  pointer-events: none;
+  transform: scale(var(--pin-scale, 1));
+  transform-origin: 50% 50%;
+  overflow: visible;
+}
+
+/* Everything inside is placed from the marker's centre, which is the spot. */
+.aim__dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2.5px solid var(--surface);
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 1.5px var(--ink), 0 2px 6px -2px rgba(29, 26, 21, 0.6);
+}
+
+/* Snapped: an accent-ringed dot, with a leader back to where the press landed. */
+.aim.is-snapped .aim__dot {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-deep), 0 0 0 7px rgba(207, 71, 32, 0.18);
+}
+
+/* The leader is drawn as a hairline from the centre, towards the pressed spot. */
+.aim.is-snapped::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--aim-lead-len, 0);
+  height: 2px;
+  margin-top: -1px;
+  background: var(--accent);
+  opacity: 0.9;
+  transform-origin: 0 50%;
+  transform: rotate(var(--aim-lead-angle, 0deg));
+}
+
+.aim__raw {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border: 1.5px dashed var(--muted);
+  border-radius: 50%;
+  opacity: 0.8;
+  transform: translate(var(--aim-raw-x, 0), var(--aim-raw-y, 0));
+}
+
 .pickbar {
   position: absolute;
   top: 18px;
