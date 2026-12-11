@@ -1680,10 +1680,21 @@ await page.evaluate(() => document.getElementById('dropBtn').click());
 await page.keyboard.press('Escape');
 await new Promise((r) => setTimeout(r, 300));
 const spotA = await page.evaluate(() => {
-  const r = document.getElementById('stage').getBoundingClientRect();
-  return { x: r.x + r.width * 0.42, y: r.y + r.height * 0.36 };
+  /* Anchor to the visible viewport rather than the plan: a point derived from
+     the stage can fall off-screen on a layout where the card is wider. */
+  const vp = document.getElementById('viewport').getBoundingClientRect();
+  const stage = document.getElementById('stage').getBoundingClientRect();
+  const mx = Math.max(vp.left, stage.left);
+  const my = Math.max(vp.top, stage.top);
+  const maxX = Math.min(vp.right, stage.right);
+  const maxY = Math.min(vp.bottom, stage.bottom);
+  return {
+    x: Math.round(mx + (maxX - mx) * 0.45),
+    y: Math.round(my + (maxY - my) * 0.4),
+    span: { x: Math.round((maxX - mx) * 0.2), y: Math.round((maxY - my) * 0.15) },
+  };
 });
-const spotB = { x: spotA.x + 90, y: spotA.y - 60 };
+const spotB = { x: spotA.x + spotA.span.x, y: spotA.y - spotA.span.y };
 await page.mouse.move(spotA.x, spotA.y);
 await new Promise((r) => setTimeout(r, 150));
 check('no preview before picking begins',
@@ -1699,7 +1710,7 @@ const entered = await page.evaluate(() => {
 check('entering picking previews under the resting cursor', !entered.hidden, JSON.stringify(entered));
 
 await page.mouse.move(spotB.x, spotB.y, { steps: 4 });
-await new Promise((r) => setTimeout(r, 200));
+await new Promise((r) => setTimeout(r, 250));
 const hovered = await page.evaluate(() => {
   const r = document.getElementById('aim').getBoundingClientRect();
   return { hidden: document.getElementById('aim').hidden, left: Math.round(r.left), top: Math.round(r.top) };
@@ -1708,8 +1719,13 @@ check('hover moves the preview with no button held',
   !hovered.hidden && (hovered.left !== entered.left || hovered.top !== entered.top),
   `${entered.left},${entered.top} → ${hovered.left},${hovered.top}`);
 
-await page.mouse.move(4, 4);
-await new Promise((r) => setTimeout(r, 200));
+/* Park the pointer over the page chrome, clear of the plan's box. */
+const outside = await page.evaluate(() => {
+  const vp = document.getElementById('viewport').getBoundingClientRect();
+  return { x: Math.max(1, Math.round(vp.left) - 2), y: Math.max(1, Math.round(vp.top) - 2) };
+});
+await page.mouse.move(outside.x, outside.y);
+await new Promise((r) => setTimeout(r, 250));
 check('leaving the plan puts the preview away',
   await page.evaluate(() => document.getElementById('aim').hidden));
 await page.keyboard.press('Escape');

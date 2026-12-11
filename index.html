@@ -2212,12 +2212,17 @@ function cleanPins(value) {
   /* Where the cursor was last seen over the viewport, in client coords, so
      picking can preview at once on a device that has a cursor. */
   let lastCursor = null;
+  /* True once a real mouse or pen event has been seen. A media query alone is
+     not reliable — headless and remote browsers report a coarse pointer while
+     still delivering mouse moves — so the preview trusts the events. */
+  let sawMouse = false;
 
   /* With a mouse or pen there is no press to wait for: as soon as picking starts
      and whenever the cursor moves over the plan, preview the spot under it. A
      finger only previews while it is down (see onPointerDown). */
   function onHoverMove(event) {
     if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    sawMouse = true;
     lastCursor = { x: event.clientX, y: event.clientY };
     if (!state.picking || pointers.size) return;
     const point = normalisedAt(event.clientX, event.clientY);
@@ -2225,13 +2230,19 @@ function cleanPins(value) {
   }
 
   function previewAtCursor() {
-    if (coarsePointer.matches || !state.picking || pointers.size) return;
+    if (!state.picking || pointers.size) return;
+    /* A touch screen has no resting cursor, so entering picking shows nothing
+       until it is pressed. Ask whether a cursor has actually been seen rather
+       than trusting a media query: a headless or remote browser can report the
+       pointer as coarse while still sending real mouse moves. */
+    if (coarsePointer.matches && !sawMouse) return;
     /* The cursor is usually known from the last move over the plan. A mouse that
        has not been over it yet still deserves a preview, so fall back to the
        middle of the visible plan rather than leaving the board bare. */
     const at = lastCursor ? normalisedAt(lastCursor.x, lastCursor.y) : null;
     const point = at || (() => {
       const centre = screenCentre();
+      if (!state.baseW || !state.baseH) return null;
       const x = (centre.x - state.tx) / (state.baseW * state.zoom);
       const y = (centre.y - state.ty) / (state.baseH * state.zoom);
       return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
@@ -2242,6 +2253,11 @@ function cleanPins(value) {
   function onPointerDown(event) {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (event.target.closest('button, .pin, .zoom, .pickbar, .map-tool')) return;
+
+    if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
+      sawMouse = true;
+      lastCursor = { x: event.clientX, y: event.clientY };
+    }
 
     els.viewport.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
