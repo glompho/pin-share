@@ -145,6 +145,7 @@ button { cursor: pointer; }
 
 .card__actions {
   display: flex;
+  align-items: center;
   gap: 8px;
   margin-top: 12px;
 }
@@ -152,18 +153,17 @@ button { cursor: pointer; }
 .card__actions .btn { flex: 1; height: 42px; }
 .card__actions .iconbtn { width: 42px; height: 42px; }
 
-.card__minor {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin-top: 10px;
-  font-size: 11px;
-  color: var(--faint);
+/* A hairline splits sharing (what you do with the pin) from editing it. */
+.card__actions-sep {
+  flex: none;
+  width: 1px;
+  height: 22px;
+  background: var(--line);
 }
 
-.card__minor button {
-  padding: 2px 3px;
+.card__link {
+  flex: none;
+  padding: 4px 2px;
   border: 0;
   background: none;
   font-size: 11px;
@@ -174,8 +174,8 @@ button { cursor: pointer; }
   text-underline-offset: 2px;
 }
 
-.card__minor button:hover { text-decoration-color: var(--ink-soft); }
-.card__minor button.is-armed { color: var(--accent-deep); }
+.card__link:hover { text-decoration-color: var(--ink-soft); }
+.card__link.is-armed { color: var(--accent-deep); }
 
 /* --------------------------------------------------------- card stepper --- */
 .card__step {
@@ -1338,8 +1338,37 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   /* With its label hidden, an icon-only tool squares up like the other icons. */
   .map-tool--icon { width: 38px; padding: 0; justify-content: center; }
 
+  /* On a phone the card competes with the plan for the screen, so it carries
+     two rows and the note: smaller type, tighter gaps, and the note's box
+     trimmed rather than dropped — the words still need to be readable. */
+  .card { padding: 10px 12px; }
+
+  .card__head { gap: 0 8px; }
+  .card__disc { width: 30px; height: 30px; }
+  .card__title { font-size: 19px; }
+  .card__area { margin-top: 2px; }
+
+  .card__step { width: 28px; height: 28px; }
+  .card__pos { height: 26px; padding: 0 3px; }
+  .card__hide { width: 26px; height: 26px; }
+
+  .card__note {
+    margin: 8px 0 0;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .card__actions { gap: 6px; margin-top: 8px; }
+  .card__actions .btn { height: 36px; }
+  .card__actions .iconbtn { width: 36px; height: 36px; }
+  .card__actions-sep { height: 18px; }
+  .card__link { padding: 3px 1px; font-size: 10.5px; }
+
   /* All the bottom controls share a single row when they fit; the details
-     toggle is simply one of them on a phone. */
+     toggle is simply one of them on a phone. Its label is not hidden like the
+     others': a lone "i" does not say what it brings back, and the card's own
+     tint makes the connection visible. */
   .map-tool.card-show {
     position: static;
     height: 38px;
@@ -1347,7 +1376,12 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     border-radius: 10px;
     font-size: 11px;
     box-shadow: none;
+    background: var(--accent-soft);
+    border-color: #ecc4b5;
+    color: var(--accent-deep);
   }
+
+  .map-tool.card-show span { display: inline; }
 
   /* On a phone the zoom buttons move to the top right, out of the card's way;
      the rest of the tools stay docked above the card. */
@@ -1368,15 +1402,23 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   }
 
   .toast { bottom: calc(var(--chrome-h) + 24px); }
+}
 
-  .card__title { font-size: 22px; }
-  .card__note { font-size: 12.5px; }
+/* The narrowest phones get a tighter row so the labelled Details button still
+   shares the line with the other five controls instead of wrapping onto two. */
+@media (max-width: 380px) {
+  .map-tools { gap: 4px; }
+  .map-tool { height: 36px; padding: 0 10px 0 8px; }
+  .map-tool--icon { width: 36px; padding: 0; }
+  .map-tool.card-show { height: 36px; padding: 0 10px 0 8px; font-size: 10.5px; }
 }
 
 @media (max-width: 600px) {
+  /* The sheets dock to the bottom edge on a phone. #saved and #reset became
+     #collections when the board became a collection; the stale names left the
+     collections sheet floating mid-screen on the narrowest phones. */
   #composer,
-  #saved,
-  #reset { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
+  #collections { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
 
   .sheet {
     width: 100%;
@@ -1467,8 +1509,8 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>
         <span>Saved</span>
       </button>
-      <button class="map-tool card-show" id="cardShow" type="button" aria-label="Show pin details" title="Show pin details" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8v.01"/></svg>
+      <button class="map-tool card-show" id="cardShow" type="button" aria-label="Show pin details" aria-expanded="false" aria-controls="card" title="Show pin details" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 9.5h18"/><path d="M6.5 13.5h5"/></svg>
         <span>Details</span>
       </button>
       <div class="zoom" role="group" aria-label="Zoom">
@@ -1534,12 +1576,11 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
       <button class="iconbtn" id="locateBtn" type="button" aria-label="Find pin" title="Find pin">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
       </button>
-    </div>
-
-    <div class="card__minor" id="cardMinor">
-      <button type="button" id="editBtn">Edit pin</button>
-      <span aria-hidden="true">·</span>
-      <button type="button" id="removeBtn">Remove</button>
+      <!-- Editing and removing are actions on the pin, so they belong in the
+           same row: the card was carrying a fifth row for two links. -->
+      <span class="card__actions-sep" id="cardActionsSep" aria-hidden="true"></span>
+      <button type="button" class="card__link" id="editBtn">Edit</button>
+      <button type="button" class="card__link" id="removeBtn">Remove</button>
     </div>
   </section>
 </main>
@@ -1883,7 +1924,7 @@ function cleanPins(value) {
     problemsBtn: $('problemsBtn'),
     cardDetails: $('cardDetails'),
     cardList: $('cardList'),
-    cardMinor: $('cardMinor'),
+    cardActionsSep: $('cardActionsSep'),
     pinPos: $('pinPos'),
     prevPin: $('prevPin'),
     nextPin: $('nextPin'),
@@ -2464,7 +2505,10 @@ function cleanPins(value) {
     els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
     els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
     /* The share row is shared by both views; the pin-only controls are not. */
-    els.cardMinor.hidden = listing;
+    /* The list is about the board, not one pin: editing and removing drop out. */
+    els.editBtn.hidden = listing;
+    els.removeBtn.hidden = listing;
+    els.cardActionsSep.hidden = listing;
     els.locateBtn.hidden = listing || !hasSelection;
     document.body.classList.toggle('is-picking', state.picking);
     els.pickbar.hidden = !state.picking;

@@ -837,13 +837,17 @@ const listShare = await page.evaluate(() => {
     inDetails: Boolean(button.closest('#cardDetails')),
     visible: rect.width > 0 && rect.height > 0,
     locateHidden: document.getElementById('locateBtn').hidden,
-    minorHidden: document.getElementById('cardMinor').hidden,
+    editHidden: document.getElementById('editBtn').hidden,
+    removeHidden: document.getElementById('removeBtn').hidden,
+    separatorHidden: document.getElementById('cardActionsSep').hidden,
   };
 });
 check('sharing stays available in the list view',
   !listShare.inDetails && listShare.visible, JSON.stringify(listShare));
 check('pin-only controls step aside in the list view',
-  listShare.locateHidden && listShare.minorHidden, JSON.stringify(listShare));
+  listShare.locateHidden && listShare.editHidden
+    && listShare.removeHidden && listShare.separatorHidden,
+  JSON.stringify(listShare));
 
 await shot('card-list.png');
 
@@ -1434,6 +1438,33 @@ check('mobile → fit view fits across the screen', fitted.fitsAcross);
 check('mobile → map tools clear the card', fitted.toolsAboveSheet);
 check('mobile → zoom controls hide again at fit', fitted.zoomHidden, JSON.stringify(fitted));
 
+/* The card competes with the plan for a phone screen, so it is kept to a
+   summary and one row of actions; edit and remove share that row rather than
+   adding one of their own. */
+const compact = await page.evaluate(() => {
+  const card = document.getElementById('card').getBoundingClientRect();
+  const actions = document.querySelector('.card__actions').getBoundingClientRect();
+  const edit = document.getElementById('editBtn');
+  const share = document.getElementById('shareBtn');
+  const centre = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.top + r.height / 2;
+  };
+  return {
+    height: Math.round(card.height),
+    shareOfScreen: Math.round((card.height / window.innerHeight) * 100),
+    editInActions: Boolean(edit.closest('.card__actions')),
+    removeInActions: Boolean(document.getElementById('removeBtn').closest('.card__actions')),
+    /* the links are shorter than the buttons, so compare centres, not tops */
+    sameRow: Math.abs(centre(edit) - centre(share)) <= 2,
+    actionsHeight: Math.round(actions.height),
+  };
+});
+check('mobile → the card is kept to a summary and one action row',
+  compact.height <= 145 && compact.actionsHeight <= 40, JSON.stringify(compact));
+check('mobile → edit and remove share the action row',
+  compact.editInActions && compact.removeInActions && compact.sameRow, JSON.stringify(compact));
+
 const fitBottom = await page.evaluate(() => Math.round(document.getElementById('stage').getBoundingClientRect().bottom));
 await page.click('#cardHide');
 await new Promise((r) => setTimeout(r, 500));
@@ -1448,16 +1479,23 @@ const detailsTool = await page.evaluate(() => {
   const show = document.getElementById('cardShow');
   const saved = document.getElementById('savedBtn').getBoundingClientRect();
   const rect = show.getBoundingClientRect();
+  const span = show.querySelector('span');
   return {
     inTools: Boolean(show.closest('.map-tools')),
     visible: !show.hidden,
-    labelShown: getComputedStyle(show.querySelector('span')).display !== 'none',
+    labelShown: getComputedStyle(span).display !== 'none',
+    label: span.textContent.trim(),
     square: Math.abs(rect.width - rect.height) <= 2,
     sameRow: Math.abs(rect.top - saved.top) <= 2,
+    expanded: show.getAttribute('aria-expanded'),
+    controls: show.getAttribute('aria-controls'),
   };
 });
 check('mobile → details joins the bottom controls', detailsTool.inTools && detailsTool.visible, JSON.stringify(detailsTool));
-check('mobile → collapsed details is an i icon', !detailsTool.labelShown && detailsTool.square, JSON.stringify(detailsTool));
+check('mobile → collapsed details says what it does',
+  detailsTool.labelShown && detailsTool.label === 'Details', JSON.stringify(detailsTool));
+check('mobile → details announces what it opens',
+  detailsTool.expanded === 'false' && detailsTool.controls === 'card', JSON.stringify(detailsTool));
 check('mobile → details sits in the bottom row', detailsTool.sameRow, JSON.stringify(detailsTool));
 
 const toolbar = await page.evaluate(() => {
@@ -1476,6 +1514,33 @@ const toolbar = await page.evaluate(() => {
 check('mobile → all the bottom controls share one line',
   toolbar.height <= 44 && toolbar.rowSpread <= 4 && toolbar.left >= 0 && toolbar.right <= toolbar.vw,
   JSON.stringify(toolbar));
+
+/* The labelled Details button must not cost the row its single line, even on a
+   narrow phone. */
+await page.setViewport({ width: 360, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await new Promise((r) => setTimeout(r, 400));
+const narrow = await page.evaluate(() => {
+  const rect = document.querySelector('.map-tools').getBoundingClientRect();
+  const rows = new Set([...document.querySelectorAll('.map-tools > *')]
+    .filter((el) => !el.hidden && getComputedStyle(el).position === 'static')
+    .map((el) => Math.round(el.getBoundingClientRect().top)));
+  const span = document.querySelector('#cardShow span');
+  return {
+    rows: rows.size,
+    height: Math.round(rect.height),
+    left: Math.round(rect.left),
+    right: Math.round(rect.right),
+    vw: window.innerWidth,
+    labelShown: getComputedStyle(span).display !== 'none',
+  };
+});
+check('mobile → the controls still share one line at 360px',
+  narrow.rows === 1 && narrow.height <= 40 && narrow.left >= 0 && narrow.right <= narrow.vw,
+  JSON.stringify(narrow));
+check('mobile → details keeps its word on a narrow phone', narrow.labelShown, JSON.stringify(narrow));
+
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await new Promise((r) => setTimeout(r, 400));
 
 await page.click('#cardShow');
 await new Promise((r) => setTimeout(r, 500));

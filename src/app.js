@@ -46,7 +46,7 @@
     problemsBtn: $('problemsBtn'),
     cardDetails: $('cardDetails'),
     cardList: $('cardList'),
-    cardMinor: $('cardMinor'),
+    cardActionsSep: $('cardActionsSep'),
     pinPos: $('pinPos'),
     prevPin: $('prevPin'),
     nextPin: $('nextPin'),
@@ -627,7 +627,10 @@
     els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
     els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
     /* The share row is shared by both views; the pin-only controls are not. */
-    els.cardMinor.hidden = listing;
+    /* The list is about the board, not one pin: editing and removing drop out. */
+    els.editBtn.hidden = listing;
+    els.removeBtn.hidden = listing;
+    els.cardActionsSep.hidden = listing;
     els.locateBtn.hidden = listing || !hasSelection;
     document.body.classList.toggle('is-picking', state.picking);
     els.pickbar.hidden = !state.picking;
