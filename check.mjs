@@ -1674,6 +1674,79 @@ await new Promise((r) => setTimeout(r, 300));
 await page.keyboard.press('Escape');
 await new Promise((r) => setTimeout(r, 300));
 
+/* On a device with a cursor the preview needs no press: entering picking shows
+   the spot under the resting mouse and hover keeps it up to date. */
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await page.keyboard.press('Escape');
+await new Promise((r) => setTimeout(r, 300));
+const spotA = await page.evaluate(() => {
+  const r = document.getElementById('stage').getBoundingClientRect();
+  return { x: r.x + r.width * 0.42, y: r.y + r.height * 0.36 };
+});
+const spotB = { x: spotA.x + 90, y: spotA.y - 60 };
+await page.mouse.move(spotA.x, spotA.y);
+await new Promise((r) => setTimeout(r, 150));
+check('no preview before picking begins',
+  await page.evaluate(() => document.getElementById('aim').hidden));
+
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await new Promise((r) => setTimeout(r, 250));
+const entered = await page.evaluate(() => {
+  const a = document.getElementById('aim');
+  const r = a.getBoundingClientRect();
+  return { hidden: a.hidden, left: Math.round(r.left), top: Math.round(r.top) };
+});
+check('entering picking previews under the resting cursor', !entered.hidden, JSON.stringify(entered));
+
+await page.mouse.move(spotB.x, spotB.y, { steps: 4 });
+await new Promise((r) => setTimeout(r, 200));
+const hovered = await page.evaluate(() => {
+  const r = document.getElementById('aim').getBoundingClientRect();
+  return { hidden: document.getElementById('aim').hidden, left: Math.round(r.left), top: Math.round(r.top) };
+});
+check('hover moves the preview with no button held',
+  !hovered.hidden && (hovered.left !== entered.left || hovered.top !== entered.top),
+  `${entered.left},${entered.top} → ${hovered.left},${hovered.top}`);
+
+await page.mouse.move(4, 4);
+await new Promise((r) => setTimeout(r, 200));
+check('leaving the plan puts the preview away',
+  await page.evaluate(() => document.getElementById('aim').hidden));
+await page.keyboard.press('Escape');
+await new Promise((r) => setTimeout(r, 300));
+
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await new Promise((r) => setTimeout(r, 300));
+await page.click('#snapBtn');
+await new Promise((r) => setTimeout(r, 200));
+const snapOff = await page.evaluate(() => ({
+  pressed: document.getElementById('snapBtn').getAttribute('aria-pressed'),
+  text: document.getElementById('snapText').textContent,
+  stored: localStorage.getItem('pinboard.snap.v1'),
+  prompt: document.getElementById('pickText').textContent,
+}));
+check('snap can be turned off and is remembered',
+  snapOff.pressed === 'false' && snapOff.stored === '0' && /belongs/i.test(snapOff.prompt), JSON.stringify(snapOff));
+
+await page.reload({ waitUntil: 'load' });
+await page.waitForSelector('#dropBtn');
+const keptOff = await page.evaluate(() => document.getElementById('snapBtn').getAttribute('aria-pressed'));
+check('snap stays off after a reload', keptOff === 'false', String(keptOff));
+
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await new Promise((r) => setTimeout(r, 400));
+await page.mouse.click(snapTarget.x, snapTarget.y);
+await page.waitForSelector('#composer[open]');
+await new Promise((r) => setTimeout(r, 500));
+const freeSpot = await page.evaluate(() => ({
+  where: document.getElementById('composerWhere').textContent,
+  snapped: document.getElementById('composerWhere').classList.contains('is-snapped'),
+}));
+check('with snap off the same tap is left as it landed',
+  !freeSpot.snapped && /near/i.test(freeSpot.where), freeSpot.where);
+await page.keyboard.press('Escape');
+await page.evaluate(() => localStorage.removeItem('pinboard.snap.v1'));
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
 if (failed.length) console.log(failed.map((f) => `  ✗ ${f.name} (${f.detail})`).join('\n'));

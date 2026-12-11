@@ -104,6 +104,11 @@
   };
 
   const mobileQuery = window.matchMedia('(max-width: 920px)');
+  /* A pointer with a cursor (a mouse, a pen) knows where it is before it presses,
+     so picking can preview straight away. A finger does not, so it waits for
+     the press. Decided by input capability rather than screen width, because a
+     tablet with a mouse should still get the hover preview. */
+  const coarsePointer = window.matchMedia('(hover: none), (pointer: coarse)');
 
   const state = {
     pins: [],         // [{ x, y, colour, number, caption }]
@@ -382,6 +387,26 @@
   let moved = false;
   let pinch = null;
   let multi = false;
+  /* Where the cursor was last seen over the viewport, in client coords, so
+     picking can preview at once on a device that has a cursor. */
+  let lastCursor = null;
+
+  /* With a mouse or pen there is no press to wait for: as soon as picking starts
+     and whenever the cursor moves over the plan, preview the spot under it. A
+     finger only previews while it is down (see onPointerDown). */
+  function onHoverMove(event) {
+    if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+    lastCursor = { x: event.clientX, y: event.clientY };
+    if (!state.picking || pointers.size) return;
+    const point = normalisedAt(event.clientX, event.clientY);
+    if (point) showAim(point); else hideAim();
+  }
+
+  function previewAtCursor() {
+    if (!lastCursor || coarsePointer.matches || !state.picking || pointers.size) return;
+    const point = normalisedAt(lastCursor.x, lastCursor.y);
+    if (point) showAim(point); else hideAim();
+  }
 
   function onPointerDown(event) {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -416,6 +441,7 @@
   function onPointerMove(event) {
     if (!pointers.has(event.pointerId)) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    lastCursor = { x: event.clientX, y: event.clientY };
     const rect = els.viewport.getBoundingClientRect();
 
     if (pointers.size === 1 && panStart) {
@@ -2088,6 +2114,9 @@
     els.pickText.textContent = message || pickMessage(state.editing);
     render();
     els.viewport.focus({ preventScroll: true });
+    /* A mouse is already resting somewhere: show that spot straight away rather
+       than waiting for the first move. */
+    previewAtCursor();
   }
 
   function stopPicking() {
@@ -2544,6 +2573,11 @@
     els.viewport.addEventListener('wheel', onWheel, { passive: false });
     els.viewport.addEventListener('pointerdown', onPointerDown);
     els.viewport.addEventListener('pointermove', onPointerMove);
+    /* Hover events fire without a button down, so a cursor previews as it moves. */
+    els.viewport.addEventListener('pointermove', onHoverMove);
+    els.viewport.addEventListener('pointerleave', () => {
+      if (!pointers.size) hideAim();
+    });
     els.viewport.addEventListener('pointerup', onPointerUp);
     els.viewport.addEventListener('pointercancel', onPointerUp);
     els.viewport.addEventListener('dblclick', (event) => event.preventDefault());

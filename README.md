@@ -38,7 +38,8 @@ plan and the font are inlined, and the pins live in the URL.
   choice is remembered. With it off, the tap lands exactly where you pressed. While the
   pointer is held the landing spot previews live: a dot on the wall it will settle on, a
   dashed ring where you pressed, and a hairline between them. Dragging to pan puts the
-  preview away.
+  preview away. On a device with a cursor the preview also needs no press — it appears as
+  soon as picking starts and follows the mouse.
 - **Undo / redo** steps back and forward through every change to the board — a pin added,
   moved or removed, a set loaded, an import or **Start again**. `Ctrl+Z` undoes and
   `Ctrl+Shift+Z` (or `Ctrl+Y`, `Cmd` on a Mac) redoes; inside a note, `Ctrl+Z` edits the text
