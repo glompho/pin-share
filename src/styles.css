@@ -440,6 +440,19 @@ body.is-picking .viewport:active { cursor: crosshair; }
 .pin--draft { opacity: 0.55; pointer-events: none; }
 .pin--draft .pin__bubble { border-style: dashed; }
 
+/* While a spot is being picked, existing pins stop being targets: they let the
+   tap land on the plan instead of hijacking it to select (or hover) a pin the
+   user is trying to click past. The draft preview is non-interactive already. */
+body.is-picking .pin:not(.pin--draft) {
+  pointer-events: none;
+}
+body.is-picking .pin:not(.pin--draft) .pin__bubble,
+body.is-picking .pin:not(.pin--draft):hover .pin__bubble,
+body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
+  transform: none;
+  outline: none;
+}
+
 .pin.is-selected { z-index: 40; }
 .pin.is-selected .pin__bubble {
   outline: 3px solid var(--accent);
@@ -864,6 +877,21 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   font-weight: 600;
 }
 .pickbar button:hover { background: #4b453a; }
+
+/* The snap switch lives in the picking bar: it only means anything while a
+   spot is being chosen, and the label says whether it is on or off. */
+.pickbar__snap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px 0 8px;
+}
+.pickbar__snap svg { width: 14px; height: 14px; }
+.pickbar__snap[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.pickbar__snap[aria-pressed="true"]:hover { background: var(--accent-deep); }
 
 /* ---------------------------------------------------------------- dialog --- */
 dialog {

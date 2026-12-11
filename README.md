@@ -31,6 +31,9 @@ plan and the font are inlined, and the pins live in the URL.
   followed by Murple 25 — while a colour or number typed in the note still wins.
 - **Edit pin** moves it. **Remove** asks once, then deletes it — and leaves an **Undo** in
   the toast. Deleting a saved set leaves an **Undo** in the dialog.
+- **Picking a spot** dims the rest of the board: existing pins stop taking clicks and hover,
+  so the tap for a new pin lands on the plan even next to another pin.
+own **Undo** in the dialog.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
 - **Share** stays with the card whichever view it is showing: it opens the share sheet, or
@@ -112,7 +115,7 @@ test/board.test.mjs      unit tests for src/board.mjs (18)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (179)
+check.mjs                browser checks (196)
 check-edge.mjs           edge cases (45)
 docs/                    screenshots
 .github/workflows/ci.yml  CI: install + npm run verify
@@ -123,7 +126,7 @@ docs/                    screenshots
 npm ci
 npm test               # 21 unit tests, no browser needed
 npm run build
-npm run check          # 179 browser checks
+npm run check          # 196 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run docs           # regenerate docs/*.png (only when you want to)

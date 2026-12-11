@@ -580,6 +580,7 @@
       );
       el.addEventListener('click', (event) => {
         event.stopPropagation();
+        if (state.picking) return; // pins are not targets while a spot is being chosen
         selectPin(index, { focus: true });
       });
     } else {
@@ -1603,7 +1604,8 @@
   }
 
   /* Save the board under the typed name (best effort), then clear it. The
-     previous board is remembered so the toast's Undo can put it all back. */
+     board as it was is recorded on the undo stack, so the toast's Undo (and
+     Ctrl+Z) can put it all back. */
   function startAgain(event) {
     event.preventDefault();
     const previous = state.pins.slice();
@@ -1618,7 +1620,7 @@
           id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
           name,
           savedAt: Date.now(),
-          pins: previous.map((pin) => ({ ...pin })),
+          pins: state.pins.map((pin) => ({ ...pin })),
         });
         if (writeSaved(entries)) savedText = `Saved “${name}”. `;
       }
@@ -2415,6 +2417,7 @@
     bind();
     applyPinMode();
     setupShareButtons();
+    wallGrid = buildWalls();
 
     const board = readBoard(location.hash);
     if (board.length) {
@@ -2422,7 +2425,6 @@
       state.selected = readSelected(location.hash, board.length);
     }
 
-    wallGrid = buildWalls();
     render();
     fitBase();
     if (state.pins.length) focusBoard(false);

@@ -27,6 +27,9 @@ const shot = async (name) => {
 // Start from a clean slate: the labels preference and remembered name survive runs.
 await page.goto(url, { waitUntil: 'load' });
 await page.evaluate(() => localStorage.clear());
+// Snapping moves a tap onto a wall; the placement checks below assert exact
+// coordinates, so they run with it off. Section 10 turns it back on.
+await page.evaluate(() => localStorage.setItem('pinboard.snap.v1', '0'));
 await page.reload({ waitUntil: 'load' });
 const results = [];
 const check = (name, ok, detail = '') => {
@@ -476,6 +479,24 @@ const picking = await page.evaluate(() => ({
   text: document.getElementById('pickText').textContent,
 }));
 check('edit → picking prompt', picking.visible && /new spot/.test(picking.text), picking.text);
+
+/* While picking, existing pins are not targets, so a tap meant for the plan
+   cannot select (or hover) the pin it lands beside. */
+const pinsInert = await page.evaluate(() => {
+  const pin = document.querySelector('.pin');
+  if (!pin) return { present: false };
+  const body = document.body.classList.contains('is-picking');
+  const style = getComputedStyle(pin);
+  return {
+    present: true,
+    picking: body,
+    events: style.pointerEvents,
+    hoverable: pin.matches(':hover') ? 'hover-capable' : 'not-hovered',
+  };
+});
+check('picking → existing pins stop taking pointer events',
+  pinsInert.present && pinsInert.picking && pinsInert.events === 'none',
+  JSON.stringify(pinsInert));
 
 const spot = await page.evaluate(() => {
   const vp = document.getElementById('viewport').getBoundingClientRect();
@@ -1422,6 +1443,20 @@ const sheetPos = await page.evaluate(() => {
 });
 check('mobile composer → bottom sheet', Math.abs(sheetPos.bottom - sheetPos.vh) <= 2, `${sheetPos.bottom}/${sheetPos.vh}`);
 check('mobile composer → full width', sheetPos.width === 390, String(sheetPos.width));
+
+/* A drag is a pan, so the preview steps aside rather than pointing at a moving spot. */
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await new Promise((r) => setTimeout(r, 300));
+await page.mouse.move(snapTarget.x, snapTarget.y);
+await page.mouse.down();
+await page.mouse.move(snapTarget.x + 120, snapTarget.y + 80, { steps: 6 });
+await new Promise((r) => setTimeout(r, 150));
+const panning = await page.evaluate(() => document.getElementById('aim').hidden);
+check('dragging to pan hides the landing preview', panning);
+await page.mouse.up();
+await new Promise((r) => setTimeout(r, 300));
+await page.keyboard.press('Escape');
+await new Promise((r) => setTimeout(r, 300));
 
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
