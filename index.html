@@ -2225,8 +2225,17 @@ function cleanPins(value) {
   }
 
   function previewAtCursor() {
-    if (!lastCursor || coarsePointer.matches || !state.picking || pointers.size) return;
-    const point = normalisedAt(lastCursor.x, lastCursor.y);
+    if (coarsePointer.matches || !state.picking || pointers.size) return;
+    /* The cursor is usually known from the last move over the plan. A mouse that
+       has not been over it yet still deserves a preview, so fall back to the
+       middle of the visible plan rather than leaving the board bare. */
+    const at = lastCursor ? normalisedAt(lastCursor.x, lastCursor.y) : null;
+    const point = at || (() => {
+      const centre = screenCentre();
+      const x = (centre.x - state.tx) / (state.baseW * state.zoom);
+      const y = (centre.y - state.ty) / (state.baseH * state.zoom);
+      return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
+    })();
     if (point) showAim(point); else hideAim();
   }
 
