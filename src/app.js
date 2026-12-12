@@ -134,7 +134,7 @@
   /* --------------------------------------------------------------- helpers --- */
 
   function lookFor(colour) {
-    if (!colour) return { bg: '#3a352c', ink: '#fffdf8', label: OFF_PISTE };
+    if (!colour) return { bg: 'var(--ink-soft)', ink: 'var(--surface)', label: OFF_PISTE };
     return {
       bg: colour.colours.length > 1
         ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
@@ -2320,10 +2320,23 @@
     });
   }
 
+  /* The share image is drawn on a canvas, so it reads the palette from the page
+     rather than repeating its values: a scheme change reaches the PNG too. */
+  function paletteColours() {
+    const css = getComputedStyle(document.documentElement);
+    const read = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+    return {
+      ink: read('--ink', '#1d1a15'),
+      surface: read('--surface', '#fffdf8'),
+      offPiste: read('--ink-soft', '#3a352c'),
+    };
+  }
+
   function drawMarker(ctx, cx, cy, radius, colourId, number) {
+    const palette = paletteColours();
     const colour = colourFor(colourId);
-    const colours = colour ? colour.colours : ['#3a352c'];
-    const ink = colour ? colour.ink : '#fffdf8';
+    const colours = colour ? colour.colours : [palette.offPiste];
+    const ink = colour ? colour.ink : palette.surface;
     const dotR = radius * 0.16;
     const bubbleY = cy - radius * 1.75;
 
@@ -2340,12 +2353,12 @@
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, dotR + radius * 0.1, 0, Math.PI * 2);
-    ctx.strokeStyle = '#1d1a15';
+    ctx.strokeStyle = palette.ink;
     ctx.lineWidth = Math.max(1, radius * 0.03);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(cx, cy, dotR + radius * 0.06, 0, Math.PI * 2);
-    ctx.strokeStyle = '#fffdf8';
+    ctx.strokeStyle = palette.surface;
     ctx.lineWidth = Math.max(1, radius * 0.03);
     ctx.stroke();
     ctx.beginPath();
@@ -2369,7 +2382,7 @@
     }
     ctx.fill();
     ctx.lineWidth = Math.max(2, radius * 0.105);
-    ctx.strokeStyle = '#1d1a15';
+    ctx.strokeStyle = palette.ink;
     ctx.stroke();
     ctx.restore();
 
@@ -2380,7 +2393,7 @@
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
       ctx.lineWidth = radius * 0.1;
-      ctx.strokeStyle = '#1d1a15';
+      ctx.strokeStyle = palette.ink;
       ctx.fillStyle = '#fff';
       ctx.strokeText(number, cx, bubbleY + radius * 0.03);
       ctx.fillText(number, cx, bubbleY + radius * 0.03);

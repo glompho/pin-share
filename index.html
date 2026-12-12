@@ -29,6 +29,22 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-hand: "Excalifont", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
   --chrome-h: 0px;
+
+  /* Fixed roles that the scheme fills in: text and controls that sit on ink,
+     hairlines around accent-tinted controls, placeholders, the hatched
+     "no circuit" disc, and the shadow tints. */
+  --accent-line: #ecc4b5;
+  --on-dark: #f6efe1;
+  --on-dark-soft: #f8f2e6;
+  --on-dark-raised: #3a352c;
+  --on-dark-hover: #4b453a;
+  --placeholder: #a99d89;
+  --hatch-a: #e7dfd0;
+  --hatch-b: #f7f2e7;
+  --shadow-rgb: 35, 24, 6;
+  --accent-rgb: 207, 71, 32;
+  --ink-rgb: 29, 26, 21;
+  --surface-rgb: 255, 253, 248;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -64,7 +80,7 @@ button { cursor: pointer; }
   border: 1px solid var(--line-strong);
   border-radius: 16px;
   background: var(--surface);
-  box-shadow: 0 24px 44px -32px rgba(35, 24, 6, 0.85), 0 2px 4px rgba(35, 24, 6, 0.06);
+  box-shadow: 0 24px 44px -32px rgba(var(--shadow-rgb), 0.85), 0 2px 4px rgba(var(--shadow-rgb), 0.06);
   animation: card-in 0.2s ease both;
 }
 
@@ -87,7 +103,7 @@ button { cursor: pointer; }
   border-radius: 50%;
   background: var(--pin-bg, var(--ink-soft));
   background-origin: border-box;
-  box-shadow: inset 0 0 0 2px rgba(255, 253, 248, 0.5);
+  box-shadow: inset 0 0 0 2px rgba(var(--surface-rgb), 0.5);
 }
 
 /* The name gives way to the stepper rather than wrapping itself. */
@@ -289,14 +305,14 @@ button { cursor: pointer; }
 .iconbtn svg { width: 17px; height: 17px; }
 .iconbtn .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
 .iconbtn[aria-pressed="false"] .eye-slash { opacity: 1; }
-.iconbtn[aria-pressed="false"] { background: var(--accent-soft); border-color: #ecc4b5; color: var(--accent-deep); }
+.iconbtn[aria-pressed="false"] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-deep); }
 
 /* -------------------------------------------------------------------- map --- */
 .map-area {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #fff;
+  background: var(--paper);
 }
 
 .viewport {
@@ -326,7 +342,7 @@ body.is-picking .viewport:active { cursor: crosshair; }
   width: 467px;
   height: 729px;
   transform-origin: 0 0;
-  background: #fff;
+  background: var(--paper);
   border-radius: 14px;
   will-change: transform;
 }
@@ -390,7 +406,7 @@ body.is-picking .viewport:active { cursor: crosshair; }
   background: var(--pin-bg, var(--ink-soft));
   background-origin: border-box;
   color: var(--pin-ink, #fff);
-  box-shadow: 0 8px 16px -10px rgba(35, 24, 6, 0.75);
+  box-shadow: 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
   z-index: 2;
 }
 
@@ -470,7 +486,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 .pin.is-selected .pin__bubble {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
-  box-shadow: 0 0 0 7px rgba(207, 71, 32, 0.16), 0 8px 16px -10px rgba(35, 24, 6, 0.75);
+  box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0.16), 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
 }
 
 /* Dots: one circle per pin, centred on the spot, no stem or anchor. The box is
@@ -623,7 +639,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 
 /* The current collection is where edits are going: it reads as a place, not an
    action, so it keeps a tint and a badge. */
-.collec.is-current { background: var(--accent-soft); border-color: #ecc4b5; }
+.collec.is-current { background: var(--accent-soft); border-color: var(--accent-line); }
 .collec.is-current:hover { background: var(--accent-soft); }
 
 .collec__body {
@@ -798,7 +814,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   border-top: 1px solid var(--line);
 }
 
-.collections__danger button { color: var(--accent-deep); border-color: #ecc4b5; background: var(--accent-soft); }
+.collections__danger button { color: var(--accent-deep); border-color: var(--accent-line); background: var(--accent-soft); }
 .collections__danger button:hover { background: var(--accent-soft); border-color: var(--accent); }
 
 /* A question asked in place, rather than in a dialog on top of a dialog. */
@@ -807,7 +823,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   flex-direction: column;
   gap: 9px;
   padding: 11px 12px;
-  border: 1px solid #ecc4b5;
+  border: 1px solid var(--accent-line);
   border-radius: 11px;
   background: var(--accent-soft);
 }
@@ -868,7 +884,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 .map-tool:hover { background: var(--paper-deep); }
 .map-tool svg { width: 16px; height: 16px; }
 .map-tool .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
-.map-tool[aria-pressed="false"] { background: var(--accent-soft); border-color: #ecc4b5; color: var(--accent-deep); }
+.map-tool[aria-pressed="false"] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-deep); }
 .map-tool[aria-pressed="false"] .eye-slash { opacity: 1; }
 
 /* Undo and redo sit together as one small pair. With nothing to undo the
@@ -900,7 +916,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   padding: 0 14px 0 11px;
   border-radius: 999px;
   font-size: 11.5px;
-  box-shadow: 0 12px 24px -20px rgba(35, 24, 6, 0.8);
+  box-shadow: 0 12px 24px -20px rgba(var(--shadow-rgb), 0.8);
 }
 
 .zoom {
@@ -964,7 +980,7 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   border: 2.5px solid var(--surface);
   border-radius: 50%;
   background: var(--muted);
-  box-shadow: 0 0 0 1.5px var(--ink), 0 2px 6px -2px rgba(29, 26, 21, 0.6);
+  box-shadow: 0 0 0 1.5px var(--ink), 0 2px 6px -2px rgba(var(--ink-rgb), 0.6);
 }
 
 /* Snapped: an accent-ringed dot, with a leader back to where the press landed. */
@@ -973,7 +989,7 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   height: 18px;
   margin: -9px 0 0 -9px;
   background: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-deep), 0 0 0 7px rgba(207, 71, 32, 0.18);
+  box-shadow: 0 0 0 2px var(--accent-deep), 0 0 0 7px rgba(var(--accent-rgb), 0.18);
 }
 
 /* The leader is drawn as a hairline from the centre, towards the pressed spot. */
@@ -1017,12 +1033,12 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   padding: 9px 9px 9px 16px;
   border-radius: 999px;
   background: var(--ink);
-  color: #f6efe1;
+  color: var(--on-dark);
   font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
   transform: translateX(-50%);
-  box-shadow: 0 10px 24px -16px rgba(29, 26, 21, 0.9);
+  box-shadow: 0 10px 24px -16px rgba(var(--ink-rgb), 0.9);
 }
 
 .pickbar button {
@@ -1030,12 +1046,12 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   padding: 0 11px;
   border: 0;
   border-radius: 999px;
-  background: #3a352c;
-  color: #f6efe1;
+  background: var(--on-dark-raised);
+  color: var(--on-dark);
   font-size: 11.5px;
   font-weight: 600;
 }
-.pickbar button:hover { background: #4b453a; }
+.pickbar button:hover { background: var(--on-dark-hover); }
 
 /* The snap switch lives in the picking bar: it only means anything while a
    spot is being chosen, and the label says whether it is on or off. */
@@ -1162,7 +1178,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 .field textarea { min-height: 62px; resize: vertical; }
 
 .field input::placeholder,
-.field textarea::placeholder { color: #a99d89; }
+.field textarea::placeholder { color: var(--placeholder); }
 
 .field input:focus,
 .field textarea:focus {
@@ -1220,11 +1236,11 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   transition: border-color 0.15s ease, transform 0.15s ease;
 }
 .colour:hover .colour__disc { transform: translateY(-1px); }
-.colour.is-selected .colour__disc { border-color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 253, 248, 0.6); }
+.colour.is-selected .colour__disc { border-color: var(--ink); box-shadow: inset 0 0 0 1px rgba(var(--surface-rgb), 0.6); }
 
 .colour--none .colour__disc {
   border: 2px solid var(--line-strong);
-  background: repeating-linear-gradient(135deg, #e7dfd0 0 5px, #f7f2e7 5px 10px);
+  background: repeating-linear-gradient(135deg, var(--hatch-a) 0 5px, var(--hatch-b) 5px 10px);
 }
 
 .colour__label {
@@ -1274,10 +1290,10 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   gap: 10px;
   transform: translate(-50%, 12px);
   padding: 10px 16px;
-  border: 1px solid #3a352c;
+  border: 1px solid var(--on-dark-raised);
   border-radius: 999px;
   background: var(--ink);
-  color: #f8f2e6;
+  color: var(--on-dark-soft);
   font-size: 12.5px;
   font-weight: 500;
   opacity: 0;
@@ -1377,7 +1393,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
     font-size: 11px;
     box-shadow: none;
     background: var(--accent-soft);
-    border-color: #ecc4b5;
+    border-color: var(--accent-line);
     color: var(--accent-deep);
   }
 
@@ -2012,7 +2028,7 @@ function cleanPins(value) {
   /* --------------------------------------------------------------- helpers --- */
 
   function lookFor(colour) {
-    if (!colour) return { bg: '#3a352c', ink: '#fffdf8', label: OFF_PISTE };
+    if (!colour) return { bg: 'var(--ink-soft)', ink: 'var(--surface)', label: OFF_PISTE };
     return {
       bg: colour.colours.length > 1
         ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
@@ -4198,10 +4214,23 @@ function cleanPins(value) {
     });
   }
 
+  /* The share image is drawn on a canvas, so it reads the palette from the page
+     rather than repeating its values: a scheme change reaches the PNG too. */
+  function paletteColours() {
+    const css = getComputedStyle(document.documentElement);
+    const read = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+    return {
+      ink: read('--ink', '#1d1a15'),
+      surface: read('--surface', '#fffdf8'),
+      offPiste: read('--ink-soft', '#3a352c'),
+    };
+  }
+
   function drawMarker(ctx, cx, cy, radius, colourId, number) {
+    const palette = paletteColours();
     const colour = colourFor(colourId);
-    const colours = colour ? colour.colours : ['#3a352c'];
-    const ink = colour ? colour.ink : '#fffdf8';
+    const colours = colour ? colour.colours : [palette.offPiste];
+    const ink = colour ? colour.ink : palette.surface;
     const dotR = radius * 0.16;
     const bubbleY = cy - radius * 1.75;
 
@@ -4218,12 +4247,12 @@ function cleanPins(value) {
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, dotR + radius * 0.1, 0, Math.PI * 2);
-    ctx.strokeStyle = '#1d1a15';
+    ctx.strokeStyle = palette.ink;
     ctx.lineWidth = Math.max(1, radius * 0.03);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(cx, cy, dotR + radius * 0.06, 0, Math.PI * 2);
-    ctx.strokeStyle = '#fffdf8';
+    ctx.strokeStyle = palette.surface;
     ctx.lineWidth = Math.max(1, radius * 0.03);
     ctx.stroke();
     ctx.beginPath();
@@ -4247,7 +4276,7 @@ function cleanPins(value) {
     }
     ctx.fill();
     ctx.lineWidth = Math.max(2, radius * 0.105);
-    ctx.strokeStyle = '#1d1a15';
+    ctx.strokeStyle = palette.ink;
     ctx.stroke();
     ctx.restore();
 
@@ -4258,7 +4287,7 @@ function cleanPins(value) {
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
       ctx.lineWidth = radius * 0.1;
-      ctx.strokeStyle = '#1d1a15';
+      ctx.strokeStyle = palette.ink;
       ctx.fillStyle = '#fff';
       ctx.strokeText(number, cx, bubbleY + radius * 0.03);
       ctx.fillText(number, cx, bubbleY + radius * 0.03);
