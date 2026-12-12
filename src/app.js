@@ -2172,7 +2172,7 @@
     els.composerWhere.classList.toggle('is-snapped', Boolean(snapped));
     els.caption.value = source ? source.caption : '';
     els.number.value = state.draft.number;
-    els.savePin.textContent = source ? 'Update link' : 'Create link';
+    els.savePin.textContent = source ? 'Update Pin' : 'Add Pin';
 
     if (!state.draft.colourPicked) {
       const found = detectColour(els.caption.value);

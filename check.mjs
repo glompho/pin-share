@@ -319,11 +319,13 @@ const composer = await page.evaluate(() => ({
   where: document.getElementById('composerWhere').textContent,
   draft: document.querySelectorAll('.pin--draft').length,
   colours: document.querySelectorAll('.colour').length,
+  button: document.getElementById('savePin').textContent,
 }));
 check('tap → composer opens', composer.open && composer.title === 'Drop a pin');
 check('composer names the area', /near /.test(composer.where), composer.where);
 check('composer previews a draft pin', composer.draft === 1);
 check('composer lists 9 colours + off-piste', composer.colours === 10, String(composer.colours));
+check('the button offers to add the pin', composer.button === 'Add Pin', composer.button);
 
 const swatches = await page.evaluate(() => ({
   order: [...document.querySelectorAll('.colour')].map((b) => b.querySelector('.colour__label').textContent),
@@ -545,7 +547,7 @@ const edit = await page.evaluate(() => ({
 }));
 check('edit → composer prefilled', edit.title === 'Edit pin' && edit.caption === 'The good crimp');
 check('edit → colour preselected', edit.selected === 'green', String(edit.selected));
-check('edit → button says update', edit.button === 'Update link', edit.button);
+check('edit → button says update', edit.button === 'Update Pin', edit.button);
 
 await page.evaluate(() => { document.getElementById('caption').value = 'Moved to the good hold'; });
 await page.click('#savePin');

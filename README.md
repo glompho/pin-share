@@ -17,8 +17,8 @@ plan and the font are inlined, and the pins live in the URL.
 1. Tap a spot on the plan to drop a pin (or press **Drop a pin** / **Add pin**).
 2. Optionally pick a circuit colour and add a note. If you don't pick a colour, one named
    in the note is used; the first number in the note fills the **Number** field.
-3. **Create link** puts the board in the address bar and copies it — including which pin is
-   selected. Send it.
+3. **Add Pin** records it and copies the board's link — including which pin is selected.
+   Send it. **Edit** then offers **Update Pin** instead.
 4. Tap a pin to select it and use the card's **‹ / ›** to walk the board; tap the pin
    counter (**1 / 3**) to swap the card for the list and jump between them.
 
@@ -29,7 +29,7 @@ plan and the font are inlined, and the pins live in the URL.
 - The area (“Barrel”, “Room of Doom”) is guessed from the nearest label and never stored.
 - **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
   followed by Murple 25 — while a colour or number typed in the note still wins.
-- **Edit pin** moves it. **Remove** asks once, then deletes it — and leaves an **Undo** in
+- **Edit** moves it. **Remove** asks once, then deletes it — and leaves an **Undo** in
   the toast. Deleting a collection leaves an **Undo** in the sheet.
 - **Picking a spot** dims the rest of the board: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
