@@ -1417,13 +1417,13 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
 }
 
 @media (max-width: 600px) {
-  /* The sheets dock to the bottom edge on a phone. #saved and #reset became
-     #collections when the board became a collection; the stale names left the
-     collections sheet floating mid-screen on the narrowest phones. */
-  #composer,
-  #collections { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
+  /* Only the composer is a bottom sheet, because it sits above the keyboard.
+     The collections dialog is a list to read and choose from, so it stays a
+     centred card like it is on a desktop — docking it to the bottom edge left
+     it looking pushed off-centre, with squared lower corners. */
+  #composer { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
 
-  .sheet {
+  #composer .sheet {
     width: 100%;
     max-height: 92dvh;
     padding: 18px 18px calc(16px + env(safe-area-inset-bottom));

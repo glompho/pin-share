@@ -1552,6 +1552,31 @@ const backToFit = await page.evaluate(() => ({
 }));
 check('mobile → details restores the card and the fit', backToFit.card && Math.abs(backToFit.bottom - fitBottom) <= 2, `${fitBottom} → ${backToFit.bottom}`);
 
+/* The collections dialog is a list to choose from, so on a phone it stays a
+   centred card; only the composer docks to the bottom edge, where the keyboard
+   is. */
+await page.click('#savedBtn');
+await page.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 500));
+const sheetPlace = await page.evaluate(() => {
+  const sheet = document.querySelector('#collections .sheet');
+  const r = sheet.getBoundingClientRect();
+  return {
+    top: Math.round(r.top), bottom: Math.round(r.bottom),
+    left: Math.round(r.left), right: Math.round(r.right),
+    vw: window.innerWidth, vh: window.innerHeight,
+    radius: getComputedStyle(sheet).borderRadius,
+  };
+});
+check('mobile → the collections sheet is centred',
+  Math.abs((sheetPlace.left + sheetPlace.right) / 2 - sheetPlace.vw / 2) <= 2
+    && Math.abs((sheetPlace.top + sheetPlace.bottom) / 2 - sheetPlace.vh / 2) <= 2,
+  JSON.stringify(sheetPlace));
+check('mobile → collections is a card, not a bottom sheet',
+  sheetPlace.bottom < sheetPlace.vh - 8, JSON.stringify(sheetPlace));
+await page.evaluate(() => document.getElementById('collections').close());
+await new Promise((r) => setTimeout(r, 300));
+
 /* 9 — mobile composer */
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await resetBoard();
