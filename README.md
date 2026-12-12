@@ -210,8 +210,9 @@ what makes `git bisect` work later.
 
 ### Before pushing
 
-`npm run verify` is the whole suite; CI runs it too. A push to `main` deploys,
-so a red CI run after a merge is a shipped problem, not a private one.
+`npm run verify` is the whole suite, and it is the gate: run it, then push. No
+need to wait for the remote run — the deploy does not wait for it either, which
+is why the local one carries the weight.
 
 ## Limits
 

@@ -26,3 +26,13 @@ remembering names its cause.
 `README.md` → [Committing](README.md#committing) is the fuller version, with
 when bundling is the right call and what to do before pushing: a push to
 `main` deploys.
+
+## Pushing
+
+A local `npm run verify` is the gate. Once it passes, push — do not wait for
+the remote CI run, and do not sit watching it afterwards.
+
+The reason the local run matters more here than usual: the Pages deploy does
+not wait for `verify`, so whatever is pushed is published whether or not the
+checks would have passed.
+
