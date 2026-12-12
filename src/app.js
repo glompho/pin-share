@@ -2327,6 +2327,7 @@
     const read = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
     return {
       ink: read('--ink', '#1d1a15'),
+      paper: read('--paper', '#ffffff'),
       surface: read('--surface', '#fffdf8'),
       offPiste: read('--ink-soft', '#3a352c'),
     };
@@ -2438,6 +2439,11 @@
       canvas.height = height;
       const ctx = canvas.getContext('2d');
       if (!ctx) return null;
+      /* The plan is a transparent drawing, so the image needs paper under it:
+         without this it is shared with an empty background and reads differently
+         wherever it lands. */
+      ctx.fillStyle = paletteColours().paper;
+      ctx.fillRect(0, 0, width, height);
       ctx.drawImage(img, 0, 0, width, height);
       drawMarker(ctx, pin.x * width, pin.y * height, width * 0.05, pin.colour, pin.number);
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));

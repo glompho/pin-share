@@ -38,6 +38,14 @@ let svg = readFileSync(mapUrl, 'utf8')
 if (!svg.startsWith('<svg')) throw new Error('map.svg did not start with an <svg> element');
 svg = svg.replace(/^<svg\b/, '<svg aria-hidden="true" focusable="false"');
 
+/* The plan is drawn in ink, and the palette decides which ink: read it from the
+   stylesheet so the drawing and the controls around it cannot drift apart.
+   Excalidraw exports the same #1e1e1e for every stroke and label. */
+const inkMatch = /--ink:\s*(#[0-9a-fA-F]{3,8})/.exec(css);
+if (!inkMatch) throw new Error('styles.css has no --ink token to draw the plan in');
+const MAP_INK = inkMatch[1];
+svg = svg.replace(/#1e1e1e/gi, MAP_INK);
+
 /* ------------------------------------------------------- the plan's labels --- */
 
 const IDENTITY = [1, 0, 0, 1, 0, 0];
