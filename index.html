@@ -1396,17 +1396,23 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
      it read as a peer of Add pin. */
   .map-tool.card-show {
     left: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom));
+    /* It rides on top of the card rather than beside it, so it is never in the
+       card's way and never leaves while a pin is selected. */
+    bottom: calc(12px + var(--card-h, 0px) + env(safe-area-inset-bottom));
+    width: 36px;
     height: 36px;
-    padding: 0 12px 0 10px;
-    font-size: 11px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 10px;
     box-shadow: 0 10px 20px -18px rgba(var(--shadow-rgb), 0.9);
     background: var(--surface);
     border-color: var(--line);
     color: var(--ink-soft);
   }
 
-  .map-tool.card-show span { display: inline; }
+  /* The icon is the label on a phone: the card's own glyph, with the words left
+     to the tooltip and the accessible name. */
+  .map-tool.card-show span { display: none; }
 
   /* On a phone the zoom buttons move to the top right, out of the card's way;
      the rest of the tools stay docked above the card. */
@@ -1435,7 +1441,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   .map-tools { gap: 4px; }
   .map-tool { height: 36px; padding: 0 10px 0 8px; }
   .map-tool--icon { width: 36px; padding: 0; }
-  .map-tool.card-show { height: 36px; padding: 0 10px 0 8px; font-size: 10.5px; }
 }
 
 @media (max-width: 600px) {
@@ -2526,7 +2531,13 @@ function cleanPins(value) {
     const peek = hasSelection && cardPeek();
     els.card.classList.toggle('card--peek', peek);
     els.card.hidden = !hasSelection || !state.details;
-    els.cardShow.hidden = !hasSelection || state.details;
+    /* On a phone the chip is the card's handle and never leaves while a pin is
+       selected; a desktop card owns its corner, so the chip steps aside for it. */
+    els.cardShow.hidden = !hasSelection || (state.details && !mobileQuery.matches);
+    const chipLabel = state.details ? 'Hide pin details' : 'Show pin details';
+    els.cardShow.setAttribute('aria-label', chipLabel);
+    els.cardShow.title = chipLabel;
+    els.cardShow.setAttribute('aria-expanded', String(state.details));
     /* In the summary the chevron opens the body; once open it puts the card
        away, which is where the panel used to go from. */
     const chevron = peek ? 'Show pin details' : 'Hide pin details';
@@ -4704,7 +4715,9 @@ function cleanPins(value) {
   els.cardNames.addEventListener('click', () => {
     if (mobileQuery.matches && state.details) setCardFull(!state.cardFull);
   });
-    els.cardShow.addEventListener('click', () => setDetails(true));
+    els.cardShow.addEventListener('click', () => {
+    setDetails(mobileQuery.matches ? !state.details : true);
+  });
     els.locateBtn.addEventListener('click', () => {
       if (state.selected !== null) {
         focusPin(state.pins[state.selected], Math.max(state.zoom, 1.9), true);
@@ -4875,6 +4888,10 @@ function cleanPins(value) {
   function updateChromeVar() {
     const height = mobileQuery.matches ? chromeHeight() : 0;
     document.documentElement.style.setProperty('--chrome-h', `${height}px`);
+    /* The card's own height, so the details chip can stand above it rather than
+       on top of it. Zero while the card is away. */
+    const cardH = mobileQuery.matches && !els.card.hidden ? els.card.offsetHeight : 0;
+    document.documentElement.style.setProperty('--card-h', `${cardH}px`);
   }
 
   function boot() {

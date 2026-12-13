@@ -623,7 +623,13 @@
     const peek = hasSelection && cardPeek();
     els.card.classList.toggle('card--peek', peek);
     els.card.hidden = !hasSelection || !state.details;
-    els.cardShow.hidden = !hasSelection || state.details;
+    /* On a phone the chip is the card's handle and never leaves while a pin is
+       selected; a desktop card owns its corner, so the chip steps aside for it. */
+    els.cardShow.hidden = !hasSelection || (state.details && !mobileQuery.matches);
+    const chipLabel = state.details ? 'Hide pin details' : 'Show pin details';
+    els.cardShow.setAttribute('aria-label', chipLabel);
+    els.cardShow.title = chipLabel;
+    els.cardShow.setAttribute('aria-expanded', String(state.details));
     /* In the summary the chevron opens the body; once open it puts the card
        away, which is where the panel used to go from. */
     const chevron = peek ? 'Show pin details' : 'Hide pin details';
@@ -2801,7 +2807,9 @@
   els.cardNames.addEventListener('click', () => {
     if (mobileQuery.matches && state.details) setCardFull(!state.cardFull);
   });
-    els.cardShow.addEventListener('click', () => setDetails(true));
+    els.cardShow.addEventListener('click', () => {
+    setDetails(mobileQuery.matches ? !state.details : true);
+  });
     els.locateBtn.addEventListener('click', () => {
       if (state.selected !== null) {
         focusPin(state.pins[state.selected], Math.max(state.zoom, 1.9), true);
@@ -2972,6 +2980,10 @@
   function updateChromeVar() {
     const height = mobileQuery.matches ? chromeHeight() : 0;
     document.documentElement.style.setProperty('--chrome-h', `${height}px`);
+    /* The card's own height, so the details chip can stand above it rather than
+       on top of it. Zero while the card is away. */
+    const cardH = mobileQuery.matches && !els.card.hidden ? els.card.offsetHeight : 0;
+    document.documentElement.style.setProperty('--card-h', `${cardH}px`);
   }
 
   function boot() {

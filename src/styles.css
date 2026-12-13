@@ -1383,17 +1383,23 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
      it read as a peer of Add pin. */
   .map-tool.card-show {
     left: 12px;
-    bottom: calc(12px + env(safe-area-inset-bottom));
+    /* It rides on top of the card rather than beside it, so it is never in the
+       card's way and never leaves while a pin is selected. */
+    bottom: calc(12px + var(--card-h, 0px) + env(safe-area-inset-bottom));
+    width: 36px;
     height: 36px;
-    padding: 0 12px 0 10px;
-    font-size: 11px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 10px;
     box-shadow: 0 10px 20px -18px rgba(var(--shadow-rgb), 0.9);
     background: var(--surface);
     border-color: var(--line);
     color: var(--ink-soft);
   }
 
-  .map-tool.card-show span { display: inline; }
+  /* The icon is the label on a phone: the card's own glyph, with the words left
+     to the tooltip and the accessible name. */
+  .map-tool.card-show span { display: none; }
 
   /* On a phone the zoom buttons move to the top right, out of the card's way;
      the rest of the tools stay docked above the card. */
@@ -1422,7 +1428,6 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   .map-tools { gap: 4px; }
   .map-tool { height: 36px; padding: 0 10px 0 8px; }
   .map-tool--icon { width: 36px; padding: 0; }
-  .map-tool.card-show { height: 36px; padding: 0 10px 0 8px; font-size: 10.5px; }
 }
 
 @media (max-width: 600px) {

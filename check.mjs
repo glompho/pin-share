@@ -1589,23 +1589,54 @@ const detailsTool = await page.evaluate(() => {
   return {
     visible: !show.hidden,
     labelShown: getComputedStyle(span).display !== 'none',
-    label: span.textContent.trim(),
     /* it stands in the card's corner rather than the tools' row */
     left: Math.round(rect.left),
     fromBottom: Math.round(window.innerHeight - rect.bottom),
-    clearsTools: rect.top >= tools.bottom - 1,
+    size: { w: Math.round(rect.width), h: Math.round(rect.height) },
+    clearsTools: rect.top >= tools.bottom - 1 || rect.right <= tools.left + 1,
     expanded: show.getAttribute('aria-expanded'),
     controls: show.getAttribute('aria-controls'),
+    aria: show.getAttribute('aria-label'),
   };
 });
-check('mobile → collapsed details stands where the card was',
-  detailsTool.visible && detailsTool.left === 12 && detailsTool.fromBottom === 12
-    && detailsTool.clearsTools,
+check('mobile → the details chip is an icon in the card’s corner',
+  detailsTool.visible && !detailsTool.labelShown
+    && detailsTool.left === 12 && detailsTool.fromBottom === 12
+    && detailsTool.size.w === 36 && detailsTool.clearsTools,
   JSON.stringify(detailsTool));
-check('mobile → collapsed details says what it does',
-  detailsTool.labelShown && detailsTool.label === 'Details', JSON.stringify(detailsTool));
-check('mobile → details announces what it opens',
-  detailsTool.expanded === 'false' && detailsTool.controls === 'card', JSON.stringify(detailsTool));
+check('mobile → the icon still says what it does',
+  detailsTool.aria === 'Show pin details' && detailsTool.expanded === 'false'
+    && detailsTool.controls === 'card',
+  JSON.stringify(detailsTool));
+
+/* The chip is the card's handle: it does not leave when the card arrives, and it
+   puts the card away again. */
+await page.click('#cardShow');
+await new Promise((r) => setTimeout(r, 500));
+const whileOpen = await page.evaluate(() => {
+  const chip = document.getElementById('cardShow');
+  const card = document.getElementById('card').getBoundingClientRect();
+  const r = chip.getBoundingClientRect();
+  return {
+    visible: !chip.hidden,
+    expanded: chip.getAttribute('aria-expanded'),
+    aria: chip.getAttribute('aria-label'),
+    clearsCard: r.bottom <= card.top + 1,
+  };
+});
+check('mobile → the chip stays while the card is open',
+  whileOpen.visible && whileOpen.expanded === 'true' && whileOpen.aria === 'Hide pin details'
+    && whileOpen.clearsCard,
+  JSON.stringify(whileOpen));
+
+await page.click('#cardShow');
+await new Promise((r) => setTimeout(r, 400));
+const closedByChip = await page.evaluate(() => ({
+  hidden: document.getElementById('card').hidden,
+  visible: !document.getElementById('cardShow').hidden,
+}));
+check('mobile → the chip puts the card away again',
+  closedByChip.hidden && closedByChip.visible, JSON.stringify(closedByChip));
 
 const toolbar = await page.evaluate(() => {
   const rect = document.querySelector('.map-tools').getBoundingClientRect();
@@ -1633,20 +1664,28 @@ const narrow = await page.evaluate(() => {
   const rows = new Set([...document.querySelectorAll('.map-tools > *')]
     .filter((el) => !el.hidden && getComputedStyle(el).position === 'static')
     .map((el) => Math.round(el.getBoundingClientRect().top)));
-  const span = document.querySelector('#cardShow span');
+  const chip = document.getElementById('cardShow');
+  const span = chip.querySelector('span');
+  const chipRect = chip.getBoundingClientRect();
   return {
     rows: rows.size,
     height: Math.round(rect.height),
     left: Math.round(rect.left),
     right: Math.round(rect.right),
     vw: window.innerWidth,
-    labelShown: getComputedStyle(span).display !== 'none',
+    chip: {
+      left: Math.round(chipRect.left),
+      size: Math.round(chipRect.width),
+      label: getComputedStyle(span).display !== 'none',
+    },
   };
 });
 check('mobile → the controls still share one line at 360px',
   narrow.rows === 1 && narrow.height <= 40 && narrow.left >= 0 && narrow.right <= narrow.vw,
   JSON.stringify(narrow));
-check('mobile → details keeps its word on a narrow phone', narrow.labelShown, JSON.stringify(narrow));
+check('mobile → the icon stays put on a narrow phone',
+  narrow.chip.size === 36 && narrow.chip.left === 12 && !narrow.chip.label,
+  JSON.stringify(narrow.chip));
 
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await new Promise((r) => setTimeout(r, 400));
