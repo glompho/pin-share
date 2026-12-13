@@ -1609,34 +1609,27 @@ check('mobile → the icon still says what it does',
     && detailsTool.controls === 'card',
   JSON.stringify(detailsTool));
 
-/* The chip is the card's handle: it does not leave when the card arrives, and it
-   puts the card away again. */
+/* The card and its icon take turns: one of them is always there while a pin is
+   selected, and the icon is only the stand-in. */
 await page.click('#cardShow');
 await new Promise((r) => setTimeout(r, 500));
-const whileOpen = await page.evaluate(() => {
-  const chip = document.getElementById('cardShow');
-  const card = document.getElementById('card').getBoundingClientRect();
-  const r = chip.getBoundingClientRect();
-  return {
-    visible: !chip.hidden,
-    expanded: chip.getAttribute('aria-expanded'),
-    aria: chip.getAttribute('aria-label'),
-    clearsCard: r.bottom <= card.top + 1,
-  };
-});
-check('mobile → the chip stays while the card is open',
-  whileOpen.visible && whileOpen.expanded === 'true' && whileOpen.aria === 'Hide pin details'
-    && whileOpen.clearsCard,
-  JSON.stringify(whileOpen));
-
-await page.click('#cardShow');
-await new Promise((r) => setTimeout(r, 400));
-const closedByChip = await page.evaluate(() => ({
-  hidden: document.getElementById('card').hidden,
-  visible: !document.getElementById('cardShow').hidden,
+const whileOpen = await page.evaluate(() => ({
+  card: !document.getElementById('card').hidden,
+  chip: document.getElementById('cardShow').hidden,
 }));
-check('mobile → the chip puts the card away again',
-  closedByChip.hidden && closedByChip.visible, JSON.stringify(closedByChip));
+check('mobile → the icon steps aside while the card is open',
+  whileOpen.card && whileOpen.chip, JSON.stringify(whileOpen));
+
+await page.click('#cardHide');
+await new Promise((r) => setTimeout(r, 300));
+await page.click('#cardHide');
+await new Promise((r) => setTimeout(r, 450));
+const pairWhenAway = await page.evaluate(() => ({
+  card: document.getElementById('card').hidden,
+  chip: !document.getElementById('cardShow').hidden,
+}));
+check('mobile → away, the card leaves its icon behind',
+  pairWhenAway.card && pairWhenAway.chip, JSON.stringify(pairWhenAway));
 
 const toolbar = await page.evaluate(() => {
   const rect = document.querySelector('.map-tools').getBoundingClientRect();

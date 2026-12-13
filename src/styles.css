@@ -1383,9 +1383,7 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
      it read as a peer of Add pin. */
   .map-tool.card-show {
     left: 12px;
-    /* It rides on top of the card rather than beside it, so it is never in the
-       card's way and never leaves while a pin is selected. */
-    bottom: calc(12px + var(--card-h, 0px) + env(safe-area-inset-bottom));
+    bottom: calc(12px + env(safe-area-inset-bottom));
     width: 36px;
     height: 36px;
     padding: 0;
