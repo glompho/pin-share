@@ -1253,10 +1253,12 @@
 
   /* -------------------------------------------------------------- selection --- */
 
+  /* Selecting a pin does not bring the card back: once it has been collapsed it
+     stays out of the way, and only the Details button reopens it. The selection
+     ring and the counter still follow the tap, so the board answers on its own. */
   function selectPin(index, { focus = false } = {}) {
     if (!state.pins[index]) return;
     state.selected = index;
-    state.details = true;
     state.cardView = 'details';
     writeHash(state.pins);
     render();
@@ -1310,7 +1312,7 @@
     state.draft = null;
     state.editing = false;
     state.editingIndex = null;
-    state.details = true;
+    /* Undo restores the board, not the panel: a card put away stays away. */
     state.cardView = 'details';
     writeHash(state.pins);
     render();
@@ -2222,7 +2224,8 @@
 
     const editingIndex = state.editingIndex;
     state.draft = null;
-    state.details = true;
+    /* Saving does not reopen a card that was put away: the pin lands selected
+       and the toast says so, which is the confirmation the card was giving. */
 
     const look = lookFor(colourFor(pin.colour));
     const name = `${look.label}${pin.number ? ` ${pin.number}` : ''}`;

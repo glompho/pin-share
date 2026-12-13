@@ -299,6 +299,47 @@ const restoredCard = await page.evaluate(() => ({
 check('details button brings the card back', restoredCard.card && restoredCard.show);
 check('focus follows the toggle', hiddenCard.focus === 'cardShow' && restoredCard.focus === 'cardHide', `${hiddenCard.focus} → ${restoredCard.focus}`);
 
+/* A card that has been put away stays away as the selection moves: the ring and
+   the counter answer the tap, not the panel. */
+await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp;3100,6200,green,7`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 400));
+await page.click('#cardHide');
+await new Promise((r) => setTimeout(r, 300));
+const secondBubble = await page.evaluate(() => {
+  const r = document.querySelectorAll('.pin__bubble')[1].getBoundingClientRect();
+  return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
+});
+await page.mouse.click(secondBubble.x, secondBubble.y);
+await new Promise((r) => setTimeout(r, 400));
+const keptAway = await page.evaluate(() => ({
+  card: document.getElementById('card').hidden,
+  show: !document.getElementById('cardShow').hidden,
+  title: document.getElementById('spotTitle').textContent,
+  selected: document.querySelectorAll('.pin.is-selected').length,
+}));
+check('a collapsed card stays collapsed when another pin is picked',
+  keptAway.card && keptAway.show && keptAway.title === 'Green 7' && keptAway.selected === 1,
+  JSON.stringify(keptAway));
+
+/* Saving a pin is not a request for the card either. */
+await page.click('#addBtn');
+await new Promise((r) => setTimeout(r, 250));
+const addSpot = await page.evaluate(() => {
+  const vp = document.getElementById('viewport').getBoundingClientRect();
+  return { x: Math.round(vp.left + vp.width * 0.5), y: Math.round(vp.top + vp.height * 0.55) };
+});
+await page.mouse.click(addSpot.x, addSpot.y);
+await page.waitForSelector('#composer[open]');
+await page.click('#savePin');
+await new Promise((r) => setTimeout(r, 600));
+const savedAway = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  card: document.getElementById('card').hidden,
+}));
+check('saving a pin leaves a collapsed card collapsed',
+  savedAway.pins === 3 && savedAway.card, JSON.stringify(savedAway));
+
 /* The board resumes on a bare URL, so start this section from nothing. */
 await resetBoard();
 
