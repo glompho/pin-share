@@ -343,6 +343,28 @@ const savedAway = await page.evaluate(() => ({
 check('saving a pin leaves a collapsed card collapsed',
   savedAway.pins === 3 && savedAway.card, JSON.stringify(savedAway));
 
+/* A tap on the plan that isn't on a pin lets go of it: the ring, the card and
+   the selection in the link all go. */
+await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp;3100,6200,green,7`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 450));
+const emptyPlan = await page.evaluate(() => {
+  const vp = document.getElementById('viewport').getBoundingClientRect();
+  return { x: Math.round(vp.left + vp.width * 0.78), y: Math.round(vp.top + vp.height * 0.28) };
+});
+await page.mouse.click(emptyPlan.x, emptyPlan.y);
+await new Promise((r) => setTimeout(r, 450));
+const letGo = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  selected: document.querySelectorAll('.pin.is-selected').length,
+  card: document.getElementById('card').hidden,
+  chip: document.getElementById('cardShow').hidden,
+  sel: /sel=/.test(location.hash),
+}));
+check('a tap on the plan lets the pin go',
+  letGo.pins === 2 && letGo.selected === 0 && letGo.card && letGo.chip && !letGo.sel,
+  JSON.stringify(letGo));
+
 /* The board resumes on a bare URL, so start this section from nothing. */
 await resetBoard();
 
@@ -1561,30 +1583,33 @@ check('mobile → hiding the card gives the plan more room', freed.card && freed
 
 const detailsTool = await page.evaluate(() => {
   const show = document.getElementById('cardShow');
-  const saved = document.getElementById('savedBtn').getBoundingClientRect();
+  const tools = document.querySelector('.map-tools').getBoundingClientRect();
   const rect = show.getBoundingClientRect();
   const span = show.querySelector('span');
   return {
-    inTools: Boolean(show.closest('.map-tools')),
     visible: !show.hidden,
     labelShown: getComputedStyle(span).display !== 'none',
     label: span.textContent.trim(),
-    square: Math.abs(rect.width - rect.height) <= 2,
-    sameRow: Math.abs(rect.top - saved.top) <= 2,
+    /* it stands in the card's corner rather than the tools' row */
+    left: Math.round(rect.left),
+    fromBottom: Math.round(window.innerHeight - rect.bottom),
+    clearsTools: rect.top >= tools.bottom - 1,
     expanded: show.getAttribute('aria-expanded'),
     controls: show.getAttribute('aria-controls'),
   };
 });
-check('mobile → details joins the bottom controls', detailsTool.inTools && detailsTool.visible, JSON.stringify(detailsTool));
+check('mobile → collapsed details stands where the card was',
+  detailsTool.visible && detailsTool.left === 12 && detailsTool.fromBottom === 12
+    && detailsTool.clearsTools,
+  JSON.stringify(detailsTool));
 check('mobile → collapsed details says what it does',
   detailsTool.labelShown && detailsTool.label === 'Details', JSON.stringify(detailsTool));
 check('mobile → details announces what it opens',
   detailsTool.expanded === 'false' && detailsTool.controls === 'card', JSON.stringify(detailsTool));
-check('mobile → details sits in the bottom row', detailsTool.sameRow, JSON.stringify(detailsTool));
 
 const toolbar = await page.evaluate(() => {
   const rect = document.querySelector('.map-tools').getBoundingClientRect();
-  const centres = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'savedBtn', 'cardShow']
+  const centres = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'savedBtn']
     .map((id) => document.getElementById(id).getBoundingClientRect())
     .map((r) => r.top + r.height / 2);
   return {

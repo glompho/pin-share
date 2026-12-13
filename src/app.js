@@ -201,7 +201,10 @@
   function chromeHeight() {
     const card = els.card.hidden ? 0 : els.card.offsetHeight;
     const prompt = els.dropBtn.hidden ? 0 : els.dropBtn.offsetHeight;
-    return Math.max(card, prompt);
+    /* Put away, the card leaves its chip on the map's edge; the tools keep
+       clear of that the same way they keep clear of the card. */
+    const chip = els.cardShow.hidden ? 0 : els.cardShow.offsetHeight + 12;
+    return Math.max(card, prompt, chip);
   }
 
   function insets() {
@@ -593,7 +596,12 @@
     if (event.target.closest('button, a, .pickbar, .zoom, .map-tool')) return;
     const point = normalisedAt(event.clientX, event.clientY);
     if (!point) return;
-    if (!state.picking && state.pins.length) return;
+    if (!state.picking && state.pins.length) {
+      /* A tap on the plan that isn't on a pin means "look at the board": the
+         pin is let go, and the card goes with it. */
+      clearSelection();
+      return;
+    }
     const spot = snappedPoint(point);
     openComposer(spot.x, spot.y, state.editing ? state.pins[state.editingIndex] : null, spot.snapped);
   }
@@ -1460,6 +1468,17 @@
       frag.append(item);
     });
     els.problemList.replaceChildren(frag);
+  }
+
+  /* Let go of the selected pin: the ring goes, the link forgets the selection,
+     and a card that was open goes with it. */
+  function clearSelection() {
+    if (state.selected === null) return;
+    state.selected = null;
+    state.cardView = 'details';
+    writeHash(state.pins);
+    render();
+    if (state.zoom < 1.001) relayout();
   }
 
   function openProblems() {

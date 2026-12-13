@@ -1391,20 +1391,19 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
   .card__actions-sep { height: 18px; }
   .card__link { padding: 3px 1px; font-size: 10.5px; }
 
-  /* All the bottom controls share a single row when they fit; the details
-     toggle is simply one of them on a phone. Its label is not hidden like the
-     others': a lone "i" does not say what it brings back, and the card's own
-     tint makes the connection visible. */
+  /* Put away, the card leaves a stand-in where the card sits — bottom-left,
+     quiet, and still carrying its word — rather than joining the tools, where
+     it read as a peer of Add pin. */
   .map-tool.card-show {
-    position: static;
-    height: 38px;
+    left: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    height: 36px;
     padding: 0 12px 0 10px;
-    border-radius: 10px;
     font-size: 11px;
-    box-shadow: none;
-    background: var(--accent-soft);
-    border-color: var(--accent-line);
-    color: var(--accent-deep);
+    box-shadow: 0 10px 20px -18px rgba(var(--shadow-rgb), 0.9);
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink-soft);
   }
 
   .map-tool.card-show span { display: inline; }
@@ -2105,7 +2104,10 @@ function cleanPins(value) {
   function chromeHeight() {
     const card = els.card.hidden ? 0 : els.card.offsetHeight;
     const prompt = els.dropBtn.hidden ? 0 : els.dropBtn.offsetHeight;
-    return Math.max(card, prompt);
+    /* Put away, the card leaves its chip on the map's edge; the tools keep
+       clear of that the same way they keep clear of the card. */
+    const chip = els.cardShow.hidden ? 0 : els.cardShow.offsetHeight + 12;
+    return Math.max(card, prompt, chip);
   }
 
   function insets() {
@@ -2497,7 +2499,12 @@ function cleanPins(value) {
     if (event.target.closest('button, a, .pickbar, .zoom, .map-tool')) return;
     const point = normalisedAt(event.clientX, event.clientY);
     if (!point) return;
-    if (!state.picking && state.pins.length) return;
+    if (!state.picking && state.pins.length) {
+      /* A tap on the plan that isn't on a pin means "look at the board": the
+         pin is let go, and the card goes with it. */
+      clearSelection();
+      return;
+    }
     const spot = snappedPoint(point);
     openComposer(spot.x, spot.y, state.editing ? state.pins[state.editingIndex] : null, spot.snapped);
   }
@@ -3364,6 +3371,17 @@ function cleanPins(value) {
       frag.append(item);
     });
     els.problemList.replaceChildren(frag);
+  }
+
+  /* Let go of the selected pin: the ring goes, the link forgets the selection,
+     and a card that was open goes with it. */
+  function clearSelection() {
+    if (state.selected === null) return;
+    state.selected = null;
+    state.cardView = 'details';
+    writeHash(state.pins);
+    render();
+    if (state.zoom < 1.001) relayout();
   }
 
   function openProblems() {

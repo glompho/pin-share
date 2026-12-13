@@ -72,9 +72,11 @@ plan and the font are inlined, and the pins live in the URL.
   moves when it would overlap another, and the stem still points at the exact spot.
   **Tidy** re-lays the whole board out if it has drifted. Spots are visual only —
   they aren't stored in the link.
-- **Hide Places** hides the area names (the button becomes **Show Places**); the chevron on
-  the card tucks it away, and a **Details** button brings it back. Once tucked away it
-  stays away — picking another pin moves the selection, not the card.
+- **Hide Places** hides the area names (the button becomes **Show Places**). On a phone the
+  card is one line until the chevron asks for the rest, and the next press tucks it away;
+  a **Details** button brings it back. Once away it stays away — picking another pin moves
+  the selection, not the card — and so does a tap on the plan itself, which also lets the
+  pin go.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
   focus. The zoom buttons only appear once the plan is zoomed in.
 
@@ -84,9 +86,9 @@ plan and the font are inlined, and the pins live in the URL.
 
 ![Collections](docs/saved.png)
 
-On a phone the card docks to the bottom, the zoom buttons move to the top of the screen,
-and the remaining controls share one row at the bottom, where a collapsed card becomes a
-**Details** button. The composer becomes a sheet:
+On a phone the card opens as a single summary line at the bottom, the zoom buttons move to
+the top of the screen, and the other controls share one row above it. A card that has been
+tucked away leaves a **Details** button in its corner. The composer becomes a sheet:
 
 ![On a phone](docs/mobile.png)
 
