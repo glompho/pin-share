@@ -1346,6 +1346,16 @@ dialog::backdrop { background: rgba(28, 21, 11, 0.44); }
      trimmed rather than dropped — the words still need to be readable. */
   .card { padding: 10px 12px; }
 
+  /* …and it opens as this one line: the pin, its area and the stepper. The note
+     and the buttons are a chevron away, which is what the card is worth. */
+  .card--peek { padding: 7px 12px; }
+  .card--peek .card__details,
+  .card--peek .card__list,
+  .card--peek .card__actions { display: none; }
+  .card--peek .card__head { gap: 0 8px; }
+  .card--peek .card__names { cursor: pointer; }
+  .card--peek .card__hide svg { transform: rotate(180deg); }
+
   .card__head { gap: 0 8px; }
   .card__disc { width: 30px; height: 30px; }
   .card__title { font-size: 19px; }

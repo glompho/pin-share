@@ -20,6 +20,9 @@ const url = new URL('index.html', import.meta.url).href;
 const resetBoard = () => page.evaluate(() => {
   localStorage.removeItem('pinboard.collections.v1');
   localStorage.removeItem('pinboard.saved.v1');
+  /* The card remembers being put away, so a section that hid it would leave it
+     hidden for every section after; sections start with it open. */
+  localStorage.removeItem('pinboard.card.v1');
 });
 
 /* Screenshots are opt-in (npm run docs) and resolve next to this file, not
@@ -1481,9 +1484,47 @@ check('mobile → fit view fits across the screen', fitted.fitsAcross);
 check('mobile → map tools clear the card', fitted.toolsAboveSheet);
 check('mobile → zoom controls hide again at fit', fitted.zoomHidden, JSON.stringify(fitted));
 
-/* The card competes with the plan for a phone screen, so it is kept to a
-   summary and one row of actions; edit and remove share that row rather than
-   adding one of their own. */
+/* A phone opens the card as one summary line — the pin, its area, the stepper —
+   with the note and the buttons a chevron away. */
+const summary = await page.evaluate(() => {
+  const card = document.getElementById('card');
+  const actions = document.querySelector('.card__actions');
+  return {
+    peek: card.classList.contains('card--peek'),
+    height: Math.round(card.getBoundingClientRect().height),
+    actionsHidden: getComputedStyle(actions).display === 'none',
+    chevron: document.getElementById('cardHide').getAttribute('aria-label'),
+  };
+});
+check('mobile → the card opens as a summary line',
+  summary.peek && summary.height <= 60 && summary.actionsHidden
+    && summary.chevron === 'Show pin details',
+  JSON.stringify(summary));
+
+const peekBottom = await page.evaluate(() => Math.round(document.getElementById('stage').getBoundingClientRect().bottom));
+
+await page.click('#cardHide');
+await new Promise((r) => setTimeout(r, 500));
+const expanded = await page.evaluate(() => {
+  const card = document.getElementById('card');
+  const actions = document.querySelector('.card__actions');
+  return {
+    peek: card.classList.contains('card--peek'),
+    height: Math.round(card.getBoundingClientRect().height),
+    actionsVisible: getComputedStyle(actions).display !== 'none',
+    chevron: document.getElementById('cardHide').getAttribute('aria-label'),
+    bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
+  };
+});
+check('mobile → the chevron opens the rest of the card',
+  !expanded.peek && expanded.actionsVisible && expanded.chevron === 'Hide pin details'
+    && expanded.height > summary.height + 40,
+  JSON.stringify(expanded));
+check('mobile → the whole card costs the plan room', expanded.bottom < peekBottom, `${peekBottom} → ${expanded.bottom}`);
+
+/* The card competes with the plan for a phone screen, so even opened it is kept
+   to a summary and one row of actions; edit and remove share that row rather
+   than adding one of their own. */
 const compact = await page.evaluate(() => {
   const card = document.getElementById('card').getBoundingClientRect();
   const actions = document.querySelector('.card__actions').getBoundingClientRect();
@@ -1508,7 +1549,7 @@ check('mobile → the card is kept to a summary and one action row',
 check('mobile → edit and remove share the action row',
   compact.editInActions && compact.removeInActions && compact.sameRow, JSON.stringify(compact));
 
-const fitBottom = await page.evaluate(() => Math.round(document.getElementById('stage').getBoundingClientRect().bottom));
+const fitBottom = expanded.bottom;
 await page.click('#cardHide');
 await new Promise((r) => setTimeout(r, 500));
 const freed = await page.evaluate(() => ({
@@ -1587,11 +1628,37 @@ await new Promise((r) => setTimeout(r, 400));
 
 await page.click('#cardShow');
 await new Promise((r) => setTimeout(r, 500));
-const backToFit = await page.evaluate(() => ({
-  card: !document.getElementById('card').hidden,
-  bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
+const backToFit = await page.evaluate(() => {
+  const card = document.getElementById('card');
+  return {
+    card: !card.hidden,
+    peek: card.classList.contains('card--peek'),
+    bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
+  };
+});
+check('mobile → details brings back the summary line, not the whole card',
+  backToFit.card && backToFit.peek && Math.abs(backToFit.bottom - peekBottom) <= 2,
+  `${peekBottom} → ${backToFit.bottom}`);
+
+/* Whether the card was left alone survives a reload, like the snap choice. */
+await page.click('#cardHide');
+await page.click('#cardHide');
+await new Promise((r) => setTimeout(r, 400));
+const rememberedBefore = await page.evaluate(() => ({
+  hidden: document.getElementById('card').hidden,
+  stored: localStorage.getItem('pinboard.card.v1'),
 }));
-check('mobile → details restores the card and the fit', backToFit.card && Math.abs(backToFit.bottom - fitBottom) <= 2, `${fitBottom} → ${backToFit.bottom}`);
+await page.reload({ waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 500));
+const rememberedAfter = await page.evaluate(() => ({
+  hidden: document.getElementById('card').hidden,
+  show: !document.getElementById('cardShow').hidden,
+}));
+check('mobile → the card stays put away across a reload',
+  rememberedBefore.hidden && rememberedBefore.stored === '0'
+    && rememberedAfter.hidden && rememberedAfter.show,
+  JSON.stringify({ rememberedBefore, rememberedAfter }));
 
 /* The collections dialog is a list to choose from, so on a phone it stays a
    centred card; only the composer docks to the bottom edge, where the keyboard

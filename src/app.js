@@ -14,6 +14,7 @@
   const MAX_ZOOM = 6;
   const LABELS_KEY = 'pinboard.labels.v1';
   const SNAP_KEY = 'pinboard.snap.v1';
+  const CARD_KEY = 'pinboard.card.v1';
 
   const TAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
 
@@ -45,6 +46,7 @@
     removeBtn: $('removeBtn'),
     problemsBtn: $('problemsBtn'),
     cardDetails: $('cardDetails'),
+    cardNames: document.querySelector('.card__names'),
     cardList: $('cardList'),
     cardActionsSep: $('cardActionsSep'),
     pinPos: $('pinPos'),
@@ -115,6 +117,8 @@
     baseH: 0,
     labels: true,
     details: true,
+    /* On a phone the card opens as a summary line; this is the "more" step. */
+    cardFull: false,
     snap: true,
     cardView: 'details',
     pinMode: 'pin',
@@ -608,8 +612,15 @@
     renderCard();
     const hasPins = state.pins.length > 0;
     const hasSelection = hasPins && state.selected !== null;
+    const peek = hasSelection && cardPeek();
+    els.card.classList.toggle('card--peek', peek);
     els.card.hidden = !hasSelection || !state.details;
     els.cardShow.hidden = !hasSelection || state.details;
+    /* In the summary the chevron opens the body; once open it puts the card
+       away, which is where the panel used to go from. */
+    const chevron = peek ? 'Show pin details' : 'Hide pin details';
+    els.cardHide.setAttribute('aria-label', chevron);
+    els.cardHide.title = chevron;
     els.dropBtn.hidden = hasPins;
     els.addBtn.hidden = !hasPins;
     els.tidyBtn.hidden = state.pins.length < 2;
@@ -2510,9 +2521,26 @@
     els.copyBtn.hidden = !canShare;
   }
 
+  /* A phone shows the summary line and no more until it is asked: 135px of
+     panel for a pin you can see behind it was the card outranking the plan. On
+     a desktop the card is a small panel in the corner, so it stays whole. */
+  function cardPeek() {
+    return mobileQuery.matches && state.details && state.cardView === 'details' && !state.cardFull;
+  }
+
+  function setCardFull(full) {
+    state.cardFull = Boolean(full);
+    render();
+    if (state.zoom < 1.001) relayout();
+  }
+
   function setDetails(visible) {
     state.details = Boolean(visible);
-    if (state.details) state.cardView = 'details';
+    if (state.details) {
+      state.cardView = 'details';
+      state.cardFull = false;
+    }
+    saveDetails();
     render();
     // At fit, let the plan reclaim the space; when zoomed in, leave the view alone.
     if (state.zoom < 1.001) relayout();
@@ -2550,6 +2578,24 @@
     if (state.picking) els.pickText.textContent = pickMessage(state.editing);
     try {
       localStorage.setItem(SNAP_KEY, state.snap ? '1' : '0');
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  /* Whether the user left the card open survives a reload: someone who works on
+     a clean map should not have to put it away again on every visit. */
+  function loadDetails() {
+    try {
+      return localStorage.getItem(CARD_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  }
+
+  function saveDetails() {
+    try {
+      localStorage.setItem(CARD_KEY, state.details ? '1' : '0');
     } catch {
       /* storage may be unavailable */
     }
@@ -2729,7 +2775,13 @@
       undo.run();
     });
 
-    els.cardHide.addEventListener('click', () => setDetails(false));
+    els.cardHide.addEventListener('click', () => {
+    if (cardPeek()) setCardFull(true);
+    else setDetails(false);
+  });
+  els.cardNames.addEventListener('click', () => {
+    if (mobileQuery.matches && state.details) setCardFull(!state.cardFull);
+  });
     els.cardShow.addEventListener('click', () => setDetails(true));
     els.locateBtn.addEventListener('click', () => {
       if (state.selected !== null) {
@@ -2850,6 +2902,7 @@
     });
 
     mobileQuery.addEventListener('change', () => {
+    render();
       updateChromeVar();
       relayout();
     });
@@ -2906,6 +2959,7 @@
     populateColours();
     setLabels(loadLabels());
     setSnap(loadSnap());
+    state.details = loadDetails();
     state.pinMode = loadPinMode();
     bind();
     applyPinMode();
