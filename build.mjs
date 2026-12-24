@@ -22,6 +22,7 @@ const templateUrl = new URL('src/index.template.html', here);
 const cssUrl = new URL('src/styles.css', here);
 const jsUrl = new URL('src/app.js', here);
 const boardUrl = new URL('src/board.mjs', here);
+const storeUrl = new URL('src/store.mjs', here);
 const mapUrl = new URL('src/map.svg', here);
 const outUrl = new URL('index.html', here);
 
@@ -29,6 +30,7 @@ const template = readFileSync(templateUrl, 'utf8');
 const css = readFileSync(cssUrl, 'utf8');
 const js = readFileSync(jsUrl, 'utf8');
 const board = readFileSync(boardUrl, 'utf8');
+const store = readFileSync(storeUrl, 'utf8');
 
 let svg = readFileSync(mapUrl, 'utf8')
   .replace(/^<\?xml[\s\S]*?\?>\s*/, '')
@@ -170,21 +172,31 @@ const areaTable = [
 for (const marker of ['<!--MAP-->', '<!--STYLES-->', '<!--SCRIPT-->']) {
   if (!template.includes(marker)) throw new Error(`template is missing the ${marker} placeholder`);
 }
-for (const token of ['/*BOARD*/', '/*MAP_DIMS*/', '/*AREAS_TABLE*/']) {
+for (const token of ['/*BOARD*/', '/*STORE*/', '/*MAP_DIMS*/', '/*AREAS_TABLE*/']) {
   if (!js.includes(token)) throw new Error(`app.js is missing the ${token} placeholder`);
 }
 
-/* The page is a classic script, so strip the ES module's `export` keywords and
-   inline it inside the app IIFE. Node imports src/board.mjs with them intact. */
-const boardSource = board.replace(/^export\s+(?=(?:const|let|var|function|class|async)\b)/gm, '');
+/* The page is a classic script, so strip the ES modules' imports and `export`
+   keywords and inline them inside the app IIFE. Node imports the same files
+   with both intact. `store.mjs` follows `board.mjs`, so its imports resolve to
+   the copies already in scope. */
+const asInlineModule = (source) => source
+  .replace(/^import[^\r\n]*;[ \t]*\r?\n?/gm, '')
+  .replace(/^export\s+(?=(?:const|let|var|function|class|async)\b)/gm, '');
+const boardSource = asInlineModule(board);
+const storeSource = asInlineModule(store);
 if (!boardSource.includes('readBoard') || !boardSource.includes('COLOURS')) {
   throw new Error('src/board.mjs is missing its expected exports');
+}
+if (!storeSource.includes('readCollections') || /^\s*(?:import|export)\b/m.test(storeSource)) {
+  throw new Error('src/store.mjs did not inline cleanly');
 }
 
 /* Pass each replacement as a function: a raw string would let `$&`, `$'`
    and friends inside the inlined source be read as replacement patterns. */
 const script = js
   .replace('/*BOARD*/', () => boardSource)
+  .replace('/*STORE*/', () => storeSource)
   .replace('/*MAP_DIMS*/', () => mapDims)
   .replace('/*AREAS_TABLE*/', () => areaTable);
 
@@ -226,5 +238,6 @@ console.log(`map.svg      ${kb(statSync(mapUrl).size)}`);
 console.log(`areas        ${plan.areas.length} labels from map.svg`);
 console.log(`styles.css   ${kb(statSync(cssUrl).size)}`);
 console.log(`board.mjs    ${kb(statSync(boardUrl).size)}`);
+console.log(`store.mjs    ${kb(statSync(storeUrl).size)}`);
 console.log(`app.js       ${kb(statSync(jsUrl).size)}`);
 console.log(`index.html   ${kb(statSync(outUrl).size)} · one file, no requests`);

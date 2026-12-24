@@ -1,0 +1,206 @@
+/**
+ * Collections and their browser storage.
+ *
+ * No DOM. `build.mjs` inlines this file beside `board.mjs`, and the unit tests
+ * import it directly, so cleaning, limits, migration and merges are exercised
+ * without a browser.
+ */
+import { boardHash, cleanPins } from './board.mjs';
+
+export const COLLECTIONS_KEY = 'pinboard.collections.v1';
+export const LEGACY_SAVED_KEY = 'pinboard.saved.v1';
+export const MAX_COLLECTIONS = 25;
+export const NEW_NAME = 'New collection';
+export const LINK_NAME = 'Shared collection';
+export const IMPORTED_BOARD_NAME = 'Imported board';
+
+const copyPins = (pins) => pins.map((pin) => ({ ...pin }));
+
+function defaultStorage() {
+  try {
+    return globalThis.localStorage || null;
+  } catch {
+    return null;
+  }
+}
+
+export function cleanCollection(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const id = String(entry.id || '');
+  if (!id) return null;
+  return {
+    id,
+    name: String(entry.name || 'Untitled').slice(0, 40),
+    savedAt: Number(entry.savedAt) || 0,
+    /* A collection may be empty: a new one starts that way, and clearing the
+       board leaves one behind rather than deleting it. */
+    pins: cleanPins(entry.pins),
+  };
+}
+
+export function cleanStore(value) {
+  const items = Array.isArray(value && value.items)
+    ? value.items.map(cleanCollection).filter(Boolean).slice(0, MAX_COLLECTIONS)
+    : [];
+  const current = items.some((entry) => entry.id === value.current)
+    ? value.current
+    : (items[0] ? items[0].id : null);
+  return { current, items };
+}
+
+export function collectionById(store, id) {
+  return store.items.find((entry) => entry.id === id) || null;
+}
+
+/* Rows are told apart by name, so a name already in use gains a number rather
+   than repeating silently. */
+export function uniqueName(base, items) {
+  const taken = new Set(items.map((entry) => entry.name));
+  if (!taken.has(base)) return base;
+  for (let n = 2; n < 100; n += 1) {
+    const candidate = `${base} ${n}`.slice(0, 40);
+    if (!taken.has(candidate)) return candidate;
+  }
+  return base.slice(0, 40);
+}
+
+export function newId(items = []) {
+  const taken = new Set(items.map((entry) => entry.id));
+  let id = '';
+  do {
+    id = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  } while (taken.has(id));
+  return id;
+}
+
+/* Compare what a person would call the collection's contents. savedAt changes
+   on every save, so it does not make two copies different. */
+export function sameCollection(a, b) {
+  return Boolean(a && b)
+    && a.name === b.name
+    && a.pins.length === b.pins.length
+    && boardHash(a.pins, 0) === boardHash(b.pins, 0);
+}
+
+export function writeCollections(store, storage = defaultStorage()) {
+  if (!storage) return false;
+  try {
+    storage.setItem(COLLECTIONS_KEY, JSON.stringify(store));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* The old shape was a bare array of "sets". Adopt it once so nobody loses what
+   they had saved before the names changed. The old key is removed only after
+   the new value was written, so a failed migration can be retried. */
+function migrateLegacy(storage) {
+  try {
+    const raw = JSON.parse(storage.getItem(LEGACY_SAVED_KEY) || '[]');
+    if (!Array.isArray(raw) || !raw.length) return { current: null, items: [] };
+    const store = cleanStore({ items: raw, current: raw[0] && raw[0].id });
+    if (writeCollections(store, storage)) storage.removeItem(LEGACY_SAVED_KEY);
+    return store;
+  } catch {
+    return { current: null, items: [] };
+  }
+}
+
+export function readCollections(storage = defaultStorage()) {
+  if (!storage) return { current: null, items: [] };
+  try {
+    const raw = storage.getItem(COLLECTIONS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.items)) return cleanStore(parsed);
+    }
+  } catch {
+    /* a broken value reads as empty below */
+  }
+  return migrateLegacy(storage);
+}
+
+/* Add a collection to a copy of the store. The caller writes the returned
+   store; keeping these operations pure makes limits and conflicts testable. */
+export function addCollectionToStore(store, name, pins, { makeCurrent = true, now = Date.now() } = {}) {
+  const items = store.items.slice();
+  const entry = {
+    id: newId(items),
+    name: uniqueName(name, items),
+    savedAt: now,
+    pins: copyPins(pins),
+  };
+  items.unshift(entry);
+  const dropped = items.splice(MAX_COLLECTIONS);
+  return {
+    store: { current: makeCurrent ? entry.id : store.current, items },
+    entry,
+    dropped,
+  };
+}
+
+/* Edit the named collection, never whichever one another tab last selected.
+   Returns the unchanged store and a null entry when the collection is gone. */
+export function savePinsInStore(store, id, pins, now = Date.now()) {
+  const found = collectionById(store, id);
+  if (!found) return { store, entry: null };
+  const entry = { ...found, savedAt: now, pins: copyPins(pins) };
+  return {
+    store: {
+      current: store.current,
+      items: store.items.map((item) => (item.id === id ? entry : item)),
+    },
+    entry,
+  };
+}
+
+export function renameInStore(store, id, name) {
+  const clean = String(name || '').trim().slice(0, 40);
+  const found = collectionById(store, id);
+  if (!clean || !found) return { store, entry: null };
+  const entry = { ...found, name: clean };
+  return {
+    store: {
+      current: store.current,
+      items: store.items.map((item) => (item.id === id ? entry : item)),
+    },
+    entry,
+  };
+}
+
+export function removeFromStore(store, id) {
+  const index = store.items.findIndex((entry) => entry.id === id);
+  if (index < 0) return { store, entry: null, index: -1 };
+  const entry = store.items[index];
+  const items = store.items.filter((candidate) => candidate.id !== id);
+  let current = store.current;
+  if (current === id) {
+    current = items[index] ? items[index].id : (items[index - 1] ? items[index - 1].id : null);
+  }
+  return { store: { current, items }, entry, index };
+}
+
+export function restoreToStore(store, entry, index) {
+  const at = index >= 0 && index <= store.items.length ? index : store.items.length;
+  const items = store.items.slice();
+  items.splice(at, 0, entry);
+  const dropped = items.splice(MAX_COLLECTIONS);
+  return { store: { current: store.current, items }, dropped };
+}
+
+/* Add incoming collections, skipping ids already present. */
+export function mergeIntoStore(store, incoming) {
+  const items = store.items.slice();
+  const seen = new Set(items.map((entry) => entry.id));
+  let added = 0;
+  for (const candidate of incoming) {
+    const entry = cleanCollection(candidate);
+    if (!entry || seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    items.unshift(entry);
+    added += 1;
+  }
+  const dropped = items.splice(MAX_COLLECTIONS);
+  return { store: { current: store.current, items }, added, dropped };
+}

@@ -22,6 +22,7 @@ const SOURCES = [
   'src/styles.css',
   'src/app.js',
   'src/board.mjs',
+  'src/store.mjs',
   'src/map.svg',
 ];
 

@@ -132,8 +132,10 @@ src/index.template.html  source: the markup
 src/styles.css           source: the stylesheet
 src/app.js               source: the application script
 src/board.mjs            pure board logic: link codec, colours, note parsing
+src/store.mjs            pure collection store: cleaning, limits, migration, merges
 src/map.svg              the hand-drawn plan
-test/board.test.mjs      unit tests for src/board.mjs (18)
+test/board.test.mjs      unit tests for src/board.mjs (19)
+test/store.test.mjs      unit tests for src/store.mjs (14)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
@@ -147,7 +149,7 @@ docs/                    screenshots
 
 ```bash
 npm ci
-npm test               # 21 unit tests, no browser needed
+npm test               # 36 unit tests, no browser needed
 npm run build
 npm run check          # 216 browser checks
 npm run check:edge     # 45 edge cases
@@ -165,9 +167,9 @@ normal test run never dirties `docs/`.
 The checks need Node 20+ and Chrome/Chromium. CI runs `npm run verify` on every
 push and pull request.
 
-`src/board.mjs` is inlined into the page at build time (with its `export`
-keywords stripped) and imported directly by the unit tests, so the page and the
-tests exercise the same code.
+`src/board.mjs` and `src/store.mjs` are inlined into the page at build time
+(with their imports and `export` keywords stripped) and imported directly by
+the unit tests, so the page and the tests exercise the same code.
 
 The area names, the map dimensions and the label anchors are generated from
 `src/map.svg` at build time, so the drawing is the source of truth: move a

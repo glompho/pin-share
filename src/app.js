@@ -1,9 +1,11 @@
 (() => {
   'use strict';
 
-  /* The pure board logic (codec, colours, note parsing) is inlined from
-     src/board.mjs at build time — edit that file, not this copy. */
+  /* The pure board logic (codec, colours, note parsing) and the collection
+     store are inlined at build time — edit src/board.mjs and src/store.mjs,
+     not this copy. */
   /*BOARD*/
+  /*STORE*/
 
   /* ------------------------------------------------------------- constants --- */
 
@@ -1511,108 +1513,16 @@
      separate "save a copy" step to explain: naming something is renaming the
      board you are on. Opening a link makes a collection rather than overwriting
      the current one, because a link is somebody else's board arriving in yours. */
-  const COLLECTIONS_KEY = 'pinboard.collections.v1';
-  const LEGACY_SAVED_KEY = 'pinboard.saved.v1';
-  const MAX_COLLECTIONS = 25;
-  const NEW_NAME = 'New collection';
-  const LINK_NAME = 'Shared collection';
-
-  function cleanCollection(entry) {
-    if (!entry || typeof entry !== 'object') return null;
-    const id = String(entry.id || '');
-    if (!id) return null;
-    return {
-      id,
-      name: String(entry.name || 'Untitled').slice(0, 40),
-      savedAt: Number(entry.savedAt) || 0,
-      /* A collection may be empty: a new one starts that way, and clearing the
-         board leaves one behind rather than deleting it. */
-      pins: cleanPins(entry.pins),
-    };
-  }
-
-  function cleanStore(value) {
-    const items = Array.isArray(value && value.items)
-      ? value.items.map(cleanCollection).filter(Boolean).slice(0, MAX_COLLECTIONS)
-      : [];
-    const current = items.some((entry) => entry.id === value.current)
-      ? value.current
-      : (items[0] ? items[0].id : null);
-    return { current, items };
-  }
-
-  /* The old shape was a bare array of "sets". Adopt it once so nobody loses what
-     they had saved before the names changed. */
-  function migrateLegacy() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(LEGACY_SAVED_KEY) || '[]');
-      if (!Array.isArray(raw) || !raw.length) return { current: null, items: [] };
-      const store = cleanStore({ items: raw, current: raw[0] && raw[0].id });
-      writeCollections(store);
-      localStorage.removeItem(LEGACY_SAVED_KEY);
-      return store;
-    } catch {
-      return { current: null, items: [] };
-    }
-  }
-
-  function readCollections() {
-    try {
-      const raw = localStorage.getItem(COLLECTIONS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.items)) return cleanStore(parsed);
-      }
-    } catch {
-      /* a broken value reads as empty below */
-    }
-    return migrateLegacy();
-  }
-
-  function writeCollections(store) {
-    try {
-      localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(store));
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   function currentCollection(store = readCollections()) {
-    return store.items.find((entry) => entry.id === store.current) || null;
-  }
-
-  /* Rows are told apart by name, so a name already in use gains a number rather
-     than repeating silently. */
-  function uniqueName(base, items) {
-    const taken = new Set(items.map((entry) => entry.name));
-    if (!taken.has(base)) return base;
-    for (let n = 2; n < 100; n += 1) {
-      const candidate = `${base} ${n}`.slice(0, 40);
-      if (!taken.has(candidate)) return candidate;
-    }
-    return base.slice(0, 40);
-  }
-
-  function newId() {
-    return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    return collectionById(store, store.current);
   }
 
   /* Make a collection and adopt it. `pins` may be empty — a new collection starts
      with nothing on the board. */
   function addCollection(name, pins) {
-    const store = readCollections();
-    const entry = {
-      id: newId(),
-      name: uniqueName(name, store.items),
-      savedAt: Date.now(),
-      pins: pins.map((pin) => ({ ...pin })),
-    };
-    store.items.unshift(entry);
-    store.items = store.items.slice(0, MAX_COLLECTIONS);
-    store.current = entry.id;
-    writeCollections(store);
-    return entry;
+    const result = addCollectionToStore(readCollections(), name, pins);
+    writeCollections(result.store);
+    return result.entry;
   }
 
   /* Keep the current collection in step with the board. Called after every edit
@@ -1624,9 +1534,8 @@
       if (state.pins.length) addCollection(NEW_NAME, state.pins);
       return;
     }
-    entry.pins = state.pins.map((pin) => ({ ...pin }));
-    entry.savedAt = Date.now();
-    writeCollections(store);
+    const saved = savePinsInStore(store, entry.id, state.pins);
+    if (saved.entry) writeCollections(saved.store);
   }
 
   const sameBoard = (a, b) => a.length === b.length
@@ -1703,11 +1612,8 @@
     if (!collectionsUndo) return;
     const { entry, index } = collectionsUndo;
     clearCollectionsUndo();
-    const store = readCollections();
-    const at = index >= 0 && index <= store.items.length ? index : store.items.length;
-    store.items.splice(at, 0, entry);
-    store.items = store.items.slice(0, MAX_COLLECTIONS);
-    writeCollections(store);
+    const restored = restoreToStore(readCollections(), entry, index);
+    writeCollections(restored.store);
     renderCollections();
     flashCollectionsStatus(`Restored “${entry.name}”.`);
   }
@@ -1831,16 +1737,14 @@
       renderCollections();
       return;
     }
-    const store = readCollections();
-    const item = store.items.find((candidate) => candidate.id === entry.id);
-    if (!item) {
+    const renamed = renameInStore(readCollections(), entry.id, name);
+    if (!renamed.entry) {
       renderCollections();
       return;
     }
-    item.name = name;
-    writeCollections(store);
+    writeCollections(renamed.store);
     renderCollections();
-    flashCollectionsStatus(`Renamed to “${item.name}”.`);
+    flashCollectionsStatus(`Renamed to “${renamed.entry.name}”.`);
   }
 
   function requestDeleteCollection(entry) {
@@ -1859,15 +1763,16 @@
     deleteArmedId = null;
     openMenuId = null;
     const store = readCollections();
-    const index = store.items.findIndex((candidate) => candidate.id === entry.id);
     const wasCurrent = store.current === entry.id;
-    store.items = store.items.filter((candidate) => candidate.id !== entry.id);
-    if (wasCurrent) store.current = store.items[index] ? store.items[index].id
-      : (store.items[index - 1] ? store.items[index - 1].id : null);
-    writeCollections(store);
+    const removed = removeFromStore(store, entry.id);
+    if (!removed.entry) {
+      renderCollections();
+      return;
+    }
+    writeCollections(removed.store);
     if (wasCurrent) loadCurrentOrEmpty();
     renderCollections();
-    showCollectionsUndo(entry, index);
+    showCollectionsUndo(removed.entry, removed.index);
   }
 
   /* Put whichever collection is current on the board, or an empty board when
@@ -1970,19 +1875,9 @@
 
   /* Add incoming collections, skipping ids already present. */
   function mergeCollections(incoming) {
-    const store = readCollections();
-    const seen = new Set(store.items.map((entry) => entry.id));
-    let added = 0;
-    for (const candidate of incoming) {
-      const entry = cleanCollection(candidate);
-      if (!entry || seen.has(entry.id)) continue;
-      seen.add(entry.id);
-      store.items.unshift(entry);
-      added += 1;
-    }
-    store.items = store.items.slice(0, MAX_COLLECTIONS);
-    writeCollections(store);
-    return added;
+    const merged = mergeIntoStore(readCollections(), incoming);
+    writeCollections(merged.store);
+    return merged.added;
   }
 
   /* A file holds collections, and may also hold the board and settings it was
