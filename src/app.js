@@ -1990,14 +1990,22 @@
     flashCollectionsStatus('Exported everything.');
   }
 
-  /* Add incoming collections without evicting anything; skipped items stay in
-     the file and can be imported after room is made. */
+  /* Add incoming collections without evicting anything. A changed version under
+     an id already held arrives as a numbered imported copy; the file's entries
+     that do not fit are reported and remain available to import again later. */
   function mergeCollections(incoming) {
     const merged = mergeIntoStore(readCollections(), incoming);
     if (!writeStore(merged.store)) {
-      return { added: 0, skippedFull: merged.skippedFull, failed: true };
+      return { ...merged, added: 0, copied: 0, failed: true };
     }
-    return { added: merged.added, skippedFull: merged.skippedFull, failed: false };
+    return {
+      added: merged.added,
+      copied: merged.copied,
+      identical: merged.identical,
+      skippedFull: merged.skippedFull,
+      skippedInvalid: merged.skippedInvalid,
+      failed: false,
+    };
   }
 
   /* A file holds collections, and may also hold the board and settings it was
@@ -2049,11 +2057,29 @@
     }
 
     renderCollections();
-    let said = `Imported ${merged.added} ${merged.added === 1 ? 'collection' : 'collections'}${boardText}`;
-    if (merged.skippedFull) {
-      said += `; ${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`;
+    const parts = [];
+    if (merged.added) {
+      parts.push(`Imported ${merged.added} ${merged.added === 1 ? 'collection' : 'collections'}`);
     }
-    said += boardNote;
+    if (merged.copied) {
+      parts.push(`${merged.copied} changed ${merged.copied === 1 ? 'version' : 'versions'} kept as ${merged.copied === 1 ? 'an imported copy' : 'imported copies'}`);
+    }
+    if (boardText) parts.push('opened its board');
+    if (merged.identical) {
+      parts.push(`${merged.identical} unchanged ${merged.identical === 1 ? 'collection was' : 'collections were'} already here`);
+    }
+    if (merged.skippedFull) {
+      parts.push(`${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`);
+    }
+    if (merged.skippedInvalid) {
+      parts.push(`${merged.skippedInvalid} unreadable ${merged.skippedInvalid === 1 ? 'entry was' : 'entries were'} ignored`);
+    }
+    let said = parts.join('; ');
+    if (!said) {
+      said = boardNote.trim() ? `Nothing was imported.${boardNote}` : 'Nothing to import.';
+    } else {
+      said = `${said.charAt(0).toUpperCase()}${said.slice(1)}${boardNote}`;
+    }
     const shownBoard = Boolean(boardText);
     if (shownBoard) toast(merged.skippedFull || boardNote ? `${said}.` : said);
     else flashCollectionsStatus(`${said}.`);

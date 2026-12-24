@@ -1331,6 +1331,57 @@ await page.evaluate(() => {
 await page.click('#labelsBtn');
 await new Promise((r) => setTimeout(r, 200));
 
+/* 6c3b - importing a changed collection under the same id keeps both versions */
+await resetBoard();
+const importOne = (caption) => page.evaluate((text) => {
+  const payload = {
+    app: 'pin-share', version: 2,
+    collections: [{
+      id: 'same-id', name: 'Sunday', savedAt: 1,
+      pins: [{ x: 0.4, y: 0.4, colour: 'red', number: '9', caption: text }],
+    }],
+  };
+  const input = document.getElementById('importFile');
+  const file = new File([JSON.stringify(payload)], 'collections.json', { type: 'application/json' });
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  input.files = dt.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}, caption);
+await importOne('First version');
+await new Promise((r) => setTimeout(r, 400));
+await importOne('Second version');
+await new Promise((r) => setTimeout(r, 400));
+const conflictImported = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    names: store.items.map((entry) => entry.name),
+    captions: store.items.map((entry) => entry.pins[0] && entry.pins[0].caption),
+    ids: store.items.map((entry) => entry.id),
+    status: document.getElementById('collectionsStatusText').textContent,
+  };
+});
+check('a changed collection under a held id is kept as an imported copy',
+  conflictImported.names.includes('Sunday') && conflictImported.names.includes('Sunday (imported)')
+    && conflictImported.captions.includes('First version') && conflictImported.captions.includes('Second version')
+    && new Set(conflictImported.ids).size === 2,
+  JSON.stringify(conflictImported));
+check('the import result says the changed version became an imported copy',
+  /imported copy/.test(conflictImported.status), conflictImported.status);
+
+await importOne('Second version');
+await new Promise((r) => setTimeout(r, 400));
+const conflictAgain = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    count: store.items.length,
+    status: document.getElementById('collectionsStatusText').textContent,
+  };
+});
+check('importing the same changed file again makes no further copy',
+  conflictAgain.count === 2 && /already here/.test(conflictAgain.status),
+  JSON.stringify(conflictAgain));
+
 /* 6c4 - a full collection list refuses new work, never evicts, and says so */
 await resetBoard();
 const fullIds = await page.evaluate(() => {

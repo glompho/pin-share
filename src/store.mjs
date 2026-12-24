@@ -28,7 +28,7 @@ export function cleanCollection(entry) {
   if (!entry || typeof entry !== 'object') return null;
   const id = String(entry.id || '');
   if (!id) return null;
-  return {
+  const keep = {
     id,
     name: String(entry.name || 'Untitled').slice(0, 40),
     savedAt: Number(entry.savedAt) || 0,
@@ -36,6 +36,13 @@ export function cleanCollection(entry) {
        board leaves one behind rather than deleting it. */
     pins: cleanPins(entry.pins),
   };
+  /* A changed version imported under an id already held is kept as a copy.
+     Remember which original it came from so importing the same file again
+     recognises its own copy instead of making a new one each time. */
+  if (typeof entry.importedFrom === 'string' && entry.importedFrom) {
+    keep.importedFrom = entry.importedFrom.slice(0, 80);
+  }
+  return keep;
 }
 
 export function cleanStore(value) {
@@ -73,13 +80,16 @@ export function newId(items = []) {
   return id;
 }
 
+export function samePins(a, b) {
+  return Boolean(a && b)
+    && a.pins.length === b.pins.length
+    && boardHash(a.pins, 0) === boardHash(b.pins, 0);
+}
+
 /* Compare what a person would call the collection's contents. savedAt changes
    on every save, so it does not make two copies different. */
 export function sameCollection(a, b) {
-  return Boolean(a && b)
-    && a.name === b.name
-    && a.pins.length === b.pins.length
-    && boardHash(a.pins, 0) === boardHash(b.pins, 0);
+  return samePins(a, b) && a.name === b.name;
 }
 
 export function writeCollections(store, storage = defaultStorage()) {
@@ -197,23 +207,63 @@ export function restoreToStore(store, entry, index) {
   return { ok: true, store: { current: store.current, items } };
 }
 
-/* Add incoming collections without evicting anything; anything over the limit
-   is reported back so the caller can say it was skipped. */
+/* Add incoming collections without evicting anything.
+   - An unchanged copy already held (same id, or a copy previously made from
+     that id, with the same pins) is skipped.
+   - A changed version whose id is already held is kept as an "(imported)" copy
+     under a new id, so neither version overwrites the other.
+   - A new collection whose name is taken is numbered by uniqueName.
+   Anything over the limit is counted and reported, never silently dropped from
+   the store. */
 export function mergeIntoStore(store, incoming) {
   const items = store.items.slice();
-  const seen = new Set(items.map((entry) => entry.id));
   let added = 0;
+  let copied = 0;
+  let identical = 0;
   let skippedFull = 0;
+  let skippedInvalid = 0;
+
   for (const candidate of incoming) {
     const entry = cleanCollection(candidate);
-    if (!entry || seen.has(entry.id)) continue;
+    if (!entry) {
+      skippedInvalid += 1;
+      continue;
+    }
+    const sourceId = entry.importedFrom || entry.id;
+    const alreadyHeld = items.some((item) => (
+      (item.id === entry.id || item.id === sourceId || item.importedFrom === sourceId)
+      && samePins(item, entry)
+    ));
+    if (alreadyHeld) {
+      identical += 1;
+      continue;
+    }
     if (items.length >= MAX_COLLECTIONS) {
       skippedFull += 1;
       continue;
     }
-    seen.add(entry.id);
-    items.unshift(entry);
-    added += 1;
+    const idConflict = items.some((item) => item.id === entry.id);
+    if (idConflict) {
+      const copy = {
+        id: newId(items),
+        name: uniqueName(`${entry.name} (imported)`, items),
+        savedAt: entry.savedAt,
+        pins: entry.pins,
+        importedFrom: sourceId,
+      };
+      items.unshift(copy);
+      copied += 1;
+    } else {
+      items.unshift({ ...entry, name: uniqueName(entry.name, items) });
+      added += 1;
+    }
   }
-  return { store: { current: store.current, items }, added, skippedFull };
+  return {
+    store: { current: store.current, items },
+    added,
+    copied,
+    identical,
+    skippedFull,
+    skippedInvalid,
+  };
 }

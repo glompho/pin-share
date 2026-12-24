@@ -1944,7 +1944,7 @@ function cleanCollection(entry) {
   if (!entry || typeof entry !== 'object') return null;
   const id = String(entry.id || '');
   if (!id) return null;
-  return {
+  const keep = {
     id,
     name: String(entry.name || 'Untitled').slice(0, 40),
     savedAt: Number(entry.savedAt) || 0,
@@ -1952,6 +1952,13 @@ function cleanCollection(entry) {
        board leaves one behind rather than deleting it. */
     pins: cleanPins(entry.pins),
   };
+  /* A changed version imported under an id already held is kept as a copy.
+     Remember which original it came from so importing the same file again
+     recognises its own copy instead of making a new one each time. */
+  if (typeof entry.importedFrom === 'string' && entry.importedFrom) {
+    keep.importedFrom = entry.importedFrom.slice(0, 80);
+  }
+  return keep;
 }
 
 function cleanStore(value) {
@@ -1989,13 +1996,16 @@ function newId(items = []) {
   return id;
 }
 
+function samePins(a, b) {
+  return Boolean(a && b)
+    && a.pins.length === b.pins.length
+    && boardHash(a.pins, 0) === boardHash(b.pins, 0);
+}
+
 /* Compare what a person would call the collection's contents. savedAt changes
    on every save, so it does not make two copies different. */
 function sameCollection(a, b) {
-  return Boolean(a && b)
-    && a.name === b.name
-    && a.pins.length === b.pins.length
-    && boardHash(a.pins, 0) === boardHash(b.pins, 0);
+  return samePins(a, b) && a.name === b.name;
 }
 
 function writeCollections(store, storage = defaultStorage()) {
@@ -2113,25 +2123,65 @@ function restoreToStore(store, entry, index) {
   return { ok: true, store: { current: store.current, items } };
 }
 
-/* Add incoming collections without evicting anything; anything over the limit
-   is reported back so the caller can say it was skipped. */
+/* Add incoming collections without evicting anything.
+   - An unchanged copy already held (same id, or a copy previously made from
+     that id, with the same pins) is skipped.
+   - A changed version whose id is already held is kept as an "(imported)" copy
+     under a new id, so neither version overwrites the other.
+   - A new collection whose name is taken is numbered by uniqueName.
+   Anything over the limit is counted and reported, never silently dropped from
+   the store. */
 function mergeIntoStore(store, incoming) {
   const items = store.items.slice();
-  const seen = new Set(items.map((entry) => entry.id));
   let added = 0;
+  let copied = 0;
+  let identical = 0;
   let skippedFull = 0;
+  let skippedInvalid = 0;
+
   for (const candidate of incoming) {
     const entry = cleanCollection(candidate);
-    if (!entry || seen.has(entry.id)) continue;
+    if (!entry) {
+      skippedInvalid += 1;
+      continue;
+    }
+    const sourceId = entry.importedFrom || entry.id;
+    const alreadyHeld = items.some((item) => (
+      (item.id === entry.id || item.id === sourceId || item.importedFrom === sourceId)
+      && samePins(item, entry)
+    ));
+    if (alreadyHeld) {
+      identical += 1;
+      continue;
+    }
     if (items.length >= MAX_COLLECTIONS) {
       skippedFull += 1;
       continue;
     }
-    seen.add(entry.id);
-    items.unshift(entry);
-    added += 1;
+    const idConflict = items.some((item) => item.id === entry.id);
+    if (idConflict) {
+      const copy = {
+        id: newId(items),
+        name: uniqueName(`${entry.name} (imported)`, items),
+        savedAt: entry.savedAt,
+        pins: entry.pins,
+        importedFrom: sourceId,
+      };
+      items.unshift(copy);
+      copied += 1;
+    } else {
+      items.unshift({ ...entry, name: uniqueName(entry.name, items) });
+      added += 1;
+    }
   }
-  return { store: { current: store.current, items }, added, skippedFull };
+  return {
+    store: { current: store.current, items },
+    added,
+    copied,
+    identical,
+    skippedFull,
+    skippedInvalid,
+  };
 }
 
 
@@ -4140,14 +4190,22 @@ function mergeIntoStore(store, incoming) {
     flashCollectionsStatus('Exported everything.');
   }
 
-  /* Add incoming collections without evicting anything; skipped items stay in
-     the file and can be imported after room is made. */
+  /* Add incoming collections without evicting anything. A changed version under
+     an id already held arrives as a numbered imported copy; the file's entries
+     that do not fit are reported and remain available to import again later. */
   function mergeCollections(incoming) {
     const merged = mergeIntoStore(readCollections(), incoming);
     if (!writeStore(merged.store)) {
-      return { added: 0, skippedFull: merged.skippedFull, failed: true };
+      return { ...merged, added: 0, copied: 0, failed: true };
     }
-    return { added: merged.added, skippedFull: merged.skippedFull, failed: false };
+    return {
+      added: merged.added,
+      copied: merged.copied,
+      identical: merged.identical,
+      skippedFull: merged.skippedFull,
+      skippedInvalid: merged.skippedInvalid,
+      failed: false,
+    };
   }
 
   /* A file holds collections, and may also hold the board and settings it was
@@ -4199,11 +4257,29 @@ function mergeIntoStore(store, incoming) {
     }
 
     renderCollections();
-    let said = `Imported ${merged.added} ${merged.added === 1 ? 'collection' : 'collections'}${boardText}`;
-    if (merged.skippedFull) {
-      said += `; ${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`;
+    const parts = [];
+    if (merged.added) {
+      parts.push(`Imported ${merged.added} ${merged.added === 1 ? 'collection' : 'collections'}`);
     }
-    said += boardNote;
+    if (merged.copied) {
+      parts.push(`${merged.copied} changed ${merged.copied === 1 ? 'version' : 'versions'} kept as ${merged.copied === 1 ? 'an imported copy' : 'imported copies'}`);
+    }
+    if (boardText) parts.push('opened its board');
+    if (merged.identical) {
+      parts.push(`${merged.identical} unchanged ${merged.identical === 1 ? 'collection was' : 'collections were'} already here`);
+    }
+    if (merged.skippedFull) {
+      parts.push(`${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`);
+    }
+    if (merged.skippedInvalid) {
+      parts.push(`${merged.skippedInvalid} unreadable ${merged.skippedInvalid === 1 ? 'entry was' : 'entries were'} ignored`);
+    }
+    let said = parts.join('; ');
+    if (!said) {
+      said = boardNote.trim() ? `Nothing was imported.${boardNote}` : 'Nothing to import.';
+    } else {
+      said = `${said.charAt(0).toUpperCase()}${said.slice(1)}${boardNote}`;
+    }
     const shownBoard = Boolean(boardText);
     if (shownBoard) toast(merged.skippedFull || boardNote ? `${said}.` : said);
     else flashCollectionsStatus(`${said}.`);

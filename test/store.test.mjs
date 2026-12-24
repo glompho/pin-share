@@ -183,18 +183,65 @@ test('sameCollection compares names and ordered pins, not save times', () => {
   assert.equal(sameCollection(a, { ...a, pins: [pin(0.2)] }), false);
 });
 
-test('merging skips ids already present and leaves the current pointer alone', () => {
+test('importing the same file again adds nothing', () => {
   const store = { current: 'a', items: [collection('a', 'Alpha')] };
   const merged = mergeIntoStore(store, [
-    collection('a', 'Changed Alpha', [pin(0.7)]),
+    { ...collection('a', 'Alpha'), savedAt: 999 },
     collection('b', 'Beta', [pin(0.3)]),
     { name: 'broken, no id' },
   ]);
   assert.equal(merged.added, 1);
+  assert.equal(merged.copied, 0);
+  assert.equal(merged.identical, 1);
+  assert.equal(merged.skippedInvalid, 1);
   assert.equal(merged.skippedFull, 0);
   assert.equal(merged.store.current, 'a');
   assert.ok(merged.store.items.some((entry) => entry.id === 'b'));
   assert.equal(merged.store.items.find((entry) => entry.id === 'a').name, 'Alpha');
+
+  const again = mergeIntoStore(merged.store, [collection('b', 'Beta', [pin(0.3)])]);
+  assert.equal(again.added, 0);
+  assert.equal(again.identical, 1);
+});
+
+test('a changed version under a held id is kept as a copy, not skipped', () => {
+  const original = collection('a', 'Sunday', [pin(0.2, 'Old')]);
+  const store = { current: 'a', items: [original] };
+  const updated = collection('a', 'Sunday', [pin(0.8, 'New')]);
+  const merged = mergeIntoStore(store, [updated]);
+
+  assert.equal(merged.added, 0);
+  assert.equal(merged.copied, 1);
+  const copy = merged.store.items.find((entry) => entry.id !== 'a');
+  assert.equal(copy.name, 'Sunday (imported)');
+  assert.equal(copy.pins[0].caption, 'New');
+  assert.equal(copy.importedFrom, 'a');
+  assert.notEqual(copy.id, 'a');
+  assert.equal(merged.store.items.find((entry) => entry.id === 'a').pins[0].caption, 'Old',
+    'the version already held is untouched');
+});
+
+test('re-importing the changed file recognises its own copy', () => {
+  const original = collection('a', 'Sunday', [pin(0.2, 'Old')]);
+  const updated = collection('a', 'Sunday', [pin(0.8, 'New')]);
+  const once = mergeIntoStore({ current: 'a', items: [original] }, [updated]);
+  const twice = mergeIntoStore(once.store, [updated]);
+  assert.equal(twice.added, 0);
+  assert.equal(twice.copied, 0);
+  assert.equal(twice.identical, 1);
+  assert.equal(twice.store.items.length, 2);
+
+  const third = collection('a', 'Sunday', [pin(0.9, 'Newest')]);
+  const more = mergeIntoStore(twice.store, [third]);
+  assert.equal(more.copied, 1);
+  assert.deepEqual(more.store.items.map((entry) => entry.name), ['Sunday (imported) 2', 'Sunday (imported)', 'Sunday']);
+});
+
+test('an imported new collection with a taken name is numbered', () => {
+  const store = { current: 'a', items: [collection('a', 'Sunday')] };
+  const merged = mergeIntoStore(store, [collection('other', 'Sunday', [pin(0.3)])]);
+  assert.equal(merged.added, 1);
+  assert.equal(merged.store.items.find((entry) => entry.id === 'other').name, 'Sunday 2');
 });
 
 test('merging at the limit reports what did not fit and keeps every saved collection', () => {
@@ -205,4 +252,13 @@ test('merging at the limit reports what did not fit and keeps every saved collec
   assert.equal(merged.skippedFull, 2);
   assert.equal(merged.store.items.length, MAX_COLLECTIONS);
   assert.deepEqual(merged.store.items.map((entry) => entry.id), items.map((entry) => entry.id));
+});
+
+test('a conflicting import at the limit is reported, not forced in', () => {
+  const items = Array.from({ length: MAX_COLLECTIONS }, (_, i) => collection(`c${i}`, `C${i}`));
+  const merged = mergeIntoStore({ current: 'c0', items }, [collection('c0', 'Changed', [pin(0.9)])]);
+  assert.equal(merged.copied, 0);
+  assert.equal(merged.skippedFull, 1);
+  assert.equal(merged.store.items.length, MAX_COLLECTIONS);
+  assert.equal(merged.store.items[0].name, 'C0');
 });
