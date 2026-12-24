@@ -600,6 +600,17 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--muted);
 }
 
+.collections__warning {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
 /* --------------------------------------------------------------- the list --- */
 .collections {
   display: flex;
@@ -869,6 +880,15 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 .map-tool:hover { background: var(--paper-deep); }
+.map-tool.has-warning { border-color: var(--accent-line); color: var(--accent-deep); }
+.map-tool.has-warning::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: 1px;
+  border-radius: 50%;
+  background: var(--accent);
+}
 .map-tool svg { width: 16px; height: 16px; }
 .map-tool .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
 .map-tool[aria-pressed="false"] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-deep); }

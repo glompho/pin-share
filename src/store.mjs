@@ -121,9 +121,13 @@ export function readCollections(storage = defaultStorage()) {
   return migrateLegacy(storage);
 }
 
-/* Add a collection to a copy of the store. The caller writes the returned
-   store; keeping these operations pure makes limits and conflicts testable. */
+/* Add a collection to a copy of the store. At the limit it refuses rather than
+   evicting the oldest: the caller can then tell the user and leave everything
+   that is already saved alone. */
 export function addCollectionToStore(store, name, pins, { makeCurrent = true, now = Date.now() } = {}) {
+  if (store.items.length >= MAX_COLLECTIONS) {
+    return { ok: false, reason: 'full', store, entry: null };
+  }
   const items = store.items.slice();
   const entry = {
     id: newId(items),
@@ -132,11 +136,10 @@ export function addCollectionToStore(store, name, pins, { makeCurrent = true, no
     pins: copyPins(pins),
   };
   items.unshift(entry);
-  const dropped = items.splice(MAX_COLLECTIONS);
   return {
+    ok: true,
     store: { current: makeCurrent ? entry.id : store.current, items },
     entry,
-    dropped,
   };
 }
 
@@ -182,25 +185,35 @@ export function removeFromStore(store, id) {
 }
 
 export function restoreToStore(store, entry, index) {
+  if (store.items.some((item) => item.id === entry.id)) {
+    return { ok: false, reason: 'exists', store };
+  }
+  if (store.items.length >= MAX_COLLECTIONS) {
+    return { ok: false, reason: 'full', store };
+  }
   const at = index >= 0 && index <= store.items.length ? index : store.items.length;
   const items = store.items.slice();
   items.splice(at, 0, entry);
-  const dropped = items.splice(MAX_COLLECTIONS);
-  return { store: { current: store.current, items }, dropped };
+  return { ok: true, store: { current: store.current, items } };
 }
 
-/* Add incoming collections, skipping ids already present. */
+/* Add incoming collections without evicting anything; anything over the limit
+   is reported back so the caller can say it was skipped. */
 export function mergeIntoStore(store, incoming) {
   const items = store.items.slice();
   const seen = new Set(items.map((entry) => entry.id));
   let added = 0;
+  let skippedFull = 0;
   for (const candidate of incoming) {
     const entry = cleanCollection(candidate);
     if (!entry || seen.has(entry.id)) continue;
+    if (items.length >= MAX_COLLECTIONS) {
+      skippedFull += 1;
+      continue;
+    }
     seen.add(entry.id);
     items.unshift(entry);
     added += 1;
   }
-  const dropped = items.splice(MAX_COLLECTIONS);
-  return { store: { current: store.current, items }, added, dropped };
+  return { store: { current: store.current, items }, added, skippedFull };
 }

@@ -97,12 +97,23 @@ test('legacy saved sets migrate once the new value was written', () => {
 test('adding a collection makes it current on a copy of the store', () => {
   const store = { current: 'a', items: [collection('a', 'Alpha')] };
   const result = addCollectionToStore(store, 'Alpha', [pin(0.2)], { now: 42 });
+  assert.equal(result.ok, true);
   assert.equal(store.items.length, 1, 'the input store is untouched');
   assert.equal(result.store.items.length, 2);
   assert.equal(result.store.current, result.entry.id);
   assert.equal(result.entry.name, 'Alpha 2');
   assert.equal(result.entry.savedAt, 42);
   assert.notEqual(result.entry.id, 'a');
+});
+
+test('adding at the limit refuses instead of evicting the oldest', () => {
+  const items = Array.from({ length: MAX_COLLECTIONS }, (_, i) => collection(`c${i}`, `C${i}`));
+  const store = { current: 'c0', items };
+  const result = addCollectionToStore(store, 'One more', []);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, 'full');
+  assert.equal(result.store, store);
+  assert.deepEqual(result.store.items.map((entry) => entry.id), items.map((entry) => entry.id));
 });
 
 test('saving edits the named collection, not whatever is current', () => {
@@ -150,8 +161,17 @@ test('removing the current collection chooses its neighbour', () => {
 test('restoring a deleted collection puts it back at its old place', () => {
   const store = { current: 'a', items: [collection('a', 'A'), collection('c', 'C')] };
   const restored = restoreToStore(store, collection('b', 'B'), 1);
+  assert.equal(restored.ok, true);
   assert.deepEqual(restored.store.items.map((entry) => entry.id), ['a', 'b', 'c']);
   assert.equal(restored.store.current, 'a');
+});
+
+test('restoring refuses at the limit instead of evicting another collection', () => {
+  const items = Array.from({ length: MAX_COLLECTIONS }, (_, i) => collection(`c${i}`, `C${i}`));
+  const restored = restoreToStore({ current: 'c0', items }, collection('old', 'Old'), 0);
+  assert.equal(restored.ok, false);
+  assert.equal(restored.reason, 'full');
+  assert.equal(restored.store.items.length, MAX_COLLECTIONS);
 });
 
 test('sameCollection compares names and ordered pins, not save times', () => {
@@ -171,7 +191,18 @@ test('merging skips ids already present and leaves the current pointer alone', (
     { name: 'broken, no id' },
   ]);
   assert.equal(merged.added, 1);
+  assert.equal(merged.skippedFull, 0);
   assert.equal(merged.store.current, 'a');
   assert.ok(merged.store.items.some((entry) => entry.id === 'b'));
   assert.equal(merged.store.items.find((entry) => entry.id === 'a').name, 'Alpha');
+});
+
+test('merging at the limit reports what did not fit and keeps every saved collection', () => {
+  const items = Array.from({ length: MAX_COLLECTIONS }, (_, i) => collection(`c${i}`, `C${i}`));
+  const store = { current: 'c0', items };
+  const merged = mergeIntoStore(store, [collection('new1', 'New one'), collection('new2', 'New two')]);
+  assert.equal(merged.added, 0);
+  assert.equal(merged.skippedFull, 2);
+  assert.equal(merged.store.items.length, MAX_COLLECTIONS);
+  assert.deepEqual(merged.store.items.map((entry) => entry.id), items.map((entry) => entry.id));
 });

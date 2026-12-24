@@ -59,6 +59,14 @@ plan and the font are inlined, and the pins live in the URL.
 - **Opening a link starts a collection.** A link is somebody else's board arriving in yours,
   so it becomes its own collection rather than overwriting the one you were on — unless you
   already hold that board, in which case it opens that one. A reload never duplicates it.
+  At 25 collections the link's board still opens, but is marked unsaved on **Saved**; delete
+  a collection and make an edit to save it. Nothing already saved is evicted to make room.
+- **A full list refuses rather than replaces.** **New collection**, **Duplicate** and a
+  restore that would exceed 25 collections are refused with a message. **Import…** brings in
+  what fits and says how many entries were skipped, leaving the file untouched for later.
+- **A failed save is visible.** If the browser refuses to write (quota, private mode), the
+  **Saved** button carries a warning dot, the toast says **Not saved**, and the sheet explains
+  that changes aren't being saved and suggests **Export everything** instead.
 - **Files** sit together in the sheet: **Import…** brings in everything a file holds
   (collections, and the board and display settings too if the file carries them),
   **Export collections** writes just the list, **Export everything** adds the current board
@@ -135,11 +143,11 @@ src/board.mjs            pure board logic: link codec, colours, note parsing
 src/store.mjs            pure collection store: cleaning, limits, migration, merges
 src/map.svg              the hand-drawn plan
 test/board.test.mjs      unit tests for src/board.mjs (19)
-test/store.test.mjs      unit tests for src/store.mjs (14)
+test/store.test.mjs      unit tests for src/store.mjs (17)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (216)
+check.mjs                browser checks (241)
 check-edge.mjs           edge cases (45)
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
@@ -149,9 +157,9 @@ docs/                    screenshots
 
 ```bash
 npm ci
-npm test               # 36 unit tests, no browser needed
+npm test               # 39 unit tests, no browser needed
 npm run build
-npm run check          # 216 browser checks
+npm run check          # 241 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run check:commit   # the committing habits below
@@ -224,5 +232,7 @@ is why the local one carries the weight.
 - Up to 40 pins per link. Long links warn when copied — notes are what stretch them.
 - Notes ≤140 characters.
 - Up to 25 collections per browser; they live in `localStorage`, on that device only.
+  Reaching the limit never removes an existing collection: new work is refused, skipped or
+  held as an unsaved link board until there is room.
 - Nothing is uploaded. The link is the whole board; only collections and display
   preferences stay in this browser. Collection names never travel in a link.

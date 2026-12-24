@@ -73,6 +73,7 @@
     collectionsEmpty: $('collectionsEmpty'),
     collectionsStatusText: $('collectionsStatusText'),
     collectionsUndo: $('collectionsUndo'),
+    collectionsWarning: $('collectionsWarning'),
     newCollectionBtn: $('newCollectionBtn'),
     duplicateBtn: $('duplicateBtn'),
     importBtn: $('importBtn'),
@@ -110,6 +111,8 @@
   const state = {
     pins: [],         // [{ x, y, colour, number, caption }]
     selected: null,   // index into pins
+    collectionId: null,       // the saved collection this tab is editing
+    pendingCollectionName: '', // name to use if a full list stopped a link being saved
     draft: null,      // { x, y, colour, picked } while the composer is open
     picking: false,
     zoom: 1,
@@ -1514,28 +1517,87 @@
      board you are on. Opening a link makes a collection rather than overwriting
      the current one, because a link is somebody else's board arriving in yours. */
   function currentCollection(store = readCollections()) {
-    return collectionById(store, store.current);
+    return state.collectionId ? collectionById(store, state.collectionId) : null;
+  }
+
+  /* Saving can fail because the browser refused the write (quota, private mode)
+     or because the collection list is full and a board arrived from a link. Say
+     so on the Saved button and in its sheet, and toast once per new problem. */
+  let saveProblem = '';
+
+  function setSaveProblem(kind) {
+    const next = kind || '';
+    const changed = Boolean(next) && saveProblem !== next;
+    saveProblem = next;
+    const full = next === 'full';
+    const write = next === 'write';
+    els.collectionsWarning.textContent = full
+      ? `This board isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`
+      : (write ? 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.' : '');
+    els.collectionsWarning.hidden = !next;
+    els.savedBtn.classList.toggle('has-warning', Boolean(next));
+    const label = next ? 'Saved — changes are not being saved' : 'Saved collections';
+    els.savedBtn.setAttribute('aria-label', label);
+    els.savedBtn.title = label;
+    if (!changed) return;
+    toast(full
+      ? 'Not saved — the collection list is full'
+      : 'Couldn’t save in this browser — export a copy');
+  }
+
+  function writeStore(store) {
+    if (writeCollections(store)) return true;
+    setSaveProblem('write');
+    return false;
   }
 
   /* Make a collection and adopt it. `pins` may be empty — a new collection starts
-     with nothing on the board. */
-  function addCollection(name, pins) {
-    const result = addCollectionToStore(readCollections(), name, pins);
-    writeCollections(result.store);
-    return result.entry;
+     with nothing on the board. Nothing already saved is ever evicted to fit it. */
+  function addCollection(name, pins, { makeCurrent = true } = {}) {
+    const result = addCollectionToStore(readCollections(), name, pins, { makeCurrent });
+    if (!result.ok) return result;
+    if (!writeCollections(result.store)) {
+      setSaveProblem('write');
+      return { ok: false, reason: 'write', store: result.store, entry: result.entry };
+    }
+    if (makeCurrent) state.collectionId = result.entry.id;
+    return result;
   }
 
-  /* Keep the current collection in step with the board. Called after every edit
-     instead of asking the user to save one. */
+  /* Keep the active collection in step with the board. Called after every edit
+     instead of asking the user to save one. Returns false when the edit is only
+     in the page and the link, not in Saved. */
   function saveCurrentCollection() {
-    const store = readCollections();
-    const entry = currentCollection(store);
-    if (!entry) {
-      if (state.pins.length) addCollection(NEW_NAME, state.pins);
-      return;
+    if (state.collectionId === null) {
+      if (!state.pins.length) {
+        setSaveProblem('');
+        return true;
+      }
+      const added = addCollection(state.pendingCollectionName || NEW_NAME, state.pins);
+      if (!added.ok) {
+        setSaveProblem(added.reason);
+        return false;
+      }
+      state.pendingCollectionName = '';
+      setSaveProblem('');
+      return true;
     }
-    const saved = savePinsInStore(store, entry.id, state.pins);
-    if (saved.entry) writeCollections(saved.store);
+
+    const saved = savePinsInStore(readCollections(), state.collectionId, state.pins);
+    if (!saved.entry) {
+      /* The collection vanished underneath this board. Keep the board on screen
+         and try to save it as a new collection rather than writing it into a
+         different one that happens to be current in storage. */
+      state.collectionId = null;
+      state.pendingCollectionName = NEW_NAME;
+      return saveCurrentCollection();
+    }
+    if (!writeCollections(saved.store)) {
+      setSaveProblem('write');
+      return false;
+    }
+    setSaveProblem('');
+    return true;
   }
 
   const sameBoard = (a, b) => a.length === b.length
@@ -1543,29 +1605,49 @@
 
   /* Adopt the board the URL describes. A link for a board we already hold opens
      that collection rather than making a duplicate, so reloading and following
-     the same link twice are both harmless. */
+     the same link twice are both harmless. A full list keeps the link's board on
+     screen without evicting anything; its first edit will save it as a new
+     collection once room exists. */
   function adoptHashBoard(pins, selected) {
     const store = readCollections();
-    const current = currentCollection(store);
+    const active = state.collectionId
+      ? collectionById(store, state.collectionId)
+      : collectionById(store, store.current);
     const known = store.items.find((entry) => sameBoard(entry.pins, pins));
 
     if (known) {
-      store.current = known.id;
-      writeCollections(store);
+      if (store.current !== known.id || state.collectionId !== known.id) {
+        store.current = known.id;
+        writeStore(store);
+      }
+      state.collectionId = known.id;
+      state.pendingCollectionName = '';
       state.pins = known.pins.map((pin) => ({ ...pin }));
       state.selected = Math.min(selected, state.pins.length - 1);
-      return known;
+      setSaveProblem('');
+      return { ok: true, entry: known };
     }
-    if (current && sameBoard(current.pins, pins)) {
+    if (active && sameBoard(active.pins, pins)) {
+      state.collectionId = active.id;
+      state.pendingCollectionName = '';
       state.pins = pins;
       state.selected = Math.min(selected, pins.length - 1);
-      return current;
+      setSaveProblem('');
+      return { ok: true, entry: active };
     }
 
-    const entry = addCollection(LINK_NAME, pins);
-    state.pins = entry.pins.map((pin) => ({ ...pin }));
+    const added = addCollection(LINK_NAME, pins);
+    state.pins = pins.map((pin) => ({ ...pin }));
     state.selected = Math.min(selected, state.pins.length - 1);
-    return entry;
+    if (!added.ok) {
+      state.collectionId = null;
+      state.pendingCollectionName = LINK_NAME;
+      setSaveProblem(added.reason);
+      return { ok: false, reason: added.reason };
+    }
+    state.pendingCollectionName = '';
+    setSaveProblem('');
+    return { ok: true, entry: added.entry };
   }
 
   let collectionsUndo = null;
@@ -1613,7 +1695,14 @@
     const { entry, index } = collectionsUndo;
     clearCollectionsUndo();
     const restored = restoreToStore(readCollections(), entry, index);
-    writeCollections(restored.store);
+    if (!restored.ok) {
+      renderCollections();
+      flashCollectionsStatus(restored.reason === 'full'
+        ? `Couldn’t restore “${entry.name}”: the ${MAX_COLLECTIONS}-collection list is full.`
+        : `“${entry.name}” is already saved again.`);
+      return;
+    }
+    if (!writeStore(restored.store)) return;
     renderCollections();
     flashCollectionsStatus(`Restored “${entry.name}”.`);
   }
@@ -1630,7 +1719,7 @@
     const frag = document.createDocumentFragment();
 
     for (const entry of store.items) {
-      const isCurrent = entry.id === store.current;
+      const isCurrent = entry.id === state.collectionId;
       const item = document.createElement('li');
       item.className = 'collec' + (isCurrent ? ' is-current' : '');
       item.dataset.id = entry.id;
@@ -1728,7 +1817,7 @@
 
     els.collectionList.replaceChildren(frag);
     els.collectionsEmpty.hidden = store.items.length > 0;
-    els.duplicateBtn.disabled = !currentCollection(store);
+    els.duplicateBtn.disabled = !collectionById(store, state.collectionId);
   }
 
   function renameCollection(entry, value) {
@@ -1742,7 +1831,10 @@
       renderCollections();
       return;
     }
-    writeCollections(renamed.store);
+    if (!writeStore(renamed.store)) {
+      renderCollections();
+      return;
+    }
     renderCollections();
     flashCollectionsStatus(`Renamed to “${renamed.entry.name}”.`);
   }
@@ -1763,20 +1855,28 @@
     deleteArmedId = null;
     openMenuId = null;
     const store = readCollections();
-    const wasCurrent = store.current === entry.id;
+    const wasCurrent = state.collectionId === entry.id;
     const removed = removeFromStore(store, entry.id);
     if (!removed.entry) {
       renderCollections();
       return;
     }
-    writeCollections(removed.store);
-    if (wasCurrent) loadCurrentOrEmpty();
+    if (!writeStore(removed.store)) {
+      renderCollections();
+      return;
+    }
+    if (wasCurrent) {
+      state.collectionId = removed.store.current;
+      state.pendingCollectionName = '';
+      setSaveProblem('');
+      loadCurrentOrEmpty();
+    }
     renderCollections();
     showCollectionsUndo(removed.entry, removed.index);
   }
 
-  /* Put whichever collection is current on the board, or an empty board when
-     there is none left. */
+  /* Put the active collection on the board, or an empty board when there is no
+     saved collection behind it (a full list left a shared link unsaved). */
   function loadCurrentOrEmpty() {
     const current = currentCollection();
     state.pins = current ? current.pins.map((pin) => ({ ...pin })) : [];
@@ -1786,6 +1886,7 @@
     state.editingIndex = null;
     state.details = true;
     state.cardView = 'details';
+    state.pendingCollectionName = '';
     clearHistory();
     writeHash(state.pins);
     render();
@@ -1801,26 +1902,42 @@
     const store = readCollections();
     if (!store.items.some((candidate) => candidate.id === entry.id)) return;
     store.current = entry.id;
-    writeCollections(store);
+    writeStore(store);
+    state.collectionId = entry.id;
+    setSaveProblem('');
     els.collections.close();
     loadCurrentOrEmpty();
     if (state.pins.length) toast(`Opened “${entry.name}”`);
   }
 
+  function collectionLimitMessage() {
+    return `You have ${MAX_COLLECTIONS} collections — delete one before adding another.`;
+  }
+
   function newCollection() {
-    const entry = addCollection(NEW_NAME, []);
+    const result = addCollection(NEW_NAME, []);
+    if (!result.ok) {
+      if (result.reason === 'full') setCollectionsStatus(collectionLimitMessage());
+      return;
+    }
+    setSaveProblem('');
     els.collections.close();
     loadCurrentOrEmpty();
-    toast(`“${entry.name}” — drop a pin to start it`);
+    toast(`“${result.entry.name}” — drop a pin to start it`);
   }
 
   function duplicateCollection() {
     const current = currentCollection();
     if (!current) return;
     const copy = addCollection(`${current.name} copy`, state.pins);
+    if (!copy.ok) {
+      if (copy.reason === 'full') setCollectionsStatus(collectionLimitMessage());
+      return;
+    }
+    setSaveProblem('');
     els.collections.close();
     loadCurrentOrEmpty();
-    toast(`Copied to “${copy.name}”`);
+    toast(`Copied to “${copy.entry.name}”`);
   }
 
   function openCollections() {
@@ -1873,11 +1990,14 @@
     flashCollectionsStatus('Exported everything.');
   }
 
-  /* Add incoming collections, skipping ids already present. */
+  /* Add incoming collections without evicting anything; skipped items stay in
+     the file and can be imported after room is made. */
   function mergeCollections(incoming) {
     const merged = mergeIntoStore(readCollections(), incoming);
-    writeCollections(merged.store);
-    return merged.added;
+    if (!writeStore(merged.store)) {
+      return { added: 0, skippedFull: merged.skippedFull, failed: true };
+    }
+    return { added: merged.added, skippedFull: merged.skippedFull, failed: false };
   }
 
   /* A file holds collections, and may also hold the board and settings it was
@@ -1886,29 +2006,38 @@
   function applyImport(data) {
     const incoming = Array.isArray(data && data.collections) ? data.collections
       : (Array.isArray(data && data.sets) ? data.sets : []);
-    const added = mergeCollections(incoming);
+    const merged = mergeCollections(incoming);
+    if (merged.failed) return;
 
     let boardText = '';
+    let boardNote = '';
     if (data && Array.isArray(data.board) && data.board.length) {
       const pins = cleanPins(data.board);
       if (pins.length) {
         const selected = typeof data.selected === 'number' && data.selected >= 0 && data.selected < pins.length
           ? data.selected : 0;
-        clearHistory();
-        const entry = addCollection('Imported board', pins);
-        state.pins = entry.pins.map((pin) => ({ ...pin }));
-        state.selected = selected;
-        state.details = true;
-        state.cardView = 'details';
-        state.draft = null;
-        state.editing = false;
-        state.editingIndex = null;
-        writeHash(state.pins);
-        els.collections.close();
-        render();
-        fitBase();
-        focusBoard(true);
-        boardText = ' and its board';
+        const addedBoard = addCollection(IMPORTED_BOARD_NAME, pins);
+        if (!addedBoard.ok) {
+          boardNote = addedBoard.reason === 'full'
+            ? ' The file’s board was skipped because the list is full.'
+            : ' The file’s board could not be saved.';
+        } else {
+          clearHistory();
+          state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
+          state.selected = selected;
+          state.details = true;
+          state.cardView = 'details';
+          state.draft = null;
+          state.editing = false;
+          state.editingIndex = null;
+          state.pendingCollectionName = '';
+          writeHash(state.pins);
+          els.collections.close();
+          render();
+          fitBase();
+          focusBoard(true);
+          boardText = ' and its board';
+        }
       }
     }
 
@@ -1920,8 +2049,14 @@
     }
 
     renderCollections();
-    const said = `Imported ${added} ${added === 1 ? 'collection' : 'collections'}${boardText}`;
-    if (boardText) toast(said); else flashCollectionsStatus(`${said}.`);
+    let said = `Imported ${merged.added} ${merged.added === 1 ? 'collection' : 'collections'}${boardText}`;
+    if (merged.skippedFull) {
+      said += `; ${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`;
+    }
+    said += boardNote;
+    const shownBoard = Boolean(boardText);
+    if (shownBoard) toast(merged.skippedFull || boardNote ? `${said}.` : said);
+    else flashCollectionsStatus(`${said}.`);
   }
 
   function handleImportFile(event) {
@@ -2593,7 +2728,9 @@
   }
 
   function toast(message, undo = null) {
-    els.toastText.textContent = message;
+    /* A failed save must not disappear under the next cheerful message. */
+    const suffix = saveProblem && !/sav(?:e|ed|ing)/i.test(message) ? ' · Not saved' : '';
+    els.toastText.textContent = `${message}${suffix}`;
     toastUndo = undo;
     els.toastAction.hidden = !undo;
     els.toastAction.textContent = undo ? undo.label : '';
@@ -2890,8 +3027,10 @@
     if (board.length) {
       adoptHashBoard(board, readSelected(location.hash, board.length));
     } else {
-      const current = currentCollection();
+      const store = readCollections();
+      const current = collectionById(store, store.current);
       if (current) {
+        state.collectionId = current.id;
         state.pins = current.pins.map((pin) => ({ ...pin }));
         state.selected = state.pins.length ? 0 : null;
         if (state.pins.length) writeHash(state.pins);

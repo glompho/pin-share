@@ -1331,7 +1331,151 @@ await page.evaluate(() => {
 await page.click('#labelsBtn');
 await new Promise((r) => setTimeout(r, 200));
 
-/* 6d — a new pin continues the last numbered circuit */
+/* 6c4 - a full collection list refuses new work, never evicts, and says so */
+await resetBoard();
+const fullIds = await page.evaluate(() => {
+  const items = Array.from({ length: 25 }, (_, i) => ({
+    id: `full${i}`, name: `Kept ${i}`, savedAt: 1,
+    pins: [{ x: 0.5, y: 0.5, colour: 'blue', number: String(i + 1), caption: 'Kept' }],
+  }));
+  localStorage.setItem('pinboard.collections.v1', JSON.stringify({ current: 'full0', items }));
+  return items.map((entry) => entry.id);
+});
+await page.goto(url, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await page.click('#savedBtn');
+await page.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 250));
+await page.click('#newCollectionBtn');
+await new Promise((r) => setTimeout(r, 200));
+const fullNew = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    status: document.getElementById('collectionsStatusText').textContent,
+    ids: store.items.map((entry) => entry.id),
+    current: store.current,
+    rows: document.querySelectorAll('.collec').length,
+  };
+});
+check('a full list refuses a new collection instead of dropping the oldest',
+  fullNew.ids.length === 25 && JSON.stringify(fullNew.ids) === JSON.stringify(fullIds) && fullNew.rows === 25,
+  JSON.stringify(fullNew.ids));
+check('the refusal says why and leaves the current collection alone',
+  /25 collections/.test(fullNew.status) && fullNew.current === 'full0', fullNew.status);
+
+await page.goto(`${url}#pins=7000,7000,wasp,7,From+a+link`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await new Promise((r) => setTimeout(r, 250));
+const fullLink = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    ids: store.items.map((entry) => entry.id),
+    shown: document.getElementById('spotCaption').textContent,
+    warning: document.getElementById('savedBtn').classList.contains('has-warning'),
+  };
+});
+check('a link at the limit still opens without evicting a saved collection',
+  JSON.stringify(fullLink.ids) === JSON.stringify(fullIds) && fullLink.shown === 'From a link',
+  JSON.stringify(fullLink.ids));
+check('the unsaved link board marks Saved as needing attention', fullLink.warning);
+
+await page.click('#savedBtn');
+await page.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 250));
+const fullSheet = await page.evaluate(() => ({
+  warningShown: !document.getElementById('collectionsWarning').hidden,
+  warning: document.getElementById('collectionsWarning').textContent,
+}));
+check('the sheet explains why the board is not in Saved',
+  fullSheet.warningShown && /full/.test(fullSheet.warning), fullSheet.warning);
+
+/* Delete one collection, then edit the link's board: it now has room to save. */
+await page.click('.collec .collec__more');
+await new Promise((r) => setTimeout(r, 150));
+await page.click('.collec .collec__delete');
+await new Promise((r) => setTimeout(r, 150));
+await page.click('.collec .collec__delete');
+await new Promise((r) => setTimeout(r, 300));
+await page.keyboard.press('Escape');
+await new Promise((r) => setTimeout(r, 200));
+await page.click('#editBtn');
+await new Promise((r) => setTimeout(r, 200));
+const editAt = await page.evaluate(() => {
+  const r = document.getElementById('viewport').getBoundingClientRect();
+  return { x: r.left + r.width * 0.62, y: r.top + r.height * 0.35 };
+});
+await page.mouse.click(editAt.x, editAt.y);
+await page.waitForSelector('#composer[open]');
+await page.click('#savePin');
+await new Promise((r) => setTimeout(r, 500));
+const fullSaved = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  const entry = store.items.find((item) => item.name === 'Shared collection');
+  return {
+    count: store.items.length,
+    saved: Boolean(entry),
+    warning: document.getElementById('savedBtn').classList.contains('has-warning'),
+    warningHidden: document.getElementById('collectionsWarning').hidden,
+  };
+});
+check('the link board saves once a collection was removed',
+  fullSaved.count === 25 && fullSaved.saved && !fullSaved.warning && fullSaved.warningHidden,
+  JSON.stringify(fullSaved));
+
+/* 6c5 - a failed browser write is reported, not described as saved */
+await resetBoard();
+await page.goto(`${url}#pins=5109,4714,murple,24,Keep+me`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await page.evaluate(() => {
+  const real = Storage.prototype.setItem;
+  window.__restoreSetItem = () => { Storage.prototype.setItem = real; };
+  Storage.prototype.setItem = function patched(key, value) {
+    if (key === 'pinboard.collections.v1') throw new DOMException('full', 'QuotaExceededError');
+    return real.call(this, key, value);
+  };
+});
+await page.click('#removeBtn');
+await page.click('#removeBtn');
+await new Promise((r) => setTimeout(r, 300));
+const failedWrite = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    stored: store.items[0].pins.map((pin) => pin.caption),
+    warning: document.getElementById('savedBtn').classList.contains('has-warning'),
+    toast: document.getElementById('toastText').textContent,
+  };
+});
+check('a failed save leaves the stored collection untouched',
+  JSON.stringify(failedWrite.stored) === JSON.stringify(['Keep me']), JSON.stringify(failedWrite.stored));
+check('a failed save marks Saved and says not saved in the toast',
+  failedWrite.warning && /not saved/i.test(failedWrite.toast), JSON.stringify(failedWrite));
+
+await page.click('#savedBtn');
+await page.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 200));
+const failedSheet = await page.evaluate(() => ({
+  shown: !document.getElementById('collectionsWarning').hidden,
+  text: document.getElementById('collectionsWarning').textContent,
+}));
+check('the sheet says changes are not being saved and suggests an export',
+  failedSheet.shown && /being saved/.test(failedSheet.text) && /Export/.test(failedSheet.text),
+  failedSheet.text);
+await page.keyboard.press('Escape');
+await new Promise((r) => setTimeout(r, 150));
+await page.evaluate(() => window.__restoreSetItem());
+await page.click('#undoBtn');
+await new Promise((r) => setTimeout(r, 400));
+const recovered = await page.evaluate(() => ({
+  warning: document.getElementById('savedBtn').classList.contains('has-warning'),
+  warningHidden: document.getElementById('collectionsWarning').hidden,
+  pins: document.querySelectorAll('.pin').length,
+}));
+check('a later successful save clears the warning',
+  !recovered.warning && recovered.warningHidden && recovered.pins === 1, JSON.stringify(recovered));
+
+await resetBoard();
+
+/* 6d - a new pin continues the last numbered circuit */
 const addPinAt = async (fx, fy) => {
   await page.click('#addBtn');
   await new Promise((r) => setTimeout(r, 200));
