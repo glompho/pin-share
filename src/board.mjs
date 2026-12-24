@@ -87,6 +87,8 @@ export function decodeField(value) {
 }
 
 /* The board codec: #pins=x,y,colour,number,note;x,y,…;… */
+const INTEGER = /^-?\d+$/;
+
 export function readBoard(hash) {
   const raw = String(hash || '').replace(/^#/, '');
   const match = /(?:^|&)pins=([^&]*)/.exec(raw);
@@ -97,6 +99,9 @@ export function readBoard(hash) {
     if (!tuple) continue;
     const fields = tuple.split(',');
     if (fields.length < 2) continue;
+    /* Number('') and Number('0x10') both produce a number, but neither is a
+       coordinate the link format describes. Reject them before clamping. */
+    if (!INTEGER.test(fields[0]) || !INTEGER.test(fields[1])) continue;
     const x = Number(fields[0]);
     const y = Number(fields[1]);
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;

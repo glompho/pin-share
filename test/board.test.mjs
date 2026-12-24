@@ -114,6 +114,17 @@ test('readBoard ignores malformed input', () => {
   assert.equal(readBoard('#pins=5109,4714;5109,4714').length, 2);
 });
 
+test('readBoard accepts only decimal integer coordinates', () => {
+  assert.equal(readBoard('#pins=,4714').length, 0, 'blank x is not zero');
+  assert.equal(readBoard('#pins=5109,').length, 0, 'blank y is not zero');
+  assert.equal(readBoard('#pins=0x10,0x20').length, 0, 'hex is not the link format');
+  assert.equal(readBoard('#pins=1e3,2e3').length, 0, 'exponent notation is not the link format');
+  assert.equal(readBoard('#pins=12.5,47.5').length, 0, 'fractions are not the link format');
+  assert.equal(readBoard('#pins=+5109,4714').length, 0, 'a leading plus is not the link format');
+  assert.equal(readBoard('#pins=5109 ,4714').length, 0, 'whitespace is not part of the coordinate');
+  assert.equal(readBoard('#pins=0000,-200').length, 1, 'zero-padded and negative integers still parse');
+});
+
 test('readBoard caps the board at 40 pins', () => {
   const many = Array.from({ length: MAX_PINS + 5 }, (_, i) => `${i},${i},blue,${i},`).join(';');
   assert.equal(readBoard(`#pins=${many}`).length, MAX_PINS);
