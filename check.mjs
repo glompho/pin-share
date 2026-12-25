@@ -1524,6 +1524,158 @@ const recovered = await page.evaluate(() => ({
 check('a later successful save clears the warning',
   !recovered.warning && recovered.warningHidden && recovered.pins === 1, JSON.stringify(recovered));
 
+/* 6c6 - two tabs share the store without editing each other's collection */
+await resetBoard();
+await page.evaluate(() => {
+  localStorage.setItem('pinboard.collections.v1', JSON.stringify({
+    current: 'alpha',
+    items: [
+      { id: 'alpha', name: 'Alpha', savedAt: 1, pins: [{ x: 0.3, y: 0.3, colour: 'blue', number: '1', caption: 'Alpha pin' }] },
+      { id: 'beta', name: 'Beta', savedAt: 1, pins: [{ x: 0.5, y: 0.5, colour: 'green', number: '2', caption: 'Beta pin' }] },
+    ],
+  }));
+});
+await page.goto(url, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+const other = await browser.newPage();
+await other.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+other.on('pageerror', (e) => errors.push(`other: ${e}`));
+other.on('console', (m) => { if (m.type() === 'error') errors.push(`other: ${m.text()}`); });
+await other.goto(url, { waitUntil: 'load' });
+await other.waitForSelector('.pin');
+
+/* The other tab opens Beta, changing the shared current pointer. */
+await other.click('#savedBtn');
+await other.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 200));
+await other.evaluate(() => {
+  const row = [...document.querySelectorAll('.collec')].find((item) => item.querySelector('.collec__name').textContent === 'Beta');
+  row.querySelector('.collec__body').click();
+});
+await new Promise((r) => setTimeout(r, 600));
+const otherBeta = await other.evaluate(() => ({
+  title: document.getElementById('spotTitle').textContent,
+  caption: document.getElementById('spotCaption').textContent,
+}));
+check('the other tab opens Beta', otherBeta.caption === 'Beta pin', JSON.stringify(otherBeta));
+
+/* This tab still edits Alpha, not Beta just because Beta became current.
+   Puppeteer will only click inside the foreground tab. */
+await page.bringToFront();
+await page.click('#removeBtn');
+await page.click('#removeBtn');
+await new Promise((r) => setTimeout(r, 400));
+const isolated = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  const alpha = store.items.find((entry) => entry.id === 'alpha');
+  const beta = store.items.find((entry) => entry.id === 'beta');
+  return {
+    current: store.current,
+    alphaPins: alpha.pins.length,
+    betaPins: beta.pins.map((pin) => pin.caption),
+    pagePins: document.querySelectorAll('.pin').length,
+  };
+});
+check('a save follows this tab’s collection, not the pointer another tab moved',
+  isolated.alphaPins === 0 && JSON.stringify(isolated.betaPins) === JSON.stringify(['Beta pin'])
+    && isolated.current === 'beta' && isolated.pagePins === 0,
+  JSON.stringify(isolated));
+
+/* Both tabs open the same collection; an edit in one refreshes the other. */
+await resetBoard();
+await page.evaluate(() => {
+  localStorage.setItem('pinboard.collections.v1', JSON.stringify({
+    current: 'shared-tab',
+    items: [{
+      id: 'shared-tab', name: 'Shared tab', savedAt: 1,
+      pins: [{ x: 0.5, y: 0.5, colour: 'purple', number: '4', caption: 'Before' }],
+    }],
+  }));
+});
+await page.goto(url, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await other.goto(url, { waitUntil: 'load' });
+await other.waitForSelector('.pin');
+await other.bringToFront();
+await other.click('#editBtn');
+await new Promise((r) => setTimeout(r, 200));
+const otherSpot = await other.evaluate(() => {
+  const r = document.getElementById('viewport').getBoundingClientRect();
+  return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.4 };
+});
+await other.mouse.click(otherSpot.x, otherSpot.y);
+await other.waitForSelector('#composer[open]');
+await other.click('#caption', { clickCount: 3 });
+await other.type('#caption', 'From other tab');
+await other.click('#savePin');
+await new Promise((r) => setTimeout(r, 600));
+await page.waitForFunction(() => document.getElementById('spotCaption').textContent === 'From other tab', { timeout: 4000 });
+const refreshed = await page.evaluate(() => ({
+  caption: document.getElementById('spotCaption').textContent,
+  pins: document.querySelectorAll('.pin').length,
+  undoDisabled: document.getElementById('undoBtn').disabled,
+  toast: document.getElementById('toastText').textContent,
+  hash: location.hash,
+}));
+check('an edit in the other tab refreshes this board and its link',
+  refreshed.caption === 'From other tab' && refreshed.pins === 1 && /purple,4,From\+other\+tab/.test(refreshed.hash),
+  JSON.stringify(refreshed));
+check('the refreshed board starts a fresh history and says where it came from',
+  refreshed.undoDisabled && /another tab/.test(refreshed.toast), JSON.stringify(refreshed));
+
+/* Deleting the collection in the other tab keeps this board on screen and
+   detaches it, so the next edit saves it as a new collection. */
+await other.click('#savedBtn');
+await other.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 200));
+await other.click('.collec.is-current .collec__more');
+await new Promise((r) => setTimeout(r, 150));
+await other.click('.collec.is-current .collec__delete');
+await new Promise((r) => setTimeout(r, 150));
+await other.click('.collec.is-current .collec__delete');
+await new Promise((r) => setTimeout(r, 400));
+await page.waitForFunction(() => document.getElementById('savedBtn').classList.contains('has-warning'), { timeout: 4000 });
+const detached = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    items: store.items.length,
+    pins: document.querySelectorAll('.pin').length,
+    caption: document.getElementById('spotCaption').textContent,
+    warning: document.getElementById('collectionsWarning').textContent,
+    toast: document.getElementById('toastText').textContent,
+  };
+});
+check('deleting the collection in one tab leaves the board visible in the other',
+  detached.items === 0 && detached.pins === 1 && detached.caption === 'From other tab',
+  JSON.stringify(detached));
+check('the detached board says the collection went and warns it is not saved',
+  /deleted in another tab/.test(detached.warning) && /another tab/.test(detached.toast),
+  JSON.stringify(detached));
+
+await page.bringToFront();
+await page.click('#addBtn');
+await new Promise((r) => setTimeout(r, 200));
+const newSpot = await page.evaluate(() => {
+  const r = document.getElementById('viewport').getBoundingClientRect();
+  return { x: r.left + r.width * 0.68, y: r.top + r.height * 0.32 };
+});
+await page.mouse.click(newSpot.x, newSpot.y);
+await page.waitForSelector('#composer[open]');
+await page.click('#savePin');
+await new Promise((r) => setTimeout(r, 500));
+const resaved = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  const entry = store.items[0];
+  return {
+    items: store.items.length,
+    pins: entry ? entry.pins.length : 0,
+    warning: document.getElementById('savedBtn').classList.contains('has-warning'),
+  };
+});
+check('the detached board saves as a new collection on its next edit',
+  resaved.items === 1 && resaved.pins === 2 && !resaved.warning, JSON.stringify(resaved));
+
+await other.close();
 await resetBoard();
 
 /* 6d - a new pin continues the last numbered circuit */

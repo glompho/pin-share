@@ -1524,6 +1524,7 @@
      or because the collection list is full and a board arrived from a link. Say
      so on the Saved button and in its sheet, and toast once per new problem. */
   let saveProblem = '';
+  let remotePending = false;
 
   function setSaveProblem(kind) {
     const next = kind || '';
@@ -1531,9 +1532,12 @@
     saveProblem = next;
     const full = next === 'full';
     const write = next === 'write';
+    const removed = next === 'removed';
     els.collectionsWarning.textContent = full
       ? `This board isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`
-      : (write ? 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.' : '');
+      : (write
+        ? 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.'
+        : (removed ? 'This collection was deleted in another tab. Your board is still here; your next edit saves it as a new collection.' : ''));
     els.collectionsWarning.hidden = !next;
     els.savedBtn.classList.toggle('has-warning', Boolean(next));
     const label = next ? 'Saved — changes are not being saved' : 'Saved collections';
@@ -1542,7 +1546,9 @@
     if (!changed) return;
     toast(full
       ? 'Not saved — the collection list is full'
-      : 'Couldn’t save in this browser — export a copy');
+      : (write
+        ? 'Couldn’t save in this browser — export a copy'
+        : 'Collection removed in another tab — this board is still here'));
   }
 
   function writeStore(store) {
@@ -1648,6 +1654,55 @@
     state.pendingCollectionName = '';
     setSaveProblem('');
     return { ok: true, entry: added.entry };
+  }
+
+  /* Another tab wrote the collection store. This tab edits by collection id,
+     never by the shared current pointer, so a different collection selected
+     elsewhere is none of its business. But if its own collection changed or
+     vanished, follow that rather than overwrite it later with stale pins. */
+  function syncFromOtherTab() {
+    const store = readCollections();
+    if (els.collections.open && !renameId) renderCollections();
+    if (state.collectionId === null) return;
+
+    const entry = collectionById(store, state.collectionId);
+    if (!entry) {
+      state.collectionId = null;
+      state.pendingCollectionName = state.pins.length ? NEW_NAME : '';
+      clearHistory();
+      setSaveProblem('removed');
+      return;
+    }
+    if (sameBoard(entry.pins, state.pins)) return;
+
+    /* A composer or picking mode is working against the old pins. Let it
+       finish (or be cancelled), then refresh; do not yank the board away. */
+    if (remotePending) return;
+    if (els.composer.open || state.picking) {
+      remotePending = true;
+      toast('Changed in another tab — finish what you are doing to refresh');
+      return;
+    }
+
+    state.pins = entry.pins.map((pin) => ({ ...pin }));
+    if (state.selected !== null) {
+      state.selected = state.pins.length ? Math.min(state.selected, state.pins.length - 1) : null;
+    }
+    state.draft = null;
+    state.editing = false;
+    state.editingIndex = null;
+    state.cardView = 'details';
+    clearHistory();
+    writeHash(state.pins);
+    render();
+    relayout();
+    toast(`Updated “${entry.name}” from another tab`);
+  }
+
+  function flushRemoteChange() {
+    if (!remotePending || els.composer.open || state.picking) return;
+    remotePending = false;
+    syncFromOtherTab();
   }
 
   let collectionsUndo = null;
@@ -1861,12 +1916,20 @@
       renderCollections();
       return;
     }
-    if (!writeStore(removed.store)) {
+    let nextStore = removed.store;
+    if (wasCurrent) {
+      /* This tab's active collection may differ from the shared current
+         pointer if another tab switched collections. Choose the neighbour of
+         the collection that was actually deleted, then make it current. */
+      const next = nextStore.items[removed.index] || nextStore.items[removed.index - 1] || null;
+      nextStore = { current: next ? next.id : null, items: nextStore.items };
+    }
+    if (!writeStore(nextStore)) {
       renderCollections();
       return;
     }
     if (wasCurrent) {
-      state.collectionId = removed.store.current;
+      state.collectionId = nextStore.current;
       state.pendingCollectionName = '';
       setSaveProblem('');
       loadCurrentOrEmpty();
@@ -2295,6 +2358,7 @@
     state.editingIndex = null;
     stopPicking();
     renderMarkers();
+    flushRemoteChange();
   }
 
   function submitPin(event) {
@@ -2382,6 +2446,7 @@
     state.editingIndex = null;
     els.pickText.textContent = 'Tap the plan to place a pin';
     render();
+    flushRemoteChange();
   }
 
   async function copyLink() {
@@ -2992,10 +3057,16 @@
       observer.observe(els.dropBtn);
     }
 
+    window.addEventListener('storage', (event) => {
+      if (event.key !== COLLECTIONS_KEY && event.key !== null) return;
+      syncFromOtherTab();
+    });
+
     window.addEventListener('hashchange', () => {
       /* Undo and redo write the link themselves; their own hashchange must not
          be mistaken for someone pasting a new board in. */
       if (restoring) return;
+      remotePending = false;
       // A new link supersedes whatever was half-written in the composer.
       if (els.composer.open) els.composer.close();
       if (els.collections.open) els.collections.close();
