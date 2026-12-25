@@ -133,12 +133,13 @@ const sheet = await page.evaluate(() => {
     inlineShown: Boolean(inline) && getComputedStyle(inline).display !== 'none',
     actions: inline ? [...inline.querySelectorAll('.collec__act')].map((b) => b.textContent.trim()) : [],
     files: [...document.querySelectorAll('.collections__files button')].map((b) => b.textContent.trim()),
+    startAgainGone: !document.getElementById('startAgainBtn'),
   };
 });
 check('the row shows Share, Rename and Delete when there is room',
   sheet.inlineShown && sheet.actions.join('|') === 'Share|Rename|Delete', JSON.stringify(sheet));
-check('the sheet offers one full export',
-  sheet.files.join('|') === 'Import…|Export everything', JSON.stringify(sheet.files));
+check('the sheet offers one full export and no Start again',
+  sheet.files.join('|') === 'Import…|Export everything' && sheet.startAgainGone, JSON.stringify(sheet));
 
 await page.click('.collec.is-current .collec__inline .collec__rename-act');
 await idle();

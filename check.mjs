@@ -1166,12 +1166,14 @@ const col_sheet = await page.evaluate(() => ({
     badge: (el.querySelector('.collec__badge') || {}).textContent || '',
   })),
   saveForm: Boolean(document.getElementById('savedName')),
+  startAgain: Boolean(document.getElementById('startAgainBtn') || document.getElementById('startAgainAsk')),
 }));
 check('the sheet lists collections and marks the current one',
   col_sheet.rows.length === 1 && col_sheet.rows[0].current && col_sheet.rows[0].badge === 'Current',
   JSON.stringify(col_sheet.rows));
 check('a row says how much is in it', /^3 pins · /.test(col_sheet.rows[0].meta), col_sheet.rows[0].meta);
 check('there is no separate save form to fill in', col_sheet.saveForm === false);
+check('there is no Start again control in the sheet', col_sheet.startAgain === false);
 const col_inline = await page.evaluate(() => {
   const row = document.querySelector('.collec.is-current');
   const inline = row.querySelector('.collec__inline');
@@ -1376,51 +1378,6 @@ const col_copied = await page.evaluate(() => {
 });
 check('Duplicate copies the current collection',
   col_copied.count === 3 && / copy$/.test(col_copied.name) && col_copied.pins === 3, JSON.stringify(col_copied));
-
-/* 6c2 — start again asks inside the sheet, and is undoable */
-await page.click('#savedBtn');
-await page.waitForSelector('#collections[open]');
-await idle();
-await page.click('#startAgainBtn');
-await idle();
-const col_asked = await page.evaluate(() => ({
-  shown: !document.getElementById('startAgainAsk').hidden,
-  text: document.getElementById('startAgainText').textContent,
-  sheetOpen: document.getElementById('collections').open,
-  dialogs: document.querySelectorAll('dialog[open]').length,
-}));
-check('start again asks in the sheet, not in another dialog',
-  col_asked.shown && col_asked.sheetOpen && col_asked.dialogs === 1, JSON.stringify(col_asked));
-check('the question says what will be cleared', /Clear all 3 pins/.test(col_asked.text), col_asked.text);
-
-await page.click('#startAgainYes');
-await idle();
-const col_cleared = await page.evaluate(() => {
-  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
-  const current = store.items.find((entry) => entry.id === store.current);
-  return {
-    pins: document.querySelectorAll('.pin').length,
-    storedPins: current.pins.length,
-    count: store.items.length,
-    hash: location.hash,
-    toast: document.getElementById('toastText').textContent,
-  };
-});
-check('start again empties the collection but keeps it',
-  col_cleared.pins === 0 && col_cleared.storedPins === 0 && col_cleared.count === 3 && col_cleared.hash === '',
-  JSON.stringify(col_cleared));
-check('clearing is undoable from the toast', /cleared/i.test(col_cleared.toast), col_cleared.toast);
-
-await page.click('#toastAction');
-await idle();
-const col_restoredBoard = await page.evaluate(() => {
-  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
-  const current = store.items.find((entry) => entry.id === store.current);
-  return { pins: document.querySelectorAll('.pin').length, stored: current.pins.length, hash: location.hash };
-});
-check('undo restores the pins and the collection',
-  col_restoredBoard.pins === 3 && col_restoredBoard.stored === 3 && /pins=/.test(col_restoredBoard.hash),
-  JSON.stringify(col_restoredBoard));
 
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');

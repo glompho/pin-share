@@ -849,8 +849,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 }
 
 .collections__make button,
-.collections__files button,
-.collections__danger button {
+.collections__files button {
   height: 30px;
   padding: 0 11px;
   border: 1px solid var(--ink);
@@ -862,13 +861,11 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--ink-soft);
 }
 .collections__make button:hover,
-.collections__files button:hover,
-.collections__danger button:hover {
+.collections__files button:hover {
   background: var(--paper-deep);
 }
 
-.collections__make button:disabled,
-.collections__danger button:disabled {
+.collections__make button:disabled {
   opacity: 0.45;
   cursor: default;
   background: var(--surface);
@@ -892,14 +889,6 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--faint);
 }
 
-.collections__danger {
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.collections__danger button { color: var(--accent-deep); border-color: var(--accent-line); background: var(--accent-soft); }
-.collections__danger button:hover { background: var(--accent-soft); border-color: var(--accent); }
-
 /* A question asked in place, rather than in a dialog on top of a dialog. */
 .collections__ask {
   display: flex;
@@ -911,7 +900,6 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   border-radius: var(--radius);
   background: var(--accent-soft);
 }
-.collections__ask p { margin: 0; font-size: 11.5px; color: var(--accent-deep); }
 
 .collections__ask-actions { display: flex; gap: 7px; justify-content: flex-end; }
 
@@ -927,13 +915,11 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--ink-soft);
 }
 .collections__ask-actions button:hover { background: var(--paper-deep); }
-.collections__ask-actions .is-danger,
 .collections__ask-actions .is-primary {
   background: var(--accent);
   border-color: var(--accent-deep);
   color: #fff;
 }
-.collections__ask-actions .is-danger:hover,
 .collections__ask-actions .is-primary:hover { background: var(--accent-deep); }
 
 /* Naming a new collection is a neutral question, not a destructive one. */
@@ -1985,20 +1971,7 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
       <span class="collections__label">Files</span>
       <button type="button" id="importBtn">Import…</button>
       <button type="button" id="exportAllBtn">Export everything</button>
-    </div>
-
-    <div class="collections__danger">
-      <button type="button" id="startAgainBtn">Start again</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
-    </div>
-
-    <!-- Answers replace a dialog: the question appears in place, the sheet stays put. -->
-    <div class="collections__ask" id="startAgainAsk" hidden>
-      <p id="startAgainText">Clear every pin from this collection?</p>
-      <div class="collections__ask-actions">
-        <button type="button" id="startAgainCancel">Cancel</button>
-        <button type="button" id="startAgainYes" class="is-danger">Clear pins</button>
-      </div>
     </div>
   </div>
 </dialog>
@@ -2577,11 +2550,6 @@ function mergeIntoStore(store, incoming) {
     duplicateBtn: $('duplicateBtn'),
     importBtn: $('importBtn'),
     exportAllBtn: $('exportAllBtn'),
-    startAgainBtn: $('startAgainBtn'),
-    startAgainAsk: $('startAgainAsk'),
-    startAgainText: $('startAgainText'),
-    startAgainCancel: $('startAgainCancel'),
-    startAgainYes: $('startAgainYes'),
     importFile: $('importFile'),
     composer: $('composer'),
     pinForm: $('pinForm'),
@@ -3168,8 +3136,6 @@ function mergeIntoStore(store, incoming) {
     els.boardAdd.hidden = !hasPins;
     els.addBtn.hidden = !hasPins;
     els.tidyBtn.hidden = state.pins.length < 2;
-    /* Clearing is only meaningful with something on the board. */
-    els.startAgainBtn.disabled = !hasPins;
     const canStep = hasSelection && state.pins.length > 1;
     els.prevPin.hidden = !canStep;
     els.nextPin.hidden = !canStep;
@@ -4596,7 +4562,6 @@ function mergeIntoStore(store, incoming) {
   }
 
   function askNewCollection() {
-    els.startAgainAsk.hidden = true;
     els.newCollectionForm.hidden = false;
     els.newCollectionName.value = NEW_NAME;
     els.newCollectionName.focus({ preventScroll: true });
@@ -4646,7 +4611,6 @@ function mergeIntoStore(store, incoming) {
     renameId = null;
     openMenuId = null;
     deleteArmedId = null;
-    els.startAgainAsk.hidden = true;
     els.newCollectionForm.hidden = true;
     els.newCollectionName.value = '';
     setCollectionsStatus('');
@@ -4793,57 +4757,6 @@ function mergeIntoStore(store, incoming) {
     };
     reader.onerror = () => flashCollectionsStatus('Couldn’t read that file.');
     reader.readAsText(file);
-  }
-
-  /* ---------------------------------------------------------- start again --- */
-
-  /* Clearing the board is an edit of the collection you are on, not a file
-     operation, so it asks in place and leaves the sheet where it was. */
-  function askStartAgain() {
-    if (!state.pins.length) {
-      setCollectionsStatus('There are no pins to clear.');
-      return;
-    }
-    els.newCollectionForm.hidden = true;
-    els.newCollectionName.value = '';
-    const current = currentCollection();
-    const n = state.pins.length;
-    els.startAgainText.textContent = current
-      ? `Clear all ${n} ${n === 1 ? 'pin' : 'pins'} from “${current.name}”?`
-      : `Clear all ${n} ${n === 1 ? 'pin' : 'pins'}?`;
-    els.startAgainAsk.hidden = false;
-    els.startAgainYes.focus({ preventScroll: true });
-  }
-
-  function closeStartAgain() {
-    els.startAgainAsk.hidden = true;
-    els.startAgainBtn.focus({ preventScroll: true });
-  }
-
-  function startAgain() {
-    els.startAgainAsk.hidden = true;
-    commit('cleared collection');
-    state.pins = [];
-    state.selected = null;
-    state.draft = null;
-    state.editing = false;
-    state.editingIndex = null;
-    state.details = true;
-    state.cardView = 'details';
-    clearHash();
-    els.collections.close();
-    render();
-    relayout();
-    endZoomPeek();
-    centreOn(0.5, 0.5, 1, true);
-    saveCurrentCollection();
-    els.dropBtn.focus({ preventScroll: true });
-    toast('Collection cleared', {
-      label: 'Undo',
-      run: () => {
-        undo();
-      },
-    });
   }
 
   /* --------------------------------------------------------------- composer --- */
@@ -5625,7 +5538,6 @@ function mergeIntoStore(store, incoming) {
       openMenuId = null;
       deleteArmedId = null;
       clearCollectionsUndo();
-      els.startAgainAsk.hidden = true;
       els.newCollectionForm.hidden = true;
       els.newCollectionName.value = '';
     });
@@ -5649,10 +5561,6 @@ function mergeIntoStore(store, incoming) {
     });
     els.importFile.addEventListener('change', handleImportFile);
     els.exportAllBtn.addEventListener('click', exportAll);
-
-    els.startAgainBtn.addEventListener('click', askStartAgain);
-    els.startAgainCancel.addEventListener('click', closeStartAgain);
-    els.startAgainYes.addEventListener('click', startAgain);
 
     els.toastAction.addEventListener('click', () => {
       if (!toastUndo) return;
@@ -5743,10 +5651,6 @@ function mergeIntoStore(store, incoming) {
          of the question rather than the whole sheet. */
       if (event.key === 'Escape' && els.collections.open && !els.newCollectionForm.hidden) {
         closeNewCollection();
-        return;
-      }
-      if (event.key === 'Escape' && els.collections.open && !els.startAgainAsk.hidden) {
-        closeStartAgain();
         return;
       }
       /* Undo and redo work from anywhere the board is in view — Ctrl+Z and

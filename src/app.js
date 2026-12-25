@@ -83,11 +83,6 @@
     duplicateBtn: $('duplicateBtn'),
     importBtn: $('importBtn'),
     exportAllBtn: $('exportAllBtn'),
-    startAgainBtn: $('startAgainBtn'),
-    startAgainAsk: $('startAgainAsk'),
-    startAgainText: $('startAgainText'),
-    startAgainCancel: $('startAgainCancel'),
-    startAgainYes: $('startAgainYes'),
     importFile: $('importFile'),
     composer: $('composer'),
     pinForm: $('pinForm'),
@@ -674,8 +669,6 @@
     els.boardAdd.hidden = !hasPins;
     els.addBtn.hidden = !hasPins;
     els.tidyBtn.hidden = state.pins.length < 2;
-    /* Clearing is only meaningful with something on the board. */
-    els.startAgainBtn.disabled = !hasPins;
     const canStep = hasSelection && state.pins.length > 1;
     els.prevPin.hidden = !canStep;
     els.nextPin.hidden = !canStep;
@@ -2102,7 +2095,6 @@
   }
 
   function askNewCollection() {
-    els.startAgainAsk.hidden = true;
     els.newCollectionForm.hidden = false;
     els.newCollectionName.value = NEW_NAME;
     els.newCollectionName.focus({ preventScroll: true });
@@ -2152,7 +2144,6 @@
     renameId = null;
     openMenuId = null;
     deleteArmedId = null;
-    els.startAgainAsk.hidden = true;
     els.newCollectionForm.hidden = true;
     els.newCollectionName.value = '';
     setCollectionsStatus('');
@@ -2299,57 +2290,6 @@
     };
     reader.onerror = () => flashCollectionsStatus('Couldn’t read that file.');
     reader.readAsText(file);
-  }
-
-  /* ---------------------------------------------------------- start again --- */
-
-  /* Clearing the board is an edit of the collection you are on, not a file
-     operation, so it asks in place and leaves the sheet where it was. */
-  function askStartAgain() {
-    if (!state.pins.length) {
-      setCollectionsStatus('There are no pins to clear.');
-      return;
-    }
-    els.newCollectionForm.hidden = true;
-    els.newCollectionName.value = '';
-    const current = currentCollection();
-    const n = state.pins.length;
-    els.startAgainText.textContent = current
-      ? `Clear all ${n} ${n === 1 ? 'pin' : 'pins'} from “${current.name}”?`
-      : `Clear all ${n} ${n === 1 ? 'pin' : 'pins'}?`;
-    els.startAgainAsk.hidden = false;
-    els.startAgainYes.focus({ preventScroll: true });
-  }
-
-  function closeStartAgain() {
-    els.startAgainAsk.hidden = true;
-    els.startAgainBtn.focus({ preventScroll: true });
-  }
-
-  function startAgain() {
-    els.startAgainAsk.hidden = true;
-    commit('cleared collection');
-    state.pins = [];
-    state.selected = null;
-    state.draft = null;
-    state.editing = false;
-    state.editingIndex = null;
-    state.details = true;
-    state.cardView = 'details';
-    clearHash();
-    els.collections.close();
-    render();
-    relayout();
-    endZoomPeek();
-    centreOn(0.5, 0.5, 1, true);
-    saveCurrentCollection();
-    els.dropBtn.focus({ preventScroll: true });
-    toast('Collection cleared', {
-      label: 'Undo',
-      run: () => {
-        undo();
-      },
-    });
   }
 
   /* --------------------------------------------------------------- composer --- */
@@ -3131,7 +3071,6 @@
       openMenuId = null;
       deleteArmedId = null;
       clearCollectionsUndo();
-      els.startAgainAsk.hidden = true;
       els.newCollectionForm.hidden = true;
       els.newCollectionName.value = '';
     });
@@ -3155,10 +3094,6 @@
     });
     els.importFile.addEventListener('change', handleImportFile);
     els.exportAllBtn.addEventListener('click', exportAll);
-
-    els.startAgainBtn.addEventListener('click', askStartAgain);
-    els.startAgainCancel.addEventListener('click', closeStartAgain);
-    els.startAgainYes.addEventListener('click', startAgain);
 
     els.toastAction.addEventListener('click', () => {
       if (!toastUndo) return;
@@ -3249,10 +3184,6 @@
          of the question rather than the whole sheet. */
       if (event.key === 'Escape' && els.collections.open && !els.newCollectionForm.hidden) {
         closeNewCollection();
-        return;
-      }
-      if (event.key === 'Escape' && els.collections.open && !els.startAgainAsk.hidden) {
-        closeStartAgain();
         return;
       }
       /* Undo and redo work from anywhere the board is in view — Ctrl+Z and

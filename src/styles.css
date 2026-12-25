@@ -836,8 +836,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 }
 
 .collections__make button,
-.collections__files button,
-.collections__danger button {
+.collections__files button {
   height: 30px;
   padding: 0 11px;
   border: 1px solid var(--ink);
@@ -849,13 +848,11 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--ink-soft);
 }
 .collections__make button:hover,
-.collections__files button:hover,
-.collections__danger button:hover {
+.collections__files button:hover {
   background: var(--paper-deep);
 }
 
-.collections__make button:disabled,
-.collections__danger button:disabled {
+.collections__make button:disabled {
   opacity: 0.45;
   cursor: default;
   background: var(--surface);
@@ -879,14 +876,6 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--faint);
 }
 
-.collections__danger {
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.collections__danger button { color: var(--accent-deep); border-color: var(--accent-line); background: var(--accent-soft); }
-.collections__danger button:hover { background: var(--accent-soft); border-color: var(--accent); }
-
 /* A question asked in place, rather than in a dialog on top of a dialog. */
 .collections__ask {
   display: flex;
@@ -898,7 +887,6 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   border-radius: var(--radius);
   background: var(--accent-soft);
 }
-.collections__ask p { margin: 0; font-size: 11.5px; color: var(--accent-deep); }
 
 .collections__ask-actions { display: flex; gap: 7px; justify-content: flex-end; }
 
@@ -914,13 +902,11 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--ink-soft);
 }
 .collections__ask-actions button:hover { background: var(--paper-deep); }
-.collections__ask-actions .is-danger,
 .collections__ask-actions .is-primary {
   background: var(--accent);
   border-color: var(--accent-deep);
   color: #fff;
 }
-.collections__ask-actions .is-danger:hover,
 .collections__ask-actions .is-primary:hover { background: var(--accent-deep); }
 
 /* Naming a new collection is a neutral question, not a destructive one. */

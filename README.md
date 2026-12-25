@@ -52,8 +52,8 @@ plan and the font are inlined, and the pins live in the URL.
   dashed ring where you pressed, and a hairline between them. Dragging to pan puts the
   preview away. On a device with a cursor the preview also needs no press — it appears as
   soon as picking starts and follows the mouse.
-- **Undo / redo** steps back and forward through every change to the board — a pin added,
-  moved or removed, a collection opened, an import or **Start again**. `Ctrl+Z` undoes and
+- **Undo / redo** steps back and forward through every change to the board - a pin added,
+  moved or removed, a collection opened or an import. `Ctrl+Z` undoes and
   `Ctrl+Shift+Z` (or `Ctrl+Y`, `Cmd` on a Mac) redoes; inside a note, `Ctrl+Z` edits the text
   as usual. Opening a different link starts a fresh history. Deleting a collection keeps its
   own **Undo** in the sheet.
@@ -97,8 +97,6 @@ plan and the font are inlined, and the pins live in the URL.
   (collections, and the board and display settings too if the file carries them), and
   **Export everything** writes all collections plus the current board and settings in one
   file. Both are plain buttons — no second dialog to answer.
-- **Start again** clears every pin from the current collection, asking in place. The
-  collection itself stays (empty), and the clearing is undoable.
 - **Pin size** — one button on the right cycles full pins → numbered dots → tiny numbered
   dots. The choice is remembered. The numbered heads always use the small size.
 - **Markers** — each pin's number bubble keeps a remembered spot around its pin.
@@ -174,7 +172,7 @@ test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (275)
+check.mjs                browser checks (271)
 check-quick.mjs          browser smoke for the inner loop (14)
 check-edge.mjs           edge cases (45)
 check-commits.mjs        the committing habits below, as a check
@@ -188,7 +186,7 @@ npm ci
 npm test               # 45 unit tests, no browser needed
 npm run build
 npm run check:quick    # 14 browser smoke checks, for iterating
-npm run check          # 275 browser checks
+npm run check          # 271 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run verify:quick   # unit + build guard + browser smoke
