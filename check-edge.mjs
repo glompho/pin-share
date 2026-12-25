@@ -52,13 +52,12 @@ check('caption is rendered as text, not HTML', escaped.injected === 0 && escaped
 check('area at the back cave', escaped.area === 'Back Cave', escaped.area);
 check('irn bru pin draws a marker', escaped.bubble, String(escaped.bubble));
 
-/* the one primary action shares, or copies where there is no share sheet */
-const copied = await page.evaluate(() => {
-  const button = document.getElementById('shareBtn');
-  const label = button.textContent.trim();
-  return label === 'Share' || label === 'Copy link' ? 'found' : `missing (${label})`;
-});
-check('share/copy button present', copied === 'found', copied);
+/* the pin card no longer carries a share or copy button */
+const cardShareGone = await page.evaluate(() => ({
+  share: Boolean(document.getElementById('shareBtn')),
+  copy: Boolean(document.getElementById('copyBtn')),
+}));
+check('pin card has no share or copy button', !cardShareGone.share && !cardShareGone.copy, JSON.stringify(cardShareGone));
 
 /* unknown colour is ignored, coordinate is clamped */
 await page.goto(`${url}#pins=99999,-200,chartreuse`, { waitUntil: 'load' });
@@ -92,20 +91,13 @@ check('remove removes the pin', cleared.pin === 0 && cleared.prompt);
 check('remove hides the card', cleared.card);
 check('empty board resets the title', cleared.title === 'Pinboard — The Climbing Works', cleared.title);
 
-/* share falls back to copy on desktop */
-await page.goto(`${url}#pins=5109,4714,murple,,`, { waitUntil: 'load' });
-await page.evaluate(() => { navigator.share = undefined; });
-await page.click('#shareBtn');
-await page.waitForFunction(() => /copied|couldn't/i.test(document.getElementById('toast').textContent), { timeout: 5000 });
-check('share button gives feedback', /copied|couldn't/i.test(await page.evaluate(() => document.getElementById('toast').textContent)));
-
 /* a range of viewports keeps the pin on screen and the page unscrollable */
 for (const [w, h, name] of [[1920, 1080, '1920'], [1280, 720, '1280'], [1024, 800, '1024'], [820, 1180, 'tablet']]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
   await page.goto(`${url}#pins=5109,4714,murple,,Nice+crimp`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
   /* Let the window resize's 120ms relayout debounce run before measuring. */
-  await new Promise((r) => setTimeout(r, 150));
+  await new Promise((r) => setTimeout(r, 300));
   const fit = await page.evaluate(() => {
     const dot = document.querySelector('.pin__dot').getBoundingClientRect();
     const card = document.getElementById('card').getBoundingClientRect();

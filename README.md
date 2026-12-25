@@ -18,8 +18,8 @@ plan and the font are inlined, and the pins live in the URL.
 2. Optionally add a note. Circuit and number sit under it as chips: a circuit named in the
    note or its first number fills them and marks them **note**. Tap a chip to pick another
    colour or type a number yourself.
-3. **Add Pin** records it and copies the board's link — including which pin is selected.
-   Send it. **Edit** then offers **Update Pin** instead.
+3. **Add Pin** records it and puts it in the board's link - including which pin is selected.
+   Copy the URL when you want to send it. **Edit** then offers **Update Pin** instead.
 4. Tap a pin to select it and use the card's **‹ / ›** to walk the board; tap the pin
    counter (**1 / 3**) to swap the card for the list and jump between them.
 
@@ -38,8 +38,8 @@ plan and the font are inlined, and the pins live in the URL.
   marks the action to take. Circuit colours are reserved for the pins.
 - **One margin note does the close work.** On a desktop the note at bottom-left changes with
   the job: with nothing selected it names the current board and offers **Drop a pin** or
-  **Add pin**; with a pin selected it shows that pin, its list, and Share; while picking it
-  carries **Snap** and **Cancel**; while adding, it is the composer. Only one is shown at a
+  **Add pin**; with a pin selected it shows that pin and its list; while picking it carries
+  **Snap** and **Cancel**; while adding, it is the composer. Only one is shown at a
   time, and the plan stays visible behind the composer on a wash of paper.
 - **Edit** moves it. **Remove** asks once, then deletes it — and leaves an **Undo** in
   the toast. Deleting a collection leaves an **Undo** in the sheet.
@@ -59,10 +59,8 @@ plan and the font are inlined, and the pins live in the URL.
   own **Undo** in the sheet.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
-- **Share** stays with the card whichever view it is showing: it opens the share sheet, or
-  copies the link where the browser has none. **Share** on a saved collection shares that
-  collection's board link without switching to it; where there is no share sheet it copies
-  the link and says so in the sheet.
+- **Share** on a saved collection shares that collection's board link without switching to
+  it; where there is no share sheet it copies the link and says so in the sheet.
 - **Collections** — the board you are on is itself a named collection in this browser, and it
   **saves as you edit**, so there is no separate save step. **Saved** opens the list: the
   current one is marked, tap any other to switch to it, and each row shows **Share**,
@@ -172,9 +170,9 @@ test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (271)
+check.mjs                browser checks (267)
 check-quick.mjs          browser smoke for the inner loop (14)
-check-edge.mjs           edge cases (45)
+check-edge.mjs           edge cases (44)
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
 .github/workflows/ci.yml  CI: install + npm run verify
@@ -186,8 +184,8 @@ npm ci
 npm test               # 45 unit tests, no browser needed
 npm run build
 npm run check:quick    # 14 browser smoke checks, for iterating
-npm run check          # 271 browser checks
-npm run check:edge     # 45 edge cases
+npm run check          # 267 browser checks
+npm run check:edge     # 44 edge cases
 npm run check:build    # fails if index.html is stale
 npm run verify:quick   # unit + build guard + browser smoke
 npm run check:commit   # the committing habits below

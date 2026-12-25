@@ -33,10 +33,11 @@ const opened = await page.evaluate(() => ({
   marker: Boolean(document.querySelector('.pin__bubble')),
   copyGone: !document.getElementById('copyBtn'),
   locateGone: !document.getElementById('locateBtn'),
+  shareGone: !document.getElementById('shareBtn'),
 }));
-check('shared link opens on its pin without the old copy and find buttons',
+check('shared link opens on its pin without the old card buttons',
   opened.title === 'Murple 24' && opened.pins === 1 && opened.card && opened.marker
-    && opened.copyGone && opened.locateGone,
+    && opened.copyGone && opened.locateGone && opened.shareGone,
   JSON.stringify(opened));
 
 /* Fitting the plan leaves the tool rail on the bottom edge. */
@@ -83,6 +84,13 @@ const detected = await page.evaluate(() => ({
 check('the note fills the circuit and number chips',
   detected.colour === 'Irn Bru' && detected.number === '24' && detected.selected === 'irn-bru',
   JSON.stringify(detected));
+await page.evaluate(() => {
+  window.__copied = null;
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async (text) => { window.__copied = text; } },
+    configurable: true,
+  });
+});
 await page.click('#savePin');
 await idle();
 const savedPin = await page.evaluate(() => ({
@@ -90,9 +98,12 @@ const savedPin = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   pins: document.querySelectorAll('.pin').length,
   open: document.getElementById('composer').open,
+  copied: window.__copied,
 }));
-check('saving records the pin and closes the composer',
-  !savedPin.open && savedPin.pins === 1 && savedPin.title === 'Irn Bru 24' && /irn-bru,24/.test(savedPin.hash),
+await page.evaluate(() => { delete navigator.clipboard; });
+check('saving records the pin, closes the composer and does not copy the link',
+  !savedPin.open && savedPin.pins === 1 && savedPin.title === 'Irn Bru 24'
+    && /irn-bru,24/.test(savedPin.hash) && savedPin.copied === null,
   JSON.stringify(savedPin));
 await page.goto(`${url}${savedPin.hash}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');

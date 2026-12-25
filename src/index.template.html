@@ -137,15 +137,8 @@
       <ul class="problem-list" id="problemList"></ul>
     </div>
 
-    <!-- Share stays put whichever view the card is showing. -->
+    <!-- Editing and removing are actions on the pin, so they stay together. -->
     <div class="card__actions">
-      <button class="btn btn--primary" id="shareBtn" type="button">
-        <svg id="shareBtnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
-        <span id="shareBtnText">Share</span>
-      </button>
-      <!-- Editing and removing are actions on the pin, so they belong in the
-           same row: the card was carrying a fifth row for two links. -->
-      <span class="card__actions-sep" id="cardActionsSep" aria-hidden="true"></span>
       <button type="button" class="card__link" id="editBtn">Edit</button>
       <button type="button" class="card__link" id="removeBtn">Remove</button>
     </div>

@@ -260,14 +260,17 @@ const head = await page.evaluate(() => ({
 check('the S/M/L head size control is gone', !head.control && head.buttons === 0, JSON.stringify(head));
 check('pin heads stay at the smallest size', head.scale === '0.8' && Math.abs(head.width - 46.4) < 1, JSON.stringify(head));
 
-/* 2d - the spare copy and find-pin buttons are gone from the card */
+/* 2d - the copy, find and share buttons are gone from the card */
 const cardExtras = await page.evaluate(() => ({
   copy: Boolean(document.getElementById('copyBtn')),
   locate: Boolean(document.getElementById('locateBtn')),
   share: Boolean(document.getElementById('shareBtn')),
+  edit: Boolean(document.getElementById('editBtn')),
+  remove: Boolean(document.getElementById('removeBtn')),
 }));
-check('copy link and find pin are gone from the card',
-  !cardExtras.copy && !cardExtras.locate && cardExtras.share, JSON.stringify(cardExtras));
+check('the old copy, find and share buttons are gone from the card',
+  !cardExtras.copy && !cardExtras.locate && !cardExtras.share && cardExtras.edit && cardExtras.remove,
+  JSON.stringify(cardExtras));
 
 await resetBoard();
 
@@ -511,6 +514,13 @@ check('choosing a swatch fills the chip and closes the palette',
     && colourPickerClosed.chip === 'Green',
   JSON.stringify(colourPickerClosed));
 await page.type('#caption', 'The good crimp');
+await page.evaluate(() => {
+  window.__copied = null;
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async (text) => { window.__copied = text; } },
+    configurable: true,
+  });
+});
 await page.click('#savePin');
 await idle();
 
@@ -529,15 +539,18 @@ const created = await page.evaluate(() => {
     pinCount: document.querySelectorAll('.pin').length,
     draftCount: document.querySelectorAll('.pin--draft').length,
     toast: document.getElementById('toast').textContent,
+    copied: window.__copied,
   };
 });
+await page.evaluate(() => { delete navigator.clipboard; });
 check('create → hash has the coordinate', Math.abs(created.x - (0.31 * (box.w / box.w))) >= 0 && created.x > 0.25 && created.x < 0.37, created.hash);
 check('create → colour in hash', created.colour === 'green', String(created.colour));
 check('create → caption in hash', created.caption === 'The good crimp', String(created.caption));
 check('create → dialog closed', !created.dialogOpen);
 check('create → panel updated', created.spotTitle === 'Green', created.spotTitle);
 check('create → single pin, no draft', created.pinCount === 1 && created.draftCount === 0);
-check('create → toast', /pinned/.test(created.toast), created.toast);
+check('create → toast confirms the pin', /pinned/.test(created.toast), created.toast);
+check('create → does not copy the link to the clipboard', created.copied === null, String(created.copied));
 const generatedHash = created.hash;
 
 /* 4b — a note naming a circuit picks the colour when none is chosen */
@@ -920,77 +933,6 @@ await page.click('#pinSizeBtn');
 await page.click('#pinSizeBtn');
 await idle();
 
-/* Where the platform can share files, the share sheet gets a per-pin image. */
-await page.evaluate(() => {
-  window.__share = null;
-  navigator.canShare = (data) => Boolean(data && data.files && data.files.length);
-  navigator.share = async (data) => { window.__share = data; };
-});
-await page.click('#shareBtn');
-await page.waitForFunction(() => window.__share !== null, { timeout: 8000 });
-const shareImage = await page.evaluate(async () => {
-  const data = window.__share;
-  const file = data && data.files && data.files[0];
-  if (!file) return { files: data && data.files ? data.files.length : 0 };
-  const bitmap = await createImageBitmap(file);
-  return {
-    files: data.files.length,
-    type: file.type,
-    size: file.size,
-    width: bitmap.width,
-    height: bitmap.height,
-  };
-});
-check('share → carries a per-pin image',
-  shareImage.files === 1 && shareImage.type === 'image/png'
-    && shareImage.size > 1000 && shareImage.width === 1200 && shareImage.height > 1000,
-  JSON.stringify(shareImage));
-
-/* With a share sheet the card offers Share; without one the same button becomes
-   the copy action. Each variant gets its own page so the stubbed API cannot leak
-   between them. */
-const sheetPage = await browser.newPage();
-await sheetPage.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-await sheetPage.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-await sheetPage.evaluateOnNewDocument(() => {
-  Object.defineProperty(navigator, 'share', { value: () => Promise.resolve(), configurable: true });
-});
-await sheetPage.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
-await sheetPage.waitForSelector('.pin');
-const withSheet = await sheetPage.evaluate(() => ({
-  label: document.getElementById('shareBtnText').textContent.trim(),
-  aria: document.getElementById('shareBtn').getAttribute('aria-label'),
-  copyGone: !document.getElementById('copyBtn'),
-  iconIsShare: document.getElementById('shareBtnIcon').innerHTML.includes('M12 15V3'),
-}));
-check('with a share sheet the card shows Share alone',
-  withSheet.label === 'Share' && withSheet.copyGone && withSheet.iconIsShare,
-  JSON.stringify(withSheet));
-await sheetPage.close();
-
-const plainPage = await browser.newPage();
-await plainPage.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-await plainPage.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-await plainPage.evaluateOnNewDocument(() => {
-  Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
-});
-await plainPage.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
-await plainPage.waitForSelector('.pin');
-const noSheet = await plainPage.evaluate(() => ({
-  label: document.getElementById('shareBtnText').textContent.trim(),
-  aria: document.getElementById('shareBtn').getAttribute('aria-label'),
-  copyGone: !document.getElementById('copyBtn'),
-  iconIsShare: document.getElementById('shareBtnIcon').innerHTML.includes('M12 15V3'),
-}));
-check('without a share sheet the button becomes Copy link',
-  noSheet.label === 'Copy link' && noSheet.aria === 'Copy the link'
-    && noSheet.copyGone && !noSheet.iconIsShare,
-  JSON.stringify(noSheet));
-await plainPage.close();
-
-await idle();
-
-await idle();
 await page.evaluate(() => document.activeElement?.blur());
 await shot('board.png');
 
@@ -1015,32 +957,16 @@ check('problems list labels the rows', list.first === 'Murple 24', list.first);
 check('the pin counter opens the list',
   list.title === 'Problems' && list.pressed === 'true' && list.headVisible, JSON.stringify(list));
 
-/* The share row belongs to the card, not to the details panel, so it is still
-   on screen — and still works — while the list is showing. */
-const listShare = await page.evaluate(() => {
-  const button = document.getElementById('shareBtn');
-  const rect = button.getBoundingClientRect();
-  return {
-    inDetails: Boolean(button.closest('#cardDetails')),
-    visible: rect.width > 0 && rect.height > 0,
-    editHidden: document.getElementById('editBtn').hidden,
-    removeHidden: document.getElementById('removeBtn').hidden,
-    separatorHidden: document.getElementById('cardActionsSep').hidden,
-  };
-});
-check('sharing stays available in the list view',
-  !listShare.inDetails && listShare.visible, JSON.stringify(listShare));
+/* Pin-only actions drop out while the list is showing. */
+const listActions = await page.evaluate(() => ({
+  editHidden: document.getElementById('editBtn').hidden,
+  removeHidden: document.getElementById('removeBtn').hidden,
+}));
 check('pin-only controls step aside in the list view',
-  listShare.editHidden && listShare.removeHidden && listShare.separatorHidden,
-  JSON.stringify(listShare));
+  listActions.editHidden && listActions.removeHidden,
+  JSON.stringify(listActions));
 
 await shot('card-list.png');
-
-await page.evaluate(() => { navigator.share = undefined; });
-await page.click('#shareBtn');
-await idle();
-const listCopyToast = await page.evaluate(() => document.getElementById('toastText').textContent);
-check('list → share falls back to copy', /Link copied/.test(listCopyToast), listCopyToast);
 
 await page.evaluate(() => document.getElementById('problemsBtn').click());
 await idle();
@@ -2119,15 +2045,23 @@ check('adding past the cap is refused', /40 pins/.test(capToast), capToast);
 const longPins = Array.from({ length: 40 }, (_, i) => `${1000 + i * 40},${1000 + i * 40},blue,${i},${'x'.repeat(100)}`).join(';');
 await page.goto(`${url}#pins=${longPins}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await page.waitForFunction(() => !document.getElementById('shareBtn').hidden, { timeout: 5000 });
-/* One share action: with no share sheet it copies, and still warns on length.
-   (Deleting navigator.share does nothing — it is on the prototype — so shadow it.) */
-await page.evaluate(() => { navigator.share = undefined; });
-await page.click('#shareBtn');
-await page.waitForFunction(() => /long/i.test(document.getElementById('toast').textContent), { timeout: 5000 });
-const longToast = await page.evaluate(() => document.getElementById('toast').textContent);
-check('long links warn when copied', /long/i.test(longToast), longToast);
-await page.evaluate(() => { navigator.share = undefined; });
+/* A saved collection's Share copies when there is no share sheet, and long
+   links still get the warning. */
+await page.evaluate(() => {
+  Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+});
+await page.click('#savedBtn');
+await page.waitForSelector('#collections[open]');
+await idle();
+await rowAction(page, '.collec.is-current', 'collec__share');
+await page.waitForFunction(
+  () => /long/i.test(document.getElementById('collectionsStatusText').textContent),
+  { timeout: 5000 },
+);
+const longStatus = await page.evaluate(() => document.getElementById('collectionsStatusText').textContent);
+check('long links warn when copied from a saved collection', /long/i.test(longStatus), longStatus);
+await page.keyboard.press('Escape');
+await idle();
 
 /* 7 — network + console */
 const nonFile = requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:') && !u.startsWith('blob:'));
@@ -2272,7 +2206,7 @@ const compact = await page.evaluate(() => {
   const card = document.getElementById('card').getBoundingClientRect();
   const actions = document.querySelector('.card__actions').getBoundingClientRect();
   const edit = document.getElementById('editBtn');
-  const share = document.getElementById('shareBtn');
+  const remove = document.getElementById('removeBtn');
   const centre = (el) => {
     const r = el.getBoundingClientRect();
     return r.top + r.height / 2;
@@ -2281,9 +2215,8 @@ const compact = await page.evaluate(() => {
     height: Math.round(card.height),
     shareOfScreen: Math.round((card.height / window.innerHeight) * 100),
     editInActions: Boolean(edit.closest('.card__actions')),
-    removeInActions: Boolean(document.getElementById('removeBtn').closest('.card__actions')),
-    /* the links are shorter than the buttons, so compare centres, not tops */
-    sameRow: Math.abs(centre(edit) - centre(share)) <= 2,
+    removeInActions: Boolean(remove.closest('.card__actions')),
+    sameRow: Math.abs(centre(edit) - centre(remove)) <= 2,
     actionsHeight: Math.round(actions.height),
   };
 });
@@ -2300,7 +2233,7 @@ const freed = await page.evaluate(() => ({
   show: !document.getElementById('cardShow').hidden,
   bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
 }));
-check('mobile → hiding the card gives the plan more room', freed.card && freed.show && freed.bottom > fitBottom + 40, `${fitBottom} → ${freed.bottom}`);
+check('mobile → hiding the card gives the plan more room', freed.card && freed.show && freed.bottom > fitBottom + 30, `${fitBottom} → ${freed.bottom}`);
 
 const detailsTool = await page.evaluate(() => {
   const show = document.getElementById('cardShow');

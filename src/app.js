@@ -43,16 +43,12 @@
     dropBtn: $('dropBtn'),
     addBtn: $('addBtn'),
     tidyBtn: $('tidyBtn'),
-    shareBtn: $('shareBtn'),
-    shareBtnText: $('shareBtnText'),
-    shareBtnIcon: $('shareBtnIcon'),
     editBtn: $('editBtn'),
     removeBtn: $('removeBtn'),
     problemsBtn: $('problemsBtn'),
     cardDetails: $('cardDetails'),
     cardNames: document.querySelector('.card__names'),
     cardList: $('cardList'),
-    cardActionsSep: $('cardActionsSep'),
     pinPos: $('pinPos'),
     prevPin: $('prevPin'),
     nextPin: $('nextPin'),
@@ -680,11 +676,9 @@
     els.problemsBtn.setAttribute('aria-pressed', String(listing));
     els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
     els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
-    /* The share row is shared by both views; the pin-only controls are not. */
     /* The list is about the board, not one pin: editing and removing drop out. */
     els.editBtn.hidden = listing;
     els.removeBtn.hidden = listing;
-    els.cardActionsSep.hidden = listing;
     document.body.classList.toggle('is-picking', state.picking);
     els.pickbar.hidden = !state.picking || state.composing;
 
@@ -2551,15 +2545,7 @@
     relayout();
     centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
     const area = cap(nearestArea(pin.x, pin.y));
-    const count = state.pins.length;
-
-    copyText(urlFor(state.pins)).then((ok) => {
-      const long = linkIsLong(urlFor(state.pins));
-      if (!ok) toast(`${area} pinned${copyWhere} — copy the link below`);
-      else if (long) toast(`${area} pinned${copyWhere} — link copied, but it’s long`);
-      else if (count > 1) toast(`${area} pinned${copyWhere} — ${count} pins, link copied`);
-      else toast(`${area} pinned${copyWhere} — link copied`);
-    });
+    toast(`${area} pinned${copyWhere}`);
   }
 
   /* --------------------------------------------------------------- actions --- */
@@ -2600,168 +2586,6 @@
     flushRemoteChange();
   }
 
-  async function copyLink() {
-    if (!state.pins.length) return;
-    const ok = await copyText(urlFor(state.pins));
-    if (!ok) {
-      toast('Couldn’t copy — select the address bar');
-      return;
-    }
-    toast(linkIsLong(urlFor(state.pins))
-      ? 'Link copied — it’s long, some apps may truncate it'
-      : 'Link copied');
-  }
-
-  /* ---------------------------------------------------------- share image --- */
-
-  /* The native share sheet can carry a real image: the plan with only the
-     selected pin on it, so the recipient sees the spot, not the whole board. */
-  const PREVIEW_WIDTH = 1200;
-
-  function loadImage(url) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('plan failed to load'));
-      img.src = url;
-    });
-  }
-
-  /* The share image is drawn on a canvas, so it reads the palette from the page
-     rather than repeating its values: a scheme change reaches the PNG too. */
-  function paletteColours() {
-    const css = getComputedStyle(document.documentElement);
-    const read = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
-    return {
-      ink: read('--ink', '#1d1a15'),
-      paper: read('--paper', '#ffffff'),
-      surface: read('--surface', '#fffdf8'),
-      offPiste: read('--ink-soft', '#3a352c'),
-    };
-  }
-
-  function drawMarker(ctx, cx, cy, radius, colourId, number) {
-    const palette = paletteColours();
-    const colour = colourFor(colourId);
-    const colours = colour ? colour.colours : [palette.offPiste];
-    const ink = colour ? colour.ink : palette.surface;
-    const dotR = radius * 0.16;
-    const bubbleY = cy - radius * 1.75;
-
-    ctx.save();
-    ctx.strokeStyle = colours[0];
-    ctx.lineWidth = Math.max(2, radius * 0.07);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx, bubbleY);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, dotR + radius * 0.1, 0, Math.PI * 2);
-    ctx.strokeStyle = palette.ink;
-    ctx.lineWidth = Math.max(1, radius * 0.03);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx, cy, dotR + radius * 0.06, 0, Math.PI * 2);
-    ctx.strokeStyle = palette.surface;
-    ctx.lineWidth = Math.max(1, radius * 0.03);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
-    ctx.fillStyle = colours[0];
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, bubbleY, radius, 0, Math.PI * 2);
-    if (colours.length > 1) {
-      const g = ctx.createLinearGradient(cx - radius, bubbleY - radius, cx + radius, bubbleY + radius);
-      g.addColorStop(0, colours[0]);
-      g.addColorStop(0.499, colours[0]);
-      g.addColorStop(0.5, colours[1]);
-      g.addColorStop(1, colours[1]);
-      ctx.fillStyle = g;
-    } else {
-      ctx.fillStyle = colours[0];
-    }
-    ctx.fill();
-    ctx.lineWidth = Math.max(2, radius * 0.105);
-    ctx.strokeStyle = palette.ink;
-    ctx.stroke();
-    ctx.restore();
-
-    if (number) {
-      ctx.save();
-      ctx.font = `750 ${radius * 0.66}px Inter, ui-sans-serif, system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = radius * 0.1;
-      ctx.strokeStyle = palette.ink;
-      ctx.fillStyle = '#fff';
-      ctx.strokeText(number, cx, bubbleY + radius * 0.03);
-      ctx.fillText(number, cx, bubbleY + radius * 0.03);
-      ctx.restore();
-      return;
-    }
-
-    ctx.save();
-    const size = radius * 0.9;
-    ctx.translate(cx - size / 2, bubbleY - size / 2);
-    ctx.scale(size / 24, size / 24);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 1.8;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.stroke(new Path2D('M4.5 4.5h8l7 7-8 8-7-7v-8Z'));
-    const hole = new Path2D();
-    hole.arc(8.5, 8.5, 1.2, 0, Math.PI * 2);
-    ctx.stroke(hole);
-    ctx.restore();
-  }
-
-  async function buildPreviewFile() {
-    if (state.selected === null || !state.pins[state.selected]) return null;
-    const pin = state.pins[state.selected];
-    const svg = document.querySelector('#plan svg');
-    if (!svg) return null;
-
-    const width = PREVIEW_WIDTH;
-    const height = Math.round((width * MAP.h) / MAP.w);
-    const clone = svg.cloneNode(true);
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('width', String(width));
-    clone.setAttribute('height', String(height));
-    const xml = new XMLSerializer().serializeToString(clone);
-    const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
-
-    try {
-      const img = await loadImage(url);
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return null;
-      /* The plan is a transparent drawing, so the image needs paper under it:
-         without this it is shared with an empty background and reads differently
-         wherever it lands. */
-      ctx.fillStyle = paletteColours().paper;
-      ctx.fillRect(0, 0, width, height);
-      ctx.drawImage(img, 0, 0, width, height);
-      drawMarker(ctx, pin.x * width, pin.y * height, width * 0.05, pin.colour, pin.number);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-      return blob ? new File([blob], 'pinboard.png', { type: 'image/png' }) : null;
-    } catch {
-      return null;
-    } finally {
-      URL.revokeObjectURL(url);
-    }
-  }
-
   function shareTextFor(pins) {
     const count = pins.length;
     if (count > 1) return `${count} pins on The Climbing Works plan`;
@@ -2769,36 +2593,6 @@
     const pin = pins[0];
     const area = cap(nearestArea(pin.x, pin.y));
     return pin.caption ? `${pin.caption} - ${area}, The Climbing Works` : `${area} - The Climbing Works`;
-  }
-
-  async function shareLink() {
-    if (!state.pins.length) return;
-    const url = urlFor(state.pins);
-    const text = shareTextFor(state.pins);
-
-    /* Where the platform can share files, send a real image of the pin. */
-    if (navigator.share && navigator.canShare) {
-      try {
-        const file = await buildPreviewFile();
-        if (file && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: 'Pinboard', text: `${text}\n${url}` });
-          return;
-        }
-      } catch (error) {
-        if (error && error.name === 'AbortError') return;
-      }
-    }
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'Pinboard', text, url });
-        return;
-      } catch (error) {
-        if (error && error.name === 'AbortError') return;
-      }
-    }
-    const ok = await copyText(url);
-    toast(ok ? 'Link copied' : 'Couldn’t copy the link');
   }
 
   /* Share a saved collection's board without switching to it. The current
@@ -2824,19 +2618,6 @@
     flashCollectionsStatus(linkIsLong(url)
       ? 'Link copied — it’s long, some apps may truncate it.'
       : 'Link copied.');
-  }
-
-  /* One primary action: Share where a share sheet exists, Copy link where it
-     does not. The icon follows the label. */
-  const SHARE_ICON = '<path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>';
-  const COPY_ICON = '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/>';
-
-  function setupShareButtons() {
-    const canShare = Boolean(navigator.share);
-    els.shareBtnText.textContent = canShare ? 'Share' : 'Copy link';
-    els.shareBtn.setAttribute('aria-label', canShare ? 'Share this board' : 'Copy the link');
-    els.shareBtn.title = canShare ? 'Share this board' : 'Copy the link';
-    els.shareBtnIcon.innerHTML = canShare ? SHARE_ICON : COPY_ICON;
   }
 
   /* A phone shows the summary line and no more until it is asked: 135px of
@@ -3044,11 +2825,6 @@
     els.snapBtn.addEventListener('click', () => setSnap(!state.snap));
     els.undoBtn.addEventListener('click', undo);
     els.redoBtn.addEventListener('click', redo);
-    /* A share sheet is what the primary button is for; where there is none it
-       is simply a copy button. Decide per click so the two always agree. */
-    els.shareBtn.addEventListener('click', () => {
-      if (navigator.share) shareLink(); else copyLink();
-    });
     els.editBtn.addEventListener('click', () => {
       if (state.selected === null) return;
       startPicking({ editing: true });
@@ -3302,7 +3078,6 @@
     state.pinMode = loadPinMode();
     bind();
     applyPinMode();
-    setupShareButtons();
     wallGrid = buildWalls();
     refreshUndoControls();
 

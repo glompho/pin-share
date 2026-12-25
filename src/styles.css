@@ -156,19 +156,9 @@ button { cursor: pointer; }
 .card__actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: 12px;
-}
-
-.card__actions .btn { flex: 1; height: 42px; }
-.card__actions .iconbtn { width: 42px; height: 42px; }
-
-/* A hairline splits sharing (what you do with the pin) from editing it. */
-.card__actions-sep {
-  flex: none;
-  width: 1px;
-  height: 22px;
-  background: var(--line);
 }
 
 .card__link {
@@ -1621,9 +1611,6 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   }
 
   .card__actions { gap: 6px; margin-top: 8px; }
-  .card__actions .btn { height: 36px; }
-  .card__actions .iconbtn { width: 36px; height: 36px; }
-  .card__actions-sep { height: 18px; }
   .card__link { padding: 3px 1px; font-size: 10.5px; }
 
   /* Put away, the card leaves a stand-in where the card sits — bottom-left,
