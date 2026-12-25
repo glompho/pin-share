@@ -34,10 +34,13 @@ const opened = await page.evaluate(() => ({
   copyGone: !document.getElementById('copyBtn'),
   locateGone: !document.getElementById('locateBtn'),
   shareGone: !document.getElementById('shareBtn'),
+  menuBtn: Boolean(document.getElementById('cardMenuBtn')),
+  footerGone: !document.querySelector('.card__actions'),
 }));
-check('shared link opens on its pin without the old card buttons',
+check('shared link opens on its pin with actions in the header menu',
   opened.title === 'Murple 24' && opened.pins === 1 && opened.card && opened.marker
-    && opened.copyGone && opened.locateGone && opened.shareGone,
+    && opened.copyGone && opened.locateGone && opened.shareGone
+    && opened.menuBtn && opened.footerGone,
   JSON.stringify(opened));
 
 /* Fitting the plan leaves the tool rail on the bottom edge. */
@@ -145,12 +148,16 @@ const sheet = await page.evaluate(() => {
     actions: inline ? [...inline.querySelectorAll('.collec__act')].map((b) => b.textContent.trim()) : [],
     files: [...document.querySelectorAll('.collections__files button')].map((b) => b.textContent.trim()),
     startAgainGone: !document.getElementById('startAgainBtn'),
+    heading: document.getElementById('collectionsTitle').textContent,
+    savedAria: document.getElementById('savedBtn').getAttribute('aria-label'),
   };
 });
 check('the row shows Share, Rename and Delete when there is room',
   sheet.inlineShown && sheet.actions.join('|') === 'Share|Rename|Delete', JSON.stringify(sheet));
-check('the sheet offers one full export and no Start again',
-  sheet.files.join('|') === 'Import…|Export everything' && sheet.startAgainGone, JSON.stringify(sheet));
+check('the sheet is Share & save with one full export and no Start again',
+  sheet.heading === 'Share & save' && /share or manage/i.test(sheet.savedAria)
+    && sheet.files.join('|') === 'Import…|Export everything' && sheet.startAgainGone,
+  JSON.stringify(sheet));
 
 await page.click('.collec.is-current .collec__inline .collec__rename-act');
 await idle();

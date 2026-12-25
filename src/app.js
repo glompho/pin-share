@@ -37,6 +37,8 @@
     cardTitle: $('spotTitle'),
     cardArea: $('spotArea'),
     cardNote: $('spotCaption'),
+    cardMenu: $('cardMenu'),
+    cardMenuBtn: $('cardMenuBtn'),
     boardNote: $('boardNote'),
     boardName: $('boardName'),
     boardAdd: $('boardAdd'),
@@ -641,6 +643,8 @@
   }
 
   function render() {
+    /* Any redraw changes what the menu was opened over: close it first. */
+    if (!els.cardMenu.hidden) closeCardMenu();
     renderMarkers();
     renderCard();
     const hasPins = state.pins.length > 0;
@@ -676,7 +680,10 @@
     els.problemsBtn.setAttribute('aria-pressed', String(listing));
     els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
     els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
-    /* The list is about the board, not one pin: editing and removing drop out. */
+    /* The list is about the board, not one pin: editing and removing drop out.
+       So does the mobile summary, which only carries the chevron. */
+    const menuAllowed = hasSelection && state.details && !listing && !busy && !peek;
+    els.cardMenuBtn.hidden = !menuAllowed;
     els.editBtn.hidden = listing;
     els.removeBtn.hidden = listing;
     document.body.classList.toggle('is-picking', state.picking);
@@ -1422,6 +1429,24 @@
     else delete els.undoBtn.dataset.count;
   }
 
+  /* The card's header menu holds the occasional pin actions (Edit, Remove) so
+     they no longer need a permanent footer row. */
+  function closeCardMenu({ focus = false } = {}) {
+    const wasOpen = !els.cardMenu.hidden;
+    els.cardMenu.hidden = true;
+    els.cardMenuBtn.setAttribute('aria-expanded', 'false');
+    if (wasOpen) resetRemove();
+    if (focus && wasOpen) els.cardMenuBtn.focus({ preventScroll: true });
+  }
+
+  function toggleCardMenu() {
+    const opening = els.cardMenu.hidden;
+    closeCardMenu();
+    if (!opening) return;
+    els.cardMenu.hidden = false;
+    els.cardMenuBtn.setAttribute('aria-expanded', 'true');
+  }
+
   let removeArmed = false;
   let removeTimer = 0;
 
@@ -1442,6 +1467,7 @@
       return;
     }
     resetRemove();
+    closeCardMenu();
     const index = state.selected;
     const removed = state.pins[index];
     if (!removed) return;
@@ -1502,6 +1528,7 @@
      and a card that was open goes with it. */
   function clearSelection() {
     if (state.selected === null) return;
+    closeCardMenu();
     state.selected = null;
     state.cardView = 'details';
     writeHash(state.pins);
@@ -1561,7 +1588,7 @@
         : (removed ? 'This collection was deleted in another tab. Your board is still here; your next edit saves it as a new collection.' : ''));
     els.collectionsWarning.hidden = !next;
     els.savedBtn.classList.toggle('has-warning', Boolean(next));
-    const label = next ? 'Saved — changes are not being saved' : 'Saved collections';
+    const label = next ? 'Saved — changes are not being saved' : 'Saved boards — share or manage';
     els.savedBtn.setAttribute('aria-label', label);
     els.savedBtn.title = label;
     if (!changed) return;
@@ -2135,6 +2162,7 @@
   }
 
   function openCollections() {
+    closeCardMenu();
     renameId = null;
     openMenuId = null;
     deleteArmedId = null;
@@ -2416,6 +2444,7 @@
   }
 
   function openComposer(x, y, source, snapped = false) {
+    closeCardMenu();
     closeMetaPopover();
     const last = state.pins[state.pins.length - 1];
     const inherit = !source && last && last.colour && last.number ? last : null;
@@ -2560,6 +2589,7 @@
   }
 
   function startPicking({ editing = false, message = '' } = {}) {
+    closeCardMenu();
     if (!editing && state.pins.length >= MAX_PINS) {
       toast(`That’s ${MAX_PINS} pins — the limit for one link`);
       return;
@@ -2825,7 +2855,17 @@
     els.snapBtn.addEventListener('click', () => setSnap(!state.snap));
     els.undoBtn.addEventListener('click', undo);
     els.redoBtn.addEventListener('click', redo);
+    els.cardMenuBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      toggleCardMenu();
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (els.cardMenu.hidden) return;
+      if (event.target.closest('#cardMenu, #cardMenuBtn')) return;
+      closeCardMenu();
+    });
     els.editBtn.addEventListener('click', () => {
+      closeCardMenu();
       if (state.selected === null) return;
       startPicking({ editing: true });
     });
@@ -2879,12 +2919,13 @@
     });
 
     els.cardHide.addEventListener('click', () => {
-    if (cardPeek()) setCardFull(true);
-    else setDetails(false);
-  });
-  els.cardNames.addEventListener('click', () => {
-    if (mobileQuery.matches && state.details) setCardFull(!state.cardFull);
-  });
+      closeCardMenu();
+      if (cardPeek()) setCardFull(true);
+      else setDetails(false);
+    });
+    els.cardNames.addEventListener('click', () => {
+      if (mobileQuery.matches && state.details) setCardFull(!state.cardFull);
+    });
     els.cardShow.addEventListener('click', () => setDetails(true));
 
     els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
@@ -2948,6 +2989,10 @@
     });
 
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !els.cardMenu.hidden) {
+        closeCardMenu({ focus: true });
+        return;
+      }
       if (event.key === 'Escape' && state.picking && !els.composer.open) {
         stopPicking();
         return;

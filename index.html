@@ -166,32 +166,42 @@ button { cursor: pointer; }
   overflow-wrap: anywhere;
 }
 
-.card__actions {
+/* Edit and Remove are occasional pin actions, so they sit in a small menu
+   beside the card's chevron instead of a permanent footer row. */
+.card__menu-btn[aria-expanded="true"] { background: var(--paper-deep); color: var(--ink); }
+
+.card__menu {
+  position: absolute;
+  top: 46px;
+  right: 10px;
+  z-index: 5;
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 12px;
+  flex-direction: column;
+  min-width: 116px;
+  padding: 4px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.16);
 }
 
-.card__link {
-  flex: none;
-  padding: 5px 2px;
+.card__menu-act {
+  height: 32px;
+  padding: 0 10px;
   border: 0;
-  background: none;
+  border-radius: 1px;
+  background: transparent;
   font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
+  text-align: left;
   text-transform: uppercase;
   color: var(--ink-soft);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
+  white-space: nowrap;
 }
-
-.card__link:hover { text-decoration-color: var(--ink-soft); }
-.card__link.is-armed { color: var(--accent-deep); }
+.card__menu-act:hover { background: var(--paper-deep); color: var(--ink); }
+.card__menu-remove.is-armed { background: var(--accent-soft); color: var(--accent-deep); }
 
 /* --------------------------------------------------------- card stepper --- */
 .card__step {
@@ -1598,11 +1608,12 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   .card { padding: 10px 12px; }
 
   /* …and it opens as this one line: the pin, its area and the stepper. The note
-     and the buttons are a chevron away, which is what the card is worth. */
+     and the actions are a chevron away, which is what the card is worth. */
   .card--peek { padding: 7px 12px; }
   .card--peek .card__details,
   .card--peek .card__list,
-  .card--peek .card__actions { display: none; }
+  .card--peek .card__menu-btn,
+  .card--peek .card__menu { display: none; }
   .card--peek .card__head { gap: 0 8px; }
   .card--peek .card__names { cursor: pointer; }
   .card--peek .card__hide svg { transform: rotate(180deg); }
@@ -1623,8 +1634,7 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     line-height: 1.35;
   }
 
-  .card__actions { gap: 6px; margin-top: 8px; }
-  .card__link { padding: 3px 1px; font-size: 10.5px; }
+  .card__menu { top: 40px; right: 8px; }
 
   /* Put away, the card leaves a stand-in where the card sits — bottom-left,
      quiet, and still carrying its word — rather than joining the tools, where
@@ -1773,8 +1783,8 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
           <span>Redo</span>
         </button>
       </div>
-      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved collections" title="Saved collections">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>
+      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved boards — share or manage" title="Saved boards — share or manage">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
         <span>Saved</span>
       </button>
       <button class="map-tool card-show" id="cardShow" type="button" aria-label="Show pin details" aria-expanded="false" aria-controls="card" title="Show pin details" hidden>
@@ -1828,10 +1838,20 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
         <button class="card__step" id="nextPin" type="button" aria-label="Next pin" title="Next pin">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </button>
+        <button class="card__step card__menu-btn" id="cardMenuBtn" type="button" aria-label="Pin actions" title="Pin actions" aria-haspopup="true" aria-expanded="false" aria-controls="cardMenu">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+        </button>
         <button class="card__hide" id="cardHide" type="button" aria-label="Hide pin details" title="Hide pin details">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
       </div>
+    </div>
+
+    <!-- Editing and removing are occasional pin actions, so they live in the
+         header's menu instead of a permanent footer row. -->
+    <div class="card__menu" id="cardMenu" role="group" aria-label="Pin actions" hidden>
+      <button type="button" class="card__menu-act" id="editBtn">Edit</button>
+      <button type="button" class="card__menu-act card__menu-remove" id="removeBtn">Remove</button>
     </div>
 
     <div class="card__details" id="cardDetails">
@@ -1840,12 +1860,6 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
 
     <div class="card__list" id="cardList" hidden>
       <ul class="problem-list" id="problemList"></ul>
-    </div>
-
-    <!-- Editing and removing are actions on the pin, so they stay together. -->
-    <div class="card__actions">
-      <button type="button" class="card__link" id="editBtn">Edit</button>
-      <button type="button" class="card__link" id="removeBtn">Remove</button>
     </div>
   </section>
 </main>
@@ -1915,14 +1929,14 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     <div class="sheet__head">
       <div>
         <p class="eyebrow">Saved in this browser</p>
-        <h2 id="collectionsTitle">Collections</h2>
+        <h2 id="collectionsTitle">Share &amp; save</h2>
       </div>
       <button class="iconbtn" type="button" data-collections-close aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
 
-    <p class="collections__lead">The collection you are on saves as you edit it.</p>
+    <p class="collections__lead">Share a board's link, or switch collections.</p>
     <p class="collections__warning" id="collectionsWarning" role="alert" hidden></p>
 
     <ul class="collections" id="collectionList"></ul>
@@ -2484,6 +2498,8 @@ function mergeIntoStore(store, incoming) {
     cardTitle: $('spotTitle'),
     cardArea: $('spotArea'),
     cardNote: $('spotCaption'),
+    cardMenu: $('cardMenu'),
+    cardMenuBtn: $('cardMenuBtn'),
     boardNote: $('boardNote'),
     boardName: $('boardName'),
     boardAdd: $('boardAdd'),
@@ -3088,6 +3104,8 @@ function mergeIntoStore(store, incoming) {
   }
 
   function render() {
+    /* Any redraw changes what the menu was opened over: close it first. */
+    if (!els.cardMenu.hidden) closeCardMenu();
     renderMarkers();
     renderCard();
     const hasPins = state.pins.length > 0;
@@ -3123,7 +3141,10 @@ function mergeIntoStore(store, incoming) {
     els.problemsBtn.setAttribute('aria-pressed', String(listing));
     els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
     els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
-    /* The list is about the board, not one pin: editing and removing drop out. */
+    /* The list is about the board, not one pin: editing and removing drop out.
+       So does the mobile summary, which only carries the chevron. */
+    const menuAllowed = hasSelection && state.details && !listing && !busy && !peek;
+    els.cardMenuBtn.hidden = !menuAllowed;
     els.editBtn.hidden = listing;
     els.removeBtn.hidden = listing;
     document.body.classList.toggle('is-picking', state.picking);
@@ -3869,6 +3890,24 @@ function mergeIntoStore(store, incoming) {
     else delete els.undoBtn.dataset.count;
   }
 
+  /* The card's header menu holds the occasional pin actions (Edit, Remove) so
+     they no longer need a permanent footer row. */
+  function closeCardMenu({ focus = false } = {}) {
+    const wasOpen = !els.cardMenu.hidden;
+    els.cardMenu.hidden = true;
+    els.cardMenuBtn.setAttribute('aria-expanded', 'false');
+    if (wasOpen) resetRemove();
+    if (focus && wasOpen) els.cardMenuBtn.focus({ preventScroll: true });
+  }
+
+  function toggleCardMenu() {
+    const opening = els.cardMenu.hidden;
+    closeCardMenu();
+    if (!opening) return;
+    els.cardMenu.hidden = false;
+    els.cardMenuBtn.setAttribute('aria-expanded', 'true');
+  }
+
   let removeArmed = false;
   let removeTimer = 0;
 
@@ -3889,6 +3928,7 @@ function mergeIntoStore(store, incoming) {
       return;
     }
     resetRemove();
+    closeCardMenu();
     const index = state.selected;
     const removed = state.pins[index];
     if (!removed) return;
@@ -3949,6 +3989,7 @@ function mergeIntoStore(store, incoming) {
      and a card that was open goes with it. */
   function clearSelection() {
     if (state.selected === null) return;
+    closeCardMenu();
     state.selected = null;
     state.cardView = 'details';
     writeHash(state.pins);
@@ -4008,7 +4049,7 @@ function mergeIntoStore(store, incoming) {
         : (removed ? 'This collection was deleted in another tab. Your board is still here; your next edit saves it as a new collection.' : ''));
     els.collectionsWarning.hidden = !next;
     els.savedBtn.classList.toggle('has-warning', Boolean(next));
-    const label = next ? 'Saved — changes are not being saved' : 'Saved collections';
+    const label = next ? 'Saved — changes are not being saved' : 'Saved boards — share or manage';
     els.savedBtn.setAttribute('aria-label', label);
     els.savedBtn.title = label;
     if (!changed) return;
@@ -4582,6 +4623,7 @@ function mergeIntoStore(store, incoming) {
   }
 
   function openCollections() {
+    closeCardMenu();
     renameId = null;
     openMenuId = null;
     deleteArmedId = null;
@@ -4863,6 +4905,7 @@ function mergeIntoStore(store, incoming) {
   }
 
   function openComposer(x, y, source, snapped = false) {
+    closeCardMenu();
     closeMetaPopover();
     const last = state.pins[state.pins.length - 1];
     const inherit = !source && last && last.colour && last.number ? last : null;
@@ -5007,6 +5050,7 @@ function mergeIntoStore(store, incoming) {
   }
 
   function startPicking({ editing = false, message = '' } = {}) {
+    closeCardMenu();
     if (!editing && state.pins.length >= MAX_PINS) {
       toast(`That’s ${MAX_PINS} pins — the limit for one link`);
       return;
@@ -5272,7 +5316,17 @@ function mergeIntoStore(store, incoming) {
     els.snapBtn.addEventListener('click', () => setSnap(!state.snap));
     els.undoBtn.addEventListener('click', undo);
     els.redoBtn.addEventListener('click', redo);
+    els.cardMenuBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      toggleCardMenu();
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (els.cardMenu.hidden) return;
+      if (event.target.closest('#cardMenu, #cardMenuBtn')) return;
+      closeCardMenu();
+    });
     els.editBtn.addEventListener('click', () => {
+      closeCardMenu();
       if (state.selected === null) return;
       startPicking({ editing: true });
     });
@@ -5326,12 +5380,13 @@ function mergeIntoStore(store, incoming) {
     });
 
     els.cardHide.addEventListener('click', () => {
-    if (cardPeek()) setCardFull(true);
-    else setDetails(false);
-  });
-  els.cardNames.addEventListener('click', () => {
-    if (mobileQuery.matches && state.details) setCardFull(!state.cardFull);
-  });
+      closeCardMenu();
+      if (cardPeek()) setCardFull(true);
+      else setDetails(false);
+    });
+    els.cardNames.addEventListener('click', () => {
+      if (mobileQuery.matches && state.details) setCardFull(!state.cardFull);
+    });
     els.cardShow.addEventListener('click', () => setDetails(true));
 
     els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
@@ -5395,6 +5450,10 @@ function mergeIntoStore(store, incoming) {
     });
 
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !els.cardMenu.hidden) {
+        closeCardMenu({ focus: true });
+        return;
+      }
       if (event.key === 'Escape' && state.picking && !els.composer.open) {
         stopPicking();
         return;

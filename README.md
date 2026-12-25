@@ -19,7 +19,8 @@ plan and the font are inlined, and the pins live in the URL.
    note or its first number fills them and marks them **note**. Tap a chip to pick another
    colour or type a number yourself.
 3. **Add Pin** records it and puts it in the board's link - including which pin is selected.
-   Copy the URL when you want to send it. **Edit** then offers **Update Pin** instead.
+   Copy the URL when you want to send it. **Edit** (in the card's **⋯** menu) then offers
+   **Update Pin** instead.
 4. Tap a pin to select it and use the card's **‹ / ›** to walk the board; tap the pin
    counter (**1 / 3**) to swap the card for the list and jump between them.
 
@@ -41,8 +42,9 @@ plan and the font are inlined, and the pins live in the URL.
   **Add pin**; with a pin selected it shows that pin and its list; while picking it carries
   **Snap** and **Cancel**; while adding, it is the composer. Only one is shown at a
   time, and the plan stays visible behind the composer on a wash of paper.
-- **Edit** moves it. **Remove** asks once, then deletes it — and leaves an **Undo** in
-  the toast. Deleting a collection leaves an **Undo** in the sheet.
+- **Edit** moves it and **Remove** asks once, then deletes it - both live in the card's
+  **⋯** menu beside the chevron, so they only cost a click when needed. Removing leaves
+  an **Undo** in the toast; deleting a collection leaves an **Undo** in the sheet.
 - **Picking a spot** dims the rest of the board: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
 - **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall, and says so
@@ -59,10 +61,12 @@ plan and the font are inlined, and the pins live in the URL.
   own **Undo** in the sheet.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
-- **Share** on a saved collection shares that collection's board link without switching to
-  it; where there is no share sheet it copies the link and says so in the sheet.
+- **Share & save** — **Share** on a saved collection shares that collection's board link
+  without switching to it; where there is no share sheet it copies the link and says so in
+  the sheet. The **Saved** rail button carries a share mark and is labelled “Saved boards —
+  share or manage”; pressing it opens **Share & save**.
 - **Collections** — the board you are on is itself a named collection in this browser, and it
-  **saves as you edit**, so there is no separate save step. **Saved** opens the list: the
+  **saves as you edit**, so there is no separate save step. **Share & save** lists them: the
   current one is marked, tap any other to switch to it, and each row shows **Share**,
   **Rename** (in place) and **Delete** (asks once, then offers Undo) directly when the name
   leaves room; a long name tucks them behind **…**. **New collection** asks for a name, then
@@ -115,7 +119,7 @@ plan and the font are inlined, and the pins live in the URL.
 
 ![The problems list in the card](docs/card-list.png)
 
-![Collections](docs/saved.png)
+![Share & save](docs/saved.png)
 
 On a phone the card opens as a single summary line at the bottom, the zoom buttons move to
 the top of the screen, and the other controls share one row above it. A card that has been
@@ -170,7 +174,7 @@ test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (267)
+check.mjs                browser checks (271)
 check-quick.mjs          browser smoke for the inner loop (14)
 check-edge.mjs           edge cases (44)
 check-commits.mjs        the committing habits below, as a check
@@ -184,7 +188,7 @@ npm ci
 npm test               # 45 unit tests, no browser needed
 npm run build
 npm run check:quick    # 14 browser smoke checks, for iterating
-npm run check          # 267 browser checks
+npm run check          # 271 browser checks
 npm run check:edge     # 44 edge cases
 npm run check:build    # fails if index.html is stale
 npm run verify:quick   # unit + build guard + browser smoke
@@ -194,7 +198,7 @@ npm run verify         # unit + build guard + full browser suites
 ```
 
 `npm run check:quick` and `npm run verify:quick` are the fast inner loop. They
-cover the shared link, note-first composer, collections and mobile chrome without
+cover the shared link, note-first composer, Share & save and mobile chrome without
 the full regression matrix; run `npm run verify` before pushing.
 
 The browser checks reuse a Chrome already listening on

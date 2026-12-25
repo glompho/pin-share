@@ -26,6 +26,14 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 };
 const idle = () => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+const cardAction = async (id) => {
+  const open = await page.evaluate(() => !document.getElementById('cardMenu').hidden);
+  if (!open) {
+    await page.click('#cardMenuBtn');
+    await idle();
+  }
+  await page.click(`#${id}`);
+};
 /* Wait for the map to stop animating and the markers to settle. */
 const settle = async () => {
   await page.waitForFunction(
@@ -74,10 +82,10 @@ check('unknown colour falls back to off-piste', weird.title === 'Off-piste', wei
 /* remove takes two clicks and clears the board */
 await page.goto(`${url}#pins=5109,4714,murple,,Hello`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await page.click('#removeBtn');
+await cardAction('removeBtn');
 const armed = await page.evaluate(() => document.getElementById('removeBtn').textContent);
 check('remove arms before deleting', armed === 'Remove?', armed);
-await page.click('#removeBtn');
+await cardAction('removeBtn');
 await idle();
 const cleared = await page.evaluate(() => ({
   hash: location.hash,
@@ -242,8 +250,8 @@ await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await settle();
 
-await page.click('#removeBtn');
-await page.click('#removeBtn');
+await cardAction('removeBtn');
+await cardAction('removeBtn');
 await idle();
 const afterRemove = await page.evaluate(() => document.querySelectorAll('.pin').length);
 await page.click('#toastAction');

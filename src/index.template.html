@@ -68,8 +68,8 @@
           <span>Redo</span>
         </button>
       </div>
-      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved collections" title="Saved collections">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>
+      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved boards — share or manage" title="Saved boards — share or manage">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
         <span>Saved</span>
       </button>
       <button class="map-tool card-show" id="cardShow" type="button" aria-label="Show pin details" aria-expanded="false" aria-controls="card" title="Show pin details" hidden>
@@ -123,10 +123,20 @@
         <button class="card__step" id="nextPin" type="button" aria-label="Next pin" title="Next pin">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </button>
+        <button class="card__step card__menu-btn" id="cardMenuBtn" type="button" aria-label="Pin actions" title="Pin actions" aria-haspopup="true" aria-expanded="false" aria-controls="cardMenu">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+        </button>
         <button class="card__hide" id="cardHide" type="button" aria-label="Hide pin details" title="Hide pin details">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
       </div>
+    </div>
+
+    <!-- Editing and removing are occasional pin actions, so they live in the
+         header's menu instead of a permanent footer row. -->
+    <div class="card__menu" id="cardMenu" role="group" aria-label="Pin actions" hidden>
+      <button type="button" class="card__menu-act" id="editBtn">Edit</button>
+      <button type="button" class="card__menu-act card__menu-remove" id="removeBtn">Remove</button>
     </div>
 
     <div class="card__details" id="cardDetails">
@@ -135,12 +145,6 @@
 
     <div class="card__list" id="cardList" hidden>
       <ul class="problem-list" id="problemList"></ul>
-    </div>
-
-    <!-- Editing and removing are actions on the pin, so they stay together. -->
-    <div class="card__actions">
-      <button type="button" class="card__link" id="editBtn">Edit</button>
-      <button type="button" class="card__link" id="removeBtn">Remove</button>
     </div>
   </section>
 </main>
@@ -210,14 +214,14 @@
     <div class="sheet__head">
       <div>
         <p class="eyebrow">Saved in this browser</p>
-        <h2 id="collectionsTitle">Collections</h2>
+        <h2 id="collectionsTitle">Share &amp; save</h2>
       </div>
       <button class="iconbtn" type="button" data-collections-close aria-label="Close">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
 
-    <p class="collections__lead">The collection you are on saves as you edit it.</p>
+    <p class="collections__lead">Share a board's link, or switch collections.</p>
     <p class="collections__warning" id="collectionsWarning" role="alert" hidden></p>
 
     <ul class="collections" id="collectionList"></ul>

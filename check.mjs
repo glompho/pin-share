@@ -54,6 +54,17 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 };
 
+/* Edit and Remove live in the pin card's header menu. Open it first unless a
+   previous click (arming Remove) left it open. */
+const cardAction = async (target, id) => {
+  const open = await target.evaluate(() => !document.getElementById('cardMenu').hidden);
+  if (!open) {
+    await target.click('#cardMenuBtn');
+    await idleOn(target);
+  }
+  await target.click(`#${id}`);
+};
+
 /* Click Rename or Delete on a collection row: directly when it is shown on the
    row, otherwise through the ⋯ menu after opening it. */
 const rowAction = async (target, rowSelector, actionClass) => {
@@ -260,17 +271,42 @@ const head = await page.evaluate(() => ({
 check('the S/M/L head size control is gone', !head.control && head.buttons === 0, JSON.stringify(head));
 check('pin heads stay at the smallest size', head.scale === '0.8' && Math.abs(head.width - 46.4) < 1, JSON.stringify(head));
 
-/* 2d - the copy, find and share buttons are gone from the card */
+/* 2d - the card has only its header menu for Edit and Remove */
 const cardExtras = await page.evaluate(() => ({
   copy: Boolean(document.getElementById('copyBtn')),
   locate: Boolean(document.getElementById('locateBtn')),
   share: Boolean(document.getElementById('shareBtn')),
   edit: Boolean(document.getElementById('editBtn')),
   remove: Boolean(document.getElementById('removeBtn')),
+  menuBtn: Boolean(document.getElementById('cardMenuBtn')),
+  menuHidden: document.getElementById('cardMenu').hidden,
+  footer: Boolean(document.querySelector('.card__actions')),
 }));
 check('the old copy, find and share buttons are gone from the card',
   !cardExtras.copy && !cardExtras.locate && !cardExtras.share && cardExtras.edit && cardExtras.remove,
   JSON.stringify(cardExtras));
+check('Edit and Remove live in one header menu, not a footer row',
+  cardExtras.menuBtn && cardExtras.menuHidden && !cardExtras.footer, JSON.stringify(cardExtras));
+await page.click('#cardMenuBtn');
+const cardMenuOpen = await page.evaluate(() => ({
+  hidden: document.getElementById('cardMenu').hidden,
+  expanded: document.getElementById('cardMenuBtn').getAttribute('aria-expanded'),
+  actions: [...document.querySelectorAll('#cardMenu .card__menu-act')].map((b) => b.textContent.trim()),
+}));
+check('the header menu opens Edit and Remove',
+  !cardMenuOpen.hidden && cardMenuOpen.expanded === 'true'
+    && cardMenuOpen.actions.join('|') === 'Edit|Remove',
+  JSON.stringify(cardMenuOpen));
+await page.keyboard.press('Escape');
+await idle();
+const cardMenuClosed = await page.evaluate(() => ({
+  hidden: document.getElementById('cardMenu').hidden,
+  expanded: document.getElementById('cardMenuBtn').getAttribute('aria-expanded'),
+  focus: document.activeElement.id,
+}));
+check('Escape closes the card menu and returns focus to its button',
+  cardMenuClosed.hidden && cardMenuClosed.expanded === 'false' && cardMenuClosed.focus === 'cardMenuBtn',
+  JSON.stringify(cardMenuClosed));
 
 await resetBoard();
 
@@ -704,7 +740,7 @@ check('round-trip → colour', reopened.title === 'Green', reopened.title);
 check('round-trip → caption', reopened.caption === 'The good crimp', reopened.caption);
 
 /* 5b — edit a pin: move it and change the note */
-await page.click('#editBtn');
+await cardAction(page, 'editBtn');
 const picking = await page.evaluate(() => ({
   visible: !document.getElementById('pickbar').hidden,
   text: document.getElementById('pickText').textContent,
@@ -965,11 +1001,11 @@ check('the pin counter opens the list under the collection name',
 
 /* Pin-only actions drop out while the list is showing. */
 const listActions = await page.evaluate(() => ({
-  editHidden: document.getElementById('editBtn').hidden,
-  removeHidden: document.getElementById('removeBtn').hidden,
+  menuHidden: document.getElementById('cardMenu').hidden,
+  menuBtnHidden: document.getElementById('cardMenuBtn').hidden,
 }));
 check('pin-only controls step aside in the list view',
-  listActions.editHidden && listActions.removeHidden,
+  listActions.menuHidden && listActions.menuBtnHidden,
   JSON.stringify(listActions));
 
 await shot('card-list.png');
@@ -1028,9 +1064,9 @@ check('add → the new pin is selected', added.title === 'Blue 9', added.title);
 check('add → the pin counter follows', added.count === '4 / 4', added.count);
 
 /* removing a pin */
-await page.click('#removeBtn');
+await cardAction(page, 'removeBtn');
 const armedText = await page.evaluate(() => document.getElementById('removeBtn').textContent);
-await page.click('#removeBtn');
+await cardAction(page, 'removeBtn');
 await idle();
 const removed = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
@@ -1067,7 +1103,7 @@ const col_reloaded = await page.evaluate(() =>
 check('reloading the same link keeps one collection', col_reloaded === 1, String(col_reloaded));
 
 /* Editing is saving: there is no second step. */
-await page.click('#editBtn');
+await cardAction(page, 'editBtn');
 const col_editSpot = await page.evaluate(() => {
   /* Measured in the viewport, not the stage: a zoomed board's stage can stand
      taller than the window, putting a "30% of the stage" point under the
@@ -1099,6 +1135,11 @@ const col_sheet = await page.evaluate(() => ({
   })),
   saveForm: Boolean(document.getElementById('savedName')),
   startAgain: Boolean(document.getElementById('startAgainBtn') || document.getElementById('startAgainAsk')),
+  heading: document.getElementById('collectionsTitle').textContent,
+  lead: document.querySelector('#collections .collections__lead').textContent,
+  savedAria: document.getElementById('savedBtn').getAttribute('aria-label'),
+  savedTitle: document.getElementById('savedBtn').title,
+  savedIcon: document.querySelector('#savedBtn svg').innerHTML,
 }));
 check('the sheet lists collections and marks the current one',
   col_sheet.rows.length === 1 && col_sheet.rows[0].current && col_sheet.rows[0].badge === 'Current',
@@ -1106,6 +1147,13 @@ check('the sheet lists collections and marks the current one',
 check('a row says how much is in it', /^3 pins · /.test(col_sheet.rows[0].meta), col_sheet.rows[0].meta);
 check('there is no separate save form to fill in', col_sheet.saveForm === false);
 check('there is no Start again control in the sheet', col_sheet.startAgain === false);
+check('Saved carries a share mark and says it is for sharing or managing',
+  /share or manage/i.test(col_sheet.savedAria) && /share or manage/i.test(col_sheet.savedTitle)
+    && col_sheet.savedIcon.includes('M12 15V3'),
+  JSON.stringify({ aria: col_sheet.savedAria, title: col_sheet.savedTitle }));
+check('the sheet is named Share & save and leads with both jobs',
+  col_sheet.heading === 'Share & save' && /share/i.test(col_sheet.lead) && /collections/i.test(col_sheet.lead),
+  JSON.stringify({ heading: col_sheet.heading, lead: col_sheet.lead }));
 const col_inline = await page.evaluate(() => {
   const row = document.querySelector('.collec.is-current');
   const inline = row.querySelector('.collec__inline');
@@ -1606,7 +1654,7 @@ await rowAction(page, '.collec', 'collec__delete');
 await idle();
 await page.keyboard.press('Escape');
 await idle();
-await page.click('#editBtn');
+await cardAction(page, 'editBtn');
 await idle();
 const editAt = await page.evaluate(() => {
   const r = document.getElementById('viewport').getBoundingClientRect();
@@ -1642,8 +1690,8 @@ await page.evaluate(() => {
     return real.call(this, key, value);
   };
 });
-await page.click('#removeBtn');
-await page.click('#removeBtn');
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
 await idle();
 const failedWrite = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
@@ -1720,8 +1768,8 @@ check('the other tab opens Beta', otherBeta.caption === 'Beta pin', JSON.stringi
 /* This tab still edits Alpha, not Beta just because Beta became current.
    Puppeteer will only click inside the foreground tab. */
 await page.bringToFront();
-await page.click('#removeBtn');
-await page.click('#removeBtn');
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
 await idle();
 const isolated = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
@@ -1755,7 +1803,7 @@ await page.waitForSelector('.pin');
 await other.goto(url, { waitUntil: 'load' });
 await other.waitForSelector('.pin');
 await other.bringToFront();
-await other.click('#editBtn');
+await cardAction(other, 'editBtn');
 await idleOn(other);
 const otherSpot = await other.evaluate(() => {
   const r = document.getElementById('viewport').getBoundingClientRect();
@@ -1850,7 +1898,7 @@ const seedTwoTabs = async (caption) => {
 };
 const editPinOn = async (target, caption) => {
   await target.bringToFront();
-  await target.click('#editBtn');
+  await cardAction(target, 'editBtn');
   await idleOn(target);
   const spot = await target.evaluate(() => {
     const r = document.getElementById('viewport').getBoundingClientRect();
@@ -1866,7 +1914,7 @@ const editPinOn = async (target, caption) => {
 
 await seedTwoTabs('Base');
 await page.bringToFront();
-await page.click('#editBtn');
+await cardAction(page, 'editBtn');
 await idle();
 const roomSpot = await page.evaluate(() => {
   const r = document.getElementById('viewport').getBoundingClientRect();
@@ -1908,7 +1956,7 @@ check('the toast explains that the edit went into a copy',
    tab's stored version is not allowed to replace it when the composer closes. */
 await seedTwoTabs('Base');
 await page.bringToFront();
-await page.click('#editBtn');
+await cardAction(page, 'editBtn');
 await idle();
 await page.mouse.click(roomSpot.x, roomSpot.y);
 await page.waitForSelector('#composer[open]');
@@ -1971,8 +2019,8 @@ check('undoing the other tab’s deletion reconnects the detached board',
   reattached.pins === 1 && reattached.card === 'Stay' && /Reconnected/.test(reattached.toast),
   JSON.stringify(reattached));
 await page.bringToFront();
-await page.click('#removeBtn');
-await page.click('#removeBtn');
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
 await idle();
 const rejoined = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
@@ -2167,20 +2215,20 @@ check('mobile → fit view fits across the screen', fitted.fitsAcross);
 check('mobile → map tools clear the card', fitted.toolsAboveSheet);
 check('mobile → zoom controls hide again at fit', fitted.zoomHidden, JSON.stringify(fitted));
 
-/* A phone opens the card as one summary line — the pin, its area, the stepper —
-   with the note and the buttons a chevron away. */
+/* A phone opens the card as one summary line - the pin, its area, the stepper -
+   with the note and the actions a chevron away. */
 const summary = await page.evaluate(() => {
   const card = document.getElementById('card');
-  const actions = document.querySelector('.card__actions');
+  const menuBtn = document.getElementById('cardMenuBtn');
   return {
     peek: card.classList.contains('card--peek'),
     height: Math.round(card.getBoundingClientRect().height),
-    actionsHidden: getComputedStyle(actions).display === 'none',
+    menuHidden: getComputedStyle(menuBtn).display === 'none',
     chevron: document.getElementById('cardHide').getAttribute('aria-label'),
   };
 });
 check('mobile → the card opens as a summary line',
-  summary.peek && summary.height <= 60 && summary.actionsHidden
+  summary.peek && summary.height <= 60 && summary.menuHidden
     && summary.chevron === 'Show pin details',
   JSON.stringify(summary));
 
@@ -2190,46 +2238,38 @@ await page.click('#cardHide');
 await idle();
 const expanded = await page.evaluate(() => {
   const card = document.getElementById('card');
-  const actions = document.querySelector('.card__actions');
+  const menuBtn = document.getElementById('cardMenuBtn');
   return {
     peek: card.classList.contains('card--peek'),
     height: Math.round(card.getBoundingClientRect().height),
-    actionsVisible: getComputedStyle(actions).display !== 'none',
+    menuVisible: getComputedStyle(menuBtn).display !== 'none',
     chevron: document.getElementById('cardHide').getAttribute('aria-label'),
     bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
   };
 });
 check('mobile → the chevron opens the rest of the card',
-  !expanded.peek && expanded.actionsVisible && expanded.chevron === 'Hide pin details'
-    && expanded.height > summary.height + 40,
+  !expanded.peek && expanded.menuVisible && expanded.chevron === 'Hide pin details'
+    && expanded.height > summary.height + 30,
   JSON.stringify(expanded));
 check('mobile → the whole card costs the plan room', expanded.bottom < peekBottom, `${peekBottom} → ${expanded.bottom}`);
 
-/* The card competes with the plan for a phone screen, so even opened it is kept
-   to a summary and one row of actions; edit and remove share that row rather
-   than adding one of their own. */
+/* Removing the footer row keeps the opened card compact; Edit and Remove now
+   sit in the header's menu instead of taking a row of their own. */
 const compact = await page.evaluate(() => {
   const card = document.getElementById('card').getBoundingClientRect();
-  const actions = document.querySelector('.card__actions').getBoundingClientRect();
-  const edit = document.getElementById('editBtn');
-  const remove = document.getElementById('removeBtn');
-  const centre = (el) => {
-    const r = el.getBoundingClientRect();
-    return r.top + r.height / 2;
-  };
+  const trigger = document.getElementById('cardMenuBtn').getBoundingClientRect();
   return {
     height: Math.round(card.height),
     shareOfScreen: Math.round((card.height / window.innerHeight) * 100),
-    editInActions: Boolean(edit.closest('.card__actions')),
-    removeInActions: Boolean(remove.closest('.card__actions')),
-    sameRow: Math.abs(centre(edit) - centre(remove)) <= 2,
-    actionsHeight: Math.round(actions.height),
+    noFooter: !document.querySelector('.card__actions'),
+    triggerInHead: Boolean(document.getElementById('cardMenuBtn').closest('.card__headnav')),
+    triggerSize: { w: Math.round(trigger.width), h: Math.round(trigger.height) },
   };
 });
-check('mobile → the card is kept to a summary and one action row',
-  compact.height <= 145 && compact.actionsHeight <= 40, JSON.stringify(compact));
-check('mobile → edit and remove share the action row',
-  compact.editInActions && compact.removeInActions && compact.sameRow, JSON.stringify(compact));
+check('mobile → the card stays compact with pin actions in the header menu',
+  compact.height <= 115 && compact.noFooter && compact.triggerInHead
+    && compact.triggerSize.w >= 26 && compact.triggerSize.h >= 26,
+  JSON.stringify(compact));
 
 const fitBottom = expanded.bottom;
 await page.click('#cardHide');
@@ -2239,7 +2279,7 @@ const freed = await page.evaluate(() => ({
   show: !document.getElementById('cardShow').hidden,
   bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
 }));
-check('mobile → hiding the card gives the plan more room', freed.card && freed.show && freed.bottom > fitBottom + 30, `${fitBottom} → ${freed.bottom}`);
+check('mobile → hiding the card gives the plan more room', freed.card && freed.show && freed.bottom > fitBottom + 15, `${fitBottom} → ${freed.bottom}`);
 
 const detailsTool = await page.evaluate(() => {
   const show = document.getElementById('cardShow');
@@ -2435,8 +2475,8 @@ const historyStart = await page.evaluate(() => ({
 }));
 check('history starts empty on a link', historyStart.undo && historyStart.redo, JSON.stringify(historyStart));
 
-await page.click('#removeBtn');
-await page.click('#removeBtn');
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
 await idle();
 const recorded = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
@@ -2481,8 +2521,8 @@ const keyRedo = await page.evaluate(() => document.querySelectorAll('.pin').leng
 check('Ctrl+Shift+Z redoes', keyRedo === 1, String(keyRedo));
 
 await page.click('.pin');
-await page.click('#removeBtn');
-await page.click('#removeBtn');
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
 await idle();
 const droppedRedo = await page.evaluate(() => document.getElementById('redoBtn').disabled);
 check('a fresh change clears the redo pile', droppedRedo);
@@ -2491,8 +2531,8 @@ check('a fresh change clears the redo pile', droppedRedo);
 await page.goto(twoPins, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await idle();
-await page.click('#removeBtn');
-await page.click('#removeBtn');
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
 await idle();
 await page.goto(`${url}#pins=5000,5000,blue,1,Shared`, { waitUntil: 'load' });
 await idle();
@@ -2503,11 +2543,11 @@ check('a pasted link starts with a clean history', crossLink);
 await page.goto(`${url}#pins=5109,4714,murple,24,One;3100,6200,green,7,Two`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await idle();
-await page.click('#removeBtn');
-await page.click('#removeBtn');
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
 await idle();
 const beforeNote = await page.evaluate(() => location.hash);
-await page.click('#editBtn');
+await cardAction(page, 'editBtn');
 const noteSpot = await page.evaluate(() => {
   const r = document.getElementById('stage').getBoundingClientRect();
   return { x: r.x + r.width * 0.4, y: r.y + r.height * 0.5 };
