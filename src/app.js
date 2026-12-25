@@ -1827,6 +1827,56 @@
     return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   };
 
+  function rowRenameButton(entry) {
+    const rename = document.createElement('button');
+    rename.type = 'button';
+    rename.className = 'collec__act collec__rename-act';
+    rename.textContent = 'Rename';
+    rename.setAttribute('aria-label', `Rename ${entry.name}`);
+    rename.addEventListener('click', () => {
+      openMenuId = null;
+      deleteArmedId = null;
+      renameId = entry.id;
+      renderCollections();
+    });
+    return rename;
+  }
+
+  function rowDeleteButton(entry) {
+    const armed = deleteArmedId === entry.id;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'collec__act collec__delete' + (armed ? ' is-armed' : '');
+    remove.textContent = armed ? 'Delete?' : 'Delete';
+    remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
+    remove.addEventListener('click', () => requestDeleteCollection(entry));
+    return remove;
+  }
+
+  /* Show Rename and Delete on the row while the name still fits beside them.
+     When it does not, the row switches to the compact form with a ⋯ button
+     instead, so the actions are always there but only cost a menu when needed. */
+  function fitCollectionRows() {
+    if (!els.collections.open) return;
+    for (const item of els.collectionList.querySelectorAll('.collec')) {
+      if (!item.querySelector('.collec__inline')) continue;
+      item.classList.remove('is-compact');
+      const name = item.querySelector('.collec__name');
+      const meta = item.querySelector('.collec__meta');
+      const fits = name.scrollWidth <= name.clientWidth + 1
+        && meta.scrollWidth <= meta.clientWidth + 1;
+      item.classList.toggle('is-compact', !fits);
+      if (fits && item.dataset.id === openMenuId) {
+        openMenuId = null;
+        deleteArmedId = null;
+        const menu = item.querySelector('.collec__menu');
+        if (menu) menu.remove();
+        const more = item.querySelector('.collec__more');
+        if (more) more.setAttribute('aria-expanded', 'false');
+      }
+    }
+  }
+
   function renderCollections() {
     const store = readCollections();
     const frag = document.createDocumentFragment();
@@ -1885,6 +1935,11 @@
         item.append(badge);
       }
 
+      const inline = document.createElement('div');
+      inline.className = 'collec__inline';
+      inline.append(rowRenameButton(entry), rowDeleteButton(entry));
+      item.append(inline);
+
       const more = document.createElement('button');
       more.type = 'button';
       more.className = 'collec__more';
@@ -1901,27 +1956,7 @@
       if (openMenuId === entry.id) {
         const menu = document.createElement('div');
         menu.className = 'collec__menu';
-
-        const rename = document.createElement('button');
-        rename.type = 'button';
-        rename.className = 'collec__act';
-        rename.textContent = 'Rename';
-        rename.addEventListener('click', () => {
-          openMenuId = null;
-          deleteArmedId = null;
-          renameId = entry.id;
-          renderCollections();
-        });
-
-        const armed = deleteArmedId === entry.id;
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'collec__act collec__delete' + (armed ? ' is-armed' : '');
-        remove.textContent = armed ? 'Delete?' : 'Delete';
-        remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
-        remove.addEventListener('click', () => requestDeleteCollection(entry));
-
-        menu.append(rename, remove);
+        menu.append(rowRenameButton(entry), rowDeleteButton(entry));
         item.append(menu);
       }
 
@@ -1929,6 +1964,7 @@
     }
 
     els.collectionList.replaceChildren(frag);
+    fitCollectionRows();
     els.collectionsEmpty.hidden = store.items.length > 0;
     els.duplicateBtn.disabled = !collectionById(store, state.collectionId);
     els.boardName.textContent = boardTitle();
@@ -2072,6 +2108,7 @@
     setCollectionsStatus('');
     renderCollections();
     els.collections.showModal();
+    fitCollectionRows();
     els.collections.focus({ preventScroll: true });
   }
 
@@ -3187,6 +3224,8 @@
       observer.observe(els.card);
       observer.observe(els.dropBtn);
     }
+
+    window.addEventListener('resize', fitCollectionRows);
 
     window.addEventListener('storage', (event) => {
       if (event.key !== COLLECTIONS_KEY && event.key !== null) return;

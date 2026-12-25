@@ -684,11 +684,24 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 .collec {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 7px;
   padding: 8px 9px;
   border: 1px solid transparent;
   border-radius: var(--radius);
+}
+
+/* Compact rows wrap their menu below; rows with room keep everything on one
+   line and show the actions directly. */
+.collec.is-compact { flex-wrap: wrap; }
+.collec:not(.is-compact) .collec__more,
+.collec:not(.is-compact) .collec__menu { display: none; }
+.collec.is-compact .collec__inline { display: none; }
+
+.collec__inline {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
 }
 
 .collec:hover { background: var(--sunken); border-color: var(--line); }
@@ -720,10 +733,17 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   white-space: nowrap;
 }
 
-.collec__meta { font-size: 9.5px; color: var(--faint); }
+.collec__meta {
+  overflow: hidden;
+  font-size: 9.5px;
+  color: var(--faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .collec.is-current .collec__meta { color: var(--accent-deep); }
 
 .collec__badge {
+  flex: none;
   padding: 2px 7px;
   border-radius: 1px;
   background: var(--accent);
@@ -733,6 +753,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .collec__more,
@@ -745,6 +766,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 }
 
 .collec__more {
+  flex: none;
   width: 26px;
   height: 26px;
   border-radius: var(--radius);
@@ -4265,6 +4287,56 @@ function mergeIntoStore(store, incoming) {
     return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   };
 
+  function rowRenameButton(entry) {
+    const rename = document.createElement('button');
+    rename.type = 'button';
+    rename.className = 'collec__act collec__rename-act';
+    rename.textContent = 'Rename';
+    rename.setAttribute('aria-label', `Rename ${entry.name}`);
+    rename.addEventListener('click', () => {
+      openMenuId = null;
+      deleteArmedId = null;
+      renameId = entry.id;
+      renderCollections();
+    });
+    return rename;
+  }
+
+  function rowDeleteButton(entry) {
+    const armed = deleteArmedId === entry.id;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'collec__act collec__delete' + (armed ? ' is-armed' : '');
+    remove.textContent = armed ? 'Delete?' : 'Delete';
+    remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
+    remove.addEventListener('click', () => requestDeleteCollection(entry));
+    return remove;
+  }
+
+  /* Show Rename and Delete on the row while the name still fits beside them.
+     When it does not, the row switches to the compact form with a ⋯ button
+     instead, so the actions are always there but only cost a menu when needed. */
+  function fitCollectionRows() {
+    if (!els.collections.open) return;
+    for (const item of els.collectionList.querySelectorAll('.collec')) {
+      if (!item.querySelector('.collec__inline')) continue;
+      item.classList.remove('is-compact');
+      const name = item.querySelector('.collec__name');
+      const meta = item.querySelector('.collec__meta');
+      const fits = name.scrollWidth <= name.clientWidth + 1
+        && meta.scrollWidth <= meta.clientWidth + 1;
+      item.classList.toggle('is-compact', !fits);
+      if (fits && item.dataset.id === openMenuId) {
+        openMenuId = null;
+        deleteArmedId = null;
+        const menu = item.querySelector('.collec__menu');
+        if (menu) menu.remove();
+        const more = item.querySelector('.collec__more');
+        if (more) more.setAttribute('aria-expanded', 'false');
+      }
+    }
+  }
+
   function renderCollections() {
     const store = readCollections();
     const frag = document.createDocumentFragment();
@@ -4323,6 +4395,11 @@ function mergeIntoStore(store, incoming) {
         item.append(badge);
       }
 
+      const inline = document.createElement('div');
+      inline.className = 'collec__inline';
+      inline.append(rowRenameButton(entry), rowDeleteButton(entry));
+      item.append(inline);
+
       const more = document.createElement('button');
       more.type = 'button';
       more.className = 'collec__more';
@@ -4339,27 +4416,7 @@ function mergeIntoStore(store, incoming) {
       if (openMenuId === entry.id) {
         const menu = document.createElement('div');
         menu.className = 'collec__menu';
-
-        const rename = document.createElement('button');
-        rename.type = 'button';
-        rename.className = 'collec__act';
-        rename.textContent = 'Rename';
-        rename.addEventListener('click', () => {
-          openMenuId = null;
-          deleteArmedId = null;
-          renameId = entry.id;
-          renderCollections();
-        });
-
-        const armed = deleteArmedId === entry.id;
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.className = 'collec__act collec__delete' + (armed ? ' is-armed' : '');
-        remove.textContent = armed ? 'Delete?' : 'Delete';
-        remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
-        remove.addEventListener('click', () => requestDeleteCollection(entry));
-
-        menu.append(rename, remove);
+        menu.append(rowRenameButton(entry), rowDeleteButton(entry));
         item.append(menu);
       }
 
@@ -4367,6 +4424,7 @@ function mergeIntoStore(store, incoming) {
     }
 
     els.collectionList.replaceChildren(frag);
+    fitCollectionRows();
     els.collectionsEmpty.hidden = store.items.length > 0;
     els.duplicateBtn.disabled = !collectionById(store, state.collectionId);
     els.boardName.textContent = boardTitle();
@@ -4510,6 +4568,7 @@ function mergeIntoStore(store, incoming) {
     setCollectionsStatus('');
     renderCollections();
     els.collections.showModal();
+    fitCollectionRows();
     els.collections.focus({ preventScroll: true });
   }
 
@@ -5625,6 +5684,8 @@ function mergeIntoStore(store, incoming) {
       observer.observe(els.card);
       observer.observe(els.dropBtn);
     }
+
+    window.addEventListener('resize', fitCollectionRows);
 
     window.addEventListener('storage', (event) => {
       if (event.key !== COLLECTIONS_KEY && event.key !== null) return;

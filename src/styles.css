@@ -671,11 +671,24 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 .collec {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 7px;
   padding: 8px 9px;
   border: 1px solid transparent;
   border-radius: var(--radius);
+}
+
+/* Compact rows wrap their menu below; rows with room keep everything on one
+   line and show the actions directly. */
+.collec.is-compact { flex-wrap: wrap; }
+.collec:not(.is-compact) .collec__more,
+.collec:not(.is-compact) .collec__menu { display: none; }
+.collec.is-compact .collec__inline { display: none; }
+
+.collec__inline {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
 }
 
 .collec:hover { background: var(--sunken); border-color: var(--line); }
@@ -707,10 +720,17 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   white-space: nowrap;
 }
 
-.collec__meta { font-size: 9.5px; color: var(--faint); }
+.collec__meta {
+  overflow: hidden;
+  font-size: 9.5px;
+  color: var(--faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .collec.is-current .collec__meta { color: var(--accent-deep); }
 
 .collec__badge {
+  flex: none;
   padding: 2px 7px;
   border-radius: 1px;
   background: var(--accent);
@@ -720,6 +740,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .collec__more,
@@ -732,6 +753,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 }
 
 .collec__more {
+  flex: none;
   width: 26px;
   height: 26px;
   border-radius: var(--radius);

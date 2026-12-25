@@ -48,6 +48,30 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 };
 
+/* Click Rename or Delete on a collection row: directly when it is shown on the
+   row, otherwise through the ⋯ menu after opening it. */
+const rowAction = async (target, rowSelector, actionClass) => {
+  const where = await target.evaluate((sel, act) => {
+    const row = document.querySelector(sel);
+    if (!row) return 'missing';
+    const inline = row.querySelector(`.collec__inline .${act}`);
+    if (inline && getComputedStyle(inline.parentElement).display !== 'none') {
+      inline.click();
+      return 'inline';
+    }
+    const menu = row.querySelector('.collec__menu');
+    if (menu && getComputedStyle(menu).display !== 'none') return 'menu';
+    const more = row.querySelector('.collec__more');
+    if (more) more.click();
+    return 'open';
+  }, rowSelector, actionClass);
+  if (where === 'open') await new Promise((r) => setTimeout(r, 120));
+  if (where === 'menu' || where === 'open') {
+    await target.click(`${rowSelector} .collec__menu .${actionClass}`);
+  }
+  return where;
+};
+
 /* 1 — a shared board link with one pin */
 await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp+by+the+ar%C3%AAtes`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
@@ -1167,6 +1191,19 @@ check('the sheet lists collections and marks the current one',
   JSON.stringify(col_sheet.rows));
 check('a row says how much is in it', /^3 pins · /.test(col_sheet.rows[0].meta), col_sheet.rows[0].meta);
 check('there is no separate save form to fill in', col_sheet.saveForm === false);
+const col_inline = await page.evaluate(() => {
+  const row = document.querySelector('.collec.is-current');
+  const inline = row.querySelector('.collec__inline');
+  const more = row.querySelector('.collec__more');
+  return {
+    shown: Boolean(inline) && getComputedStyle(inline).display !== 'none',
+    moreHidden: getComputedStyle(more).display === 'none',
+    actions: [...inline.querySelectorAll('.collec__act')].map((button) => button.textContent.trim()),
+  };
+});
+check('a row with room shows Rename and Delete directly on the line',
+  col_inline.shown && col_inline.moreHidden && col_inline.actions.join('|') === 'Rename|Delete',
+  JSON.stringify(col_inline));
 
 /* the Collections sheet (used by the README) */
 await shot('saved.png');
@@ -1192,15 +1229,7 @@ check('choosing a collection closes the sheet', !col_created.open);
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
 await new Promise((r) => setTimeout(r, 250));
-await page.click('.collec.is-current .collec__more');
-await new Promise((r) => setTimeout(r, 150));
-const col_rowMenu = await page.evaluate(() => ({
-  actions: [...document.querySelectorAll('.collec.is-current .collec__act')].map((b) => b.textContent.trim()),
-}));
-check('a row menu offers rename and delete',
-  col_rowMenu.actions.join('|') === 'Rename|Delete', JSON.stringify(col_rowMenu));
-
-await page.click('.collec.is-current .collec__act');
+await page.click('.collec.is-current .collec__inline .collec__rename-act');
 await new Promise((r) => setTimeout(r, 200));
 const col_renaming = await page.evaluate(() => {
   const input = document.querySelector('.collec__rename');
@@ -1215,6 +1244,38 @@ await new Promise((r) => setTimeout(r, 300));
 const col_named = await page.evaluate(() =>
   JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.map((entry) => entry.name));
 check('the typed name is kept', col_named.includes('Sunday session'), JSON.stringify(col_named));
+
+/* A name too long to share its line with the buttons tucks them behind ⋯. */
+await page.click('.collec.is-current .collec__inline .collec__rename-act');
+await new Promise((r) => setTimeout(r, 150));
+await page.click('.collec__rename', { clickCount: 3 });
+await page.type('.collec__rename', 'W'.repeat(40));
+await page.keyboard.press('Enter');
+await new Promise((r) => setTimeout(r, 300));
+const col_compact = await page.evaluate(() => {
+  const row = document.querySelector('.collec.is-current');
+  const inline = row.querySelector('.collec__inline');
+  const more = row.querySelector('.collec__more');
+  return {
+    moreShown: getComputedStyle(more).display !== 'none',
+    inlineHidden: getComputedStyle(inline).display === 'none',
+  };
+});
+check('when the name leaves no room, actions tuck behind the more button',
+  col_compact.moreShown && col_compact.inlineHidden, JSON.stringify(col_compact));
+await page.click('.collec.is-current .collec__more');
+await new Promise((r) => setTimeout(r, 150));
+const col_tucked = await page.evaluate(() => {
+  const menu = document.querySelector('.collec.is-current .collec__menu');
+  return {
+    shown: Boolean(menu) && getComputedStyle(menu).display !== 'none',
+    actions: [...(menu ? menu.querySelectorAll('.collec__act') : [])].map((b) => b.textContent.trim()),
+  };
+});
+check('the more button opens the tucked-away actions',
+  col_tucked.shown && col_tucked.actions.join('|') === 'Rename|Delete', JSON.stringify(col_tucked));
+await page.click('.collec.is-current .collec__more');
+await new Promise((r) => setTimeout(r, 120));
 
 /* Opening another collection replaces the board; nothing is lost, because the
    one being left was already saved. */
@@ -1294,18 +1355,21 @@ check('undo restores the pins and the collection',
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
 await new Promise((r) => setTimeout(r, 250));
-await page.click('.collec.is-current .collec__more');
-await new Promise((r) => setTimeout(r, 150));
-await page.click('.collec.is-current .collec__delete');
+await rowAction(page, '.collec.is-current', 'collec__delete');
 await new Promise((r) => setTimeout(r, 200));
-const col_armedDelete = await page.evaluate(() => ({
-  text: document.querySelector('.collec.is-current .collec__delete').textContent,
-  rows: document.querySelectorAll('.collec').length,
-}));
+const col_armedDelete = await page.evaluate(() => {
+  const row = document.querySelector('.collec.is-current');
+  const button = [...row.querySelectorAll('.collec__delete')]
+    .find((candidate) => candidate.getClientRects().length > 0);
+  return {
+    text: button ? button.textContent : '',
+    rows: document.querySelectorAll('.collec').length,
+  };
+});
 check('deleting a collection asks first',
   col_armedDelete.text === 'Delete?' && col_armedDelete.rows === 3, JSON.stringify(col_armedDelete));
 
-await page.click('.collec.is-current .collec__delete');
+await rowAction(page, '.collec.is-current', 'collec__delete');
 await new Promise((r) => setTimeout(r, 300));
 const col_deleted = await page.evaluate(() => ({
   rows: document.querySelectorAll('.collec').length,
@@ -1557,11 +1621,9 @@ check('the sheet explains why the board is not in Saved',
   fullSheet.warningShown && /full/.test(fullSheet.warning), fullSheet.warning);
 
 /* Delete one collection, then edit the link's board: it now has room to save. */
-await page.click('.collec .collec__more');
+await rowAction(page, '.collec', 'collec__delete');
 await new Promise((r) => setTimeout(r, 150));
-await page.click('.collec .collec__delete');
-await new Promise((r) => setTimeout(r, 150));
-await page.click('.collec .collec__delete');
+await rowAction(page, '.collec', 'collec__delete');
 await new Promise((r) => setTimeout(r, 300));
 await page.keyboard.press('Escape');
 await new Promise((r) => setTimeout(r, 200));
@@ -1744,11 +1806,9 @@ check('the refreshed board starts a fresh history and says where it came from',
 await other.click('#savedBtn');
 await other.waitForSelector('#collections[open]');
 await new Promise((r) => setTimeout(r, 200));
-await other.click('.collec.is-current .collec__more');
+await rowAction(other, '.collec.is-current', 'collec__delete');
 await new Promise((r) => setTimeout(r, 150));
-await other.click('.collec.is-current .collec__delete');
-await new Promise((r) => setTimeout(r, 150));
-await other.click('.collec.is-current .collec__delete');
+await rowAction(other, '.collec.is-current', 'collec__delete');
 await new Promise((r) => setTimeout(r, 400));
 await page.waitForFunction(() => document.getElementById('savedBtn').classList.contains('has-warning'), { timeout: 4000 });
 const detached = await page.evaluate(() => {
@@ -1914,11 +1974,9 @@ await other.bringToFront();
 await other.click('#savedBtn');
 await other.waitForSelector('#collections[open]');
 await new Promise((r) => setTimeout(r, 200));
-await other.click('.collec.is-current .collec__more');
+await rowAction(other, '.collec.is-current', 'collec__delete');
 await new Promise((r) => setTimeout(r, 150));
-await other.click('.collec.is-current .collec__delete');
-await new Promise((r) => setTimeout(r, 150));
-await other.click('.collec.is-current .collec__delete');
+await rowAction(other, '.collec.is-current', 'collec__delete');
 await new Promise((r) => setTimeout(r, 400));
 await page.waitForFunction(() => document.getElementById('savedBtn').classList.contains('has-warning'), { timeout: 4000 });
 await other.click('#collectionsUndo');

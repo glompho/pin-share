@@ -65,9 +65,10 @@ plan and the font are inlined, and the pins live in the URL.
   been panned.
 - **Collections** — the board you are on is itself a named collection in this browser, and it
   **saves as you edit**, so there is no separate save step. **Saved** opens the list: the
-  current one is marked, tap any other to switch to it, and each row's **…** offers
-  **Rename** (in place) and **Delete** (asks once, then offers Undo). **New collection**
-  starts an empty one; **Duplicate** copies the current one.
+  current one is marked, tap any other to switch to it, and each row shows **Rename** (in
+  place) and **Delete** (asks once, then offers Undo) directly when the name leaves room;
+  a long name tucks them behind **…**. **New collection** starts an empty one; **Duplicate**
+  copies the current one.
 - **Opening a link starts a collection.** A link is somebody else's board arriving in yours,
   so it becomes its own collection rather than overwriting the one you were on — unless you
   already hold that board, in which case it opens that one. A reload never duplicates it.
@@ -173,7 +174,7 @@ test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (270)
+check.mjs                browser checks (272)
 check-edge.mjs           edge cases (45)
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
@@ -185,7 +186,7 @@ docs/                    screenshots
 npm ci
 npm test               # 45 unit tests, no browser needed
 npm run build
-npm run check          # 270 browser checks
+npm run check          # 272 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run check:commit   # the committing habits below
