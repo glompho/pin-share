@@ -1285,7 +1285,7 @@
     const list = state.cardView === 'list';
 
     els.cardDisc.style.setProperty('--pin-bg', look.bg);
-    els.cardTitle.textContent = list ? 'Problems' : (pin.number ? `${look.label} ${pin.number}` : look.label);
+    els.cardTitle.textContent = list ? boardTitle() : (pin.number ? `${look.label} ${pin.number}` : look.label);
     els.cardArea.textContent = list ? `${state.pins.length} pins on this board` : area;
 
     if (pin.caption) {

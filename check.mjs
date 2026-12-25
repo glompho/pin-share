@@ -394,6 +394,7 @@ check('Tidy appears directly in the rail once there are two pins',
 
 /* A tap on the plan that isn't on a pin lets go of it: the ring, the card and
    the selection in the link all go. */
+await page.goto('about:blank');
 await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp;3100,6200,green,7`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await idle();
@@ -946,6 +947,10 @@ const list = await page.evaluate(() => ({
   first: document.querySelector('.problem__title').textContent,
   cardVisible: !document.getElementById('card').hidden,
   title: document.getElementById('spotTitle').textContent,
+  collection: (() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    return store ? (store.items.find((entry) => entry.id === store.current) || {}).name : '';
+  })(),
   pressed: document.getElementById('problemsBtn').getAttribute('aria-pressed'),
   headVisible: !document.getElementById('cardHide').closest('.card__head').hidden,
   top: Math.round(document.getElementById('card').getBoundingClientRect().top),
@@ -954,8 +959,9 @@ check('the list replaces the card, not a modal', list.inCard && !list.modal && l
 check('problems list opens with every pin', list.rows === 3, String(list.rows));
 check('problems list marks the selection', list.selected === 1, String(list.selected));
 check('problems list labels the rows', list.first === 'Murple 24', list.first);
-check('the pin counter opens the list',
-  list.title === 'Problems' && list.pressed === 'true' && list.headVisible, JSON.stringify(list));
+check('the pin counter opens the list under the collection name',
+  Boolean(list.collection) && list.title === list.collection && list.title !== 'Problems'
+    && list.pressed === 'true' && list.headVisible, JSON.stringify(list));
 
 /* Pin-only actions drop out while the list is showing. */
 const listActions = await page.evaluate(() => ({
