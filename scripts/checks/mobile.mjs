@@ -10,6 +10,15 @@ export async function run(h) {
 const nonFile = requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:') && !u.startsWith('blob:'));
 check('no external requests', nonFile.length === 0, nonFile.join(', '));
 check('no console errors', errors.length === 0, errors.join(' | '));
+const fileShell = await page.evaluate(() => ({
+  manifest: Boolean(document.querySelector('link[rel="manifest"]')),
+  touch: Boolean(document.querySelector('link[rel="apple-touch-icon"]')),
+  controller: 'serviceWorker' in navigator ? Boolean(navigator.serviceWorker.controller) : false,
+}));
+check('file:// stays a single page with no app shell requests',
+  !fileShell.manifest && !fileShell.touch && !fileShell.controller
+    && !requests.some((link) => /(?:sw\.js|manifest\.webmanifest|\/icons\/)/.test(link)),
+  JSON.stringify(fileShell));
 
 /* 8 — mobile */
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

@@ -12,8 +12,10 @@
     "check": "node check.mjs",
     "check:quick": "node check-quick.mjs",
     "check:edge": "node check-edge.mjs",
+    "check:offline": "node check-offline.mjs",
+    "icons": "node scripts/render-icons.mjs",
     "docs": "node check.mjs --screenshots && node check-edge.mjs --screenshots",
-    "verify": "npm run test && npm run check:build && npm run check && npm run check:edge",
+    "verify": "npm run test && npm run check:build && npm run check && npm run check:edge && npm run check:offline",
     "verify:quick": "npm run test && npm run check:build && npm run check:quick"
   },
   "devDependencies": {

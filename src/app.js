@@ -3124,5 +3124,14 @@
     else centreOn(0.5, 0.5, 1, false);
   }
 
+  function installHostShell() {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {
+      /* Offline is an extra: a browser that refuses the worker still has the page. */
+    });
+  }
+
   boot();
+  installHostShell();
 })();

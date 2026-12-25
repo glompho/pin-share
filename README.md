@@ -11,8 +11,10 @@ or thirty-four, add problems and numbers, and send the URL.
 
 ## Use it
 
-`index.html` is the whole application. No server, no accounts, no network requests — the
-plan and the font are inlined, and the pins live in the URL.
+`index.html` is the whole application. The plan, font and code are inlined, and the pins
+live in the URL. Opened from disk it makes no requests at all — no server, no accounts, no
+network. On the hosted site a small shell beside it makes the page installable and opens
+it offline after the first visit.
 
 1. Tap a spot on the plan to drop a pin (or press **Drop a pin** / **Add pin**).
 2. Optionally add a note. Circuit and number sit under it as chips: a circuit named in the
@@ -65,6 +67,11 @@ plan and the font are inlined, and the pins live in the URL.
   without switching to it; where there is no share sheet it copies the link and says so in
   the sheet. The **Saved** rail button carries a share mark and is labelled “Saved boards —
   share or manage”; pressing it opens **Share & save**.
+- **Install and offline** — on the hosted site the page can be added to a home screen and
+  opened like an app. After the first visit it opens without a connection, including a
+  board link that has never been seen before. A new version downloads quietly behind the
+  open page and is used on the next launch; nothing reloads while you are placing or
+  writing a pin.
 - **Collections** — the board you are on is itself a named collection in this browser, and it
   **saves as you edit**, so there is no separate save step. **Share & save** lists them: the
   current one is marked, tap any other to switch to it, and each row shows **Share**,
@@ -155,7 +162,9 @@ load.
 ## Hosting
 
 `index.html` is a static file: open it, send it, or drop it on GitHub Pages, Netlify,
-Cloudflare Pages or any bucket.
+Cloudflare Pages or any bucket. Served from a folder, the manifest, service worker and
+icons beside it make the page installable and offline-capable. Copying `index.html` alone
+is still the complete page, just without that shell.
 
 ## Working on it
 
@@ -169,15 +178,21 @@ src/app.js               source: the application script
 src/board.mjs            pure board logic: link codec, colours, note parsing
 src/store.mjs            pure collection store: cleaning, limits, migration, merges
 src/map.svg              the hand-drawn plan
+src/icon.svg             source drawing for the home-screen icons
+sw.js                    cached app shell: offline launches and silent next-launch updates
+manifest.webmanifest     installable app details for the hosted page
+icons/                   rendered home-screen PNGs beside the page
 test/board.test.mjs      unit tests for src/board.mjs (21)
 test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
+scripts/render-icons.mjs renders icons/ from src/icon.svg
 scripts/checks/          browser harness + named suites (links, composer, markers, collections, mobile)
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                runs the suites in scripts/checks/ (268 browser checks)
-check-quick.mjs          browser smoke for the inner loop (14)
+check.mjs                runs the suites in scripts/checks/ (269 browser checks)
+check-quick.mjs          browser smoke for the inner loop (15)
 check-edge.mjs           edge cases (44)
+check-offline.mjs        localhost app-shell checks: manifest, offline launch, update (16)
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
 .github/workflows/ci.yml  CI: install + npm run verify
@@ -188,19 +203,25 @@ docs/                    screenshots
 npm ci
 npm test               # 47 unit tests, no browser needed
 npm run build
-npm run check:quick    # 14 browser smoke checks, for iterating
-npm run check          # 268 browser checks
+npm run check:quick    # 15 browser smoke checks, for iterating
+npm run check          # 269 browser checks
 npm run check:edge     # 44 edge cases
+npm run check:offline  # 16 hosted-shell checks on localhost
 npm run check:build    # fails if index.html is stale
+npm run icons          # re-render the home-screen PNGs from src/icon.svg
 npm run verify:quick   # unit + build guard + browser smoke
 npm run check:commit   # the committing habits below
 npm run docs           # regenerate docs/*.png (only when you want to)
-npm run verify         # unit + build guard + full browser suites
+npm run verify         # unit + build guard + browser suites + hosted-shell suite
 ```
 
 `npm run check:quick` and `npm run verify:quick` are the fast inner loop. They
-cover the shared link, note-first composer, Share & save and mobile chrome without
-the full regression matrix; run `npm run verify` before pushing.
+cover the shared link, note-first composer, Share & save and mobile chrome from
+`file://` without the full regression matrix; run `npm run verify` before
+pushing. The hosted shell is the one part that cannot run from `file://`, so it
+has its own localhost suite, `npm run check:offline`. That suite only checks the
+manifest, cache, offline launch and update; every app feature still runs from
+disk.
 
 The full suite is split into named modules under `scripts/checks/` (links, composer,
 markers, collections, mobile) that share one browser and page through
@@ -211,10 +232,11 @@ encoding edge cases are caught without starting a browser.
 
 The browser checks reuse a Chrome already listening on
 `http://127.0.0.1:9222` (override with `PIN_SHARE_CDP`); if none is running they
-launch Chrome themselves, or use `CHROME_PATH`. They run with
-`prefers-reduced-motion: reduce` and wait for states rather than animation
-delays, so fixed waits are not on the critical path. Screenshots are opt-in, so
-a normal test run never dirties `docs/`.
+launch Chrome themselves, or use `CHROME_PATH`. The offline suite starts its own
+throwaway localhost server so service workers can run and looks for the browser
+the same way. They run with `prefers-reduced-motion: reduce` and wait for states
+rather than animation delays, so fixed waits are not on the critical path.
+Screenshots are opt-in, so a normal test run never dirties `docs/`.
 
 The checks need Node 20+ and Chrome/Chromium. CI runs `npm run verify` on every
 push and pull request.

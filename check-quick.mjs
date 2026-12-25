@@ -4,7 +4,19 @@
 import { createHarness } from './scripts/checks/harness.mjs';
 
 const h = await createHarness();
-const { page, url, errors, check, idle, nonFileRequests } = h;
+const { page, url, errors, requests, check, idle, nonFileRequests } = h;
+
+/* Opened from disk the page must stay one file: no manifest, touch icon or
+   service worker may be requested until the same build is served over HTTP. */
+const fileShell = await page.evaluate(() => ({
+  manifest: Boolean(document.querySelector('link[rel="manifest"]')),
+  touch: Boolean(document.querySelector('link[rel="apple-touch-icon"]')),
+  controller: 'serviceWorker' in navigator ? Boolean(navigator.serviceWorker.controller) : false,
+}));
+check('file:// creates no manifest, touch icon or service worker',
+  !fileShell.manifest && !fileShell.touch && !fileShell.controller
+    && !requests.some((link) => /(?:sw\.js|manifest\.webmanifest|\/icons\/)/.test(link)),
+  JSON.stringify(fileShell));
 
 /* A shared link opens on its pin. */
 await page.goto(`${url}#pins=5109,4714,murple,24,Smoke`, { waitUntil: 'load' });
