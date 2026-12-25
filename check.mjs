@@ -212,7 +212,7 @@ const labelsBack = await page.evaluate(() => ({
 check('labels button flips back to Hide Places',
   labelsBack.label === 'Hide Places' && labelsBack.pressed === 'true', JSON.stringify(labelsBack));
 
-/* 2b - the one pin-size button switches full pins ↔ dots */
+/* 2b — the one pin-size button cycles full → dots → tiny */
 const modeInfo = () => page.evaluate(() => {
   const pin = document.querySelector('.pin');
   const button = document.getElementById('pinSizeBtn');
@@ -239,29 +239,27 @@ check('pins default to the full marker', pinMode.stem === 'block' && pinMode.dis
 await page.click('#pinSizeBtn');
 await idle();
 const dotMode = await modeInfo();
-check('the button switches to dots',
+check('the button cycles to dots',
   dotMode.mode === 'dot' && dotMode.label === 'Dots' && dotMode.aria === 'Pin size: Dots'
     && dotMode.dots && dotMode.stem === 'none' && dotMode.display === 'block',
   JSON.stringify(dotMode));
 
 await page.click('#pinSizeBtn');
 await idle();
-const backToPins = await modeInfo();
-check('the button switches back to full pins, with no third near-identical mode',
-  backToPins.mode === 'pin' && !backToPins.dots && !backToPins.tiny && backToPins.stem === 'block',
-  JSON.stringify(backToPins));
+const tinyMode = await modeInfo();
+const tinyCard = await page.evaluate(() => !document.getElementById('card').hidden);
+check('the button cycles on to tiny pins',
+  tinyMode.mode === 'tiny' && tinyMode.tiny && tinyMode.display === 'block' && tinyCard,
+  JSON.stringify(tinyMode));
+check('tiny pins are small dots with the number in',
+  tinyMode.stem === 'none' && tinyMode.dot === 'none' && tinyMode.hasNumber && tinyMode.bubble !== null && tinyMode.bubble < 24,
+  JSON.stringify(tinyMode));
 
-/* A preference saved by the old tiny-pin mode opens as dots. */
-await page.evaluate(() => localStorage.setItem('pinboard.pins.v1', 'tiny'));
-await page.reload({ waitUntil: 'load' });
-await page.waitForSelector('.pin');
-await idle();
-const legacyMode = await modeInfo();
-check('an old tiny-pin preference opens as dots',
-  legacyMode.mode === 'dot' && legacyMode.dots, JSON.stringify(legacyMode));
-await page.evaluate(() => localStorage.removeItem('pinboard.pins.v1'));
 await page.click('#pinSizeBtn');
 await idle();
+const backToPins = await modeInfo();
+check('the cycle wraps back to full pins',
+  backToPins.mode === 'pin' && backToPins.stem === 'block', JSON.stringify(backToPins));
 
 /* 2c — pin head size is fixed at the smallest */
 const head = await page.evaluate(() => ({
@@ -969,6 +967,7 @@ await page.click('#pinSizeBtn');
 await idle();
 await shot('dots.png');
 await page.click('#pinSizeBtn');
+await page.click('#pinSizeBtn');
 await idle();
 
 await page.evaluate(() => document.activeElement?.blur());
@@ -1528,7 +1527,7 @@ check('import brings in the board and settings too',
     && col_importedAll.mode === 'dot',
   JSON.stringify(col_importedAll));
 
-/* Put the display preferences back: dots → full, and labels on again. */
+/* Put the display preferences back: tiny → full, and labels on again. */
 await page.evaluate(() => {
   while (document.getElementById('pinSizeBtn').dataset.mode !== 'pin') {
     document.getElementById('pinSizeBtn').click();
@@ -2093,22 +2092,6 @@ const capped = await page.evaluate(() => ({
 }));
 check('a link cannot carry more than 40 pins', capped.pins === 40, String(capped.pins));
 check('large boards use compact pins', capped.dense);
-await page.click('#pinSizeBtn');
-await idle();
-const denseDots = await page.evaluate(() => {
-  const bubble = document.querySelector('.pin__bubble').getBoundingClientRect();
-  return {
-    dots: document.getElementById('markers').classList.contains('markers--dots'),
-    dense: document.getElementById('markers').classList.contains('markers--dense'),
-    bubble: Math.round(bubble.width),
-    number: Boolean(document.querySelector('.pin__num')),
-  };
-});
-check('dots on a crowded board shrink to compact numbered markers',
-  denseDots.dots && denseDots.dense && denseDots.number && denseDots.bubble < 24,
-  JSON.stringify(denseDots));
-await page.click('#pinSizeBtn');
-await idle();
 await page.click('#addBtn');
 const capToast = await page.evaluate(() => document.getElementById('toast').textContent);
 check('adding past the cap is refused', /40 pins/.test(capToast), capToast);
