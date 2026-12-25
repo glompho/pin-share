@@ -97,7 +97,14 @@
     composerTitle: $('composerTitle'),
     composerWhere: $('composerWhere'),
     colours: $('colours'),
+    colourChip: $('colourChip'),
+    colourChipDisc: $('colourChipDisc'),
+    colourChipText: $('colourChipText'),
+    colourPicker: $('colourPicker'),
     colourHint: $('colourHint'),
+    numberChip: $('numberChip'),
+    numberChipText: $('numberChipText'),
+    numberEditor: $('numberEditor'),
     caption: $('caption'),
     number: $('number'),
     numberHint: $('numberHint'),
@@ -2309,6 +2316,31 @@
     els.colours.append(frag);
   }
 
+  /* Circuit and number are chips under the note. Each opens its own small
+     editor only when the note did not already supply the value. */
+  function closeMetaPopover({ focus = null } = {}) {
+    els.colourPicker.hidden = true;
+    els.numberEditor.hidden = true;
+    els.colourChip.setAttribute('aria-expanded', 'false');
+    els.numberChip.setAttribute('aria-expanded', 'false');
+    if (focus) focus.focus({ preventScroll: true });
+  }
+
+  function toggleMetaPopover(which) {
+    if (!state.draft) return;
+    const picker = which === 'colour' ? els.colourPicker : els.numberEditor;
+    const chip = which === 'colour' ? els.colourChip : els.numberChip;
+    const opening = picker.hidden;
+    closeMetaPopover();
+    if (!opening) return;
+    picker.hidden = false;
+    chip.setAttribute('aria-expanded', 'true');
+    if (which === 'number') {
+      els.number.focus({ preventScroll: true });
+      els.number.select();
+    }
+  }
+
   function selectColour(id, { picked = true } = {}) {
     if (!state.draft) return;
     state.draft.colour = id;
@@ -2317,6 +2349,7 @@
       state.draft.colourDetected = false;
     }
     syncColours();
+    if (picked) closeMetaPopover({ focus: els.colourChip });
   }
 
   function setNumber(value, { picked = true } = {}) {
@@ -2332,11 +2365,18 @@
   }
 
   function updateNumberHint() {
-    const guessed = state.draft
+    const guessed = Boolean(state.draft
       && !state.draft.numberPicked
       && state.draft.numberDetected
-      && state.draft.number;
+      && state.draft.number);
     els.numberHint.hidden = !guessed;
+    els.numberChip.classList.toggle('is-detected', guessed);
+    const number = state.draft && state.draft.number ? state.draft.number : '';
+    els.numberChipText.textContent = number || 'None';
+    els.numberChip.setAttribute(
+      'aria-label',
+      `Number: ${number || 'none'}${guessed ? ', picked up from your note' : ''}`,
+    );
   }
 
   function syncColours() {
@@ -2347,16 +2387,29 @@
       button.setAttribute('aria-checked', String(on));
     }
 
-    const guessed = state.draft && !state.draft.colourPicked && state.draft.colourDetected && selected
-      ? colourFor(selected)
-      : null;
+    const found = state.draft && selected ? colourFor(selected) : null;
+    const guessed = Boolean(state.draft && !state.draft.colourPicked && state.draft.colourDetected && selected);
+    const look = lookFor(found);
+    els.colourChipDisc.style.setProperty(
+      '--chip-bg',
+      selected
+        ? look.bg
+        : 'repeating-linear-gradient(135deg, var(--hatch-a) 0 3px, var(--hatch-b) 3px 6px)',
+    );
+    els.colourChipText.textContent = selected ? look.label : OFF_PISTE;
+    els.colourChip.classList.toggle('is-detected', guessed);
+    els.colourChip.setAttribute(
+      'aria-label',
+      `Circuit colour: ${selected ? look.label : OFF_PISTE}${guessed ? ', picked up from your note' : ''}`,
+    );
     els.colourHint.hidden = !guessed;
-    els.colourHint.textContent = guessed ? `Picked up ${guessed.label} from your note.` : '';
+    els.colourHint.textContent = guessed ? `Picked up ${look.label} from your note.` : '';
     renderMarkers();
   }
 
   function openComposer(x, y, source, snapped = false) {
     closePlanMenu();
+    closeMetaPopover();
     const last = state.pins[state.pins.length - 1];
     const inherit = !source && last && last.colour && last.number ? last : null;
     const colourBase = source ? source.colour : inherit ? inherit.colour : null;
@@ -2417,6 +2470,7 @@
     state.editing = false;
     state.editingIndex = null;
     state.composing = false;
+    closeMetaPopover();
     stopPicking();
     render();
     flushRemoteChange();
@@ -3072,6 +3126,15 @@
     els.viewport.addEventListener('dblclick', (event) => event.preventDefault());
 
     els.pinForm.addEventListener('submit', submitPin);
+    els.colourChip.addEventListener('click', () => toggleMetaPopover('colour'));
+    els.numberChip.addEventListener('click', () => toggleMetaPopover('number'));
+    els.caption.addEventListener('focus', () => closeMetaPopover());
+    els.composer.addEventListener('cancel', (event) => {
+      if (els.colourPicker.hidden && els.numberEditor.hidden) return;
+      event.preventDefault();
+      const chip = els.colourPicker.hidden ? els.numberChip : els.colourChip;
+      closeMetaPopover({ focus: chip });
+    });
     els.caption.addEventListener('input', () => {
       if (!state.draft) return;
       if (!state.draft.colourPicked) {

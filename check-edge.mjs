@@ -141,8 +141,9 @@ const box = await page.evaluate(() => {
 });
 await page.mouse.click(box.x + box.w * 0.55, box.y + box.h * 0.18);
 await page.waitForSelector('#composer[open]');
+await page.click('#colourChip');
 await page.click('[data-colour="wasp"]');
-await page.type('#caption', 'New set on the comp wall — 24 on the left arête');
+await page.type('#caption', 'New set on the comp wall - 24 on the left arête');
 await wait(350);
 await shot('composer.png');
 

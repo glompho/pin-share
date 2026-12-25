@@ -1294,6 +1294,105 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
 
 .field textarea { min-height: 62px; resize: vertical; }
 
+/* The note is the one thing to fill in. Everything else is a token below it,
+   opened only when the note did not already say it. */
+.field--note textarea {
+  min-height: 88px;
+  padding: 11px 12px;
+  border-color: var(--ink);
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meta-chip {
+  display: flex;
+  flex: 1 1 132px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 11px 9px;
+  border: var(--rule) solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  color: var(--ink);
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.meta-chip:hover { border-color: var(--ink); background: var(--surface); }
+.meta-chip[aria-expanded="true"] {
+  border-color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.meta-chip__key {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.meta-chip.is-detected .meta-chip__key { color: var(--accent-deep); }
+.meta-chip.is-detected .meta-chip__key::after { content: " · note"; }
+
+.meta-chip__value {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#numberChip .meta-chip__value {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-chip__disc {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--chip-bg, var(--ink-soft));
+  background-origin: border-box;
+}
+
+.meta-pop {
+  padding: 10px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.meta-pop--number {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field__hint {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--accent-deep);
+}
+
+#composer .sheet { gap: 14px; }
+
 .field input::placeholder,
 .field textarea::placeholder { color: var(--placeholder); }
 

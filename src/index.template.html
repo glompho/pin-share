@@ -180,19 +180,32 @@
       </button>
     </div>
 
-    <div class="field">
-      <span class="field__label" id="colourLabel">Circuit colour <span class="optional">optional</span></span>
-      <div class="colours" id="colours" role="radiogroup" aria-labelledby="colourLabel"></div>
+    <label class="field field--note">
+      <span class="field__label">Note <span class="optional">optional</span></span>
+      <textarea id="caption" rows="3" maxlength="140" placeholder="Eg. Irn Bru 24 with the hard side pull move"></textarea>
+    </label>
+
+    <div class="meta-row" aria-label="Pin details">
+      <button type="button" class="meta-chip" id="colourChip" aria-haspopup="true" aria-expanded="false" aria-controls="colourPicker" aria-label="Circuit colour: Off-piste">
+        <span class="meta-chip__key">Circuit</span>
+        <span class="meta-chip__value">
+          <span class="meta-chip__disc" id="colourChipDisc" aria-hidden="true"></span>
+          <span id="colourChipText">Off-piste</span>
+        </span>
+      </button>
+      <button type="button" class="meta-chip" id="numberChip" aria-haspopup="true" aria-expanded="false" aria-controls="numberEditor" aria-label="Number: none">
+        <span class="meta-chip__key">Number</span>
+        <span class="meta-chip__value" id="numberChipText">None</span>
+      </button>
+    </div>
+
+    <div class="meta-pop" id="colourPicker" hidden>
+      <div class="colours" id="colours" role="radiogroup" aria-label="Circuit colour"></div>
       <p class="colour-hint" id="colourHint" hidden></p>
     </div>
 
-    <label class="field">
-      <span class="field__label">What’s here? <span class="optional">optional</span></span>
-      <textarea id="caption" rows="2" maxlength="140" placeholder="Eg. Irn Bru 24 with the hard side pull move"></textarea>
-    </label>
-
-    <div class="field">
-      <label class="field__label" for="number">Number <span class="optional">optional</span></label>
+    <div class="meta-pop meta-pop--number" id="numberEditor" hidden>
+      <label class="field__label" for="number">Number</label>
       <div class="numrow">
         <input id="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="24" autocomplete="off">
         <span class="field__hint" id="numberHint" hidden>Picked up from your note.</span>

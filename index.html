@@ -1307,6 +1307,105 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
 
 .field textarea { min-height: 62px; resize: vertical; }
 
+/* The note is the one thing to fill in. Everything else is a token below it,
+   opened only when the note did not already say it. */
+.field--note textarea {
+  min-height: 88px;
+  padding: 11px 12px;
+  border-color: var(--ink);
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meta-chip {
+  display: flex;
+  flex: 1 1 132px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 11px 9px;
+  border: var(--rule) solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  color: var(--ink);
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.meta-chip:hover { border-color: var(--ink); background: var(--surface); }
+.meta-chip[aria-expanded="true"] {
+  border-color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.meta-chip__key {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.meta-chip.is-detected .meta-chip__key { color: var(--accent-deep); }
+.meta-chip.is-detected .meta-chip__key::after { content: " · note"; }
+
+.meta-chip__value {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#numberChip .meta-chip__value {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-chip__disc {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--chip-bg, var(--ink-soft));
+  background-origin: border-box;
+}
+
+.meta-pop {
+  padding: 10px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.meta-pop--number {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field__hint {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--accent-deep);
+}
+
+#composer .sheet { gap: 14px; }
+
 .field input::placeholder,
 .field textarea::placeholder { color: var(--placeholder); }
 
@@ -1787,19 +1886,32 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
       </button>
     </div>
 
-    <div class="field">
-      <span class="field__label" id="colourLabel">Circuit colour <span class="optional">optional</span></span>
-      <div class="colours" id="colours" role="radiogroup" aria-labelledby="colourLabel"></div>
+    <label class="field field--note">
+      <span class="field__label">Note <span class="optional">optional</span></span>
+      <textarea id="caption" rows="3" maxlength="140" placeholder="Eg. Irn Bru 24 with the hard side pull move"></textarea>
+    </label>
+
+    <div class="meta-row" aria-label="Pin details">
+      <button type="button" class="meta-chip" id="colourChip" aria-haspopup="true" aria-expanded="false" aria-controls="colourPicker" aria-label="Circuit colour: Off-piste">
+        <span class="meta-chip__key">Circuit</span>
+        <span class="meta-chip__value">
+          <span class="meta-chip__disc" id="colourChipDisc" aria-hidden="true"></span>
+          <span id="colourChipText">Off-piste</span>
+        </span>
+      </button>
+      <button type="button" class="meta-chip" id="numberChip" aria-haspopup="true" aria-expanded="false" aria-controls="numberEditor" aria-label="Number: none">
+        <span class="meta-chip__key">Number</span>
+        <span class="meta-chip__value" id="numberChipText">None</span>
+      </button>
+    </div>
+
+    <div class="meta-pop" id="colourPicker" hidden>
+      <div class="colours" id="colours" role="radiogroup" aria-label="Circuit colour"></div>
       <p class="colour-hint" id="colourHint" hidden></p>
     </div>
 
-    <label class="field">
-      <span class="field__label">What’s here? <span class="optional">optional</span></span>
-      <textarea id="caption" rows="2" maxlength="140" placeholder="Eg. Irn Bru 24 with the hard side pull move"></textarea>
-    </label>
-
-    <div class="field">
-      <label class="field__label" for="number">Number <span class="optional">optional</span></label>
+    <div class="meta-pop meta-pop--number" id="numberEditor" hidden>
+      <label class="field__label" for="number">Number</label>
       <div class="numrow">
         <input id="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="24" autocomplete="off">
         <span class="field__hint" id="numberHint" hidden>Picked up from your note.</span>
@@ -2457,7 +2569,14 @@ function mergeIntoStore(store, incoming) {
     composerTitle: $('composerTitle'),
     composerWhere: $('composerWhere'),
     colours: $('colours'),
+    colourChip: $('colourChip'),
+    colourChipDisc: $('colourChipDisc'),
+    colourChipText: $('colourChipText'),
+    colourPicker: $('colourPicker'),
     colourHint: $('colourHint'),
+    numberChip: $('numberChip'),
+    numberChipText: $('numberChipText'),
+    numberEditor: $('numberEditor'),
     caption: $('caption'),
     number: $('number'),
     numberHint: $('numberHint'),
@@ -4669,6 +4788,31 @@ function mergeIntoStore(store, incoming) {
     els.colours.append(frag);
   }
 
+  /* Circuit and number are chips under the note. Each opens its own small
+     editor only when the note did not already supply the value. */
+  function closeMetaPopover({ focus = null } = {}) {
+    els.colourPicker.hidden = true;
+    els.numberEditor.hidden = true;
+    els.colourChip.setAttribute('aria-expanded', 'false');
+    els.numberChip.setAttribute('aria-expanded', 'false');
+    if (focus) focus.focus({ preventScroll: true });
+  }
+
+  function toggleMetaPopover(which) {
+    if (!state.draft) return;
+    const picker = which === 'colour' ? els.colourPicker : els.numberEditor;
+    const chip = which === 'colour' ? els.colourChip : els.numberChip;
+    const opening = picker.hidden;
+    closeMetaPopover();
+    if (!opening) return;
+    picker.hidden = false;
+    chip.setAttribute('aria-expanded', 'true');
+    if (which === 'number') {
+      els.number.focus({ preventScroll: true });
+      els.number.select();
+    }
+  }
+
   function selectColour(id, { picked = true } = {}) {
     if (!state.draft) return;
     state.draft.colour = id;
@@ -4677,6 +4821,7 @@ function mergeIntoStore(store, incoming) {
       state.draft.colourDetected = false;
     }
     syncColours();
+    if (picked) closeMetaPopover({ focus: els.colourChip });
   }
 
   function setNumber(value, { picked = true } = {}) {
@@ -4692,11 +4837,18 @@ function mergeIntoStore(store, incoming) {
   }
 
   function updateNumberHint() {
-    const guessed = state.draft
+    const guessed = Boolean(state.draft
       && !state.draft.numberPicked
       && state.draft.numberDetected
-      && state.draft.number;
+      && state.draft.number);
     els.numberHint.hidden = !guessed;
+    els.numberChip.classList.toggle('is-detected', guessed);
+    const number = state.draft && state.draft.number ? state.draft.number : '';
+    els.numberChipText.textContent = number || 'None';
+    els.numberChip.setAttribute(
+      'aria-label',
+      `Number: ${number || 'none'}${guessed ? ', picked up from your note' : ''}`,
+    );
   }
 
   function syncColours() {
@@ -4707,16 +4859,29 @@ function mergeIntoStore(store, incoming) {
       button.setAttribute('aria-checked', String(on));
     }
 
-    const guessed = state.draft && !state.draft.colourPicked && state.draft.colourDetected && selected
-      ? colourFor(selected)
-      : null;
+    const found = state.draft && selected ? colourFor(selected) : null;
+    const guessed = Boolean(state.draft && !state.draft.colourPicked && state.draft.colourDetected && selected);
+    const look = lookFor(found);
+    els.colourChipDisc.style.setProperty(
+      '--chip-bg',
+      selected
+        ? look.bg
+        : 'repeating-linear-gradient(135deg, var(--hatch-a) 0 3px, var(--hatch-b) 3px 6px)',
+    );
+    els.colourChipText.textContent = selected ? look.label : OFF_PISTE;
+    els.colourChip.classList.toggle('is-detected', guessed);
+    els.colourChip.setAttribute(
+      'aria-label',
+      `Circuit colour: ${selected ? look.label : OFF_PISTE}${guessed ? ', picked up from your note' : ''}`,
+    );
     els.colourHint.hidden = !guessed;
-    els.colourHint.textContent = guessed ? `Picked up ${guessed.label} from your note.` : '';
+    els.colourHint.textContent = guessed ? `Picked up ${look.label} from your note.` : '';
     renderMarkers();
   }
 
   function openComposer(x, y, source, snapped = false) {
     closePlanMenu();
+    closeMetaPopover();
     const last = state.pins[state.pins.length - 1];
     const inherit = !source && last && last.colour && last.number ? last : null;
     const colourBase = source ? source.colour : inherit ? inherit.colour : null;
@@ -4777,6 +4942,7 @@ function mergeIntoStore(store, incoming) {
     state.editing = false;
     state.editingIndex = null;
     state.composing = false;
+    closeMetaPopover();
     stopPicking();
     render();
     flushRemoteChange();
@@ -5432,6 +5598,15 @@ function mergeIntoStore(store, incoming) {
     els.viewport.addEventListener('dblclick', (event) => event.preventDefault());
 
     els.pinForm.addEventListener('submit', submitPin);
+    els.colourChip.addEventListener('click', () => toggleMetaPopover('colour'));
+    els.numberChip.addEventListener('click', () => toggleMetaPopover('number'));
+    els.caption.addEventListener('focus', () => closeMetaPopover());
+    els.composer.addEventListener('cancel', (event) => {
+      if (els.colourPicker.hidden && els.numberEditor.hidden) return;
+      event.preventDefault();
+      const chip = els.colourPicker.hidden ? els.numberChip : els.colourChip;
+      closeMetaPopover({ focus: chip });
+    });
     els.caption.addEventListener('input', () => {
       if (!state.draft) return;
       if (!state.draft.colourPicked) {

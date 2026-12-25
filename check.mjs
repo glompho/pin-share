@@ -444,7 +444,31 @@ check('murple is purple + mint',
   swatches.murple);
 check('two-tone discs paint the full border box', swatches.origin === 'border-box', swatches.origin);
 
+await page.click('#colourChip');
+const colourPickerOpen = await page.evaluate(() => ({
+  hidden: document.getElementById('colourPicker').hidden,
+  expanded: document.getElementById('colourChip').getAttribute('aria-expanded'),
+  noteFirst: document.getElementById('pinForm').querySelector('textarea, input')?.id === 'caption',
+  numberHidden: document.getElementById('numberEditor').hidden,
+  chips: [document.getElementById('colourChipText').textContent, document.getElementById('numberChipText').textContent],
+}));
+check('the note is the first field, with circuit and number as chips',
+  colourPickerOpen.noteFirst && colourPickerOpen.numberHidden
+    && colourPickerOpen.chips.join('/') === 'Off-piste/None',
+  JSON.stringify(colourPickerOpen));
+check('a chip opens its editor only when asked',
+  !colourPickerOpen.hidden && colourPickerOpen.expanded === 'true',
+  JSON.stringify(colourPickerOpen));
 await page.click('[data-colour="green"]');
+const colourPickerClosed = await page.evaluate(() => ({
+  hidden: document.getElementById('colourPicker').hidden,
+  expanded: document.getElementById('colourChip').getAttribute('aria-expanded'),
+  chip: document.getElementById('colourChipText').textContent,
+}));
+check('choosing a swatch fills the chip and closes the palette',
+  colourPickerClosed.hidden && colourPickerClosed.expanded === 'false'
+    && colourPickerClosed.chip === 'Green',
+  JSON.stringify(colourPickerClosed));
 await page.type('#caption', 'The good crimp');
 await page.click('#savePin');
 await new Promise((r) => setTimeout(r, 350));
@@ -503,8 +527,13 @@ const detected = await page.evaluate(() => ({
   number: document.getElementById('number').value,
   numberHint: document.getElementById('numberHint').hidden ? '' : document.getElementById('numberHint').textContent,
   draftNumber: document.querySelector('.pin--draft .pin__num')?.textContent || '',
+  chips: [document.getElementById('colourChipText').textContent, document.getElementById('numberChipText').textContent],
+  detectedChips: document.querySelectorAll('.meta-chip.is-detected').length,
 }));
 check('note names Irn Bru → swatch selected', detected.selected === 'irn-bru', String(detected.selected));
+check('the note fills both chips and marks them as picked up from it',
+  detected.chips.join('/') === 'Irn Bru/24' && detected.detectedChips === 2,
+  JSON.stringify(detected));
 check('detection is explained', /Irn Bru/.test(detected.hint), detected.hint);
 check('note supplies the first number', detected.number === '24', detected.number);
 check('the number is explained', /note/.test(detected.numberHint), detected.numberHint);
@@ -534,6 +563,7 @@ check('number survives the round-trip',
   JSON.stringify(numberedRoundTrip));
 
 await openComposerAt(0.5, 0.55);
+await page.click('#colourChip');
 await page.click('[data-colour=""]');
 await page.type('#caption', 'Blue 12');
 const explicit = await page.evaluate(() => ({
@@ -560,7 +590,15 @@ check('deleting the word returns to off-piste', cleared.selected === '' && clear
 
 /* 4c — a typed number is never overwritten by the note */
 await openComposerAt(0.65, 0.5);
-await page.click('#number');
+await page.click('#numberChip');
+const numberEditorOpen = await page.evaluate(() => ({
+  hidden: document.getElementById('numberEditor').hidden,
+  expanded: document.getElementById('numberChip').getAttribute('aria-expanded'),
+  focused: document.activeElement.id,
+}));
+check('the number chip opens its small editor and focuses the field',
+  !numberEditorOpen.hidden && numberEditorOpen.expanded === 'true' && numberEditorOpen.focused === 'number',
+  JSON.stringify(numberEditorOpen));
 await page.type('#number', '7');
 await page.type('#caption', 'murple 24');
 const manualNumber = await page.evaluate(() => ({
@@ -568,8 +606,12 @@ const manualNumber = await page.evaluate(() => ({
   hint: document.getElementById('numberHint').hidden,
   colour: document.querySelector('.colour.is-selected')?.dataset.colour,
   draft: document.querySelector('.pin--draft .pin__num')?.textContent || '',
+  numberChip: document.getElementById('numberChipText').textContent,
+  editorHidden: document.getElementById('numberEditor').hidden,
 }));
 check('a typed number wins over the note', manualNumber.number === '7' && manualNumber.draft === '7', JSON.stringify(manualNumber));
+check('typing in the note closes the number editor and keeps the typed value',
+  manualNumber.editorHidden && manualNumber.numberChip === '7', JSON.stringify(manualNumber));
 check('a typed number is not flagged as detected', manualNumber.hint);
 check('the colour is still picked up', manualNumber.colour === 'murple', String(manualNumber.colour));
 

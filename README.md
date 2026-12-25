@@ -15,8 +15,9 @@ or thirty-four, add problems and numbers, and send the URL.
 plan and the font are inlined, and the pins live in the URL.
 
 1. Tap a spot on the plan to drop a pin (or press **Drop a pin** / **Add pin**).
-2. Optionally pick a circuit colour and add a note. If you don't pick a colour, one named
-   in the note is used; the first number in the note fills the **Number** field.
+2. Optionally add a note. Circuit and number sit under it as chips: a circuit named in the
+   note or its first number fills them and marks them **note**. Tap a chip to pick another
+   colour or type a number yourself.
 3. **Add Pin** records it and copies the board's link — including which pin is selected.
    Send it. **Edit** then offers **Update Pin** instead.
 4. Tap a pin to select it and use the card's **‹ / ›** to walk the board; tap the pin
@@ -27,6 +28,9 @@ plan and the font are inlined, and the pins live in the URL.
 - Colours are the Works circuits: Blue, Green, Purple, Red, Irn Bru, Mint, Wasp, Murple
   (purple + mint) and Yellow — or **Off-piste**.
 - The area (“Barrel”, “Room of Doom”) is guessed from the nearest label and never stored.
+- **Notes lead, details follow.** The note is the first field. The circuit and number found
+  in it appear as chips marked **note**; open **Circuit** to choose a different colour or
+  **Number** to type one yourself. A choice you make is never overwritten by the note.
 - **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
   followed by Murple 25 — while a colour or number typed in the note still wins.
 - **The page is a drafting sheet.** The plan sits on a dotted survey grid in graphite ink;
@@ -169,7 +173,7 @@ test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (263)
+check.mjs                browser checks (269)
 check-edge.mjs           edge cases (45)
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
@@ -181,7 +185,7 @@ docs/                    screenshots
 npm ci
 npm test               # 45 unit tests, no browser needed
 npm run build
-npm run check          # 263 browser checks
+npm run check          # 269 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run check:commit   # the committing habits below
