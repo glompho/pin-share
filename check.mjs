@@ -121,6 +121,13 @@ const zoomed = await page.evaluate(() => ({
 check('zoom button zooms the plan', /scale\(2\.1\)/.test(zoomed.transform), zoomed.transform);
 check('pin keeps its size while zooming', Math.abs(Number(zoomed.pinScale) - 1 / 2.1) < 0.01, zoomed.pinScale);
 check('zoom controls stay visible once zoomed', zoomed.zoomVisible === '1', zoomed.zoomVisible);
+const zoomedRail = await page.evaluate(() => {
+  const saved = document.getElementById('savedBtn').getBoundingClientRect();
+  const zoom = document.querySelector('.zoom').getBoundingClientRect();
+  return { gap: Math.round(zoom.top - saved.bottom) };
+});
+check('the zoom column opens below the rail without covering it',
+  zoomedRail.gap >= 4 && zoomedRail.gap <= 8, JSON.stringify(zoomedRail));
 await page.click('#zoomFit');
 await new Promise((r) => setTimeout(r, 700));
 
@@ -403,7 +410,21 @@ await resetBoard();
 
 await page.goto(url, { waitUntil: 'load' });
 
-/* 4 — tap the plan, compose, create a link */
+const emptyRail = await page.evaluate(() => {
+  const tools = document.querySelector('.map-tools').getBoundingClientRect();
+  const saved = document.getElementById('savedBtn').getBoundingClientRect();
+  const zoom = getComputedStyle(document.querySelector('.zoom'));
+  return {
+    toolsGap: Math.round(window.innerHeight - tools.bottom),
+    savedGap: Math.round(window.innerHeight - saved.bottom),
+    zoomHidden: zoom.opacity === '0' && zoom.pointerEvents === 'none',
+  };
+});
+check('with an empty board the rail sits on the bottom edge, clear of hidden zoom controls',
+  emptyRail.toolsGap === 18 && emptyRail.savedGap === 18 && emptyRail.zoomHidden,
+  JSON.stringify(emptyRail));
+
+/* 4 - tap the plan, compose, create a link */
 const box = await page.evaluate(() => {
   const r = document.getElementById('stage').getBoundingClientRect();
   return { x: r.x, y: r.y, w: r.width, h: r.height };

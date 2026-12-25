@@ -173,7 +173,7 @@ test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (269)
+check.mjs                browser checks (271)
 check-edge.mjs           edge cases (45)
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
@@ -185,7 +185,7 @@ docs/                    screenshots
 npm ci
 npm test               # 45 unit tests, no browser needed
 npm run build
-npm run check          # 269 browser checks
+npm run check          # 271 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run check:commit   # the committing habits below
