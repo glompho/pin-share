@@ -99,8 +99,9 @@ plan and the font are inlined, and the pins live in the URL.
   (collections, and the board and display settings too if the file carries them), and
   **Export everything** writes all collections plus the current board and settings in one
   file. Both are plain buttons — no second dialog to answer.
-- **Pin size** — one button on the right cycles full pins → numbered dots → tiny numbered
-  dots. The choice is remembered. The numbered heads always use the small size.
+- **Pin size** — one button on the right switches full pins ↔ numbered dots. The choice is
+  remembered. The numbered heads always use the small size; on a crowded board (more than
+  eight pins) the dot markers shrink automatically so the plan stays readable.
 - **Markers** — each pin's number bubble keeps a remembered spot around its pin.
   Selecting a pin or adding another never shuffles the settled ones; a bubble only
   moves when it would overlap another, and the stem still points at the exact spot.

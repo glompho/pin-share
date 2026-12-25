@@ -730,8 +730,8 @@
 
     /* Put every remembered marker back before the next paint. Rebuilding the
        nodes is unavoidable (selection changes classes), but this way a pin's
-       bubble never flickers to its default spot first. Dots/tiny modes use
-       their own CSS, so only full pins carry the inline offsets. */
+       bubble never flickers to its default spot first. Dots mode uses its own
+       CSS, so only full pins carry the inline offsets. */
     if (state.pinMode === 'pin') {
       for (const el of built) {
         const spot = bubbleSpots.get(el.__pin);
@@ -2738,21 +2738,26 @@
     }
   }
 
-  /* Pin display: full pins, dots, or tiny numbered dots — one button cycles
-     through them, naming the mode it is on. */
+  /* Pin display: full pins or numbered dots - one button cycles between them,
+     naming the mode it is on. Crowded boards shrink the dots themselves, so
+     there is no third near-identical mode to cycle through. */
   const MODE_KEY = 'pinboard.pins.v1';
-  const PIN_MODES = ['pin', 'dot', 'tiny'];
+  const PIN_MODES = ['pin', 'dot'];
   const PIN_MODE_ICONS = {
     pin: '<path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/>',
     dot: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
-    tiny: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
   };
-  const PIN_MODE_LABELS = { pin: 'Full pins', dot: 'Dots', tiny: 'Tiny pins' };
+  const PIN_MODE_LABELS = { pin: 'Full pins', dot: 'Dots' };
+
+  /* Files and preferences saved before tiny pins was folded into dots still
+     carry its id; treat them as dots. */
+  function normalisePinMode(mode) {
+    return mode === 'dot' || mode === 'tiny' ? 'dot' : 'pin';
+  }
 
   function loadPinMode() {
     try {
-      const mode = localStorage.getItem(MODE_KEY);
-      return mode === 'dot' || mode === 'tiny' ? mode : 'pin';
+      return normalisePinMode(localStorage.getItem(MODE_KEY));
     } catch {
       return 'pin';
     }
@@ -2760,7 +2765,6 @@
 
   function applyPinMode() {
     els.markers.classList.toggle('markers--dots', state.pinMode === 'dot');
-    els.markers.classList.toggle('markers--tiny', state.pinMode === 'tiny');
     const label = `Pin size: ${PIN_MODE_LABELS[state.pinMode]}`;
     els.pinSizeBtn.setAttribute('aria-label', label);
     els.pinSizeBtn.title = label;
@@ -2771,12 +2775,13 @@
   }
 
   function setPinMode(mode) {
-    if (!PIN_MODES.includes(mode) || mode === state.pinMode) return;
-    state.pinMode = mode;
+    const next = normalisePinMode(mode);
+    if (!PIN_MODES.includes(next) || next === state.pinMode) return;
+    state.pinMode = next;
     applyPinMode();
-    if (mode === 'pin') placeBubbles(); else resetBubbleStyles();
+    if (next === 'pin') placeBubbles(); else resetBubbleStyles();
     try {
-      localStorage.setItem(MODE_KEY, mode);
+      localStorage.setItem(MODE_KEY, next);
     } catch {
       /* storage may be unavailable */
     }
