@@ -1425,19 +1425,37 @@ check('undo restores the pins and the collection',
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
 await idle();
+const col_beforeDelete = await page.evaluate(() => {
+  const row = document.querySelector('.collec.is-current');
+  const button = row.querySelector('.collec__inline .collec__delete');
+  const compact = row.classList.contains('is-compact');
+  return {
+    compact,
+    width: compact || !button ? 0 : Math.round(button.getBoundingClientRect().width),
+  };
+});
 await rowAction(page, '.collec.is-current', 'collec__delete');
 await idle();
 const col_armedDelete = await page.evaluate(() => {
   const row = document.querySelector('.collec.is-current');
   const button = [...row.querySelectorAll('.collec__delete')]
     .find((candidate) => candidate.getClientRects().length > 0);
+  const menu = row.querySelector('.collec__menu');
   return {
     text: button ? button.textContent : '',
     rows: document.querySelectorAll('.collec').length,
+    compact: row.classList.contains('is-compact'),
+    width: button ? Math.round(button.getBoundingClientRect().width) : 0,
+    menuShown: Boolean(menu) && getComputedStyle(menu).display !== 'none',
   };
 });
-check('deleting a collection asks first',
-  col_armedDelete.text === 'Delete?' && col_armedDelete.rows === 3, JSON.stringify(col_armedDelete));
+/* Arming Delete must not change the row's width enough to swap layouts. */
+const deleteLayoutKept = col_beforeDelete.compact
+  ? (col_armedDelete.compact && col_armedDelete.menuShown)
+  : (!col_armedDelete.compact && col_armedDelete.width === col_beforeDelete.width);
+check('deleting a collection asks first without changing the row layout',
+  col_armedDelete.text === 'Delete?' && col_armedDelete.rows === 3 && deleteLayoutKept,
+  JSON.stringify({ before: col_beforeDelete, after: col_armedDelete }));
 
 await rowAction(page, '.collec.is-current', 'collec__delete');
 await idle();

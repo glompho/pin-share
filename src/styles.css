@@ -782,6 +782,9 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 }
 .collec__act:hover { background: var(--paper-deep); }
 
+/* Keep the armed label the same width as Delete so arming never changes
+   whether the row fits on one line. */
+.collec__delete { min-width: 62px; }
 .collec__delete:hover { color: var(--accent-deep); border-color: var(--accent); }
 .collec__delete.is-armed { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
 
