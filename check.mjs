@@ -5,6 +5,12 @@ const session = await openBrowser();
 const browser = session.browser;
 const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+/* The checks care about states, not travel time. Reduced motion also keeps the
+   map's camera and marker placement immediate, so a settle is one turn of the
+   event loop rather than a fixed sleep. */
+await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+const idleOn = (target) => target.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+const idle = () => idleOn(page);
 
 const errors = [];
 const requests = [];
@@ -65,7 +71,7 @@ const rowAction = async (target, rowSelector, actionClass) => {
     if (more) more.click();
     return 'open';
   }, rowSelector, actionClass);
-  if (where === 'open') await new Promise((r) => setTimeout(r, 120));
+  if (where === 'open') await idleOn(target);
   if (where === 'menu' || where === 'open') {
     await target.click(`${rowSelector} .collec__menu .${actionClass}`);
   }
@@ -105,7 +111,7 @@ check('link → opens zoomed on the spot', /scale\(1\.45\)/.test(view.zoom), vie
 check('heading font is Excalifont', view.font.includes('Excalifont'), view.font);
 
 await page.click('#zoomFit');
-await new Promise((r) => setTimeout(r, 700));
+await idle();
 const fittedDesktop = await page.evaluate(() => {
   const zoom = getComputedStyle(document.querySelector('.zoom'));
   return {
@@ -122,7 +128,7 @@ check('zoom controls hide while the plan is at fit',
 /* At fit the key path still zooms, which brings the controls back. */
 await page.focus('#viewport');
 await page.keyboard.press('+');
-await new Promise((r) => setTimeout(r, 800));
+await idle();
 const peeked = await page.evaluate(() => {
   const zoom = getComputedStyle(document.querySelector('.zoom'));
   return {
@@ -136,7 +142,7 @@ check('zoom keys work while the controls are hidden',
   JSON.stringify(peeked));
 
 await page.click('#zoomIn');
-await new Promise((r) => setTimeout(r, 700));
+await idle();
 const zoomed = await page.evaluate(() => ({
   transform: document.getElementById('stage').style.transform,
   pinScale: getComputedStyle(document.getElementById('stage')).getPropertyValue('--pin-scale'),
@@ -153,7 +159,7 @@ const zoomedRail = await page.evaluate(() => {
 check('the zoom column opens below the rail without covering it',
   zoomedRail.gap >= 4 && zoomedRail.gap <= 8, JSON.stringify(zoomedRail));
 await page.click('#zoomFit');
-await new Promise((r) => setTimeout(r, 700));
+await idle();
 
 /* 2 - Places and Tidy sit directly in the tool rail */
 const labelsBefore = await page.evaluate(() => getComputedStyle(document.querySelector('.plan text')).opacity);
@@ -175,7 +181,7 @@ check('Places and Tidy are direct tool buttons, not a menu',
     && railTools.label === 'Hide Places' && railTools.tidyLabel === 'Tidy',
   JSON.stringify(railTools));
 await page.click('#labelsBtn');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const labelsAfter = await page.evaluate(() => ({
   opacity: getComputedStyle(document.querySelector('.plan text')).opacity,
   pressed: document.getElementById('labelsBtn').getAttribute('aria-pressed'),
@@ -187,7 +193,7 @@ check('labels toggle updates aria-pressed', labelsAfter.pressed === 'false', lab
 check('labels button offers to show them again',
   labelsAfter.label === 'Show Places' && labelsAfter.aria === 'Show Places', JSON.stringify(labelsAfter));
 await page.click('#labelsBtn');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const labelsBack = await page.evaluate(() => ({
   label: document.getElementById('labelsText').textContent,
   pressed: document.getElementById('labelsBtn').getAttribute('aria-pressed'),
@@ -220,7 +226,7 @@ check('one pin-size button replaces the segmented control',
 check('pins default to the full marker', pinMode.stem === 'block' && pinMode.display === 'block', JSON.stringify(pinMode));
 
 await page.click('#pinSizeBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const dotMode = await modeInfo();
 check('the button cycles to dots',
   dotMode.mode === 'dot' && dotMode.label === 'Dots' && dotMode.aria === 'Pin size: Dots'
@@ -228,7 +234,7 @@ check('the button cycles to dots',
   JSON.stringify(dotMode));
 
 await page.click('#pinSizeBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const tinyMode = await modeInfo();
 const tinyCard = await page.evaluate(() => !document.getElementById('card').hidden);
 check('the button cycles on to tiny pins',
@@ -239,7 +245,7 @@ check('tiny pins are small dots with the number in',
   JSON.stringify(tinyMode));
 
 await page.click('#pinSizeBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const backToPins = await modeInfo();
 check('the cycle wraps back to full pins',
   backToPins.mode === 'pin' && backToPins.stem === 'block', JSON.stringify(backToPins));
@@ -266,7 +272,7 @@ const findPlacement = await page.evaluate(() => {
 });
 check('find pin sits in the card actions', findPlacement.inCard && findPlacement.inActions && !findPlacement.inTools, JSON.stringify(findPlacement));
 await page.click('#locateBtn');
-await new Promise((r) => setTimeout(r, 700));
+await idle();
 const found = await page.evaluate(() => {
   const dot = document.querySelector('.pin__dot').getBoundingClientRect();
   return {
@@ -299,7 +305,7 @@ check('no hash → default title', landing.title === 'Pinboard — The Climbing 
    board saves as you go. */
 await page.goto(`${url}#pins=5109,4714,murple,24,Resume+me`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const resumed = await page.evaluate(() => ({
@@ -316,7 +322,7 @@ await page.goto(url, { waitUntil: 'load' });
 /* 3b — the card can be tucked away and brought back */
 await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 350));
+await idle();
 await page.click('#cardHide');
 const hiddenCard = await page.evaluate(() => ({
   card: document.getElementById('card').hidden,
@@ -354,15 +360,15 @@ check('focus follows the toggle', hiddenCard.focus === 'cardShow' && restoredCar
    the counter answer the tap, not the panel. */
 await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp;3100,6200,green,7`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 await page.click('#cardHide');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const secondBubble = await page.evaluate(() => {
   const r = document.querySelectorAll('.pin__bubble')[1].getBoundingClientRect();
   return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
 });
 await page.mouse.click(secondBubble.x, secondBubble.y);
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const keptAway = await page.evaluate(() => ({
   card: document.getElementById('card').hidden,
   show: !document.getElementById('cardShow').hidden,
@@ -375,7 +381,7 @@ check('a collapsed card stays collapsed when another pin is picked',
 
 /* Saving a pin is not a request for the card either. */
 await page.click('#addBtn');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const addSpot = await page.evaluate(() => {
   const vp = document.getElementById('viewport').getBoundingClientRect();
   return { x: Math.round(vp.left + vp.width * 0.5), y: Math.round(vp.top + vp.height * 0.55) };
@@ -383,7 +389,7 @@ const addSpot = await page.evaluate(() => {
 await page.mouse.click(addSpot.x, addSpot.y);
 await page.waitForSelector('#composer[open]');
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 600));
+await idle();
 const savedAway = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   card: document.getElementById('card').hidden,
@@ -405,13 +411,13 @@ check('Tidy appears directly in the rail once there are two pins',
    the selection in the link all go. */
 await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp;3100,6200,green,7`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 450));
+await idle();
 const emptyPlan = await page.evaluate(() => {
   const vp = document.getElementById('viewport').getBoundingClientRect();
   return { x: Math.round(vp.left + vp.width * 0.78), y: Math.round(vp.top + vp.height * 0.28) };
 });
 await page.mouse.click(emptyPlan.x, emptyPlan.y);
-await new Promise((r) => setTimeout(r, 450));
+await idle();
 const letGo = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   selected: document.querySelectorAll('.pin.is-selected').length,
@@ -524,7 +530,7 @@ check('choosing a swatch fills the chip and closes the palette',
   JSON.stringify(colourPickerClosed));
 await page.type('#caption', 'The good crimp');
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 350));
+await idle();
 
 const created = await page.evaluate(() => {
   const hash = location.hash;
@@ -573,7 +579,7 @@ const untouched = await page.evaluate(() => ({
 check('composer starts on off-piste', untouched.selected === '' && untouched.hint);
 
 await page.type('#caption', 'Irn Bru 24 with the hard side pull move');
-await new Promise((r) => setTimeout(r, 120));
+await idle();
 const detected = await page.evaluate(() => ({
   selected: document.querySelector('.colour.is-selected')?.dataset.colour,
   hint: document.getElementById('colourHint').hidden ? '' : document.getElementById('colourHint').textContent,
@@ -593,7 +599,7 @@ check('the number is explained', /note/.test(detected.numberHint), detected.numb
 check('the number shows on the draft pin', detected.draftNumber === '24', detected.draftNumber);
 
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 350));
+await idle();
 const detectedHash = await page.evaluate(() => location.hash);
 const detectedFields = detectedHash.replace(/^#pins=/, '').split(';')[0].split(',');
 check('detected colour travels in the link', detectedFields[2] === 'irn-bru', detectedHash);
@@ -627,7 +633,7 @@ check('an explicit off-piste is never overridden', explicit.selected === '' && e
 
 await openComposerAt(0.55, 0.45);
 await page.type('#caption', 'Blue 12');
-await new Promise((r) => setTimeout(r, 120));
+await idle();
 const pickedUp = await page.evaluate(() => document.querySelector('.colour.is-selected')?.dataset.colour);
 await page.evaluate(() => {
   const field = document.getElementById('caption');
@@ -679,7 +685,7 @@ const keptNumber = await page.evaluate(() => ({
 }));
 check('removing the digits leaves the typed number', keptNumber.number === '7', JSON.stringify(keptNumber));
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 350));
+await idle();
 const manualHash = await page.evaluate(() => location.hash);
 const manualFields = manualHash.replace(/^#pins=/, '').split(';')[0].split(',');
 check('typed number travels in the link',
@@ -740,7 +746,7 @@ const spot = await page.evaluate(() => {
 });
 await page.mouse.click(spot.x, spot.y);
 await page.waitForSelector('#composer[open]');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const edit = await page.evaluate(() => ({
   title: document.getElementById('composerTitle').textContent,
   caption: document.getElementById('caption').value,
@@ -753,7 +759,7 @@ check('edit → button says update', edit.button === 'Update Pin', edit.button);
 
 await page.evaluate(() => { document.getElementById('caption').value = 'Moved to the good hold'; });
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 350));
+await idle();
 const moved = await page.evaluate(() => {
   const fields = location.hash.replace(/^#pins=/, '').split(';')[0].split(',');
   return {
@@ -782,7 +788,7 @@ const kb = await page.evaluate(() => ({
 }));
 check('keyboard → Enter on the map opens the composer', kb.open && kb.title === 'Drop a pin');
 await page.keyboard.press('Escape');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const kbClosed = await page.evaluate(() => ({
   open: document.getElementById('composer').open,
   draft: document.querySelectorAll('.pin--draft').length,
@@ -831,7 +837,7 @@ await page.waitForFunction(
   () => !document.getElementById('stage').classList.contains('is-animating'),
   { timeout: 4000 },
 );
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const boardBubbles = await page.evaluate(() => {
   const pins = [...document.querySelectorAll('.pin')];
   const bubbles = pins.map((pin) => {
@@ -926,11 +932,11 @@ check('board → marker bubbles keep clear of the walls',
 
 /* the board in dots mode (used by the README) */
 await page.click('#pinSizeBtn');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 await shot('dots.png');
 await page.click('#pinSizeBtn');
 await page.click('#pinSizeBtn');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 
 /* Where the platform can share files, the share sheet gets a per-pin image. */
 await page.evaluate(() => {
@@ -970,6 +976,7 @@ const shareChrome = () => page.evaluate(() => ({
 
 const sheetPage = await browser.newPage();
 await sheetPage.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+await sheetPage.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 await sheetPage.evaluateOnNewDocument(() => {
   Object.defineProperty(navigator, 'share', { value: () => Promise.resolve(), configurable: true });
 });
@@ -988,6 +995,7 @@ await sheetPage.close();
 
 const plainPage = await browser.newPage();
 await plainPage.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+await plainPage.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 await plainPage.evaluateOnNewDocument(() => {
   Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
 });
@@ -1005,14 +1013,14 @@ check('without a share sheet the button becomes Copy link',
   JSON.stringify(noSheet));
 await plainPage.close();
 
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 await page.evaluate(() => document.activeElement?.blur());
 await shot('board.png');
 
 await page.click('#problemsBtn');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const list = await page.evaluate(() => ({
   inCard: !document.getElementById('cardList').hidden && document.getElementById('cardDetails').hidden,
   modal: Boolean(document.getElementById('problems')),
@@ -1057,15 +1065,15 @@ await shot('card-list.png');
 
 await page.evaluate(() => { navigator.share = undefined; });
 await page.click('#shareBtn');
-await new Promise((r) => setTimeout(r, 600));
+await idle();
 const listCopyToast = await page.evaluate(() => document.getElementById('toastText').textContent);
 check('list → share falls back to copy', /Link copied/.test(listCopyToast), listCopyToast);
 
 await page.evaluate(() => document.getElementById('problemsBtn').click());
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 
 await page.evaluate(() => document.querySelectorAll('.problem')[2].click());
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const jumped = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   backToDetails: !document.getElementById('cardDetails').hidden && document.getElementById('cardList').hidden,
@@ -1093,7 +1101,7 @@ check('a link reopens on the selected pin',
 
 /* adding a fourth pin from the tools */
 await page.click('#addBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const tap = await page.evaluate(() => {
   const r = document.getElementById('viewport').getBoundingClientRect();
   return { x: r.left + r.width * 0.6, y: r.top + r.height * 0.3 };
@@ -1102,7 +1110,7 @@ await page.mouse.click(tap.x, tap.y);
 await page.waitForSelector('#composer[open]');
 await page.type('#caption', 'Blue 9');
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 450));
+await idle();
 const added = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   tuples: location.hash.replace(/^#pins=/, '').split(';').length,
@@ -1118,7 +1126,7 @@ check('add → the pin counter follows', added.count === '4 / 4', added.count);
 await page.click('#removeBtn');
 const armedText = await page.evaluate(() => document.getElementById('removeBtn').textContent);
 await page.click('#removeBtn');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const removed = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   tuples: location.hash.replace(/^#pins=/, '').split(';').length,
@@ -1132,7 +1140,7 @@ check('remove → selection moves to a neighbour', Boolean(removed.title), remov
 await resetBoard();
 await page.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 
 const col_opened = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
@@ -1148,7 +1156,7 @@ check('the link collection is named for what it is',
 /* A reload of the same link is the same collection, not a duplicate. */
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const col_reloaded = await page.evaluate(() =>
   JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.length);
 check('reloading the same link keeps one collection', col_reloaded === 1, String(col_reloaded));
@@ -1165,7 +1173,7 @@ const col_editSpot = await page.evaluate(() => {
 await page.mouse.click(col_editSpot.x, col_editSpot.y);
 await page.waitForSelector('#composer[open]');
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 600));
+await idle();
 const col_autosaved = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   const current = store.items.find((entry) => entry.id === store.current);
@@ -1176,7 +1184,7 @@ check('editing saves the collection without asking',
 
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const col_sheet = await page.evaluate(() => ({
   rows: [...document.querySelectorAll('.collec')].map((el) => ({
     name: el.querySelector('.collec__name').textContent,
@@ -1206,7 +1214,7 @@ check('a row with room shows Rename and Delete directly on the line',
   JSON.stringify(col_inline));
 
 await page.click('#newCollectionBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const col_prompt = await page.evaluate(() => {
   const form = document.getElementById('newCollectionForm');
   const input = document.getElementById('newCollectionName');
@@ -1230,7 +1238,7 @@ await shot('saved.png');
 
 await page.keyboard.press('Backspace');
 await page.keyboard.press('Enter');
-await new Promise((r) => setTimeout(r, 150));
+await idle();
 const col_blank = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   return {
@@ -1245,7 +1253,7 @@ check('an empty name keeps the prompt open',
 
 await page.type('#newCollectionName', 'Project board');
 await page.keyboard.press('Enter');
-await new Promise((r) => setTimeout(r, 600));
+await idle();
 const col_created = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   return {
@@ -1264,9 +1272,9 @@ check('choosing a collection closes the sheet', !col_created.open);
 
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 await page.click('.collec.is-current .collec__inline .collec__rename-act');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const col_renaming = await page.evaluate(() => {
   const input = document.querySelector('.collec__rename');
   return { present: Boolean(input), focused: document.activeElement === input };
@@ -1276,18 +1284,18 @@ check('rename happens in the row itself', col_renaming.present && col_renaming.f
 await page.click('.collec__rename', { clickCount: 3 });
 await page.type('.collec__rename', 'Sunday session');
 await page.keyboard.press('Enter');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const col_named = await page.evaluate(() =>
   JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.map((entry) => entry.name));
 check('the typed name is kept', col_named.includes('Sunday session'), JSON.stringify(col_named));
 
 /* A name too long to share its line with the buttons tucks them behind ⋯. */
 await page.click('.collec.is-current .collec__inline .collec__rename-act');
-await new Promise((r) => setTimeout(r, 150));
+await idle();
 await page.click('.collec__rename', { clickCount: 3 });
 await page.type('.collec__rename', 'W'.repeat(40));
 await page.keyboard.press('Enter');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const col_compact = await page.evaluate(() => {
   const row = document.querySelector('.collec.is-current');
   const inline = row.querySelector('.collec__inline');
@@ -1300,7 +1308,7 @@ const col_compact = await page.evaluate(() => {
 check('when the name leaves no room, actions tuck behind the more button',
   col_compact.moreShown && col_compact.inlineHidden, JSON.stringify(col_compact));
 await page.click('.collec.is-current .collec__more');
-await new Promise((r) => setTimeout(r, 150));
+await idle();
 const col_tucked = await page.evaluate(() => {
   const menu = document.querySelector('.collec.is-current .collec__menu');
   return {
@@ -1311,7 +1319,7 @@ const col_tucked = await page.evaluate(() => {
 check('the more button opens the tucked-away actions',
   col_tucked.shown && col_tucked.actions.join('|') === 'Rename|Delete', JSON.stringify(col_tucked));
 await page.click('.collec.is-current .collec__more');
-await new Promise((r) => setTimeout(r, 120));
+await idle();
 
 /* Opening another collection replaces the board; nothing is lost, because the
    one being left was already saved. */
@@ -1320,7 +1328,7 @@ await page.evaluate(() => {
   const other = rows.find((el) => !el.classList.contains('is-current'));
   other.querySelector('.collec__body').click();
 });
-await new Promise((r) => setTimeout(r, 700));
+await idle();
 const col_switched = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   hash: location.hash,
@@ -1332,9 +1340,9 @@ check('the sheet closes once a collection is open', !col_switched.open);
 
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 await page.click('#duplicateBtn');
-await new Promise((r) => setTimeout(r, 600));
+await idle();
 const col_copied = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   const current = store.items.find((entry) => entry.id === store.current);
@@ -1346,9 +1354,9 @@ check('Duplicate copies the current collection',
 /* 6c2 — start again asks inside the sheet, and is undoable */
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 await page.click('#startAgainBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const col_asked = await page.evaluate(() => ({
   shown: !document.getElementById('startAgainAsk').hidden,
   text: document.getElementById('startAgainText').textContent,
@@ -1360,7 +1368,7 @@ check('start again asks in the sheet, not in another dialog',
 check('the question says what will be cleared', /Clear all 3 pins/.test(col_asked.text), col_asked.text);
 
 await page.click('#startAgainYes');
-await new Promise((r) => setTimeout(r, 600));
+await idle();
 const col_cleared = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   const current = store.items.find((entry) => entry.id === store.current);
@@ -1378,7 +1386,7 @@ check('start again empties the collection but keeps it',
 check('clearing is undoable from the toast', /cleared/i.test(col_cleared.toast), col_cleared.toast);
 
 await page.click('#toastAction');
-await new Promise((r) => setTimeout(r, 700));
+await idle();
 const col_restoredBoard = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   const current = store.items.find((entry) => entry.id === store.current);
@@ -1390,9 +1398,9 @@ check('undo restores the pins and the collection',
 
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 await rowAction(page, '.collec.is-current', 'collec__delete');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const col_armedDelete = await page.evaluate(() => {
   const row = document.querySelector('.collec.is-current');
   const button = [...row.querySelectorAll('.collec__delete')]
@@ -1406,7 +1414,7 @@ check('deleting a collection asks first',
   col_armedDelete.text === 'Delete?' && col_armedDelete.rows === 3, JSON.stringify(col_armedDelete));
 
 await rowAction(page, '.collec.is-current', 'collec__delete');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const col_deleted = await page.evaluate(() => ({
   rows: document.querySelectorAll('.collec').length,
   status: document.getElementById('collectionsStatusText').textContent,
@@ -1415,7 +1423,7 @@ check('confirming deletes the collection',
   col_deleted.rows === 2 && /Deleted/.test(col_deleted.status), JSON.stringify(col_deleted));
 
 await page.click('#collectionsUndo');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const col_undeleted = await page.evaluate(() => ({
   rows: document.querySelectorAll('.collec').length,
   status: document.getElementById('collectionsStatusText').textContent,
@@ -1428,7 +1436,7 @@ await page.evaluate(() => document.getElementById('collections').close());
 await resetBoard();
 await page.goto(`${url}#pins=5109,4714,murple,24,Only`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 
 await page.evaluate(() => {
   window.__downloads = [];
@@ -1447,7 +1455,7 @@ await page.evaluate(() => {
 
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const col_files = await page.evaluate(() => ({
   buttons: [...document.querySelectorAll('.collections__files button')].map((b) => b.textContent.trim()),
   dialogs: document.querySelectorAll('dialog[open]').length,
@@ -1457,7 +1465,7 @@ check('files are plain buttons in the sheet',
   JSON.stringify(col_files));
 
 await page.click('#exportAllBtn');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const col_exportedAll = await page.evaluate(async () => {
   const blob = window.__exportBlobs[window.__exportBlobs.length - 1];
   const payload = blob ? JSON.parse(await blob.text()) : null;
@@ -1489,7 +1497,7 @@ const col_sendFile = async (payload) => {
     input.files = dt.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
   }, JSON.stringify(payload));
-  await new Promise((r) => setTimeout(r, 500));
+  await idle();
 };
 
 await col_sendFile({
@@ -1545,7 +1553,7 @@ await page.evaluate(() => {
   }
 });
 await page.click('#labelsBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 
 /* 6c3b - importing a changed collection under the same id keeps both versions */
 await resetBoard();
@@ -1565,9 +1573,9 @@ const importOne = (caption) => page.evaluate((text) => {
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }, caption);
 await importOne('First version');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 await importOne('Second version');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const conflictImported = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   return {
@@ -1586,7 +1594,7 @@ check('the import result says the changed version became an imported copy',
   /imported copy/.test(conflictImported.status), conflictImported.status);
 
 await importOne('Second version');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const conflictAgain = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   return {
@@ -1612,11 +1620,11 @@ await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 await page.click('#newCollectionBtn');
-await new Promise((r) => setTimeout(r, 150));
+await idle();
 await page.click('#newCollectionYes');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const fullNew = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   return {
@@ -1634,7 +1642,7 @@ check('the refusal says why and leaves the current collection alone',
 
 await page.goto(`${url}#pins=7000,7000,wasp,7,From+a+link`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const fullLink = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   return {
@@ -1650,7 +1658,7 @@ check('the unsaved link board marks Saved as needing attention', fullLink.warnin
 
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const fullSheet = await page.evaluate(() => ({
   warningShown: !document.getElementById('collectionsWarning').hidden,
   warning: document.getElementById('collectionsWarning').textContent,
@@ -1660,13 +1668,13 @@ check('the sheet explains why the board is not in Saved',
 
 /* Delete one collection, then edit the link's board: it now has room to save. */
 await rowAction(page, '.collec', 'collec__delete');
-await new Promise((r) => setTimeout(r, 150));
+await idle();
 await rowAction(page, '.collec', 'collec__delete');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 await page.keyboard.press('Escape');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 await page.click('#editBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const editAt = await page.evaluate(() => {
   const r = document.getElementById('viewport').getBoundingClientRect();
   return { x: r.left + r.width * 0.62, y: r.top + r.height * 0.35 };
@@ -1674,7 +1682,7 @@ const editAt = await page.evaluate(() => {
 await page.mouse.click(editAt.x, editAt.y);
 await page.waitForSelector('#composer[open]');
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const fullSaved = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   const entry = store.items.find((item) => item.name === 'Shared collection');
@@ -1703,7 +1711,7 @@ await page.evaluate(() => {
 });
 await page.click('#removeBtn');
 await page.click('#removeBtn');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const failedWrite = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   return {
@@ -1719,7 +1727,7 @@ check('a failed save marks Saved and says not saved in the toast',
 
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const failedSheet = await page.evaluate(() => ({
   shown: !document.getElementById('collectionsWarning').hidden,
   text: document.getElementById('collectionsWarning').textContent,
@@ -1728,10 +1736,10 @@ check('the sheet says changes are not being saved and suggests an export',
   failedSheet.shown && /being saved/.test(failedSheet.text) && /Export/.test(failedSheet.text),
   failedSheet.text);
 await page.keyboard.press('Escape');
-await new Promise((r) => setTimeout(r, 150));
+await idle();
 await page.evaluate(() => window.__restoreSetItem());
 await page.click('#undoBtn');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const recovered = await page.evaluate(() => ({
   warning: document.getElementById('savedBtn').classList.contains('has-warning'),
   warningHidden: document.getElementById('collectionsWarning').hidden,
@@ -1755,6 +1763,7 @@ await page.goto(url, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const other = await browser.newPage();
 await other.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+await other.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 other.on('pageerror', (e) => errors.push(`other: ${e}`));
 other.on('console', (m) => { if (m.type() === 'error') errors.push(`other: ${m.text()}`); });
 await other.goto(url, { waitUntil: 'load' });
@@ -1763,12 +1772,12 @@ await other.waitForSelector('.pin');
 /* The other tab opens Beta, changing the shared current pointer. */
 await other.click('#savedBtn');
 await other.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 200));
+await idleOn(other);
 await other.evaluate(() => {
   const row = [...document.querySelectorAll('.collec')].find((item) => item.querySelector('.collec__name').textContent === 'Beta');
   row.querySelector('.collec__body').click();
 });
-await new Promise((r) => setTimeout(r, 600));
+await idleOn(other);
 const otherBeta = await other.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
   caption: document.getElementById('spotCaption').textContent,
@@ -1780,7 +1789,7 @@ check('the other tab opens Beta', otherBeta.caption === 'Beta pin', JSON.stringi
 await page.bringToFront();
 await page.click('#removeBtn');
 await page.click('#removeBtn');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const isolated = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   const alpha = store.items.find((entry) => entry.id === 'alpha');
@@ -1814,7 +1823,7 @@ await other.goto(url, { waitUntil: 'load' });
 await other.waitForSelector('.pin');
 await other.bringToFront();
 await other.click('#editBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idleOn(other);
 const otherSpot = await other.evaluate(() => {
   const r = document.getElementById('viewport').getBoundingClientRect();
   return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.4 };
@@ -1824,7 +1833,7 @@ await other.waitForSelector('#composer[open]');
 await other.click('#caption', { clickCount: 3 });
 await other.type('#caption', 'From other tab');
 await other.click('#savePin');
-await new Promise((r) => setTimeout(r, 600));
+await idleOn(other);
 await page.waitForFunction(() => document.getElementById('spotCaption').textContent === 'From other tab', { timeout: 4000 });
 const refreshed = await page.evaluate(() => ({
   caption: document.getElementById('spotCaption').textContent,
@@ -1843,11 +1852,11 @@ check('the refreshed board starts a fresh history and says where it came from',
    detaches it, so the next edit saves it as a new collection. */
 await other.click('#savedBtn');
 await other.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 200));
+await idleOn(other);
 await rowAction(other, '.collec.is-current', 'collec__delete');
-await new Promise((r) => setTimeout(r, 150));
+await idleOn(other);
 await rowAction(other, '.collec.is-current', 'collec__delete');
-await new Promise((r) => setTimeout(r, 400));
+await idleOn(other);
 await page.waitForFunction(() => document.getElementById('savedBtn').classList.contains('has-warning'), { timeout: 4000 });
 const detached = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
@@ -1868,7 +1877,7 @@ check('the detached board says the collection went and warns it is not saved',
 
 await page.bringToFront();
 await page.click('#addBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const newSpot = await page.evaluate(() => {
   const r = document.getElementById('viewport').getBoundingClientRect();
   return { x: r.left + r.width * 0.68, y: r.top + r.height * 0.32 };
@@ -1876,7 +1885,7 @@ const newSpot = await page.evaluate(() => {
 await page.mouse.click(newSpot.x, newSpot.y);
 await page.waitForSelector('#composer[open]');
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const resaved = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   const entry = store.items[0];
@@ -1909,7 +1918,7 @@ const seedTwoTabs = async (caption) => {
 const editPinOn = async (target, caption) => {
   await target.bringToFront();
   await target.click('#editBtn');
-  await new Promise((r) => setTimeout(r, 200));
+  await idleOn(target);
   const spot = await target.evaluate(() => {
     const r = document.getElementById('viewport').getBoundingClientRect();
     return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.4 };
@@ -1919,13 +1928,13 @@ const editPinOn = async (target, caption) => {
   await target.click('#caption', { clickCount: 3 });
   await target.type('#caption', caption);
   await target.click('#savePin');
-  await new Promise((r) => setTimeout(r, 600));
+  await idleOn(target);
 };
 
 await seedTwoTabs('Base');
 await page.bringToFront();
 await page.click('#editBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const roomSpot = await page.evaluate(() => {
   const r = document.getElementById('viewport').getBoundingClientRect();
   return { x: r.left + r.width * 0.45, y: r.top + r.height * 0.45 };
@@ -1942,7 +1951,7 @@ check('a change in the other tab is noticed while the composer is open',
 
 await page.bringToFront();
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 await page.waitForFunction(() => /another tab/i.test(document.getElementById('toastText').textContent), { timeout: 4000 });
 const conflictSave = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
@@ -1967,7 +1976,7 @@ check('the toast explains that the edit went into a copy',
 await seedTwoTabs('Base');
 await page.bringToFront();
 await page.click('#editBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 await page.mouse.click(roomSpot.x, roomSpot.y);
 await page.waitForSelector('#composer[open]');
 await page.click('#caption', { clickCount: 3 });
@@ -1983,7 +1992,7 @@ await page.evaluate(() => {
   };
 });
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 600));
+await idle();
 const failedConflict = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   return {
@@ -2011,14 +2020,14 @@ await seedTwoTabs('Stay');
 await other.bringToFront();
 await other.click('#savedBtn');
 await other.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 200));
+await idleOn(other);
 await rowAction(other, '.collec.is-current', 'collec__delete');
-await new Promise((r) => setTimeout(r, 150));
+await idleOn(other);
 await rowAction(other, '.collec.is-current', 'collec__delete');
-await new Promise((r) => setTimeout(r, 400));
+await idleOn(other);
 await page.waitForFunction(() => document.getElementById('savedBtn').classList.contains('has-warning'), { timeout: 4000 });
 await other.click('#collectionsUndo');
-await new Promise((r) => setTimeout(r, 400));
+await idleOn(other);
 await page.waitForFunction(() => !document.getElementById('savedBtn').classList.contains('has-warning'), { timeout: 4000 });
 const reattached = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
@@ -2031,7 +2040,7 @@ check('undoing the other tab’s deletion reconnects the detached board',
 await page.bringToFront();
 await page.click('#removeBtn');
 await page.click('#removeBtn');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const rejoined = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   return { items: store.items.length, id: store.items[0] && store.items[0].id, pins: store.items[0] && store.items[0].pins.length };
@@ -2045,7 +2054,7 @@ await resetBoard();
 /* 6d - a new pin continues the last numbered circuit */
 const addPinAt = async (fx, fy) => {
   await page.click('#addBtn');
-  await new Promise((r) => setTimeout(r, 200));
+  await idle();
   const at = await page.evaluate((rx, ry) => {
     const r = document.getElementById('viewport').getBoundingClientRect();
     return { x: r.left + r.width * rx, y: r.top + r.height * ry };
@@ -2067,7 +2076,7 @@ check('new pin inherits the last colour', inherited.colour === 'murple', inherit
 check('new pin counts the number up', inherited.number === '25', inherited.number);
 check('inherited values are not flagged as detected', !inherited.hint);
 await page.click('#savePin');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const chained = await page.evaluate(() => location.hash);
 check('the chain writes both pins', /murple,24,/.test(chained) && /murple,25,/.test(chained), chained);
 
@@ -2114,7 +2123,7 @@ await page.waitForFunction(() => !document.getElementById('shareBtn').hidden, { 
    (Deleting navigator.share does nothing — it is on the prototype — so shadow it.) */
 await page.evaluate(() => { navigator.share = undefined; });
 await page.click('#shareBtn');
-await new Promise((r) => setTimeout(r, 1500));
+await page.waitForFunction(() => /long/i.test(document.getElementById('toast').textContent), { timeout: 5000 });
 const longToast = await page.evaluate(() => document.getElementById('toast').textContent);
 check('long links warn when copied', /long/i.test(longToast), longToast);
 await page.evaluate(() => { navigator.share = undefined; });
@@ -2127,7 +2136,7 @@ check('no console errors', errors.length === 0, errors.join(' | '));
 /* 8 — mobile */
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const mobile = await page.evaluate(() => {
   const card = document.getElementById('card').getBoundingClientRect();
   const dot = document.querySelector('.pin__dot').getBoundingClientRect();
@@ -2166,7 +2175,7 @@ check('mobile → zoom controls stay inside the screen', zoomPosition.right >= 0
 check('mobile → zoom controls clear the card', zoomPosition.bottom < zoomPosition.cardTop, JSON.stringify(zoomPosition));
 
 await page.click('#addBtn');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const pickingChrome = await page.evaluate(() => {
   const zoom = document.querySelector('.zoom').getBoundingClientRect();
   const pickbar = document.getElementById('pickbar').getBoundingClientRect();
@@ -2176,11 +2185,11 @@ const pickingChrome = await page.evaluate(() => {
 });
 check('mobile → picking bar clears the zoom controls', pickingChrome.picking && !pickingChrome.overlap, JSON.stringify(pickingChrome));
 await page.click('#pickCancel');
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 await shot('mobile.png');
 
 await page.click('#zoomFit');
-await new Promise((r) => setTimeout(r, 750));
+await idle();
 /* L — the zoom controls only appear once the plan is zoomed in. A wheel zoom
    started from fit peeks them in, then the zoomed state keeps them. */
 await page.evaluate(() => {
@@ -2189,7 +2198,7 @@ await page.evaluate(() => {
 });
 const wheelAt = await page.evaluate(() => window.__wheelAt);
 await page.mouse.move(wheelAt.x, wheelAt.y);
-await page.mouse.wheel({ deltaY: -300 });await new Promise((r) => setTimeout(r, 750));
+await page.mouse.wheel({ deltaY: -300 });await idle();
 const zoomedChrome = await page.evaluate(() => {
   const zoom = getComputedStyle(document.querySelector('.zoom'));
   return { zoomed: document.body.classList.contains('is-zoomed'), opacity: zoom.opacity, pointer: zoom.pointerEvents };
@@ -2199,7 +2208,7 @@ check('mobile → zoom controls return once zoomed in',
   JSON.stringify(zoomedChrome));
 
 await page.click('#zoomFit');
-await new Promise((r) => setTimeout(r, 2400));
+await idle();
 const fitted = await page.evaluate(() => {
   const card = document.getElementById('card').getBoundingClientRect();
   const stage = document.getElementById('stage').getBoundingClientRect();
@@ -2237,7 +2246,7 @@ check('mobile → the card opens as a summary line',
 const peekBottom = await page.evaluate(() => Math.round(document.getElementById('stage').getBoundingClientRect().bottom));
 
 await page.click('#cardHide');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const expanded = await page.evaluate(() => {
   const card = document.getElementById('card');
   const actions = document.querySelector('.card__actions');
@@ -2284,7 +2293,7 @@ check('mobile → edit and remove share the action row',
 
 const fitBottom = expanded.bottom;
 await page.click('#cardHide');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const freed = await page.evaluate(() => ({
   card: document.getElementById('card').hidden,
   show: !document.getElementById('cardShow').hidden,
@@ -2323,7 +2332,7 @@ check('mobile → the icon still says what it does',
 /* The card and its icon take turns: one of them is always there while a pin is
    selected, and the icon is only the stand-in. */
 await page.click('#cardShow');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const whileOpen = await page.evaluate(() => ({
   card: !document.getElementById('card').hidden,
   chip: document.getElementById('cardShow').hidden,
@@ -2332,9 +2341,9 @@ check('mobile → the icon steps aside while the card is open',
   whileOpen.card && whileOpen.chip, JSON.stringify(whileOpen));
 
 await page.click('#cardHide');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 await page.click('#cardHide');
-await new Promise((r) => setTimeout(r, 450));
+await idle();
 const pairWhenAway = await page.evaluate(() => ({
   card: document.getElementById('card').hidden,
   chip: !document.getElementById('cardShow').hidden,
@@ -2362,7 +2371,7 @@ check('mobile → all the bottom controls share one line',
 /* The labelled Details button must not cost the row its single line, even on a
    narrow phone. */
 await page.setViewport({ width: 360, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const narrow = await page.evaluate(() => {
   const rect = document.querySelector('.map-tools').getBoundingClientRect();
   const rows = new Set([...document.querySelectorAll('.map-tools > *')]
@@ -2392,10 +2401,10 @@ check('mobile → the icon stays put on a narrow phone',
   JSON.stringify(narrow.chip));
 
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 
 await page.click('#cardShow');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const backToFit = await page.evaluate(() => {
   const card = document.getElementById('card');
   return {
@@ -2411,14 +2420,14 @@ check('mobile → details brings back the summary line, not the whole card',
 /* Whether the card was left alone survives a reload, like the snap choice. */
 await page.click('#cardHide');
 await page.click('#cardHide');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const rememberedBefore = await page.evaluate(() => ({
   hidden: document.getElementById('card').hidden,
   stored: localStorage.getItem('pinboard.card.v1'),
 }));
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const rememberedAfter = await page.evaluate(() => ({
   hidden: document.getElementById('card').hidden,
   show: !document.getElementById('cardShow').hidden,
@@ -2433,7 +2442,7 @@ check('mobile → the card stays put away across a reload',
    is. */
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const sheetPlace = await page.evaluate(() => {
   const sheet = document.querySelector('#collections .sheet');
   const r = sheet.getBoundingClientRect();
@@ -2451,7 +2460,7 @@ check('mobile → the collections sheet is centred',
 check('mobile → collections is a card, not a bottom sheet',
   sheetPlace.bottom < sheetPlace.vh - 8, JSON.stringify(sheetPlace));
 await page.evaluate(() => document.getElementById('collections').close());
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 
 /* 9 — mobile composer */
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -2463,7 +2472,7 @@ const mbox = await page.evaluate(() => {
 });
 await page.touchscreen.tap(mbox.x + mbox.w * 0.5, mbox.y + mbox.h * 0.3);
 await page.waitForSelector('#composer[open]');
-await new Promise((r) => setTimeout(r, 700));
+await new Promise((r) => setTimeout(r, 500));
 const stillOpen = await page.evaluate(() => document.getElementById('composer').open);
 check('mobile tap → composer stays open', stillOpen);
 await shot('mobile-composer.png');
@@ -2479,7 +2488,7 @@ await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
 const twoPins = `${url}#pins=5109,4714,murple,24,One;3100,6200,green,7,Two`;
 await page.goto(twoPins, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const historyStart = await page.evaluate(() => ({
   undo: document.getElementById('undoBtn').disabled,
   redo: document.getElementById('redoBtn').disabled,
@@ -2488,7 +2497,7 @@ check('history starts empty on a link', historyStart.undo && historyStart.redo, 
 
 await page.click('#removeBtn');
 await page.click('#removeBtn');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const recorded = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   label: document.getElementById('undoBtn').getAttribute('aria-label'),
@@ -2498,7 +2507,7 @@ check('removing a pin records an undo step',
   recorded.pins === 1 && !recorded.disabled && /remove/i.test(recorded.label), JSON.stringify(recorded));
 
 await page.click('#undoBtn');
-await new Promise((r) => setTimeout(r, 700));
+await idle();
 const undone = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   title: document.getElementById('spotTitle').textContent,
@@ -2508,7 +2517,7 @@ check('undo puts the pin and its selection back', undone.pins === 2 && undone.ti
 check('undo can be redone', !undone.redo, JSON.stringify(undone));
 
 await page.click('#redoBtn');
-await new Promise((r) => setTimeout(r, 700));
+await idle();
 const redone = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   redo: document.getElementById('redoBtn').disabled,
@@ -2518,7 +2527,7 @@ check('redo re-applies the change', redone.pins === 1 && redone.redo, JSON.strin
 await page.keyboard.down('Control');
 await page.keyboard.press('KeyZ');
 await page.keyboard.up('Control');
-await new Promise((r) => setTimeout(r, 700));
+await idle();
 const keyUndo = await page.evaluate(() => document.querySelectorAll('.pin').length);
 check('Ctrl+Z undoes', keyUndo === 2, String(keyUndo));
 
@@ -2527,36 +2536,36 @@ await page.keyboard.down('Shift');
 await page.keyboard.press('KeyZ');
 await page.keyboard.up('Shift');
 await page.keyboard.up('Control');
-await new Promise((r) => setTimeout(r, 700));
+await idle();
 const keyRedo = await page.evaluate(() => document.querySelectorAll('.pin').length);
 check('Ctrl+Shift+Z redoes', keyRedo === 1, String(keyRedo));
 
 await page.click('.pin');
 await page.click('#removeBtn');
 await page.click('#removeBtn');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const droppedRedo = await page.evaluate(() => document.getElementById('redoBtn').disabled);
 check('a fresh change clears the redo pile', droppedRedo);
 
 /* A new link is someone else's board: history would let undo reach across it. */
 await page.goto(twoPins, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 await page.click('#removeBtn');
 await page.click('#removeBtn');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 await page.goto(`${url}#pins=5000,5000,blue,1,Shared`, { waitUntil: 'load' });
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const crossLink = await page.evaluate(() => document.getElementById('undoBtn').disabled);
 check('a pasted link starts with a clean history', crossLink);
 
 /* Ctrl+Z while a note has focus belongs to the text field, not the board. */
 await page.goto(`${url}#pins=5109,4714,murple,24,One;3100,6200,green,7,Two`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 await page.click('#removeBtn');
 await page.click('#removeBtn');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const beforeNote = await page.evaluate(() => location.hash);
 await page.click('#editBtn');
 const noteSpot = await page.evaluate(() => {
@@ -2565,19 +2574,19 @@ const noteSpot = await page.evaluate(() => {
 });
 await page.mouse.click(noteSpot.x, noteSpot.y);
 await page.waitForSelector('#composer[open]');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 await page.click('#caption');
 await page.keyboard.down('Control');
 await page.keyboard.press('KeyZ');
 await page.keyboard.up('Control');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const noteUndo = await page.evaluate(() => ({
   hash: location.hash,
   open: document.getElementById('composer').open,
 }));
 check('Ctrl+Z in a note leaves the board alone', noteUndo.open && noteUndo.hash === beforeNote, JSON.stringify(noteUndo));
 await page.keyboard.press('Escape');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 
 /* Snap: on by default, pulls a tap onto a wall, off leaves it where it landed. */
 await resetBoard();
@@ -2586,7 +2595,7 @@ await page.evaluate(() => localStorage.removeItem('pinboard.snap.v1'));
 await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('#dropBtn');
 await page.evaluate(() => document.getElementById('dropBtn').click());
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const snapbar = await page.evaluate(() => ({
   shown: !document.getElementById('pickbar').hidden,
   snap: !document.getElementById('snapBtn').hidden,
@@ -2626,7 +2635,7 @@ check('the plan offers a wall to aim at', Boolean(snapTarget));
 
 await page.mouse.click(snapTarget.x, snapTarget.y);
 await page.waitForSelector('#composer[open]');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const onWall = await page.evaluate(() => ({
   where: document.getElementById('composerWhere').textContent,
   snapped: document.getElementById('composerWhere').classList.contains('is-snapped'),
@@ -2636,12 +2645,12 @@ check('snap reports the tap settling onto a wall', onWall.snapped && /on the wal
 /* The landing spot previews while the pointer is still down, so a held mouse or
    finger can be aimed before it lifts. */
 await page.keyboard.press('Escape');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 await page.evaluate(() => document.getElementById('dropBtn').click());
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 await page.mouse.move(snapTarget.x, snapTarget.y);
 await page.mouse.down();
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const aiming = await page.evaluate(() => {
   const aim = document.getElementById('aim');
   const r = aim.getBoundingClientRect();
@@ -2659,7 +2668,7 @@ check('the preview marks the snapped point and the press',
   aiming.snapped && aiming.rawShown && aiming.lead > 0, JSON.stringify(aiming));
 
 await page.mouse.move(snapTarget.x + 12, snapTarget.y + 8, { steps: 3 });
-await new Promise((r) => setTimeout(r, 150));
+await idle();
 const followed = await page.evaluate(() => {
   const r = document.getElementById('aim').getBoundingClientRect();
   return { hidden: document.getElementById('aim').hidden, left: Math.round(r.left), top: Math.round(r.top) };
@@ -2669,7 +2678,7 @@ check('the preview follows a held pointer', !followed.hidden && (followed.left !
 
 /* That move was a pan, so lifting here places nothing — the preview just goes. */
 await page.mouse.up();
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const afterLift = await page.evaluate(() => document.getElementById('aim').hidden);
 check('the preview clears once the pointer lifts', afterLift);
 check('a press that panned does not open the composer',
@@ -2677,10 +2686,10 @@ check('a press that panned does not open the composer',
 
 /* A clean press-and-lift still places at the previewed spot. */
 await page.evaluate(() => document.getElementById('dropBtn').click());
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 await page.mouse.click(snapTarget.x, snapTarget.y);
 await page.waitForSelector('#composer[open]');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 const released = await page.evaluate(() => ({
   where: document.getElementById('composerWhere').textContent,
   snapped: document.getElementById('composerWhere').classList.contains('is-snapped'),
@@ -2689,27 +2698,27 @@ const released = await page.evaluate(() => ({
 check('release still opens the composer at the snapped spot', released.snapped, released.where);
 check('the preview is gone once the composer opens', released.aimHidden);
 await page.keyboard.press('Escape');
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 
 /* A drag is a pan, so the preview steps aside rather than pointing at a moving spot. */
 await page.evaluate(() => document.getElementById('dropBtn').click());
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 await page.mouse.move(snapTarget.x, snapTarget.y);
 await page.mouse.down();
 await page.mouse.move(snapTarget.x + 120, snapTarget.y + 80, { steps: 6 });
-await new Promise((r) => setTimeout(r, 150));
+await idle();
 const panning = await page.evaluate(() => document.getElementById('aim').hidden);
 check('dragging to pan hides the landing preview', panning);
 await page.mouse.up();
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 await page.keyboard.press('Escape');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 
 /* On a device with a cursor the preview needs no press: entering picking shows
    the spot under the resting mouse and hover keeps it up to date. */
 await page.evaluate(() => document.getElementById('dropBtn').click());
 await page.keyboard.press('Escape');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 const spotA = await page.evaluate(() => {
   /* Anchor to the visible viewport rather than the plan: a point derived from
      the stage can fall off-screen on a layout where the card is wider. */
@@ -2727,12 +2736,12 @@ const spotA = await page.evaluate(() => {
 });
 const spotB = { x: spotA.x + spotA.span.x, y: spotA.y - spotA.span.y };
 await page.mouse.move(spotA.x, spotA.y);
-await new Promise((r) => setTimeout(r, 150));
+await idle();
 check('no preview before picking begins',
   await page.evaluate(() => document.getElementById('aim').hidden));
 
 await page.evaluate(() => document.getElementById('dropBtn').click());
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const entered = await page.evaluate(() => {
   const a = document.getElementById('aim');
   const r = a.getBoundingClientRect();
@@ -2741,7 +2750,7 @@ const entered = await page.evaluate(() => {
 check('entering picking previews under the resting cursor', !entered.hidden, JSON.stringify(entered));
 
 await page.mouse.move(spotB.x, spotB.y, { steps: 4 });
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 const hovered = await page.evaluate(() => {
   const r = document.getElementById('aim').getBoundingClientRect();
   return { hidden: document.getElementById('aim').hidden, left: Math.round(r.left), top: Math.round(r.top) };
@@ -2756,16 +2765,16 @@ const outside = await page.evaluate(() => {
   return { x: Math.max(1, Math.round(vp.left) - 2), y: Math.max(1, Math.round(vp.top) - 2) };
 });
 await page.mouse.move(outside.x, outside.y);
-await new Promise((r) => setTimeout(r, 250));
+await idle();
 check('leaving the plan puts the preview away',
   await page.evaluate(() => document.getElementById('aim').hidden));
 await page.keyboard.press('Escape');
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 
 await page.evaluate(() => document.getElementById('dropBtn').click());
-await new Promise((r) => setTimeout(r, 300));
+await idle();
 await page.click('#snapBtn');
-await new Promise((r) => setTimeout(r, 200));
+await idle();
 const snapOff = await page.evaluate(() => ({
   pressed: document.getElementById('snapBtn').getAttribute('aria-pressed'),
   text: document.getElementById('snapText').textContent,
@@ -2783,10 +2792,10 @@ const keptOff = await page.evaluate(() => document.getElementById('snapBtn').get
 check('snap stays off after a reload', keptOff === 'false', String(keptOff));
 
 await page.evaluate(() => document.getElementById('dropBtn').click());
-await new Promise((r) => setTimeout(r, 400));
+await idle();
 await page.mouse.click(snapTarget.x, snapTarget.y);
 await page.waitForSelector('#composer[open]');
-await new Promise((r) => setTimeout(r, 500));
+await idle();
 const freeSpot = await page.evaluate(() => ({
   where: document.getElementById('composerWhere').textContent,
   snapped: document.getElementById('composerWhere').classList.contains('is-snapped'),

@@ -5,6 +5,7 @@ const session = await openBrowser();
 const browser = session.browser;
 const page = await browser.newPage();
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 const url = new URL('index.html', import.meta.url).href;
 
 /* Screenshots are opt-in (npm run docs) and resolve next to this file. */
@@ -24,14 +25,14 @@ const check = (name, ok, detail = '') => {
   results.push({ name, ok, detail });
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
 };
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const idle = () => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
 /* Wait for the map to stop animating and the markers to settle. */
 const settle = async () => {
   await page.waitForFunction(
     () => !document.getElementById('stage').classList.contains('is-animating'),
     { timeout: 5000 },
   );
-  await wait(400);
+  await idle();
 };
 
 /* unicode + plus + html in the caption */
@@ -78,7 +79,7 @@ await page.click('#removeBtn');
 const armed = await page.evaluate(() => document.getElementById('removeBtn').textContent);
 check('remove arms before deleting', armed === 'Remove?', armed);
 await page.click('#removeBtn');
-await wait(350);
+await idle();
 const cleared = await page.evaluate(() => ({
   hash: location.hash,
   pin: document.querySelectorAll('.pin').length,
@@ -95,15 +96,16 @@ check('empty board resets the title', cleared.title === 'Pinboard — The Climbi
 await page.goto(`${url}#pins=5109,4714,murple,,`, { waitUntil: 'load' });
 await page.evaluate(() => { navigator.share = undefined; });
 await page.click('#shareBtn');
-await wait(300);
-check('share button gives feedback', /copied|couldn’t/i.test(await page.evaluate(() => document.getElementById('toast').textContent)));
+await page.waitForFunction(() => /copied|couldn't/i.test(document.getElementById('toast').textContent), { timeout: 5000 });
+check('share button gives feedback', /copied|couldn't/i.test(await page.evaluate(() => document.getElementById('toast').textContent)));
 
 /* a range of viewports keeps the pin on screen and the page unscrollable */
 for (const [w, h, name] of [[1920, 1080, '1920'], [1280, 720, '1280'], [1024, 800, '1024'], [820, 1180, 'tablet']]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
   await page.goto(`${url}#pins=5109,4714,murple,,Nice+crimp`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
-  await wait(150);
+  /* Let the window resize's 120ms relayout debounce run before measuring. */
+  await new Promise((r) => setTimeout(r, 150));
   const fit = await page.evaluate(() => {
     const dot = document.querySelector('.pin__dot').getBoundingClientRect();
     const card = document.getElementById('card').getBoundingClientRect();
@@ -143,8 +145,8 @@ await page.mouse.click(box.x + box.w * 0.55, box.y + box.h * 0.18);
 await page.waitForSelector('#composer[open]');
 await page.click('#colourChip');
 await page.click('[data-colour="wasp"]');
-await page.type('#caption', 'New set on the comp wall - 24 on the left arête');
-await wait(350);
+await page.type('#caption', 'New set on the comp wall — 24 on the left arête');
+await idle();
 await shot('composer.png');
 
 /* stepping between pins from the card, and undo after removing one */
@@ -155,7 +157,7 @@ const navBoard = [
 ].join(';');
 await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await wait(250);
+await idle();
 const navStart = await page.evaluate(() => ({
   shown: !document.getElementById('nextPin').hidden,
   pos: document.getElementById('pinPos').textContent,
@@ -164,7 +166,7 @@ const navStart = await page.evaluate(() => ({
 check('pin nav shows the position', navStart.shown && navStart.pos === '1 / 3', JSON.stringify(navStart));
 
 await page.click('#nextPin');
-await wait(500);
+await idle();
 const navNext = await page.evaluate(() => ({
   pos: document.getElementById('pinPos').textContent,
   title: document.getElementById('spotTitle').textContent,
@@ -172,7 +174,7 @@ const navNext = await page.evaluate(() => ({
 check('next steps to the second pin', navNext.pos === '2 / 3' && navNext.title === 'Green 7', JSON.stringify(navNext));
 
 await page.click('#prevPin');
-await wait(500);
+await idle();
 const navPrev = await page.evaluate(() => document.getElementById('pinPos').textContent);
 check('previous steps back', navPrev === '1 / 3', navPrev);
 
@@ -195,7 +197,7 @@ await settle();
 const spotsBefore = await readSpots();
 await page.click('#nextPin');
 const spotsImmediately = await readSpots();
-await wait(800);
+await idle();
 const spotsAfter = await readSpots();
 check('selection reapplies the marker spots without a reset',
   JSON.stringify(spotsBefore) === JSON.stringify(spotsImmediately),
@@ -209,7 +211,7 @@ await page.waitForSelector('.pin');
 await settle();
 const beforeAdd = await readSpots();
 await page.click('#addBtn');
-await wait(200);
+await idle();
 const newSpot = await page.evaluate(() => {
   const r = document.getElementById('viewport').getBoundingClientRect();
   return { x: r.left + r.width * 0.62, y: r.top + r.height * 0.32 };
@@ -250,10 +252,10 @@ await settle();
 
 await page.click('#removeBtn');
 await page.click('#removeBtn');
-await wait(400);
+await idle();
 const afterRemove = await page.evaluate(() => document.querySelectorAll('.pin').length);
 await page.click('#toastAction');
-await wait(400);
+await idle();
 const afterUndo = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   toast: document.getElementById('toast').textContent,

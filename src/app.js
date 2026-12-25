@@ -120,6 +120,9 @@
      the press. Decided by input capability rather than screen width, because a
      tablet with a mouse should still get the hover preview. */
   const coarsePointer = window.matchMedia('(hover: none), (pointer: coarse)');
+  /* Reduced motion cuts the map's travel and the marker settle wait, not just
+     the CSS transitions. */
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const state = {
     pins: [],         // [{ x, y, colour, number, caption }]
@@ -293,9 +296,15 @@
   let animTimer = 0;
 
   function animateTransform() {
+    clearTimeout(animTimer);
+    if (reduceMotion.matches) {
+      els.stage.classList.remove('is-animating');
+      apply();
+      scheduleBubbles();
+      return;
+    }
     els.stage.classList.add('is-animating');
     apply();
-    clearTimeout(animTimer);
     animTimer = setTimeout(() => {
       els.stage.classList.remove('is-animating');
       scheduleBubbles();
@@ -371,7 +380,7 @@
       clearTimeout(zoomPeekTimer);
       zoomPeekTimer = 0;
       document.body.classList.remove('is-zoom-peek');
-    }, 2200);
+    }, reduceMotion.matches ? 0 : 2200);
   }
 
   function nudgeZoomControls() {
@@ -1131,7 +1140,7 @@
 
   function scheduleBubbles(delay = 0) {
     if (bubblesTimer) clearTimeout(bubblesTimer);
-    bubblesTimer = setTimeout(placeBubbles, delay);
+    bubblesTimer = setTimeout(placeBubbles, reduceMotion.matches ? 0 : delay);
   }
 
   function placeBubbles() {
