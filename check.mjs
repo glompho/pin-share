@@ -124,10 +124,28 @@ check('zoom controls stay visible once zoomed', zoomed.zoomVisible === '1', zoom
 await page.click('#zoomFit');
 await new Promise((r) => setTimeout(r, 700));
 
-/* 2 — labels toggle */
+/* 2 — labels toggle, grouped with Tidy behind the Plan stamp */
 const labelsBefore = await page.evaluate(() => getComputedStyle(document.querySelector('.plan text')).opacity);
+const planMenuBefore = await page.evaluate(() => document.getElementById('planMenu').hidden);
+await page.click('#planBtn');
+const planMenuOpen = await page.evaluate(() => ({
+  hidden: document.getElementById('planMenu').hidden,
+  expanded: document.getElementById('planBtn').getAttribute('aria-expanded'),
+  labels: Boolean(document.getElementById('labelsBtn').closest('#planMenu')),
+  tidy: Boolean(document.getElementById('tidyBtn').closest('#planMenu')),
+}));
+check('plan options open from one toolbar stamp',
+  planMenuBefore && !planMenuOpen.hidden && planMenuOpen.expanded === 'true'
+    && planMenuOpen.labels && planMenuOpen.tidy,
+  JSON.stringify(planMenuOpen));
 await page.click('#labelsBtn');
 await new Promise((r) => setTimeout(r, 300));
+const planMenuAfter = await page.evaluate(() => ({
+  hidden: document.getElementById('planMenu').hidden,
+  expanded: document.getElementById('planBtn').getAttribute('aria-expanded'),
+}));
+check('choosing a plan option closes its menu',
+  planMenuAfter.hidden && planMenuAfter.expanded === 'false', JSON.stringify(planMenuAfter));
 const labelsAfter = await page.evaluate(() => ({
   opacity: getComputedStyle(document.querySelector('.plan text')).opacity,
   pressed: document.getElementById('labelsBtn').getAttribute('aria-pressed'),
@@ -138,6 +156,7 @@ check('labels toggle hides the hand labels', labelsBefore === '1' && labelsAfter
 check('labels toggle updates aria-pressed', labelsAfter.pressed === 'false', labelsAfter.pressed);
 check('labels button offers to show them again',
   labelsAfter.label === 'Show Places' && labelsAfter.aria === 'Show Places', JSON.stringify(labelsAfter));
+await page.click('#planBtn');
 await page.click('#labelsBtn');
 await new Promise((r) => setTimeout(r, 300));
 const labelsBack = await page.evaluate(() => ({
@@ -360,9 +379,15 @@ const letGo = await page.evaluate(() => ({
   card: document.getElementById('card').hidden,
   chip: document.getElementById('cardShow').hidden,
   sel: /sel=/.test(location.hash),
+  note: !document.getElementById('boardNote').hidden,
+  noteName: document.getElementById('boardName').textContent,
+  noteAdd: !document.getElementById('boardAdd').hidden,
 }));
 check('a tap on the plan lets the pin go',
   letGo.pins === 2 && letGo.selected === 0 && letGo.card && letGo.chip && !letGo.sel,
+  JSON.stringify(letGo));
+check('with nothing selected the margin note names the board and offers Add pin',
+  letGo.note && /^Shared collection/.test(letGo.noteName) && letGo.noteAdd,
   JSON.stringify(letGo));
 
 /* The board resumes on a bare URL, so start this section from nothing. */
@@ -379,15 +404,27 @@ const tapX = box.x + box.w * 0.31;
 const tapY = box.y + box.h * 0.62;
 await page.mouse.click(tapX, tapY);
 await page.waitForSelector('#composer[open]');
-const composer = await page.evaluate(() => ({
-  open: document.getElementById('composer').open,
-  title: document.getElementById('composerTitle').textContent,
-  where: document.getElementById('composerWhere').textContent,
-  draft: document.querySelectorAll('.pin--draft').length,
-  colours: document.querySelectorAll('.colour').length,
-  button: document.getElementById('savePin').textContent,
-}));
+const composer = await page.evaluate(() => {
+  const rect = document.getElementById('composer').getBoundingClientRect();
+  return {
+    open: document.getElementById('composer').open,
+    title: document.getElementById('composerTitle').textContent,
+    where: document.getElementById('composerWhere').textContent,
+    draft: document.querySelectorAll('.pin--draft').length,
+    colours: document.querySelectorAll('.colour').length,
+    button: document.getElementById('savePin').textContent,
+    cardHidden: document.getElementById('card').hidden,
+    noteHidden: document.getElementById('boardNote').hidden,
+    pickbarHidden: document.getElementById('pickbar').hidden,
+    left: Math.round(rect.left),
+    bottom: Math.round(window.innerHeight - rect.bottom),
+  };
+});
 check('tap → composer opens', composer.open && composer.title === 'Drop a pin');
+check('the composer takes the margin note’s place as the only panel',
+  composer.cardHidden && composer.noteHidden && composer.pickbarHidden
+    && composer.left === 18 && composer.bottom === 18,
+  JSON.stringify(composer));
 check('composer names the area', /near /.test(composer.where), composer.where);
 check('composer previews a draft pin', composer.draft === 1);
 check('composer lists 9 colours + off-piste', composer.colours === 10, String(composer.colours));
@@ -574,8 +611,12 @@ await page.click('#editBtn');
 const picking = await page.evaluate(() => ({
   visible: !document.getElementById('pickbar').hidden,
   text: document.getElementById('pickText').textContent,
+  cardHidden: document.getElementById('card').hidden,
+  noteHidden: document.getElementById('boardNote').hidden,
 }));
 check('edit → picking prompt', picking.visible && /new spot/.test(picking.text), picking.text);
+check('picking replaces the card in the same margin note',
+  picking.cardHidden && picking.noteHidden, JSON.stringify(picking));
 
 /* While picking, existing pins are not targets, so a tap meant for the plan
    cannot select (or hover) the pin it lands beside. */
@@ -1328,6 +1369,7 @@ await page.evaluate(() => {
     document.getElementById('pinSizeBtn').click();
   }
 });
+await page.click('#planBtn');
 await page.click('#labelsBtn');
 await new Promise((r) => setTimeout(r, 200));
 
@@ -2132,7 +2174,7 @@ check('mobile → away, the card leaves its icon behind',
 
 const toolbar = await page.evaluate(() => {
   const rect = document.querySelector('.map-tools').getBoundingClientRect();
-  const centres = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'savedBtn']
+  const centres = ['pinSizeBtn', 'addBtn', 'planBtn', 'savedBtn']
     .map((id) => document.getElementById(id).getBoundingClientRect())
     .map((r) => r.top + r.height / 2);
   return {

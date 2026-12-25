@@ -37,8 +37,13 @@
     cardTitle: $('spotTitle'),
     cardArea: $('spotArea'),
     cardNote: $('spotCaption'),
+    boardNote: $('boardNote'),
+    boardName: $('boardName'),
+    boardAdd: $('boardAdd'),
     dropBtn: $('dropBtn'),
     addBtn: $('addBtn'),
+    planBtn: $('planBtn'),
+    planMenu: $('planMenu'),
     tidyBtn: $('tidyBtn'),
     copyBtn: $('copyBtn'),
     shareBtn: $('shareBtn'),
@@ -67,6 +72,7 @@
     pickbar: $('pickbar'),
     pickText: $('pickText'),
     pickCancel: $('pickCancel'),
+    pickSnap: $('snapBtn'),
     problemList: $('problemList'),
     collections: $('collections'),
     collectionList: $('collectionList'),
@@ -115,6 +121,7 @@
     pendingCollectionName: '', // name to use if a full list stopped a link being saved
     detached: null,           // { id, print } for a collection another tab deleted
     draft: null,      // { x, y, colour, picked } while the composer is open
+    composing: false, // the annotation panel is showing the composer
     picking: false,
     zoom: 1,
     tx: 0,
@@ -206,11 +213,12 @@
 
   function chromeHeight() {
     const card = els.card.hidden ? 0 : els.card.offsetHeight;
-    const prompt = els.dropBtn.hidden ? 0 : els.dropBtn.offsetHeight;
+    const note = els.boardNote.hidden ? 0 : els.boardNote.offsetHeight;
+    const pick = els.pickbar.hidden ? 0 : els.pickbar.offsetHeight;
     /* Put away, the card leaves its chip on the map's edge; the tools keep
        clear of that the same way they keep clear of the card. */
     const chip = els.cardShow.hidden ? 0 : els.cardShow.offsetHeight + 12;
-    return Math.max(card, prompt, chip);
+    return Math.max(card, note, pick, chip);
   }
 
   function insets() {
@@ -621,23 +629,35 @@
 
   /* ----------------------------------------------------------------- render --- */
 
+  function boardTitle() {
+    const entry = currentCollection();
+    if (entry) return entry.name;
+    return state.pins.length ? 'Unsaved board' : 'New board';
+  }
+
   function render() {
     renderMarkers();
     renderCard();
     const hasPins = state.pins.length > 0;
     const hasSelection = hasPins && state.selected !== null;
+    /* One annotation note at a time: details, picking, composing, or — when
+       nothing is selected — the current board and its add button. */
+    const busy = state.picking || state.composing;
     const peek = hasSelection && cardPeek();
     els.card.classList.toggle('card--peek', peek);
-    els.card.hidden = !hasSelection || !state.details;
+    els.card.hidden = !hasSelection || !state.details || busy;
     /* One of the two is always there while a pin is selected: the card, or the
        icon that brings it back. */
-    els.cardShow.hidden = !hasSelection || state.details;
+    els.cardShow.hidden = !hasSelection || state.details || busy;
+    els.boardNote.hidden = hasSelection || busy;
+    els.boardName.textContent = boardTitle();
     /* In the summary the chevron opens the body; once open it puts the card
        away, which is where the panel used to go from. */
     const chevron = peek ? 'Show pin details' : 'Hide pin details';
     els.cardHide.setAttribute('aria-label', chevron);
     els.cardHide.title = chevron;
     els.dropBtn.hidden = hasPins;
+    els.boardAdd.hidden = !hasPins;
     els.addBtn.hidden = !hasPins;
     els.tidyBtn.hidden = state.pins.length < 2;
     /* Clearing is only meaningful with something on the board. */
@@ -660,7 +680,7 @@
     els.cardActionsSep.hidden = listing;
     els.locateBtn.hidden = listing || !hasSelection;
     document.body.classList.toggle('is-picking', state.picking);
-    els.pickbar.hidden = !state.picking;
+    els.pickbar.hidden = !state.picking || state.composing;
 
     if (state.cardView === 'list') renderProblems();
     els.markers.classList.toggle('markers--dense', state.pins.length > 8);
@@ -1907,6 +1927,7 @@
     els.collectionList.replaceChildren(frag);
     els.collectionsEmpty.hidden = store.items.length > 0;
     els.duplicateBtn.disabled = !collectionById(store, state.collectionId);
+    els.boardName.textContent = boardTitle();
   }
 
   function renameCollection(entry, value) {
@@ -2040,6 +2061,7 @@
   }
 
   function openCollections() {
+    closePlanMenu();
     renameId = null;
     openMenuId = null;
     deleteArmedId = null;
@@ -2334,6 +2356,7 @@
   }
 
   function openComposer(x, y, source, snapped = false) {
+    closePlanMenu();
     const last = state.pins[state.pins.length - 1];
     const inherit = !source && last && last.colour && last.number ? last : null;
     const colourBase = source ? source.colour : inherit ? inherit.colour : null;
@@ -2376,6 +2399,7 @@
     }
     syncColours();
     updateNumberHint();
+    state.composing = true;
     render();
     openedAt = performance.now();
     els.composer.showModal();
@@ -2392,8 +2416,9 @@
     state.draft = null;
     state.editing = false;
     state.editingIndex = null;
+    state.composing = false;
     stopPicking();
-    renderMarkers();
+    render();
     flushRemoteChange();
   }
 
@@ -2482,6 +2507,7 @@
   }
 
   function startPicking({ editing = false, message = '' } = {}) {
+    closePlanMenu();
     if (!editing && state.pins.length >= MAX_PINS) {
       toast(`That’s ${MAX_PINS} pins — the limit for one link`);
       return;
@@ -2913,12 +2939,41 @@
     }
   }
 
+  /* The plan's occasional switches live behind one stamp, leaving the rail for
+     the actions used on every visit. */
+  function closePlanMenu() {
+    if (!els.planMenu || els.planMenu.hidden) return;
+    els.planMenu.hidden = true;
+    els.planBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function togglePlanMenu() {
+    const opening = els.planMenu.hidden;
+    closePlanMenu();
+    if (!opening) return;
+    els.planMenu.hidden = false;
+    els.planBtn.setAttribute('aria-expanded', 'true');
+  }
+
   /* ------------------------------------------------------------------ boot --- */
 
   function bind() {
     els.dropBtn.addEventListener('click', () => startPicking());
+    els.boardAdd.addEventListener('click', () => startPicking());
     els.addBtn.addEventListener('click', () => startPicking());
-    els.tidyBtn.addEventListener('click', tidyMarkers);
+    els.planBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      togglePlanMenu();
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (els.planMenu.hidden) return;
+      if (event.target.closest('#planMenu, #planBtn')) return;
+      closePlanMenu();
+    });
+    els.tidyBtn.addEventListener('click', () => {
+      closePlanMenu();
+      tidyMarkers();
+    });
     els.pickCancel.addEventListener('click', () => {
       stopPicking();
       if (state.draft) closeComposer();
@@ -2992,7 +3047,10 @@
       }
     });
 
-    els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
+    els.labelsBtn.addEventListener('click', () => {
+      closePlanMenu();
+      setLabels(!state.labels);
+    });
     els.pinSizeBtn.addEventListener('click', cyclePinMode);
     $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
     $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
@@ -3044,6 +3102,11 @@
     });
 
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !els.planMenu.hidden) {
+        closePlanMenu();
+        els.planBtn.focus({ preventScroll: true });
+        return;
+      }
       if (event.key === 'Escape' && state.picking && !els.composer.open) {
         stopPicking();
         return;

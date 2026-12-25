@@ -29,6 +29,14 @@ plan and the font are inlined, and the pins live in the URL.
 - The area (“Barrel”, “Room of Doom”) is guessed from the nearest label and never stored.
 - **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
   followed by Murple 25 — while a colour or number typed in the note still wins.
+- **The page is a drafting sheet.** The plan sits on a dotted survey grid in graphite ink;
+  controls are square-cornered stamped notes, labels are technical mono, and safety orange
+  marks the action to take. Circuit colours are reserved for the pins.
+- **One margin note does the close work.** On a desktop the note at bottom-left changes with
+  the job: with nothing selected it names the current board and offers **Drop a pin** or
+  **Add pin**; with a pin selected it shows that pin, its list, and Share; while picking it
+  carries **Snap** and **Cancel**; while adding, it is the composer. Only one is shown at a
+  time, and the plan stays visible behind the composer on a wash of paper.
 - **Edit** moves it. **Remove** asks once, then deletes it — and leaves an **Undo** in
   the toast. Deleting a collection leaves an **Undo** in the sheet.
 - **Picking a spot** dims the rest of the board: existing pins stop taking clicks and hover,
@@ -93,7 +101,8 @@ plan and the font are inlined, and the pins live in the URL.
   moves when it would overlap another, and the stem still points at the exact spot.
   **Tidy** re-lays the whole board out if it has drifted. Spots are visual only —
   they aren't stored in the link.
-- **Hide Places** hides the area names (the button becomes **Show Places**). On a phone the
+- **Plan** gathers the occasional switches: **Hide Places** hides the area names (it becomes
+  **Show Places**), and **Tidy** re-lays the markers out. On a phone the
   card is one line until the chevron asks for the rest, and the next press tucks it away;
   an icon at the bottom-left takes its place and brings it back, so one of the two is always
   there. Once away it stays away — picking another pin moves the selection, not the card —
@@ -160,7 +169,7 @@ test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (258)
+check.mjs                browser checks (263)
 check-edge.mjs           edge cases (45)
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
@@ -172,7 +181,7 @@ docs/                    screenshots
 npm ci
 npm test               # 45 unit tests, no browser needed
 npm run build
-npm run check          # 258 browser checks
+npm run check          # 263 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run check:commit   # the committing habits below
