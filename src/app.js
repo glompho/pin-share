@@ -79,6 +79,9 @@
     collectionsUndo: $('collectionsUndo'),
     collectionsWarning: $('collectionsWarning'),
     newCollectionBtn: $('newCollectionBtn'),
+    newCollectionForm: $('newCollectionForm'),
+    newCollectionName: $('newCollectionName'),
+    newCollectionCancel: $('newCollectionCancel'),
     duplicateBtn: $('duplicateBtn'),
     importBtn: $('importBtn'),
     exportAllBtn: $('exportAllBtn'),
@@ -2074,13 +2077,34 @@
     return `You have ${MAX_COLLECTIONS} collections — delete one before adding another.`;
   }
 
+  function askNewCollection() {
+    els.startAgainAsk.hidden = true;
+    els.newCollectionForm.hidden = false;
+    els.newCollectionName.value = NEW_NAME;
+    els.newCollectionName.focus({ preventScroll: true });
+    els.newCollectionName.select();
+  }
+
+  function closeNewCollection({ focus = true } = {}) {
+    els.newCollectionForm.hidden = true;
+    els.newCollectionName.value = '';
+    if (focus) els.newCollectionBtn.focus({ preventScroll: true });
+  }
+
   function newCollection() {
-    const result = addCollection(NEW_NAME, []);
+    const name = els.newCollectionName.value.trim().slice(0, 40);
+    if (!name) {
+      setCollectionsStatus('Give the new collection a name.');
+      els.newCollectionName.focus({ preventScroll: true });
+      return;
+    }
+    const result = addCollection(name, []);
     if (!result.ok) {
       if (result.reason === 'full') setCollectionsStatus(collectionLimitMessage());
       return;
     }
     setSaveProblem('');
+    closeNewCollection({ focus: false });
     els.collections.close();
     loadCurrentOrEmpty();
     toast(`“${result.entry.name}” — drop a pin to start it`);
@@ -2105,6 +2129,8 @@
     openMenuId = null;
     deleteArmedId = null;
     els.startAgainAsk.hidden = true;
+    els.newCollectionForm.hidden = true;
+    els.newCollectionName.value = '';
     setCollectionsStatus('');
     renderCollections();
     els.collections.showModal();
@@ -2260,6 +2286,8 @@
       setCollectionsStatus('There are no pins to clear.');
       return;
     }
+    els.newCollectionForm.hidden = true;
+    els.newCollectionName.value = '';
     const current = currentCollection();
     const n = state.pins.length;
     els.startAgainText.textContent = current
@@ -3056,9 +3084,22 @@
       deleteArmedId = null;
       clearCollectionsUndo();
       els.startAgainAsk.hidden = true;
+      els.newCollectionForm.hidden = true;
+      els.newCollectionName.value = '';
     });
 
-    els.newCollectionBtn.addEventListener('click', newCollection);
+    els.newCollectionBtn.addEventListener('click', askNewCollection);
+    els.newCollectionForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      newCollection();
+    });
+    els.newCollectionCancel.addEventListener('click', () => closeNewCollection());
+    els.newCollectionName.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeNewCollection();
+    });
     els.duplicateBtn.addEventListener('click', duplicateCollection);
     els.importBtn.addEventListener('click', () => {
       els.importFile.value = '';
@@ -3163,6 +3204,10 @@
       }
       /* An answer asked inside the sheet takes the Escape first, so it backs out
          of the question rather than the whole sheet. */
+      if (event.key === 'Escape' && els.collections.open && !els.newCollectionForm.hidden) {
+        closeNewCollection();
+        return;
+      }
       if (event.key === 'Escape' && els.collections.open && !els.startAgainAsk.hidden) {
         closeStartAgain();
         return;

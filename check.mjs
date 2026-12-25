@@ -1205,10 +1205,46 @@ check('a row with room shows Rename and Delete directly on the line',
   col_inline.shown && col_inline.moreHidden && col_inline.actions.join('|') === 'Rename|Delete',
   JSON.stringify(col_inline));
 
+await page.click('#newCollectionBtn');
+await new Promise((r) => setTimeout(r, 200));
+const col_prompt = await page.evaluate(() => {
+  const form = document.getElementById('newCollectionForm');
+  const input = document.getElementById('newCollectionName');
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    shown: !form.hidden,
+    focused: document.activeElement === input,
+    selected: input.selectionStart === 0 && input.selectionEnd === input.value.length,
+    value: input.value,
+    count: store.items.length,
+    sheetOpen: document.getElementById('collections').open,
+  };
+});
+check('New collection asks for a name before adding anything',
+  col_prompt.shown && col_prompt.focused && col_prompt.selected
+    && col_prompt.value === 'New collection' && col_prompt.count === 1 && col_prompt.sheetOpen,
+  JSON.stringify(col_prompt));
+
 /* the Collections sheet (used by the README) */
 await shot('saved.png');
 
-await page.click('#newCollectionBtn');
+await page.keyboard.press('Backspace');
+await page.keyboard.press('Enter');
+await new Promise((r) => setTimeout(r, 150));
+const col_blank = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    shown: !document.getElementById('newCollectionForm').hidden,
+    status: document.getElementById('collectionsStatusText').textContent,
+    count: store.items.length,
+  };
+});
+check('an empty name keeps the prompt open',
+  col_blank.shown && /name/i.test(col_blank.status) && col_blank.count === 1,
+  JSON.stringify(col_blank));
+
+await page.type('#newCollectionName', 'Project board');
+await page.keyboard.press('Enter');
 await new Promise((r) => setTimeout(r, 600));
 const col_created = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
@@ -1220,8 +1256,8 @@ const col_created = await page.evaluate(() => {
     open: document.getElementById('collections').open,
   };
 });
-check('New collection adds an empty one and opens it',
-  col_created.names.length === 2 && col_created.currentName === 'New collection' && col_created.pins === 0,
+check('New collection adds the named empty one and opens it',
+  col_created.names.length === 2 && col_created.currentName === 'Project board' && col_created.pins === 0,
   JSON.stringify(col_created));
 check('the new collection clears the link', col_created.hash === '', col_created.hash);
 check('choosing a collection closes the sheet', !col_created.open);
@@ -1578,6 +1614,8 @@ await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
 await new Promise((r) => setTimeout(r, 250));
 await page.click('#newCollectionBtn');
+await new Promise((r) => setTimeout(r, 150));
+await page.click('#newCollectionYes');
 await new Promise((r) => setTimeout(r, 200));
 const fullNew = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');

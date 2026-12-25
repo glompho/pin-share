@@ -246,6 +246,15 @@
       <button type="button" id="duplicateBtn">Duplicate</button>
     </div>
 
+    <form class="collections__ask collections__ask--name" id="newCollectionForm" hidden>
+      <label for="newCollectionName">Name the collection</label>
+      <input id="newCollectionName" type="text" maxlength="40" placeholder="New collection" autocomplete="off">
+      <div class="collections__ask-actions">
+        <button type="button" id="newCollectionCancel">Cancel</button>
+        <button type="submit" id="newCollectionYes" class="is-primary">Create</button>
+      </div>
+    </form>
+
     <div class="collections__files">
       <span class="collections__label">Files</span>
       <button type="button" id="importBtn">Import…</button>

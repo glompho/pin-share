@@ -911,12 +911,40 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--ink-soft);
 }
 .collections__ask-actions button:hover { background: var(--paper-deep); }
-.collections__ask-actions .is-danger {
+.collections__ask-actions .is-danger,
+.collections__ask-actions .is-primary {
   background: var(--accent);
   border-color: var(--accent-deep);
   color: #fff;
 }
-.collections__ask-actions .is-danger:hover { background: var(--accent-deep); }
+.collections__ask-actions .is-danger:hover,
+.collections__ask-actions .is-primary:hover { background: var(--accent-deep); }
+
+/* Naming a new collection is a neutral question, not a destructive one. */
+.collections__ask--name {
+  border-color: var(--line-strong);
+  border-left-color: var(--ink);
+  background: var(--sunken);
+}
+.collections__ask--name label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.collections__ask--name input {
+  height: 34px;
+  padding: 0 10px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.collections__ask--name input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* --------------------------------------------------------------- chrome --- */
 .map-tools {

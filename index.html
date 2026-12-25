@@ -924,12 +924,40 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--ink-soft);
 }
 .collections__ask-actions button:hover { background: var(--paper-deep); }
-.collections__ask-actions .is-danger {
+.collections__ask-actions .is-danger,
+.collections__ask-actions .is-primary {
   background: var(--accent);
   border-color: var(--accent-deep);
   color: #fff;
 }
-.collections__ask-actions .is-danger:hover { background: var(--accent-deep); }
+.collections__ask-actions .is-danger:hover,
+.collections__ask-actions .is-primary:hover { background: var(--accent-deep); }
+
+/* Naming a new collection is a neutral question, not a destructive one. */
+.collections__ask--name {
+  border-color: var(--line-strong);
+  border-left-color: var(--ink);
+  background: var(--sunken);
+}
+.collections__ask--name label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.collections__ask--name input {
+  height: 34px;
+  padding: 0 10px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.collections__ask--name input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* --------------------------------------------------------------- chrome --- */
 .map-tools {
@@ -1947,6 +1975,15 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
       <button type="button" id="duplicateBtn">Duplicate</button>
     </div>
 
+    <form class="collections__ask collections__ask--name" id="newCollectionForm" hidden>
+      <label for="newCollectionName">Name the collection</label>
+      <input id="newCollectionName" type="text" maxlength="40" placeholder="New collection" autocomplete="off">
+      <div class="collections__ask-actions">
+        <button type="button" id="newCollectionCancel">Cancel</button>
+        <button type="submit" id="newCollectionYes" class="is-primary">Create</button>
+      </div>
+    </form>
+
     <div class="collections__files">
       <span class="collections__label">Files</span>
       <button type="button" id="importBtn">Import…</button>
@@ -2539,6 +2576,9 @@ function mergeIntoStore(store, incoming) {
     collectionsUndo: $('collectionsUndo'),
     collectionsWarning: $('collectionsWarning'),
     newCollectionBtn: $('newCollectionBtn'),
+    newCollectionForm: $('newCollectionForm'),
+    newCollectionName: $('newCollectionName'),
+    newCollectionCancel: $('newCollectionCancel'),
     duplicateBtn: $('duplicateBtn'),
     importBtn: $('importBtn'),
     exportAllBtn: $('exportAllBtn'),
@@ -4534,13 +4574,34 @@ function mergeIntoStore(store, incoming) {
     return `You have ${MAX_COLLECTIONS} collections — delete one before adding another.`;
   }
 
+  function askNewCollection() {
+    els.startAgainAsk.hidden = true;
+    els.newCollectionForm.hidden = false;
+    els.newCollectionName.value = NEW_NAME;
+    els.newCollectionName.focus({ preventScroll: true });
+    els.newCollectionName.select();
+  }
+
+  function closeNewCollection({ focus = true } = {}) {
+    els.newCollectionForm.hidden = true;
+    els.newCollectionName.value = '';
+    if (focus) els.newCollectionBtn.focus({ preventScroll: true });
+  }
+
   function newCollection() {
-    const result = addCollection(NEW_NAME, []);
+    const name = els.newCollectionName.value.trim().slice(0, 40);
+    if (!name) {
+      setCollectionsStatus('Give the new collection a name.');
+      els.newCollectionName.focus({ preventScroll: true });
+      return;
+    }
+    const result = addCollection(name, []);
     if (!result.ok) {
       if (result.reason === 'full') setCollectionsStatus(collectionLimitMessage());
       return;
     }
     setSaveProblem('');
+    closeNewCollection({ focus: false });
     els.collections.close();
     loadCurrentOrEmpty();
     toast(`“${result.entry.name}” — drop a pin to start it`);
@@ -4565,6 +4626,8 @@ function mergeIntoStore(store, incoming) {
     openMenuId = null;
     deleteArmedId = null;
     els.startAgainAsk.hidden = true;
+    els.newCollectionForm.hidden = true;
+    els.newCollectionName.value = '';
     setCollectionsStatus('');
     renderCollections();
     els.collections.showModal();
@@ -4720,6 +4783,8 @@ function mergeIntoStore(store, incoming) {
       setCollectionsStatus('There are no pins to clear.');
       return;
     }
+    els.newCollectionForm.hidden = true;
+    els.newCollectionName.value = '';
     const current = currentCollection();
     const n = state.pins.length;
     els.startAgainText.textContent = current
@@ -5516,9 +5581,22 @@ function mergeIntoStore(store, incoming) {
       deleteArmedId = null;
       clearCollectionsUndo();
       els.startAgainAsk.hidden = true;
+      els.newCollectionForm.hidden = true;
+      els.newCollectionName.value = '';
     });
 
-    els.newCollectionBtn.addEventListener('click', newCollection);
+    els.newCollectionBtn.addEventListener('click', askNewCollection);
+    els.newCollectionForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      newCollection();
+    });
+    els.newCollectionCancel.addEventListener('click', () => closeNewCollection());
+    els.newCollectionName.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeNewCollection();
+    });
     els.duplicateBtn.addEventListener('click', duplicateCollection);
     els.importBtn.addEventListener('click', () => {
       els.importFile.value = '';
@@ -5623,6 +5701,10 @@ function mergeIntoStore(store, incoming) {
       }
       /* An answer asked inside the sheet takes the Escape first, so it backs out
          of the question rather than the whole sheet. */
+      if (event.key === 'Escape' && els.collections.open && !els.newCollectionForm.hidden) {
+        closeNewCollection();
+        return;
+      }
       if (event.key === 'Escape' && els.collections.open && !els.startAgainAsk.hidden) {
         closeStartAgain();
         return;
