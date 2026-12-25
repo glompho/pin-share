@@ -1,0 +1,647 @@
+/**
+ * Sections 7-10: network, the phone layout and composer, undo/redo and snapping.
+ *
+ * Run in order by check.mjs; the page and its saved state carry across suites.
+ */
+export async function run(h) {
+  const { page, browser, url, resetBoard, shot, cardAction, rowAction, settle, idle, idleOn, check, errors, requests } = h;
+
+/* 7 — network + console */
+const nonFile = requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:') && !u.startsWith('blob:'));
+check('no external requests', nonFile.length === 0, nonFile.join(', '));
+check('no console errors', errors.length === 0, errors.join(' | '));
+
+/* 8 — mobile */
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
+await idle();
+const mobile = await page.evaluate(() => {
+  const card = document.getElementById('card').getBoundingClientRect();
+  const dot = document.querySelector('.pin__dot').getBoundingClientRect();
+  return {
+    cardBottom: Math.round(card.bottom),
+    cardTop: Math.round(card.top),
+    viewportH: window.innerHeight,
+    pinVisible: dot.top > 0 && dot.bottom < card.top,
+    pinX: Math.round(dot.x),
+    scrollW: document.documentElement.scrollWidth,
+    innerW: window.innerWidth,
+  };
+});
+check('mobile → card docked to the bottom', mobile.cardBottom >= mobile.viewportH - 12, `${mobile.cardBottom}/${mobile.viewportH}`);
+check('mobile → the pin is in the visible part of the plan', mobile.pinVisible, `pin x ${mobile.pinX}, card top ${mobile.cardTop}`);
+check('mobile → no horizontal overflow', mobile.scrollW <= mobile.innerW + 1, `${mobile.scrollW}/${mobile.innerW}`);
+const modesRight = await page.evaluate(() => Math.round(document.getElementById('pinSizeBtn').getBoundingClientRect().right));
+check('mobile → the pin-size button sits inside the screen', modesRight <= 380, String(modesRight));
+const zoomPosition = await page.evaluate(() => {
+  const zoom = document.querySelector('.zoom').getBoundingClientRect();
+  const card = document.getElementById('card').getBoundingClientRect();
+  return {
+    top: Math.round(zoom.top),
+    bottom: Math.round(zoom.bottom),
+    width: Math.round(zoom.width),
+    height: Math.round(zoom.height),
+    right: Math.round(window.innerWidth - zoom.right),
+    cardTop: Math.round(card.top),
+    viewportH: window.innerHeight,
+  };
+});
+check('mobile → zoom controls move to the top of the screen',
+  zoomPosition.top >= 8 && zoomPosition.bottom < zoomPosition.viewportH / 2, JSON.stringify(zoomPosition));
+check('mobile → zoom controls are a horizontal row', zoomPosition.width > zoomPosition.height, JSON.stringify(zoomPosition));
+check('mobile → zoom controls stay inside the screen', zoomPosition.right >= 0, JSON.stringify(zoomPosition));
+check('mobile → zoom controls clear the card', zoomPosition.bottom < zoomPosition.cardTop, JSON.stringify(zoomPosition));
+
+await page.click('#addBtn');
+await idle();
+const pickingChrome = await page.evaluate(() => {
+  const zoom = document.querySelector('.zoom').getBoundingClientRect();
+  const pickbar = document.getElementById('pickbar').getBoundingClientRect();
+  const overlap = !(pickbar.left > zoom.right || pickbar.right < zoom.left
+    || pickbar.top > zoom.bottom || pickbar.bottom < zoom.top);
+  return { picking: document.body.classList.contains('is-picking'), overlap };
+});
+check('mobile → picking bar clears the zoom controls', pickingChrome.picking && !pickingChrome.overlap, JSON.stringify(pickingChrome));
+await page.click('#pickCancel');
+await idle();
+await shot('mobile.png');
+
+await page.click('#zoomFit');
+await idle();
+/* L — the zoom controls only appear once the plan is zoomed in. A wheel zoom
+   started from fit peeks them in, then the zoomed state keeps them. */
+await page.evaluate(() => {
+  const r = document.getElementById('viewport').getBoundingClientRect();
+  window.__wheelAt = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+});
+const wheelAt = await page.evaluate(() => window.__wheelAt);
+await page.mouse.move(wheelAt.x, wheelAt.y);
+await page.mouse.wheel({ deltaY: -300 });await idle();
+const zoomedChrome = await page.evaluate(() => {
+  const zoom = getComputedStyle(document.querySelector('.zoom'));
+  return { zoomed: document.body.classList.contains('is-zoomed'), opacity: zoom.opacity, pointer: zoom.pointerEvents };
+});
+check('mobile → zoom controls return once zoomed in',
+  zoomedChrome.zoomed && zoomedChrome.opacity === '1' && zoomedChrome.pointer === 'auto',
+  JSON.stringify(zoomedChrome));
+
+await page.click('#zoomFit');
+await idle();
+const fitted = await page.evaluate(() => {
+  const card = document.getElementById('card').getBoundingClientRect();
+  const stage = document.getElementById('stage').getBoundingClientRect();
+  const tools = document.querySelector('.map-tools').getBoundingClientRect();
+  const zoom = getComputedStyle(document.querySelector('.zoom'));
+  return {
+    fitsAboveSheet: stage.top >= -1 && stage.bottom <= card.top + 1,
+    fitsAcross: stage.left >= -1 && stage.right <= window.innerWidth + 1,
+    toolsAboveSheet: tools.bottom <= card.top + 1,
+    zoomHidden: zoom.opacity === '0' && zoom.pointerEvents === 'none',
+  };
+});
+check('mobile → fit view sits above the card', fitted.fitsAboveSheet, JSON.stringify(fitted));
+check('mobile → fit view fits across the screen', fitted.fitsAcross);
+check('mobile → map tools clear the card', fitted.toolsAboveSheet);
+check('mobile → zoom controls hide again at fit', fitted.zoomHidden, JSON.stringify(fitted));
+
+/* On a phone the card has just two modes: whole at the bottom, or tucked away
+   behind its bottom-left icon. It opens whole rather than in a summary that
+   looks almost the same once expanded. Removing the footer row keeps it compact;
+   Edit and Remove sit in the header's menu. */
+const openCard = await page.evaluate(() => {
+  const card = document.getElementById('card');
+  const menuBtn = document.getElementById('cardMenuBtn');
+  const trigger = menuBtn.getBoundingClientRect();
+  return {
+    hidden: card.hidden,
+    peek: card.classList.contains('card--peek'),
+    height: Math.round(card.getBoundingClientRect().height),
+    menuVisible: getComputedStyle(menuBtn).display !== 'none',
+    chevron: document.getElementById('cardHide').getAttribute('aria-label'),
+    noFooter: !document.querySelector('.card__actions'),
+    triggerInHead: Boolean(menuBtn.closest('.card__headnav')),
+    triggerSize: { w: Math.round(trigger.width), h: Math.round(trigger.height) },
+    bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
+  };
+});
+check('mobile → the card opens whole, with pin actions in the header menu',
+  !openCard.hidden && !openCard.peek && openCard.height <= 115 && openCard.menuVisible
+    && openCard.chevron === 'Hide pin details' && openCard.noFooter && openCard.triggerInHead
+    && openCard.triggerSize.w >= 26 && openCard.triggerSize.h >= 26,
+  JSON.stringify(openCard));
+
+const openBottom = openCard.bottom;
+await page.click('#cardHide');
+await idle();
+const freed = await page.evaluate(() => ({
+  card: document.getElementById('card').hidden,
+  show: !document.getElementById('cardShow').hidden,
+  bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
+}));
+check('mobile → tucking the card away gives the plan more room',
+  freed.card && freed.show && freed.bottom > openBottom + 15, `${openBottom} → ${freed.bottom}`);
+
+const detailsTool = await page.evaluate(() => {
+  const show = document.getElementById('cardShow');
+  const tools = document.querySelector('.map-tools').getBoundingClientRect();
+  const rect = show.getBoundingClientRect();
+  const span = show.querySelector('span');
+  return {
+    visible: !show.hidden,
+    labelShown: getComputedStyle(span).display !== 'none',
+    /* it stands in the card's corner rather than the tools' row */
+    left: Math.round(rect.left),
+    fromBottom: Math.round(window.innerHeight - rect.bottom),
+    size: { w: Math.round(rect.width), h: Math.round(rect.height) },
+    clearsTools: rect.top >= tools.bottom - 1 || rect.right <= tools.left + 1,
+    expanded: show.getAttribute('aria-expanded'),
+    controls: show.getAttribute('aria-controls'),
+    aria: show.getAttribute('aria-label'),
+  };
+});
+check('mobile → the details chip is an icon in the card’s corner',
+  detailsTool.visible && !detailsTool.labelShown
+    && detailsTool.left === 12 && detailsTool.fromBottom === 12
+    && detailsTool.size.w === 36 && detailsTool.clearsTools,
+  JSON.stringify(detailsTool));
+check('mobile → the icon still says what it does',
+  detailsTool.aria === 'Show pin details' && detailsTool.expanded === 'false'
+    && detailsTool.controls === 'card',
+  JSON.stringify(detailsTool));
+
+/* The card and its icon take turns: one of them is always there while a pin is
+   selected, and the icon is only the stand-in. */
+await page.click('#cardShow');
+await idle();
+const whileOpen = await page.evaluate(() => ({
+  card: !document.getElementById('card').hidden,
+  chip: document.getElementById('cardShow').hidden,
+  menuVisible: getComputedStyle(document.getElementById('cardMenuBtn')).display !== 'none',
+}));
+check('mobile → the icon steps aside while the card is open',
+  whileOpen.card && whileOpen.chip && whileOpen.menuVisible, JSON.stringify(whileOpen));
+
+await page.click('#cardHide');
+await idle();
+const pairWhenAway = await page.evaluate(() => ({
+  card: document.getElementById('card').hidden,
+  chip: !document.getElementById('cardShow').hidden,
+}));
+check('mobile → away, the card leaves its icon behind',
+  pairWhenAway.card && pairWhenAway.chip, JSON.stringify(pairWhenAway));
+
+const toolbar = await page.evaluate(() => {
+  const rect = document.querySelector('.map-tools').getBoundingClientRect();
+  const centres = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'savedBtn']
+    .map((id) => document.getElementById(id).getBoundingClientRect())
+    .map((r) => r.top + r.height / 2);
+  return {
+    height: Math.round(rect.height),
+    left: Math.round(rect.left),
+    right: Math.round(rect.right),
+    vw: window.innerWidth,
+    rowSpread: Math.round(Math.max(...centres) - Math.min(...centres)),
+  };
+});
+check('mobile → all the bottom controls share one line',
+  toolbar.height <= 44 && toolbar.rowSpread <= 4 && toolbar.left >= 0 && toolbar.right <= toolbar.vw,
+  JSON.stringify(toolbar));
+
+/* The labelled Details button must not cost the row its single line, even on a
+   narrow phone. */
+await page.setViewport({ width: 360, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await idle();
+const narrow = await page.evaluate(() => {
+  const rect = document.querySelector('.map-tools').getBoundingClientRect();
+  const rows = new Set([...document.querySelectorAll('.map-tools > *')]
+    .filter((el) => !el.hidden && getComputedStyle(el).position === 'static')
+    .map((el) => Math.round(el.getBoundingClientRect().top)));
+  const chip = document.getElementById('cardShow');
+  const span = chip.querySelector('span');
+  const chipRect = chip.getBoundingClientRect();
+  return {
+    rows: rows.size,
+    height: Math.round(rect.height),
+    left: Math.round(rect.left),
+    right: Math.round(rect.right),
+    vw: window.innerWidth,
+    chip: {
+      left: Math.round(chipRect.left),
+      size: Math.round(chipRect.width),
+      label: getComputedStyle(span).display !== 'none',
+    },
+  };
+});
+check('mobile → the controls still share one line at 360px',
+  narrow.rows === 1 && narrow.height <= 40 && narrow.left >= 0 && narrow.right <= narrow.vw,
+  JSON.stringify(narrow));
+check('mobile → the icon stays put on a narrow phone',
+  narrow.chip.size === 36 && narrow.chip.left === 12 && !narrow.chip.label,
+  JSON.stringify(narrow.chip));
+
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await idle();
+
+await page.click('#cardShow');
+await idle();
+const backToFit = await page.evaluate(() => {
+  const card = document.getElementById('card');
+  return {
+    card: !card.hidden,
+    peek: card.classList.contains('card--peek'),
+    menuVisible: getComputedStyle(document.getElementById('cardMenuBtn')).display !== 'none',
+    bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
+  };
+});
+check('mobile → details brings the whole card back',
+  backToFit.card && !backToFit.peek && backToFit.menuVisible
+    && Math.abs(backToFit.bottom - openBottom) <= 2,
+  `${openBottom} → ${backToFit.bottom}`);
+
+/* Whether the card was left alone survives a reload, like the snap choice. */
+await page.click('#cardHide');
+await idle();
+const rememberedBefore = await page.evaluate(() => ({
+  hidden: document.getElementById('card').hidden,
+  stored: localStorage.getItem('pinboard.card.v1'),
+}));
+await page.reload({ waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await idle();
+const rememberedAfter = await page.evaluate(() => ({
+  hidden: document.getElementById('card').hidden,
+  show: !document.getElementById('cardShow').hidden,
+}));
+check('mobile → the card stays put away across a reload',
+  rememberedBefore.hidden && rememberedBefore.stored === '0'
+    && rememberedAfter.hidden && rememberedAfter.show,
+  JSON.stringify({ rememberedBefore, rememberedAfter }));
+
+/* The collections dialog is a list to choose from, so on a phone it stays a
+   centred card; only the composer docks to the bottom edge, where the keyboard
+   is. */
+await page.click('#savedBtn');
+await page.waitForSelector('#collections[open]');
+await idle();
+const sheetPlace = await page.evaluate(() => {
+  const sheet = document.querySelector('#collections .sheet');
+  const r = sheet.getBoundingClientRect();
+  return {
+    top: Math.round(r.top), bottom: Math.round(r.bottom),
+    left: Math.round(r.left), right: Math.round(r.right),
+    vw: window.innerWidth, vh: window.innerHeight,
+    radius: getComputedStyle(sheet).borderRadius,
+  };
+});
+check('mobile → the collections sheet is centred',
+  Math.abs((sheetPlace.left + sheetPlace.right) / 2 - sheetPlace.vw / 2) <= 2
+    && Math.abs((sheetPlace.top + sheetPlace.bottom) / 2 - sheetPlace.vh / 2) <= 2,
+  JSON.stringify(sheetPlace));
+check('mobile → collections is a card, not a bottom sheet',
+  sheetPlace.bottom < sheetPlace.vh - 8, JSON.stringify(sheetPlace));
+await page.evaluate(() => document.getElementById('collections').close());
+await idle();
+
+/* 9 — mobile composer */
+await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await resetBoard();
+await page.goto(url, { waitUntil: 'load' });
+const mbox = await page.evaluate(() => {
+  const r = document.getElementById('stage').getBoundingClientRect();
+  return { x: r.x, y: r.y, w: r.width, h: r.height };
+});
+await page.touchscreen.tap(mbox.x + mbox.w * 0.5, mbox.y + mbox.h * 0.3);
+await page.waitForSelector('#composer[open]');
+await new Promise((r) => setTimeout(r, 500));
+const stillOpen = await page.evaluate(() => document.getElementById('composer').open);
+check('mobile tap → composer stays open', stillOpen);
+await shot('mobile-composer.png');
+const sheetPos = await page.evaluate(() => {
+  const r = document.querySelector('#composer .sheet').getBoundingClientRect();
+  return { bottom: Math.round(r.bottom), vh: window.innerHeight, width: Math.round(r.width) };
+});
+check('mobile composer → bottom sheet', Math.abs(sheetPos.bottom - sheetPos.vh) <= 2, `${sheetPos.bottom}/${sheetPos.vh}`);
+check('mobile composer → full width', sheetPos.width === 390, String(sheetPos.width));
+
+/* 10 — undo, redo and snap to walls */
+await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+const twoPins = `${url}#pins=5109,4714,murple,24,One;3100,6200,green,7,Two`;
+await page.goto(twoPins, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await idle();
+const historyStart = await page.evaluate(() => ({
+  undo: document.getElementById('undoBtn').disabled,
+  redo: document.getElementById('redoBtn').disabled,
+}));
+check('history starts empty on a link', historyStart.undo && historyStart.redo, JSON.stringify(historyStart));
+
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
+await idle();
+const recorded = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  label: document.getElementById('undoBtn').getAttribute('aria-label'),
+  disabled: document.getElementById('undoBtn').disabled,
+}));
+check('removing a pin records an undo step',
+  recorded.pins === 1 && !recorded.disabled && /remove/i.test(recorded.label), JSON.stringify(recorded));
+
+await page.click('#undoBtn');
+await idle();
+const undone = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  title: document.getElementById('spotTitle').textContent,
+  redo: document.getElementById('redoBtn').disabled,
+}));
+check('undo puts the pin and its selection back', undone.pins === 2 && undone.title === 'Murple 24', JSON.stringify(undone));
+check('undo can be redone', !undone.redo, JSON.stringify(undone));
+
+await page.click('#redoBtn');
+await idle();
+const redone = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  redo: document.getElementById('redoBtn').disabled,
+}));
+check('redo re-applies the change', redone.pins === 1 && redone.redo, JSON.stringify(redone));
+
+await page.keyboard.down('Control');
+await page.keyboard.press('KeyZ');
+await page.keyboard.up('Control');
+await idle();
+const keyUndo = await page.evaluate(() => document.querySelectorAll('.pin').length);
+check('Ctrl+Z undoes', keyUndo === 2, String(keyUndo));
+
+await page.keyboard.down('Control');
+await page.keyboard.down('Shift');
+await page.keyboard.press('KeyZ');
+await page.keyboard.up('Shift');
+await page.keyboard.up('Control');
+await idle();
+const keyRedo = await page.evaluate(() => document.querySelectorAll('.pin').length);
+check('Ctrl+Shift+Z redoes', keyRedo === 1, String(keyRedo));
+
+await page.click('.pin');
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
+await idle();
+const droppedRedo = await page.evaluate(() => document.getElementById('redoBtn').disabled);
+check('a fresh change clears the redo pile', droppedRedo);
+
+/* A new link is someone else's board: history would let undo reach across it. */
+await page.goto(twoPins, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await idle();
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
+await idle();
+await page.goto(`${url}#pins=5000,5000,blue,1,Shared`, { waitUntil: 'load' });
+await idle();
+const crossLink = await page.evaluate(() => document.getElementById('undoBtn').disabled);
+check('a pasted link starts with a clean history', crossLink);
+
+/* Ctrl+Z while a note has focus belongs to the text field, not the board. */
+await page.goto(`${url}#pins=5109,4714,murple,24,One;3100,6200,green,7,Two`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await idle();
+await cardAction(page, 'removeBtn');
+await cardAction(page, 'removeBtn');
+await idle();
+const beforeNote = await page.evaluate(() => location.hash);
+await cardAction(page, 'editBtn');
+const noteSpot = await page.evaluate(() => {
+  const r = document.getElementById('stage').getBoundingClientRect();
+  return { x: r.x + r.width * 0.4, y: r.y + r.height * 0.5 };
+});
+await page.mouse.click(noteSpot.x, noteSpot.y);
+await page.waitForSelector('#composer[open]');
+await idle();
+await page.click('#caption');
+await page.keyboard.down('Control');
+await page.keyboard.press('KeyZ');
+await page.keyboard.up('Control');
+await idle();
+const noteUndo = await page.evaluate(() => ({
+  hash: location.hash,
+  open: document.getElementById('composer').open,
+}));
+check('Ctrl+Z in a note leaves the board alone', noteUndo.open && noteUndo.hash === beforeNote, JSON.stringify(noteUndo));
+await page.keyboard.press('Escape');
+await idle();
+
+/* Snap: on by default, pulls a tap onto a wall, off leaves it where it landed. */
+await resetBoard();
+await page.goto(url, { waitUntil: 'load' });
+await page.evaluate(() => localStorage.removeItem('pinboard.snap.v1'));
+await page.reload({ waitUntil: 'load' });
+await page.waitForSelector('#dropBtn');
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await idle();
+const snapbar = await page.evaluate(() => ({
+  shown: !document.getElementById('pickbar').hidden,
+  snap: !document.getElementById('snapBtn').hidden,
+  pressed: document.getElementById('snapBtn').getAttribute('aria-pressed'),
+  text: document.getElementById('pickText').textContent,
+}));
+check('the picking bar offers snap', snapbar.shown && snapbar.snap && snapbar.pressed === 'true', JSON.stringify(snapbar));
+check('the prompt says what snap does', /wall/i.test(snapbar.text), snapbar.text);
+
+/* Aim just beside a real wall. The page draws the plan with paths inside
+   transformed groups, so rather than re-derive that maths here, use the
+   browser's own layout: take a long path's on-screen box and step a few pixels
+   off its edge into open floor. Snapping should then pull the tap back onto it. */
+const snapTarget = await page.evaluate(() => {
+  const stage = document.getElementById('stage').getBoundingClientRect();
+  const paths = [...document.querySelectorAll('#plan svg path')]
+    .map((p) => ({ p, r: p.getBoundingClientRect() }))
+    .filter(({ r }) => r.width > 60 || r.height > 60)
+    .sort((a, b) => (b.r.width * b.r.height) - (a.r.width * a.r.height));
+  for (const { r } of paths) {
+    // step 6px past the right edge of a long horizontal run, or the bottom of a
+    // tall vertical one, at its midpoint
+    const off = 6;
+    const cands = [
+      { x: r.right + off, y: r.top + r.height / 2 },
+      { x: r.left + r.width / 2, y: r.bottom + off },
+    ];
+    for (const c of cands) {
+      if (c.x > stage.left + 8 && c.x < stage.right - 8 && c.y > stage.top + 8 && c.y < stage.bottom - 8) {
+        return c;
+      }
+    }
+  }
+  return null;
+});
+check('the plan offers a wall to aim at', Boolean(snapTarget));
+
+await page.mouse.click(snapTarget.x, snapTarget.y);
+await page.waitForSelector('#composer[open]');
+await idle();
+const onWall = await page.evaluate(() => ({
+  where: document.getElementById('composerWhere').textContent,
+  snapped: document.getElementById('composerWhere').classList.contains('is-snapped'),
+}));
+check('snap reports the tap settling onto a wall', onWall.snapped && /on the wall/i.test(onWall.where), onWall.where);
+
+/* The landing spot previews while the pointer is still down, so a held mouse or
+   finger can be aimed before it lifts. */
+await page.keyboard.press('Escape');
+await idle();
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await idle();
+await page.mouse.move(snapTarget.x, snapTarget.y);
+await page.mouse.down();
+await idle();
+const aiming = await page.evaluate(() => {
+  const aim = document.getElementById('aim');
+  const r = aim.getBoundingClientRect();
+  return {
+    hidden: aim.hidden,
+    snapped: aim.classList.contains('is-snapped'),
+    rawShown: !document.getElementById('aimRaw').hidden,
+    width: Math.round(aim.querySelector('.aim__dot').getBoundingClientRect().width),
+    left: Math.round(r.left), top: Math.round(r.top),
+    lead: parseFloat(getComputedStyle(aim).getPropertyValue('--aim-lead-len')) || 0,
+  };
+});
+check('a held pointer previews the landing spot', !aiming.hidden && aiming.width > 0, JSON.stringify(aiming));
+check('the preview marks the snapped point and the press',
+  aiming.snapped && aiming.rawShown && aiming.lead > 0, JSON.stringify(aiming));
+
+await page.mouse.move(snapTarget.x + 12, snapTarget.y + 8, { steps: 3 });
+await idle();
+const followed = await page.evaluate(() => {
+  const r = document.getElementById('aim').getBoundingClientRect();
+  return { hidden: document.getElementById('aim').hidden, left: Math.round(r.left), top: Math.round(r.top) };
+});
+check('the preview follows a held pointer', !followed.hidden && (followed.left !== aiming.left || followed.top !== aiming.top),
+  `${aiming.left},${aiming.top} → ${followed.left},${followed.top}`);
+
+/* That move was a pan, so lifting here places nothing — the preview just goes. */
+await page.mouse.up();
+await idle();
+const afterLift = await page.evaluate(() => document.getElementById('aim').hidden);
+check('the preview clears once the pointer lifts', afterLift);
+check('a press that panned does not open the composer',
+  !(await page.evaluate(() => document.getElementById('composer').open)));
+
+/* A clean press-and-lift still places at the previewed spot. */
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await idle();
+await page.mouse.click(snapTarget.x, snapTarget.y);
+await page.waitForSelector('#composer[open]');
+await idle();
+const released = await page.evaluate(() => ({
+  where: document.getElementById('composerWhere').textContent,
+  snapped: document.getElementById('composerWhere').classList.contains('is-snapped'),
+  aimHidden: document.getElementById('aim').hidden,
+}));
+check('release still opens the composer at the snapped spot', released.snapped, released.where);
+check('the preview is gone once the composer opens', released.aimHidden);
+await page.keyboard.press('Escape');
+await idle();
+
+/* A drag is a pan, so the preview steps aside rather than pointing at a moving spot. */
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await idle();
+await page.mouse.move(snapTarget.x, snapTarget.y);
+await page.mouse.down();
+await page.mouse.move(snapTarget.x + 120, snapTarget.y + 80, { steps: 6 });
+await idle();
+const panning = await page.evaluate(() => document.getElementById('aim').hidden);
+check('dragging to pan hides the landing preview', panning);
+await page.mouse.up();
+await idle();
+await page.keyboard.press('Escape');
+await idle();
+
+/* On a device with a cursor the preview needs no press: entering picking shows
+   the spot under the resting mouse and hover keeps it up to date. */
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await page.keyboard.press('Escape');
+await idle();
+const spotA = await page.evaluate(() => {
+  /* Anchor to the visible viewport rather than the plan: a point derived from
+     the stage can fall off-screen on a layout where the card is wider. */
+  const vp = document.getElementById('viewport').getBoundingClientRect();
+  const stage = document.getElementById('stage').getBoundingClientRect();
+  const mx = Math.max(vp.left, stage.left);
+  const my = Math.max(vp.top, stage.top);
+  const maxX = Math.min(vp.right, stage.right);
+  const maxY = Math.min(vp.bottom, stage.bottom);
+  return {
+    x: Math.round(mx + (maxX - mx) * 0.45),
+    y: Math.round(my + (maxY - my) * 0.4),
+    span: { x: Math.round((maxX - mx) * 0.2), y: Math.round((maxY - my) * 0.15) },
+  };
+});
+const spotB = { x: spotA.x + spotA.span.x, y: spotA.y - spotA.span.y };
+await page.mouse.move(spotA.x, spotA.y);
+await idle();
+check('no preview before picking begins',
+  await page.evaluate(() => document.getElementById('aim').hidden));
+
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await idle();
+const entered = await page.evaluate(() => {
+  const a = document.getElementById('aim');
+  const r = a.getBoundingClientRect();
+  return { hidden: a.hidden, left: Math.round(r.left), top: Math.round(r.top) };
+});
+check('entering picking previews under the resting cursor', !entered.hidden, JSON.stringify(entered));
+
+await page.mouse.move(spotB.x, spotB.y, { steps: 4 });
+await idle();
+const hovered = await page.evaluate(() => {
+  const r = document.getElementById('aim').getBoundingClientRect();
+  return { hidden: document.getElementById('aim').hidden, left: Math.round(r.left), top: Math.round(r.top) };
+});
+check('hover moves the preview with no button held',
+  !hovered.hidden && (hovered.left !== entered.left || hovered.top !== entered.top),
+  `${entered.left},${entered.top} → ${hovered.left},${hovered.top}`);
+
+/* Park the pointer over the page chrome, clear of the plan's box. */
+const outside = await page.evaluate(() => {
+  const vp = document.getElementById('viewport').getBoundingClientRect();
+  return { x: Math.max(1, Math.round(vp.left) - 2), y: Math.max(1, Math.round(vp.top) - 2) };
+});
+await page.mouse.move(outside.x, outside.y);
+await idle();
+check('leaving the plan puts the preview away',
+  await page.evaluate(() => document.getElementById('aim').hidden));
+await page.keyboard.press('Escape');
+await idle();
+
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await idle();
+await page.click('#snapBtn');
+await idle();
+const snapOff = await page.evaluate(() => ({
+  pressed: document.getElementById('snapBtn').getAttribute('aria-pressed'),
+  text: document.getElementById('snapText').textContent,
+  stored: localStorage.getItem('pinboard.snap.v1'),
+  prompt: document.getElementById('pickText').textContent,
+}));
+check('snap can be turned off and is remembered',
+  /* the prompt stops naming walls, whatever the copy says word for word */
+  snapOff.pressed === 'false' && snapOff.stored === '0' && !/wall/i.test(snapOff.prompt),
+  JSON.stringify(snapOff));
+
+await page.reload({ waitUntil: 'load' });
+await page.waitForSelector('#dropBtn');
+const keptOff = await page.evaluate(() => document.getElementById('snapBtn').getAttribute('aria-pressed'));
+check('snap stays off after a reload', keptOff === 'false', String(keptOff));
+
+await page.evaluate(() => document.getElementById('dropBtn').click());
+await idle();
+await page.mouse.click(snapTarget.x, snapTarget.y);
+await page.waitForSelector('#composer[open]');
+await idle();
+const freeSpot = await page.evaluate(() => ({
+  where: document.getElementById('composerWhere').textContent,
+  snapped: document.getElementById('composerWhere').classList.contains('is-snapped'),
+}));
+check('with snap off the same tap is left as it landed',
+  !freeSpot.snapped && /near/i.test(freeSpot.where), freeSpot.where);
+await page.keyboard.press('Escape');
+await page.evaluate(() => localStorage.removeItem('pinboard.snap.v1'));
+}

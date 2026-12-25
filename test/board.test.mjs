@@ -187,3 +187,74 @@ test('cleanPins caps at 40 pins', () => {
   const many = Array.from({ length: MAX_PINS + 3 }, () => ({ x: 0.5, y: 0.5 }));
   assert.equal(cleanPins(many).length, MAX_PINS);
 });
+
+/* Property-style checks over deterministic random boards: any board that can
+   exist in a link must survive boardHash → readBoard unchanged, and parsing
+   random garbage must always settle to pins that are themselves stable. */
+const seeded = (seed) => {
+  let state = seed >>> 0;
+  return () => {
+    state += 0x6d2b79f5;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+test('random boards round-trip through boardHash and readBoard', () => {
+  const random = seeded(0x51a7c0de);
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const captionChars = ['a', 'Z', ' ', '-', '+', '%', '&', '=', ';', ',', '#', '?', '<', '>', 'é', '😀', '中'];
+  const colours = [...COLOURS.map((colour) => colour.id), null];
+  const numbers = ['', '0', '7', '24', '007', '9999'];
+
+  for (let round = 0; round < 250; round += 1) {
+    const count = 1 + Math.floor(random() * 12);
+    const pins = Array.from({ length: count }, () => {
+      const number = pick(numbers);
+      let caption = '';
+      const length = Math.floor(random() * 18);
+      for (let i = 0; i < length; i += 1) caption += pick(captionChars);
+      caption = caption.trim();
+      return {
+        x: Math.floor(random() * (SCALE + 1)) / SCALE,
+        y: Math.floor(random() * (SCALE + 1)) / SCALE,
+        colour: pick(colours),
+        number,
+        caption,
+      };
+    });
+    const selected = Math.floor(random() * count);
+    const hash = boardHash(pins, selected);
+    const decoded = readBoard(hash);
+    assert.deepEqual(decoded, pins, `round ${round}: ${hash}`);
+    assert.equal(readSelected(hash, decoded.length), selected, `selection round ${round}`);
+    assert.equal(boardHash(decoded, selected), hash, `hash is stable round ${round}`);
+    assert.deepEqual(cleanPins(pins), pins, `saved copy matches round ${round}`);
+  }
+});
+
+test('random link text parses to stable, in-range pins', () => {
+  const random = seeded(0xbad1eaf);
+  const chars = '0123456789,-;,&=%+#?é😀<>abcXYZ _';
+  for (let round = 0; round < 250; round += 1) {
+    let text = '';
+    const length = Math.floor(random() * 80);
+    for (let i = 0; i < length; i += 1) text += chars[Math.floor(random() * chars.length)];
+    const hash = `#pins=${text}${random() < 0.4 ? `&sel=${Math.floor(random() * 50)}` : ''}`;
+    const pins = readBoard(hash);
+    assert.ok(pins.length <= MAX_PINS);
+    for (const pin of pins) {
+      assert.ok(pin.x >= 0 && pin.x <= 1, `x in range: ${pin.x}`);
+      assert.ok(pin.y >= 0 && pin.y <= 1, `y in range: ${pin.y}`);
+      assert.ok(pin.colour === null || colourFor(pin.colour), `known colour: ${pin.colour}`);
+      assert.ok(pin.number.length <= 4 && pin.caption.length <= 140);
+    }
+    const selected = readSelected(hash, pins.length);
+    assert.ok(selected === null || (selected >= 0 && selected < pins.length));
+    if (pins.length) {
+      assert.deepEqual(readBoard(boardHash(pins, selected ?? 0)), pins, `re-encoded parse round ${round}`);
+    }
+  }
+});

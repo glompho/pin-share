@@ -1,27 +1,10 @@
 /* A short browser smoke suite for the inner development loop. It covers the
    paths that break most often, without the full regression matrix; `npm run
    verify` remains the gate before pushing. */
-import { openBrowser, closeBrowser } from './scripts/chrome.mjs';
+import { createHarness } from './scripts/checks/harness.mjs';
 
-const session = await openBrowser();
-const browser = session.browser;
-const page = await browser.newPage();
-await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-const url = new URL('index.html', import.meta.url).href;
-const idle = () => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
-
-const errors = [];
-const requests = [];
-page.on('pageerror', (error) => errors.push(String(error)));
-page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-page.on('request', (request) => requests.push(request.url()));
-
-const results = [];
-const check = (name, ok, detail = '') => {
-  results.push({ name, ok, detail });
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
-};
+const h = await createHarness();
+const { page, url, errors, check, idle, nonFileRequests } = h;
 
 /* A shared link opens on its pin. */
 await page.goto(`${url}#pins=5109,4714,murple,24,Smoke`, { waitUntil: 'load' });
@@ -192,14 +175,7 @@ check('mobile keeps the card docked and the tools on one line',
     && mobile.scrollW <= mobile.innerW + 1,
   JSON.stringify(mobile));
 
-const nonFile = requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:') && !u.startsWith('blob:'));
-check('no external requests', nonFile.length === 0, nonFile.join(', '));
+check('no external requests', nonFileRequests().length === 0, nonFileRequests().join(', '));
 check('no console errors', errors.length === 0, errors.join(' | '));
 
-const failed = results.filter((result) => !result.ok);
-console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-if (failed.length) console.log(failed.map((item) => `  ? ${item.name} (${item.detail})`).join('\n'));
-
-await page.close();
-await closeBrowser(session);
-process.exit(failed.length ? 1 : 0);
+process.exit(await h.finish() ? 1 : 0);

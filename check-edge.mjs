@@ -1,47 +1,8 @@
-import { fileURLToPath } from 'node:url';
-import { openBrowser, closeBrowser } from './scripts/chrome.mjs';
+import { createHarness } from './scripts/checks/harness.mjs';
 
-const session = await openBrowser();
-const browser = session.browser;
-const page = await browser.newPage();
-await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-const url = new URL('index.html', import.meta.url).href;
-
-/* Screenshots are opt-in (npm run docs) and resolve next to this file. */
-const wantScreenshots = process.argv.includes('--screenshots');
-const shot = async (name) => {
-  if (!wantScreenshots) return;
-  await page.evaluate(() => { document.getElementById('toast').style.visibility = 'hidden'; });
-  await page.screenshot({ path: fileURLToPath(new URL(`docs/${name}`, import.meta.url)) });
-  await page.evaluate(() => { document.getElementById('toast').style.visibility = ''; });
-};
-const errors = [];
-page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-
-const results = [];
-const check = (name, ok, detail = '') => {
-  results.push({ name, ok, detail });
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
-};
-const idle = () => page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
-const cardAction = async (id) => {
-  const open = await page.evaluate(() => !document.getElementById('cardMenu').hidden);
-  if (!open) {
-    await page.click('#cardMenuBtn');
-    await idle();
-  }
-  await page.click(`#${id}`);
-};
-/* Wait for the map to stop animating and the markers to settle. */
-const settle = async () => {
-  await page.waitForFunction(
-    () => !document.getElementById('stage').classList.contains('is-animating'),
-    { timeout: 5000 },
-  );
-  await idle();
-};
+const h = await createHarness();
+const { page, url, errors, check, idle, shot, settle } = h;
+const cardAction = (id) => h.cardAction(page, id);
 
 /* unicode + plus + html in the caption */
 const tricky = 'Crimp <b>not bold</b> & 50% + “quotes” 😀';
@@ -266,8 +227,4 @@ check('undo restores the removed pin',
 
 check('no errors in edge runs', errors.length === 0, errors.join(' | '));
 
-const failed = results.filter((r) => !r.ok);
-console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-await page.close();
-await closeBrowser(session);
-process.exit(failed.length ? 1 : 0);
+process.exit(await h.finish() ? 1 : 0);
