@@ -43,7 +43,6 @@
     dropBtn: $('dropBtn'),
     addBtn: $('addBtn'),
     tidyBtn: $('tidyBtn'),
-    copyBtn: $('copyBtn'),
     shareBtn: $('shareBtn'),
     shareBtnText: $('shareBtnText'),
     shareBtnIcon: $('shareBtnIcon'),
@@ -57,7 +56,6 @@
     pinPos: $('pinPos'),
     prevPin: $('prevPin'),
     nextPin: $('nextPin'),
-    locateBtn: $('locateBtn'),
     labelsBtn: $('labelsBtn'),
     labelsText: $('labelsText'),
     pinSizeBtn: $('pinSizeBtn'),
@@ -694,7 +692,6 @@
     els.editBtn.hidden = listing;
     els.removeBtn.hidden = listing;
     els.cardActionsSep.hidden = listing;
-    els.locateBtn.hidden = listing || !hasSelection;
     document.body.classList.toggle('is-picking', state.picking);
     els.pickbar.hidden = !state.picking || state.composing;
 
@@ -1839,6 +1836,23 @@
     return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   };
 
+  function rowShareButton(entry) {
+    const share = document.createElement('button');
+    share.type = 'button';
+    share.className = 'collec__act collec__share';
+    share.textContent = 'Share';
+    share.setAttribute('aria-label', `Share ${entry.name}`);
+    share.addEventListener('click', () => {
+      if (openMenuId !== null || deleteArmedId !== null) {
+        openMenuId = null;
+        deleteArmedId = null;
+        renderCollections();
+      }
+      shareCollection(entry);
+    });
+    return share;
+  }
+
   function rowRenameButton(entry) {
     const rename = document.createElement('button');
     rename.type = 'button';
@@ -1865,9 +1879,10 @@
     return remove;
   }
 
-  /* Show Rename and Delete on the row while the name still fits beside them.
-     When it does not, the row switches to the compact form with a ⋯ button
-     instead, so the actions are always there but only cost a menu when needed. */
+  /* Show Share, Rename and Delete on the row while the name still fits beside
+     them. When it does not, the row switches to the compact form with a ⋯
+     button instead, so the actions are always there but only cost a menu when
+     needed. */
   function fitCollectionRows() {
     if (!els.collections.open) return;
     for (const item of els.collectionList.querySelectorAll('.collec')) {
@@ -1949,7 +1964,7 @@
 
       const inline = document.createElement('div');
       inline.className = 'collec__inline';
-      inline.append(rowRenameButton(entry), rowDeleteButton(entry));
+      inline.append(rowShareButton(entry), rowRenameButton(entry), rowDeleteButton(entry));
       item.append(inline);
 
       const more = document.createElement('button');
@@ -1968,7 +1983,7 @@
       if (openMenuId === entry.id) {
         const menu = document.createElement('div');
         menu.className = 'collec__menu';
-        menu.append(rowRenameButton(entry), rowDeleteButton(entry));
+        menu.append(rowShareButton(entry), rowRenameButton(entry), rowDeleteButton(entry));
         item.append(menu);
       }
 
@@ -2807,17 +2822,19 @@
     }
   }
 
+  function shareTextFor(pins) {
+    const count = pins.length;
+    if (count > 1) return `${count} pins on The Climbing Works plan`;
+    if (!count) return 'The Climbing Works plan';
+    const pin = pins[0];
+    const area = cap(nearestArea(pin.x, pin.y));
+    return pin.caption ? `${pin.caption} - ${area}, The Climbing Works` : `${area} - The Climbing Works`;
+  }
+
   async function shareLink() {
     if (!state.pins.length) return;
     const url = urlFor(state.pins);
-    const count = state.pins.length;
-    const text = count > 1
-      ? `${count} pins on The Climbing Works plan`
-      : (() => {
-        const pin = state.pins[0];
-        const area = cap(nearestArea(pin.x, pin.y));
-        return pin.caption ? `${pin.caption} — ${area}, The Climbing Works` : `${area} — The Climbing Works`;
-      })();
+    const text = shareTextFor(state.pins);
 
     /* Where the platform can share files, send a real image of the pin. */
     if (navigator.share && navigator.canShare) {
@@ -2844,9 +2861,33 @@
     toast(ok ? 'Link copied' : 'Couldn’t copy the link');
   }
 
+  /* Share a saved collection's board without switching to it. The current
+     collection uses the board on screen so an unsaved edit travels too. */
+  async function shareCollection(entry) {
+    const current = entry.id === state.collectionId;
+    const pins = current ? state.pins : entry.pins;
+    const url = current ? urlFor(pins) : `${baseUrl()}${boardHash(pins, null)}`;
+    const text = shareTextFor(pins);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Pinboard', text, url });
+        return;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyText(url);
+    if (!ok) {
+      flashCollectionsStatus('Couldn’t copy the link — select the address bar.');
+      return;
+    }
+    flashCollectionsStatus(linkIsLong(url)
+      ? 'Link copied — it’s long, some apps may truncate it.'
+      : 'Link copied.');
+  }
+
   /* One primary action: Share where a share sheet exists, Copy link where it
-     does not. The icon follows the label, and the spare copy button only shows
-     beside a real Share button. */
+     does not. The icon follows the label. */
   const SHARE_ICON = '<path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/>';
   const COPY_ICON = '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/>';
 
@@ -2856,7 +2897,6 @@
     els.shareBtn.setAttribute('aria-label', canShare ? 'Share this board' : 'Copy the link');
     els.shareBtn.title = canShare ? 'Share this board' : 'Copy the link';
     els.shareBtnIcon.innerHTML = canShare ? SHARE_ICON : COPY_ICON;
-    els.copyBtn.hidden = !canShare;
   }
 
   /* A phone shows the summary line and no more until it is asked: 135px of
@@ -3064,7 +3104,6 @@
     els.snapBtn.addEventListener('click', () => setSnap(!state.snap));
     els.undoBtn.addEventListener('click', undo);
     els.redoBtn.addEventListener('click', redo);
-    els.copyBtn.addEventListener('click', copyLink);
     /* A share sheet is what the primary button is for; where there is none it
        is simply a copy button. Decide per click so the two always agree. */
     els.shareBtn.addEventListener('click', () => {
@@ -3136,11 +3175,6 @@
     if (mobileQuery.matches && state.details) setCardFull(!state.cardFull);
   });
     els.cardShow.addEventListener('click', () => setDetails(true));
-    els.locateBtn.addEventListener('click', () => {
-      if (state.selected !== null) {
-        focusPin(state.pins[state.selected], Math.max(state.zoom, 1.9), true);
-      }
-    });
 
     els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
     els.pinSizeBtn.addEventListener('click', cyclePinMode);

@@ -31,9 +31,12 @@ const opened = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   card: !document.getElementById('card').hidden,
   marker: Boolean(document.querySelector('.pin__bubble')),
+  copyGone: !document.getElementById('copyBtn'),
+  locateGone: !document.getElementById('locateBtn'),
 }));
-check('shared link opens on its pin',
-  opened.title === 'Murple 24' && opened.pins === 1 && opened.card && opened.marker,
+check('shared link opens on its pin without the old copy and find buttons',
+  opened.title === 'Murple 24' && opened.pins === 1 && opened.card && opened.marker
+    && opened.copyGone && opened.locateGone,
   JSON.stringify(opened));
 
 /* Fitting the plan leaves the tool rail on the bottom edge. */
@@ -132,8 +135,8 @@ const sheet = await page.evaluate(() => {
     files: [...document.querySelectorAll('.collections__files button')].map((b) => b.textContent.trim()),
   };
 });
-check('the row shows Rename and Delete when there is room',
-  sheet.inlineShown && sheet.actions.join('|') === 'Rename|Delete', JSON.stringify(sheet));
+check('the row shows Share, Rename and Delete when there is room',
+  sheet.inlineShown && sheet.actions.join('|') === 'Share|Rename|Delete', JSON.stringify(sheet));
 check('the sheet offers one full export',
   sheet.files.join('|') === 'Import…|Export everything', JSON.stringify(sheet.files));
 

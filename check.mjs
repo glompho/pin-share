@@ -260,32 +260,14 @@ const head = await page.evaluate(() => ({
 check('the S/M/L head size control is gone', !head.control && head.buttons === 0, JSON.stringify(head));
 check('pin heads stay at the smallest size', head.scale === '0.8' && Math.abs(head.width - 46.4) < 1, JSON.stringify(head));
 
-/* 2d — find pin lives in the card */
-const findPlacement = await page.evaluate(() => {
-  const button = document.getElementById('locateBtn');
-  return {
-    inCard: Boolean(button.closest('#card')),
-    inActions: Boolean(button.closest('.card__actions')),
-    inTools: Boolean(button.closest('.map-tools')),
-    label: button.getAttribute('aria-label'),
-  };
-});
-check('find pin sits in the card actions', findPlacement.inCard && findPlacement.inActions && !findPlacement.inTools, JSON.stringify(findPlacement));
-await page.click('#locateBtn');
-await idle();
-const found = await page.evaluate(() => {
-  const dot = document.querySelector('.pin__dot').getBoundingClientRect();
-  return {
-    transform: document.getElementById('stage').style.transform,
-    x: Math.round(dot.x + dot.width / 2),
-    y: Math.round(dot.y + dot.height / 2),
-    vw: window.innerWidth,
-    vh: window.innerHeight,
-  };
-});
-check('find pin zooms to the selected pin', /scale\(1\.9\)/.test(found.transform), found.transform);
-check('find pin centres the selected pin',
-  Math.abs(found.x - found.vw / 2) < 20 && Math.abs(found.y - found.vh / 2) < 20, `${found.x},${found.y}`);
+/* 2d - the spare copy and find-pin buttons are gone from the card */
+const cardExtras = await page.evaluate(() => ({
+  copy: Boolean(document.getElementById('copyBtn')),
+  locate: Boolean(document.getElementById('locateBtn')),
+  share: Boolean(document.getElementById('shareBtn')),
+}));
+check('copy link and find pin are gone from the card',
+  !cardExtras.copy && !cardExtras.locate && cardExtras.share, JSON.stringify(cardExtras));
 
 await resetBoard();
 
@@ -964,16 +946,9 @@ check('share → carries a per-pin image',
     && shareImage.size > 1000 && shareImage.width === 1200 && shareImage.height > 1000,
   JSON.stringify(shareImage));
 
-/* With a share sheet the card offers Share plus a spare copy button; without
-   one the same button becomes the copy action and the spare goes away. Each
-   variant gets its own page so the stubbed API cannot leak between them. */
-const shareChrome = () => page.evaluate(() => ({
-  label: document.getElementById('shareBtnText').textContent.trim(),
-  aria: document.getElementById('shareBtn').getAttribute('aria-label'),
-  copyShown: !document.getElementById('copyBtn').hidden,
-  iconIsShare: document.getElementById('shareBtnIcon').innerHTML.includes('M12 15V3'),
-}));
-
+/* With a share sheet the card offers Share; without one the same button becomes
+   the copy action. Each variant gets its own page so the stubbed API cannot leak
+   between them. */
 const sheetPage = await browser.newPage();
 await sheetPage.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
 await sheetPage.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
@@ -985,11 +960,11 @@ await sheetPage.waitForSelector('.pin');
 const withSheet = await sheetPage.evaluate(() => ({
   label: document.getElementById('shareBtnText').textContent.trim(),
   aria: document.getElementById('shareBtn').getAttribute('aria-label'),
-  copyShown: !document.getElementById('copyBtn').hidden,
+  copyGone: !document.getElementById('copyBtn'),
   iconIsShare: document.getElementById('shareBtnIcon').innerHTML.includes('M12 15V3'),
 }));
-check('with a share sheet the card shows Share and a copy button',
-  withSheet.label === 'Share' && withSheet.copyShown && withSheet.iconIsShare,
+check('with a share sheet the card shows Share alone',
+  withSheet.label === 'Share' && withSheet.copyGone && withSheet.iconIsShare,
   JSON.stringify(withSheet));
 await sheetPage.close();
 
@@ -1004,12 +979,12 @@ await plainPage.waitForSelector('.pin');
 const noSheet = await plainPage.evaluate(() => ({
   label: document.getElementById('shareBtnText').textContent.trim(),
   aria: document.getElementById('shareBtn').getAttribute('aria-label'),
-  copyShown: !document.getElementById('copyBtn').hidden,
+  copyGone: !document.getElementById('copyBtn'),
   iconIsShare: document.getElementById('shareBtnIcon').innerHTML.includes('M12 15V3'),
 }));
 check('without a share sheet the button becomes Copy link',
   noSheet.label === 'Copy link' && noSheet.aria === 'Copy the link'
-    && !noSheet.copyShown && !noSheet.iconIsShare,
+    && noSheet.copyGone && !noSheet.iconIsShare,
   JSON.stringify(noSheet));
 await plainPage.close();
 
@@ -1048,7 +1023,6 @@ const listShare = await page.evaluate(() => {
   return {
     inDetails: Boolean(button.closest('#cardDetails')),
     visible: rect.width > 0 && rect.height > 0,
-    locateHidden: document.getElementById('locateBtn').hidden,
     editHidden: document.getElementById('editBtn').hidden,
     removeHidden: document.getElementById('removeBtn').hidden,
     separatorHidden: document.getElementById('cardActionsSep').hidden,
@@ -1057,8 +1031,7 @@ const listShare = await page.evaluate(() => {
 check('sharing stays available in the list view',
   !listShare.inDetails && listShare.visible, JSON.stringify(listShare));
 check('pin-only controls step aside in the list view',
-  listShare.locateHidden && listShare.editHidden
-    && listShare.removeHidden && listShare.separatorHidden,
+  listShare.editHidden && listShare.removeHidden && listShare.separatorHidden,
   JSON.stringify(listShare));
 
 await shot('card-list.png');
@@ -1209,9 +1182,31 @@ const col_inline = await page.evaluate(() => {
     actions: [...inline.querySelectorAll('.collec__act')].map((button) => button.textContent.trim()),
   };
 });
-check('a row with room shows Rename and Delete directly on the line',
-  col_inline.shown && col_inline.moreHidden && col_inline.actions.join('|') === 'Rename|Delete',
+check('a row with room shows Share, Rename and Delete directly on the line',
+  col_inline.shown && col_inline.moreHidden && col_inline.actions.join('|') === 'Share|Rename|Delete',
   JSON.stringify(col_inline));
+
+await page.evaluate(() => {
+  window.__shared = null;
+  Object.defineProperty(navigator, 'share', {
+    value: async (data) => { window.__shared = data; },
+    configurable: true,
+  });
+});
+await rowAction(page, '.collec.is-current', 'collec__share');
+await page.waitForFunction(() => window.__shared !== null, { timeout: 4000 });
+const col_shared = await page.evaluate(() => {
+  const data = window.__shared;
+  const hash = data.url.split('#')[1] || '';
+  return {
+    pins: (hash.replace(/^pins=/, '').split('&')[0] || '').split(';').filter(Boolean).length,
+    text: data.text,
+    open: document.getElementById('collections').open,
+  };
+});
+check('a saved row shares its board link',
+  col_shared.open && col_shared.pins === 3 && col_shared.text === '3 pins on The Climbing Works plan',
+  JSON.stringify(col_shared));
 
 await page.click('#newCollectionBtn');
 await idle();
@@ -1273,6 +1268,37 @@ check('choosing a collection closes the sheet', !col_created.open);
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
 await idle();
+await page.evaluate(() => {
+  window.__shared = null;
+  Object.defineProperty(navigator, 'share', {
+    value: async (data) => { window.__shared = data; },
+    configurable: true,
+  });
+});
+await rowAction(page, '.collec:not(.is-current)', 'collec__share');
+await page.waitForFunction(() => window.__shared !== null, { timeout: 4000 });
+const col_otherShared = await page.evaluate(() => {
+  const data = window.__shared;
+  const hash = data.url.split('#')[1] || '';
+  return {
+    pins: (hash.replace(/^pins=/, '').split('&')[0] || '').split(';').filter(Boolean).length,
+    currentPins: document.querySelectorAll('.pin').length,
+  };
+});
+check('sharing another saved collection carries its own pins',
+  col_otherShared.pins === 3 && col_otherShared.currentPins === 0, JSON.stringify(col_otherShared));
+await page.evaluate(() => {
+  Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+});
+await rowAction(page, '.collec:not(.is-current)', 'collec__share');
+await page.waitForFunction(
+  () => /Link copied/.test(document.getElementById('collectionsStatusText').textContent),
+  { timeout: 4000 },
+);
+const col_shareCopied = await page.evaluate(() => document.getElementById('collectionsStatusText').textContent);
+check('saved share falls back to copying when there is no share sheet',
+  /Link copied/.test(col_shareCopied), col_shareCopied);
+
 await page.click('.collec.is-current .collec__inline .collec__rename-act');
 await idle();
 const col_renaming = await page.evaluate(() => {
@@ -1317,7 +1343,7 @@ const col_tucked = await page.evaluate(() => {
   };
 });
 check('the more button opens the tucked-away actions',
-  col_tucked.shown && col_tucked.actions.join('|') === 'Rename|Delete', JSON.stringify(col_tucked));
+  col_tucked.shown && col_tucked.actions.join('|') === 'Share|Rename|Delete', JSON.stringify(col_tucked));
 await page.click('.collec.is-current .collec__more');
 await idle();
 
