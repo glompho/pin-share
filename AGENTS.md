@@ -12,9 +12,11 @@ A commit is ready when:
 
 - `npm run build` has been rerun — `index.html` is generated, and `npm run
   check:build` proves it is in step with the sources.
-- Its tests pass: `npm test` always, plus `npm run check` / `npm run
-  check:edge` when the page changed. If the browser checks could not run, say
-  so in the message rather than implying they passed.
+- Its tests pass: `npm test` always. While iterating, `npm run verify:quick`
+  (unit + build guard + browser smoke) gives fast feedback; before pushing a
+  page change, run the full `npm run verify` (or `npm run check` and `npm run
+  check:edge`). If the browser checks could not run, say so in the message
+  rather than implying they passed.
 - It does one thing: source, its tests, the rebuilt page and the README line
   belong together; two unrelated features do not.
 

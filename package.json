@@ -10,9 +10,11 @@
     "check:commit": "node check-commits.mjs",
     "test": "node test/board.test.mjs && node test/store.test.mjs && node test/build-eol.test.mjs",
     "check": "node check.mjs",
+    "check:quick": "node check-quick.mjs",
     "check:edge": "node check-edge.mjs",
     "docs": "node check.mjs --screenshots && node check-edge.mjs --screenshots",
-    "verify": "npm run test && npm run check:build && npm run check && npm run check:edge"
+    "verify": "npm run test && npm run check:build && npm run check && npm run check:edge",
+    "verify:quick": "npm run test && npm run check:build && npm run check:quick"
   },
   "devDependencies": {
     "puppeteer-core": "24.43.1"
