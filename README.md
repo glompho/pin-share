@@ -103,10 +103,10 @@ plan and the font are inlined, and the pins live in the URL.
 - **Markers** — each pin's number bubble keeps a remembered spot around its pin.
   Selecting a pin or adding another never shuffles the settled ones; a bubble only
   moves when it would overlap another, and the stem still points at the exact spot.
-  **Tidy** re-lays the whole board out if it has drifted. Spots are visual only —
-  they aren't stored in the link.
-- **Plan** gathers the occasional switches: **Hide Places** hides the area names (it becomes
-  **Show Places**), and **Tidy** re-lays the markers out. On a phone the
+  Spots are visual only — they aren't stored in the link.
+- **Tidy** re-lays the whole board out if it has drifted, and appears in the rail once two
+  pins are on the board.
+- **Hide Places** hides the area names (it becomes **Show Places**). On a phone the
   card is one line until the chevron asks for the rest, and the next press tucks it away;
   an icon at the bottom-left takes its place and brings it back, so one of the two is always
   there. Once away it stays away — picking another pin moves the selection, not the card —

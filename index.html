@@ -926,45 +926,6 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 
 /* Zoom only matters once the plan is zoomed in; see .zoom below. */
 
-/* Plan options open above the rail as a small stamped menu. */
-.plan-menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 6px);
-  z-index: 35;
-  display: flex;
-  flex-direction: column;
-  min-width: 176px;
-  padding: 4px;
-  border: var(--rule) solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.16);
-}
-
-.plan-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 10px 0 8px;
-  border: 0;
-  border-radius: 1px;
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-align: left;
-  white-space: nowrap;
-}
-.plan-item:hover { background: var(--paper-deep); }
-.plan-item svg { flex: none; width: 15px; height: 15px; }
-.plan-item .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
-.plan-item[aria-pressed="false"] { background: var(--accent-soft); color: var(--accent-deep); }
-.plan-item[aria-pressed="false"] .eye-slash { opacity: 1; }
-
 .map-tool {
   display: inline-flex;
   align-items: center;
@@ -1752,6 +1713,18 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span>Add pin</span>
       </button>
+      <button class="map-tool" id="tidyBtn" type="button" aria-label="Tidy the pin markers" title="Tidy the pin markers" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
+        <span>Tidy</span>
+      </button>
+      <button class="map-tool" id="labelsBtn" type="button" aria-pressed="true" aria-label="Hide Places" title="Hide Places">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2.5 12S6 5.6 12 5.6 21.5 12 21.5 12 18 18.4 12 18.4 2.5 12 2.5 12Z"/>
+          <circle cx="12" cy="12" r="3"/>
+          <path class="eye-slash" d="M4 4 20 20"/>
+        </svg>
+        <span id="labelsText">Hide Places</span>
+      </button>
       <div class="hist" role="group" aria-label="History">
         <button class="map-tool map-tool--icon" id="undoBtn" type="button" aria-label="Nothing to undo" title="Nothing to undo" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
@@ -1762,24 +1735,6 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
           <span>Redo</span>
         </button>
       </div>
-      <div class="plan-menu" id="planMenu" role="group" aria-label="Plan options" hidden>
-        <button type="button" class="plan-item" id="labelsBtn" aria-pressed="true" aria-label="Hide Places">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2.5 12S6 5.6 12 5.6 21.5 12 21.5 12 18 18.4 12 18.4 2.5 12 2.5 12Z"/>
-            <circle cx="12" cy="12" r="3"/>
-            <path class="eye-slash" d="M4 4 20 20"/>
-          </svg>
-          <span id="labelsText">Hide Places</span>
-        </button>
-        <button type="button" class="plan-item" id="tidyBtn" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
-          <span>Tidy markers</span>
-        </button>
-      </div>
-      <button class="map-tool" id="planBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="planMenu" aria-label="Plan options" title="Plan options">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"/></svg>
-        <span>Plan</span>
-      </button>
       <button class="map-tool" id="savedBtn" type="button" aria-label="Saved collections" title="Saved collections">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21V3Z"/></svg>
         <span>Saved</span>
@@ -2514,8 +2469,6 @@ function mergeIntoStore(store, incoming) {
     boardAdd: $('boardAdd'),
     dropBtn: $('dropBtn'),
     addBtn: $('addBtn'),
-    planBtn: $('planBtn'),
-    planMenu: $('planMenu'),
     tidyBtn: $('tidyBtn'),
     copyBtn: $('copyBtn'),
     shareBtn: $('shareBtn'),
@@ -4540,7 +4493,6 @@ function mergeIntoStore(store, incoming) {
   }
 
   function openCollections() {
-    closePlanMenu();
     renameId = null;
     openMenuId = null;
     deleteArmedId = null;
@@ -4880,7 +4832,6 @@ function mergeIntoStore(store, incoming) {
   }
 
   function openComposer(x, y, source, snapped = false) {
-    closePlanMenu();
     closeMetaPopover();
     const last = state.pins[state.pins.length - 1];
     const inherit = !source && last && last.colour && last.number ? last : null;
@@ -5033,7 +4984,6 @@ function mergeIntoStore(store, incoming) {
   }
 
   function startPicking({ editing = false, message = '' } = {}) {
-    closePlanMenu();
     if (!editing && state.pins.length >= MAX_PINS) {
       toast(`That’s ${MAX_PINS} pins — the limit for one link`);
       return;
@@ -5465,41 +5415,13 @@ function mergeIntoStore(store, incoming) {
     }
   }
 
-  /* The plan's occasional switches live behind one stamp, leaving the rail for
-     the actions used on every visit. */
-  function closePlanMenu() {
-    if (!els.planMenu || els.planMenu.hidden) return;
-    els.planMenu.hidden = true;
-    els.planBtn.setAttribute('aria-expanded', 'false');
-  }
-
-  function togglePlanMenu() {
-    const opening = els.planMenu.hidden;
-    closePlanMenu();
-    if (!opening) return;
-    els.planMenu.hidden = false;
-    els.planBtn.setAttribute('aria-expanded', 'true');
-  }
-
   /* ------------------------------------------------------------------ boot --- */
 
   function bind() {
     els.dropBtn.addEventListener('click', () => startPicking());
     els.boardAdd.addEventListener('click', () => startPicking());
     els.addBtn.addEventListener('click', () => startPicking());
-    els.planBtn.addEventListener('click', (event) => {
-      event.stopPropagation();
-      togglePlanMenu();
-    });
-    document.addEventListener('pointerdown', (event) => {
-      if (els.planMenu.hidden) return;
-      if (event.target.closest('#planMenu, #planBtn')) return;
-      closePlanMenu();
-    });
-    els.tidyBtn.addEventListener('click', () => {
-      closePlanMenu();
-      tidyMarkers();
-    });
+    els.tidyBtn.addEventListener('click', tidyMarkers);
     els.pickCancel.addEventListener('click', () => {
       stopPicking();
       if (state.draft) closeComposer();
@@ -5573,10 +5495,7 @@ function mergeIntoStore(store, incoming) {
       }
     });
 
-    els.labelsBtn.addEventListener('click', () => {
-      closePlanMenu();
-      setLabels(!state.labels);
-    });
+    els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
     els.pinSizeBtn.addEventListener('click', cyclePinMode);
     $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
     $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
@@ -5637,11 +5556,6 @@ function mergeIntoStore(store, incoming) {
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !els.planMenu.hidden) {
-        closePlanMenu();
-        els.planBtn.focus({ preventScroll: true });
-        return;
-      }
       if (event.key === 'Escape' && state.picking && !els.composer.open) {
         stopPicking();
         return;

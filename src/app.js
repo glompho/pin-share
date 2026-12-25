@@ -42,8 +42,6 @@
     boardAdd: $('boardAdd'),
     dropBtn: $('dropBtn'),
     addBtn: $('addBtn'),
-    planBtn: $('planBtn'),
-    planMenu: $('planMenu'),
     tidyBtn: $('tidyBtn'),
     copyBtn: $('copyBtn'),
     shareBtn: $('shareBtn'),
@@ -2068,7 +2066,6 @@
   }
 
   function openCollections() {
-    closePlanMenu();
     renameId = null;
     openMenuId = null;
     deleteArmedId = null;
@@ -2408,7 +2405,6 @@
   }
 
   function openComposer(x, y, source, snapped = false) {
-    closePlanMenu();
     closeMetaPopover();
     const last = state.pins[state.pins.length - 1];
     const inherit = !source && last && last.colour && last.number ? last : null;
@@ -2561,7 +2557,6 @@
   }
 
   function startPicking({ editing = false, message = '' } = {}) {
-    closePlanMenu();
     if (!editing && state.pins.length >= MAX_PINS) {
       toast(`That’s ${MAX_PINS} pins — the limit for one link`);
       return;
@@ -2993,41 +2988,13 @@
     }
   }
 
-  /* The plan's occasional switches live behind one stamp, leaving the rail for
-     the actions used on every visit. */
-  function closePlanMenu() {
-    if (!els.planMenu || els.planMenu.hidden) return;
-    els.planMenu.hidden = true;
-    els.planBtn.setAttribute('aria-expanded', 'false');
-  }
-
-  function togglePlanMenu() {
-    const opening = els.planMenu.hidden;
-    closePlanMenu();
-    if (!opening) return;
-    els.planMenu.hidden = false;
-    els.planBtn.setAttribute('aria-expanded', 'true');
-  }
-
   /* ------------------------------------------------------------------ boot --- */
 
   function bind() {
     els.dropBtn.addEventListener('click', () => startPicking());
     els.boardAdd.addEventListener('click', () => startPicking());
     els.addBtn.addEventListener('click', () => startPicking());
-    els.planBtn.addEventListener('click', (event) => {
-      event.stopPropagation();
-      togglePlanMenu();
-    });
-    document.addEventListener('pointerdown', (event) => {
-      if (els.planMenu.hidden) return;
-      if (event.target.closest('#planMenu, #planBtn')) return;
-      closePlanMenu();
-    });
-    els.tidyBtn.addEventListener('click', () => {
-      closePlanMenu();
-      tidyMarkers();
-    });
+    els.tidyBtn.addEventListener('click', tidyMarkers);
     els.pickCancel.addEventListener('click', () => {
       stopPicking();
       if (state.draft) closeComposer();
@@ -3101,10 +3068,7 @@
       }
     });
 
-    els.labelsBtn.addEventListener('click', () => {
-      closePlanMenu();
-      setLabels(!state.labels);
-    });
+    els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
     els.pinSizeBtn.addEventListener('click', cyclePinMode);
     $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
     $('zoomOut').addEventListener('click', () => zoomFromCentre(1 / 1.5));
@@ -3165,11 +3129,6 @@
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !els.planMenu.hidden) {
-        closePlanMenu();
-        els.planBtn.focus({ preventScroll: true });
-        return;
-      }
       if (event.key === 'Escape' && state.picking && !els.composer.open) {
         stopPicking();
         return;

@@ -124,28 +124,27 @@ check('zoom controls stay visible once zoomed', zoomed.zoomVisible === '1', zoom
 await page.click('#zoomFit');
 await new Promise((r) => setTimeout(r, 700));
 
-/* 2 — labels toggle, grouped with Tidy behind the Plan stamp */
+/* 2 - Places and Tidy sit directly in the tool rail */
 const labelsBefore = await page.evaluate(() => getComputedStyle(document.querySelector('.plan text')).opacity);
-const planMenuBefore = await page.evaluate(() => document.getElementById('planMenu').hidden);
-await page.click('#planBtn');
-const planMenuOpen = await page.evaluate(() => ({
-  hidden: document.getElementById('planMenu').hidden,
-  expanded: document.getElementById('planBtn').getAttribute('aria-expanded'),
-  labels: Boolean(document.getElementById('labelsBtn').closest('#planMenu')),
-  tidy: Boolean(document.getElementById('tidyBtn').closest('#planMenu')),
-}));
-check('plan options open from one toolbar stamp',
-  planMenuBefore && !planMenuOpen.hidden && planMenuOpen.expanded === 'true'
-    && planMenuOpen.labels && planMenuOpen.tidy,
-  JSON.stringify(planMenuOpen));
+const railTools = await page.evaluate(() => {
+  const tools = document.querySelector('.map-tools');
+  const labels = document.getElementById('labelsBtn');
+  const tidy = document.getElementById('tidyBtn');
+  return {
+    labelsInRail: labels.parentElement === tools && !labels.hidden,
+    tidyInRail: tidy.parentElement === tools,
+    tidyHidden: tidy.hidden,
+    planGone: !document.getElementById('planBtn') && !document.getElementById('planMenu'),
+    label: labels.textContent.trim(),
+    tidyLabel: tidy.textContent.trim(),
+  };
+});
+check('Places and Tidy are direct tool buttons, not a menu',
+  railTools.labelsInRail && railTools.tidyInRail && railTools.tidyHidden && railTools.planGone
+    && railTools.label === 'Hide Places' && railTools.tidyLabel === 'Tidy',
+  JSON.stringify(railTools));
 await page.click('#labelsBtn');
 await new Promise((r) => setTimeout(r, 300));
-const planMenuAfter = await page.evaluate(() => ({
-  hidden: document.getElementById('planMenu').hidden,
-  expanded: document.getElementById('planBtn').getAttribute('aria-expanded'),
-}));
-check('choosing a plan option closes its menu',
-  planMenuAfter.hidden && planMenuAfter.expanded === 'false', JSON.stringify(planMenuAfter));
 const labelsAfter = await page.evaluate(() => ({
   opacity: getComputedStyle(document.querySelector('.plan text')).opacity,
   pressed: document.getElementById('labelsBtn').getAttribute('aria-pressed'),
@@ -156,7 +155,6 @@ check('labels toggle hides the hand labels', labelsBefore === '1' && labelsAfter
 check('labels toggle updates aria-pressed', labelsAfter.pressed === 'false', labelsAfter.pressed);
 check('labels button offers to show them again',
   labelsAfter.label === 'Show Places' && labelsAfter.aria === 'Show Places', JSON.stringify(labelsAfter));
-await page.click('#planBtn');
 await page.click('#labelsBtn');
 await new Promise((r) => setTimeout(r, 300));
 const labelsBack = await page.evaluate(() => ({
@@ -361,6 +359,16 @@ const savedAway = await page.evaluate(() => ({
 }));
 check('saving a pin leaves a collapsed card collapsed',
   savedAway.pins === 3 && savedAway.card, JSON.stringify(savedAway));
+const railTidy = await page.evaluate(() => {
+  const tidy = document.getElementById('tidyBtn');
+  return {
+    hidden: tidy.hidden,
+    inRail: tidy.parentElement === document.querySelector('.map-tools'),
+    label: tidy.textContent.trim(),
+  };
+});
+check('Tidy appears directly in the rail once there are two pins',
+  !railTidy.hidden && railTidy.inRail && railTidy.label === 'Tidy', JSON.stringify(railTidy));
 
 /* A tap on the plan that isn't on a pin lets go of it: the ring, the card and
    the selection in the link all go. */
@@ -1411,7 +1419,6 @@ await page.evaluate(() => {
     document.getElementById('pinSizeBtn').click();
   }
 });
-await page.click('#planBtn');
 await page.click('#labelsBtn');
 await new Promise((r) => setTimeout(r, 200));
 
@@ -2216,7 +2223,7 @@ check('mobile → away, the card leaves its icon behind',
 
 const toolbar = await page.evaluate(() => {
   const rect = document.querySelector('.map-tools').getBoundingClientRect();
-  const centres = ['pinSizeBtn', 'addBtn', 'planBtn', 'savedBtn']
+  const centres = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'savedBtn']
     .map((id) => document.getElementById(id).getBoundingClientRect())
     .map((r) => r.top + r.height / 2);
   return {
