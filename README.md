@@ -93,9 +93,9 @@ plan and the font are inlined, and the pins live in the URL.
   collection — unless the deletion is undone before that edit, in which case the board
   reconnects to the restored collection.
 - **Files** sit together in the sheet: **Import…** brings in everything a file holds
-  (collections, and the board and display settings too if the file carries them),
-  **Export collections** writes just the list, **Export everything** adds the current board
-  and settings. Both are plain buttons — no second dialog to answer.
+  (collections, and the board and display settings too if the file carries them), and
+  **Export everything** writes all collections plus the current board and settings in one
+  file. Both are plain buttons — no second dialog to answer.
 - **Start again** clears every pin from the current collection, asking in place. The
   collection itself stays (empty), and the clearing is undoable.
 - **Pin size** — one button on the right cycles full pins → numbered dots → tiny numbered
@@ -173,7 +173,7 @@ test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (271)
+check.mjs                browser checks (270)
 check-edge.mjs           edge cases (45)
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
@@ -185,7 +185,7 @@ docs/                    screenshots
 npm ci
 npm test               # 45 unit tests, no browser needed
 npm run build
-npm run check          # 271 browser checks
+npm run check          # 270 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run check:commit   # the committing habits below

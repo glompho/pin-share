@@ -81,7 +81,6 @@
     newCollectionBtn: $('newCollectionBtn'),
     duplicateBtn: $('duplicateBtn'),
     importBtn: $('importBtn'),
-    exportCollectionsBtn: $('exportCollectionsBtn'),
     exportAllBtn: $('exportAllBtn'),
     startAgainBtn: $('startAgainBtn'),
     startAgainAsk: $('startAgainAsk'),
@@ -2090,17 +2089,6 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function exportCollections() {
-    const store = readCollections();
-    downloadText('pin-share-collections.json', JSON.stringify({
-      app: 'pin-share',
-      version: 2,
-      collections: store.items,
-      current: store.current,
-    }, null, 2));
-    flashCollectionsStatus(`Exported ${store.items.length} ${store.items.length === 1 ? 'collection' : 'collections'}.`);
-  }
-
   function exportAll() {
     const store = readCollections();
     downloadText('pin-share-all.json', JSON.stringify({
@@ -3040,7 +3028,6 @@
       els.importFile.click();
     });
     els.importFile.addEventListener('change', handleImportFile);
-    els.exportCollectionsBtn.addEventListener('click', exportCollections);
     els.exportAllBtn.addEventListener('click', exportAll);
 
     els.startAgainBtn.addEventListener('click', askStartAgain);

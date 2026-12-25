@@ -1332,10 +1332,16 @@ await new Promise((r) => setTimeout(r, 300));
 
 await page.evaluate(() => {
   window.__downloads = [];
+  window.__exportBlobs = [];
   const realClick = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = function patched() {
     if (this.download) { window.__downloads.push(this.download); return; }
     return realClick.call(this);
+  };
+  const realCreate = URL.createObjectURL;
+  URL.createObjectURL = function patched(blob) {
+    window.__exportBlobs.push(blob);
+    return realCreate.call(URL, blob);
   };
 });
 
@@ -1347,31 +1353,29 @@ const col_files = await page.evaluate(() => ({
   dialogs: document.querySelectorAll('dialog[open]').length,
 }));
 check('files are plain buttons in the sheet',
-  col_files.buttons.join('|') === 'Import…|Export collections|Export everything' && col_files.dialogs === 1,
+  col_files.buttons.join('|') === 'Import…|Export everything' && col_files.dialogs === 1,
   JSON.stringify(col_files));
-
-await page.click('#exportCollectionsBtn');
-await new Promise((r) => setTimeout(r, 250));
-const col_exported = await page.evaluate(() => ({
-  status: document.getElementById('collectionsStatusText').textContent,
-  files: window.__downloads.slice(),
-  dialogs: document.querySelectorAll('dialog[open]').length,
-}));
-check('export collections writes its own file',
-  /Exported 1 collection/.test(col_exported.status)
-    && col_exported.files.includes('pin-share-collections.json')
-    && col_exported.dialogs === 1,
-  JSON.stringify(col_exported));
 
 await page.click('#exportAllBtn');
 await new Promise((r) => setTimeout(r, 250));
-const col_exportedAll = await page.evaluate(() => ({
-  status: document.getElementById('collectionsStatusText').textContent,
-  files: window.__downloads.slice(),
-}));
-check('export everything writes the full file',
-  /Exported everything/.test(col_exportedAll.status) && col_exportedAll.files.includes('pin-share-all.json'),
-  JSON.stringify(col_exportedAll));
+const col_exportedAll = await page.evaluate(async () => {
+  const blob = window.__exportBlobs[window.__exportBlobs.length - 1];
+  const payload = blob ? JSON.parse(await blob.text()) : null;
+  return {
+    status: document.getElementById('collectionsStatusText').textContent,
+    files: window.__downloads.slice(),
+    dialogs: document.querySelectorAll('dialog[open]').length,
+    payload,
+  };
+});
+check('export everything writes one full file',
+  /Exported everything/.test(col_exportedAll.status)
+    && col_exportedAll.files.join('|') === 'pin-share-all.json'
+    && col_exportedAll.dialogs === 1
+    && col_exportedAll.payload.collections.length === 1
+    && col_exportedAll.payload.board.length === 1
+    && col_exportedAll.payload.prefs.labels === true,
+  JSON.stringify({ status: col_exportedAll.status, files: col_exportedAll.files, dialogs: col_exportedAll.dialogs }));
 
 await page.evaluate(() => document.getElementById('collections').close());
 await resetBoard();
