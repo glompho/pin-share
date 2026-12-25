@@ -49,7 +49,6 @@
     removeBtn: $('removeBtn'),
     problemsBtn: $('problemsBtn'),
     cardDetails: $('cardDetails'),
-    cardNames: document.querySelector('.card__names'),
     cardList: $('cardList'),
     pinPos: $('pinPos'),
     prevPin: $('prevPin'),
@@ -131,8 +130,6 @@
     baseH: 0,
     labels: true,
     details: true,
-    /* On a phone the card opens as a summary line; this is the "more" step. */
-    cardFull: false,
     snap: true,
     cardView: 'details',
     pinMode: 'pin',
@@ -652,19 +649,15 @@
     /* One annotation note at a time: details, picking, composing, or — when
        nothing is selected — the current board and its add button. */
     const busy = state.picking || state.composing;
-    const peek = hasSelection && cardPeek();
-    els.card.classList.toggle('card--peek', peek);
     els.card.hidden = !hasSelection || !state.details || busy;
     /* One of the two is always there while a pin is selected: the card, or the
        icon that brings it back. */
     els.cardShow.hidden = !hasSelection || state.details || busy;
     els.boardNote.hidden = hasSelection || busy;
     els.boardName.textContent = boardTitle();
-    /* In the summary the chevron opens the body; once open it puts the card
-       away, which is where the panel used to go from. */
-    const chevron = peek ? 'Show pin details' : 'Hide pin details';
-    els.cardHide.setAttribute('aria-label', chevron);
-    els.cardHide.title = chevron;
+    /* The chevron puts the whole card away; the icon brings it back whole. */
+    els.cardHide.setAttribute('aria-label', 'Hide pin details');
+    els.cardHide.title = 'Hide pin details';
     els.dropBtn.hidden = hasPins;
     els.boardAdd.hidden = !hasPins;
     els.addBtn.hidden = !hasPins;
@@ -680,9 +673,8 @@
     els.problemsBtn.setAttribute('aria-pressed', String(listing));
     els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
     els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
-    /* The list is about the board, not one pin: editing and removing drop out.
-       So does the mobile summary, which only carries the chevron. */
-    const menuAllowed = hasSelection && state.details && !listing && !busy && !peek;
+    /* The list is about the board, not one pin: editing and removing drop out. */
+    const menuAllowed = hasSelection && state.details && !listing && !busy;
     els.cardMenuBtn.hidden = !menuAllowed;
     els.editBtn.hidden = listing;
     els.removeBtn.hidden = listing;
@@ -2650,25 +2642,12 @@
       : 'Link copied.');
   }
 
-  /* A phone shows the summary line and no more until it is asked: 135px of
-     panel for a pin you can see behind it was the card outranking the plan. On
-     a desktop the card is a small panel in the corner, so it stays whole. */
-  function cardPeek() {
-    return mobileQuery.matches && state.details && state.cardView === 'details' && !state.cardFull;
-  }
-
-  function setCardFull(full) {
-    state.cardFull = Boolean(full);
-    render();
-    if (state.zoom < 1.001) relayout();
-  }
-
+  /* The card has just two modes on a phone - whole, or tucked away behind its
+     bottom-left icon - so there is no intermediate summary that looks almost
+     the same as the open card. */
   function setDetails(visible) {
     state.details = Boolean(visible);
-    if (state.details) {
-      state.cardView = 'details';
-      state.cardFull = false;
-    }
+    if (state.details) state.cardView = 'details';
     saveDetails();
     render();
     // At fit, let the plan reclaim the space; when zoomed in, leave the view alone.
@@ -2920,11 +2899,7 @@
 
     els.cardHide.addEventListener('click', () => {
       closeCardMenu();
-      if (cardPeek()) setCardFull(true);
-      else setDetails(false);
-    });
-    els.cardNames.addEventListener('click', () => {
-      if (mobileQuery.matches && state.details) setCardFull(!state.cardFull);
+      setDetails(false);
     });
     els.cardShow.addEventListener('click', () => setDetails(true));
 

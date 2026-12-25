@@ -2215,63 +2215,33 @@ check('mobile → fit view fits across the screen', fitted.fitsAcross);
 check('mobile → map tools clear the card', fitted.toolsAboveSheet);
 check('mobile → zoom controls hide again at fit', fitted.zoomHidden, JSON.stringify(fitted));
 
-/* A phone opens the card as one summary line - the pin, its area, the stepper -
-   with the note and the actions a chevron away. */
-const summary = await page.evaluate(() => {
+/* On a phone the card has just two modes: whole at the bottom, or tucked away
+   behind its bottom-left icon. It opens whole rather than in a summary that
+   looks almost the same once expanded. Removing the footer row keeps it compact;
+   Edit and Remove sit in the header's menu. */
+const openCard = await page.evaluate(() => {
   const card = document.getElementById('card');
   const menuBtn = document.getElementById('cardMenuBtn');
+  const trigger = menuBtn.getBoundingClientRect();
   return {
-    peek: card.classList.contains('card--peek'),
-    height: Math.round(card.getBoundingClientRect().height),
-    menuHidden: getComputedStyle(menuBtn).display === 'none',
-    chevron: document.getElementById('cardHide').getAttribute('aria-label'),
-  };
-});
-check('mobile → the card opens as a summary line',
-  summary.peek && summary.height <= 60 && summary.menuHidden
-    && summary.chevron === 'Show pin details',
-  JSON.stringify(summary));
-
-const peekBottom = await page.evaluate(() => Math.round(document.getElementById('stage').getBoundingClientRect().bottom));
-
-await page.click('#cardHide');
-await idle();
-const expanded = await page.evaluate(() => {
-  const card = document.getElementById('card');
-  const menuBtn = document.getElementById('cardMenuBtn');
-  return {
+    hidden: card.hidden,
     peek: card.classList.contains('card--peek'),
     height: Math.round(card.getBoundingClientRect().height),
     menuVisible: getComputedStyle(menuBtn).display !== 'none',
     chevron: document.getElementById('cardHide').getAttribute('aria-label'),
+    noFooter: !document.querySelector('.card__actions'),
+    triggerInHead: Boolean(menuBtn.closest('.card__headnav')),
+    triggerSize: { w: Math.round(trigger.width), h: Math.round(trigger.height) },
     bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
   };
 });
-check('mobile → the chevron opens the rest of the card',
-  !expanded.peek && expanded.menuVisible && expanded.chevron === 'Hide pin details'
-    && expanded.height > summary.height + 30,
-  JSON.stringify(expanded));
-check('mobile → the whole card costs the plan room', expanded.bottom < peekBottom, `${peekBottom} → ${expanded.bottom}`);
+check('mobile → the card opens whole, with pin actions in the header menu',
+  !openCard.hidden && !openCard.peek && openCard.height <= 115 && openCard.menuVisible
+    && openCard.chevron === 'Hide pin details' && openCard.noFooter && openCard.triggerInHead
+    && openCard.triggerSize.w >= 26 && openCard.triggerSize.h >= 26,
+  JSON.stringify(openCard));
 
-/* Removing the footer row keeps the opened card compact; Edit and Remove now
-   sit in the header's menu instead of taking a row of their own. */
-const compact = await page.evaluate(() => {
-  const card = document.getElementById('card').getBoundingClientRect();
-  const trigger = document.getElementById('cardMenuBtn').getBoundingClientRect();
-  return {
-    height: Math.round(card.height),
-    shareOfScreen: Math.round((card.height / window.innerHeight) * 100),
-    noFooter: !document.querySelector('.card__actions'),
-    triggerInHead: Boolean(document.getElementById('cardMenuBtn').closest('.card__headnav')),
-    triggerSize: { w: Math.round(trigger.width), h: Math.round(trigger.height) },
-  };
-});
-check('mobile → the card stays compact with pin actions in the header menu',
-  compact.height <= 115 && compact.noFooter && compact.triggerInHead
-    && compact.triggerSize.w >= 26 && compact.triggerSize.h >= 26,
-  JSON.stringify(compact));
-
-const fitBottom = expanded.bottom;
+const openBottom = openCard.bottom;
 await page.click('#cardHide');
 await idle();
 const freed = await page.evaluate(() => ({
@@ -2279,7 +2249,8 @@ const freed = await page.evaluate(() => ({
   show: !document.getElementById('cardShow').hidden,
   bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
 }));
-check('mobile → hiding the card gives the plan more room', freed.card && freed.show && freed.bottom > fitBottom + 15, `${fitBottom} → ${freed.bottom}`);
+check('mobile → tucking the card away gives the plan more room',
+  freed.card && freed.show && freed.bottom > openBottom + 15, `${openBottom} → ${freed.bottom}`);
 
 const detailsTool = await page.evaluate(() => {
   const show = document.getElementById('cardShow');
@@ -2316,12 +2287,11 @@ await idle();
 const whileOpen = await page.evaluate(() => ({
   card: !document.getElementById('card').hidden,
   chip: document.getElementById('cardShow').hidden,
+  menuVisible: getComputedStyle(document.getElementById('cardMenuBtn')).display !== 'none',
 }));
 check('mobile → the icon steps aside while the card is open',
-  whileOpen.card && whileOpen.chip, JSON.stringify(whileOpen));
+  whileOpen.card && whileOpen.chip && whileOpen.menuVisible, JSON.stringify(whileOpen));
 
-await page.click('#cardHide');
-await idle();
 await page.click('#cardHide');
 await idle();
 const pairWhenAway = await page.evaluate(() => ({
@@ -2390,15 +2360,16 @@ const backToFit = await page.evaluate(() => {
   return {
     card: !card.hidden,
     peek: card.classList.contains('card--peek'),
+    menuVisible: getComputedStyle(document.getElementById('cardMenuBtn')).display !== 'none',
     bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
   };
 });
-check('mobile → details brings back the summary line, not the whole card',
-  backToFit.card && backToFit.peek && Math.abs(backToFit.bottom - peekBottom) <= 2,
-  `${peekBottom} → ${backToFit.bottom}`);
+check('mobile → details brings the whole card back',
+  backToFit.card && !backToFit.peek && backToFit.menuVisible
+    && Math.abs(backToFit.bottom - openBottom) <= 2,
+  `${openBottom} → ${backToFit.bottom}`);
 
 /* Whether the card was left alone survives a reload, like the snap choice. */
-await page.click('#cardHide');
 await page.click('#cardHide');
 await idle();
 const rememberedBefore = await page.evaluate(() => ({

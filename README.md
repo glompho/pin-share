@@ -107,11 +107,11 @@ plan and the font are inlined, and the pins live in the URL.
   Spots are visual only — they aren't stored in the link.
 - **Tidy** re-lays the whole board out if it has drifted, and appears in the rail once two
   pins are on the board.
-- **Hide Places** hides the area names (it becomes **Show Places**). On a phone the
-  card is one line until the chevron asks for the rest, and the next press tucks it away;
-  an icon at the bottom-left takes its place and brings it back, so one of the two is always
-  there. Once away it stays away — picking another pin moves the selection, not the card —
-  and so does a tap on the plan itself, which also lets the pin go.
+- **Hide Places** hides the area names (it becomes **Show Places**). On a phone the chevron
+  tucks the whole card away; an icon at the bottom-left takes its place and brings it back,
+  so one of the two is always there. Once away it stays away - picking another pin moves the
+  selection, not the card - and so does a tap on the plan itself, which also lets the pin
+  go.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
   focus. The zoom buttons only appear once the plan is zoomed in.
 
@@ -121,9 +121,9 @@ plan and the font are inlined, and the pins live in the URL.
 
 ![Share & save](docs/saved.png)
 
-On a phone the card opens as a single summary line at the bottom, the zoom buttons move to
-the top of the screen, and the other controls share one row above it. A card that has been
-tucked away leaves its icon at the bottom-left. The composer becomes a sheet:
+On a phone the card opens whole at the bottom, the zoom buttons move to the top of the
+screen, and the other controls share one row above it. A card that has been tucked away
+leaves its icon at the bottom-left. The composer becomes a sheet:
 
 ![On a phone](docs/mobile.png)
 
@@ -174,7 +174,7 @@ test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (271)
+check.mjs                browser checks (268)
 check-quick.mjs          browser smoke for the inner loop (14)
 check-edge.mjs           edge cases (44)
 check-commits.mjs        the committing habits below, as a check
@@ -188,7 +188,7 @@ npm ci
 npm test               # 45 unit tests, no browser needed
 npm run build
 npm run check:quick    # 14 browser smoke checks, for iterating
-npm run check          # 271 browser checks
+npm run check          # 268 browser checks
 npm run check:edge     # 44 edge cases
 npm run check:build    # fails if index.html is stale
 npm run verify:quick   # unit + build guard + browser smoke
