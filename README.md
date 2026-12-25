@@ -65,17 +65,21 @@ plan and the font are inlined, and the pins live in the URL.
   restore that would exceed 25 collections are refused with a message. **Import…** brings in
   what fits and says how many entries were skipped, leaving the file untouched for later.
 - **Import keeps both versions of a changed collection.** If an incoming collection has the
-  same id as one already here but different contents, it arrives as an **… (imported)** copy
-  rather than being skipped or overwriting the original. Importing the same file again
-  recognises that copy and does nothing.
+  same id as one already here but different pins or name, it arrives as an **… (imported)**
+  copy rather than being skipped or overwriting the original. Importing the same file again
+  recognises that version and does nothing, even if its imported copy has since been edited.
 - **A failed save is visible.** If the browser refuses to write (quota, private mode), the
   **Saved** button carries a warning dot, the toast says **Not saved**, and the sheet explains
   that changes aren't being saved and suggests **Export everything** instead.
 - **Tabs do not edit each other's work.** Each tab follows the collection it opened, even if
   another tab switches collections in the shared **Saved** list. If that collection changes
-  in another tab, the board and link refresh from it (after an open composer closes); its
-  undo history starts again. If the collection is deleted in another tab, the board stays on
-  screen, **Saved** is marked, and the next edit stores it as a new collection.
+  in another tab while this tab is idle, the board and link refresh from it and undo history
+  starts again. If this tab has the composer open, saving keeps both versions: the other
+  tab's change stays put and this edit goes into a **… copy**. A save that fails keeps the
+  local edit and its undo on screen. If the collection is deleted in another
+  tab, this board stays on screen, **Saved** is marked, and the next edit stores it as a new
+  collection — unless the deletion is undone before that edit, in which case the board
+  reconnects to the restored collection.
 - **Files** sit together in the sheet: **Import…** brings in everything a file holds
   (collections, and the board and display settings too if the file carries them),
   **Export collections** writes just the list, **Export everything** adds the current board
@@ -152,11 +156,11 @@ src/board.mjs            pure board logic: link codec, colours, note parsing
 src/store.mjs            pure collection store: cleaning, limits, migration, merges
 src/map.svg              the hand-drawn plan
 test/board.test.mjs      unit tests for src/board.mjs (19)
-test/store.test.mjs      unit tests for src/store.mjs (21)
+test/store.test.mjs      unit tests for src/store.mjs (23)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                browser checks (251)
+check.mjs                browser checks (258)
 check-edge.mjs           edge cases (45)
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
@@ -166,9 +170,9 @@ docs/                    screenshots
 
 ```bash
 npm ci
-npm test               # 43 unit tests, no browser needed
+npm test               # 45 unit tests, no browser needed
 npm run build
-npm run check          # 251 browser checks
+npm run check          # 258 browser checks
 npm run check:edge     # 45 edge cases
 npm run check:build    # fails if index.html is stale
 npm run check:commit   # the committing habits below

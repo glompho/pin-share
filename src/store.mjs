@@ -42,6 +42,9 @@ export function cleanCollection(entry) {
   if (typeof entry.importedFrom === 'string' && entry.importedFrom) {
     keep.importedFrom = entry.importedFrom.slice(0, 80);
   }
+  if (typeof entry.importedVersion === 'string' && entry.importedVersion) {
+    keep.importedVersion = entry.importedVersion.slice(0, 16);
+  }
   return keep;
 }
 
@@ -90,6 +93,20 @@ export function samePins(a, b) {
    on every save, so it does not make two copies different. */
 export function sameCollection(a, b) {
   return samePins(a, b) && a.name === b.name;
+}
+
+/* A short fingerprint of a source version (name and pins). Remembering it on
+   an imported copy lets a later import recognise the version it came from even
+   after the copy itself has been edited. FNV-1a is enough for identity here;
+   this is not a security boundary. */
+function sourceVersion(entry) {
+  const text = `${entry.name}\n${boardHash(entry.pins, 0)}`;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
 export function writeCollections(store, storage = defaultStorage()) {
@@ -208,10 +225,11 @@ export function restoreToStore(store, entry, index) {
 }
 
 /* Add incoming collections without evicting anything.
-   - An unchanged copy already held (same id, or a copy previously made from
-     that id, with the same pins) is skipped.
-   - A changed version whose id is already held is kept as an "(imported)" copy
-     under a new id, so neither version overwrites the other.
+   - The same id, name and pins already held is skipped.
+   - A source version already kept as an imported copy is skipped even if that
+     copy has since been edited, so re-importing a file is idempotent.
+   - Any other changed version under a held id (including a name-only change)
+     is kept as an "(imported)" copy under a new id, so neither is lost.
    - A new collection whose name is taken is numbered by uniqueName.
    Anything over the limit is counted and reported, never silently dropped from
    the store. */
@@ -230,9 +248,12 @@ export function mergeIntoStore(store, incoming) {
       continue;
     }
     const sourceId = entry.importedFrom || entry.id;
+    const version = sourceVersion(entry);
     const alreadyHeld = items.some((item) => (
-      (item.id === entry.id || item.id === sourceId || item.importedFrom === sourceId)
-      && samePins(item, entry)
+      (item.id === entry.id && sameCollection(item, entry))
+      || (item.importedFrom === sourceId
+        && (item.importedVersion === version
+          || (!item.importedVersion && samePins(item, entry))))
     ));
     if (alreadyHeld) {
       identical += 1;
@@ -250,6 +271,7 @@ export function mergeIntoStore(store, incoming) {
         savedAt: entry.savedAt,
         pins: entry.pins,
         importedFrom: sourceId,
+        importedVersion: version,
       };
       items.unshift(copy);
       copied += 1;

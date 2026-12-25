@@ -216,6 +216,7 @@ test('a changed version under a held id is kept as a copy, not skipped', () => {
   assert.equal(copy.name, 'Sunday (imported)');
   assert.equal(copy.pins[0].caption, 'New');
   assert.equal(copy.importedFrom, 'a');
+  assert.match(copy.importedVersion, /^[0-9a-f]{8}$/);
   assert.notEqual(copy.id, 'a');
   assert.equal(merged.store.items.find((entry) => entry.id === 'a').pins[0].caption, 'Old',
     'the version already held is untouched');
@@ -235,6 +236,41 @@ test('re-importing the changed file recognises its own copy', () => {
   const more = mergeIntoStore(twice.store, [third]);
   assert.equal(more.copied, 1);
   assert.deepEqual(more.store.items.map((entry) => entry.name), ['Sunday (imported) 2', 'Sunday (imported)', 'Sunday']);
+});
+
+test('a name-only change under a held id is kept, not skipped', () => {
+  const store = { current: 'a', items: [collection('a', 'Sunday')] };
+  const renamed = collection('a', 'Monday');
+  const merged = mergeIntoStore(store, [renamed]);
+  assert.equal(merged.added, 0);
+  assert.equal(merged.copied, 1);
+  assert.equal(merged.identical, 0);
+  const copy = merged.store.items.find((entry) => entry.id !== 'a');
+  assert.equal(copy.name, 'Monday (imported)');
+  assert.equal(merged.store.items.find((entry) => entry.id === 'a').name, 'Sunday');
+
+  const again = mergeIntoStore(merged.store, [renamed]);
+  assert.equal(again.identical, 1);
+  assert.equal(again.copied, 0);
+  assert.equal(again.store.items.length, 2);
+});
+
+test('re-importing a source version still matches its copy after the copy is edited', () => {
+  const original = collection('a', 'Sunday', [pin(0.2, 'Old')]);
+  const updated = collection('a', 'Sunday', [pin(0.8, 'New')]);
+  const once = mergeIntoStore({ current: 'a', items: [original] }, [updated]);
+  const editedStore = {
+    current: once.store.current,
+    items: once.store.items.map((entry) => (entry.id === 'a'
+      ? entry
+      : { ...entry, name: 'My Sunday', pins: [pin(0.9, 'Edited locally')] })),
+  };
+  const again = mergeIntoStore(editedStore, [updated]);
+  assert.equal(again.added, 0);
+  assert.equal(again.copied, 0);
+  assert.equal(again.identical, 1);
+  assert.equal(again.store.items.length, 2);
+  assert.equal(again.store.items.find((entry) => entry.id !== 'a').pins[0].caption, 'Edited locally');
 });
 
 test('an imported new collection with a taken name is numbered', () => {

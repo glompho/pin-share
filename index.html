@@ -1958,6 +1958,9 @@ function cleanCollection(entry) {
   if (typeof entry.importedFrom === 'string' && entry.importedFrom) {
     keep.importedFrom = entry.importedFrom.slice(0, 80);
   }
+  if (typeof entry.importedVersion === 'string' && entry.importedVersion) {
+    keep.importedVersion = entry.importedVersion.slice(0, 16);
+  }
   return keep;
 }
 
@@ -2006,6 +2009,20 @@ function samePins(a, b) {
    on every save, so it does not make two copies different. */
 function sameCollection(a, b) {
   return samePins(a, b) && a.name === b.name;
+}
+
+/* A short fingerprint of a source version (name and pins). Remembering it on
+   an imported copy lets a later import recognise the version it came from even
+   after the copy itself has been edited. FNV-1a is enough for identity here;
+   this is not a security boundary. */
+function sourceVersion(entry) {
+  const text = `${entry.name}\n${boardHash(entry.pins, 0)}`;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
 function writeCollections(store, storage = defaultStorage()) {
@@ -2124,10 +2141,11 @@ function restoreToStore(store, entry, index) {
 }
 
 /* Add incoming collections without evicting anything.
-   - An unchanged copy already held (same id, or a copy previously made from
-     that id, with the same pins) is skipped.
-   - A changed version whose id is already held is kept as an "(imported)" copy
-     under a new id, so neither version overwrites the other.
+   - The same id, name and pins already held is skipped.
+   - A source version already kept as an imported copy is skipped even if that
+     copy has since been edited, so re-importing a file is idempotent.
+   - Any other changed version under a held id (including a name-only change)
+     is kept as an "(imported)" copy under a new id, so neither is lost.
    - A new collection whose name is taken is numbered by uniqueName.
    Anything over the limit is counted and reported, never silently dropped from
    the store. */
@@ -2146,9 +2164,12 @@ function mergeIntoStore(store, incoming) {
       continue;
     }
     const sourceId = entry.importedFrom || entry.id;
+    const version = sourceVersion(entry);
     const alreadyHeld = items.some((item) => (
-      (item.id === entry.id || item.id === sourceId || item.importedFrom === sourceId)
-      && samePins(item, entry)
+      (item.id === entry.id && sameCollection(item, entry))
+      || (item.importedFrom === sourceId
+        && (item.importedVersion === version
+          || (!item.importedVersion && samePins(item, entry))))
     ));
     if (alreadyHeld) {
       identical += 1;
@@ -2166,6 +2187,7 @@ function mergeIntoStore(store, incoming) {
         savedAt: entry.savedAt,
         pins: entry.pins,
         importedFrom: sourceId,
+        importedVersion: version,
       };
       items.unshift(copy);
       copied += 1;
@@ -2313,6 +2335,7 @@ function mergeIntoStore(store, incoming) {
     selected: null,   // index into pins
     collectionId: null,       // the saved collection this tab is editing
     pendingCollectionName: '', // name to use if a full list stopped a link being saved
+    detached: null,           // { id, print } for a collection another tab deleted
     draft: null,      // { x, y, colour, picked } while the composer is open
     picking: false,
     zoom: 1,
@@ -3766,7 +3789,10 @@ function mergeIntoStore(store, incoming) {
       setSaveProblem('write');
       return { ok: false, reason: 'write', store: result.store, entry: result.entry };
     }
-    if (makeCurrent) state.collectionId = result.entry.id;
+    if (makeCurrent) {
+      state.collectionId = result.entry.id;
+      state.detached = null;
+    }
     return result;
   }
 
@@ -3815,6 +3841,7 @@ function mergeIntoStore(store, incoming) {
      screen without evicting anything; its first edit will save it as a new
      collection once room exists. */
   function adoptHashBoard(pins, selected) {
+    state.detached = null;
     const store = readCollections();
     const active = state.collectionId
       ? collectionById(store, state.collectionId)
@@ -3822,15 +3849,18 @@ function mergeIntoStore(store, incoming) {
     const known = store.items.find((entry) => sameBoard(entry.pins, pins));
 
     if (known) {
+      let pointerFailed = false;
       if (store.current !== known.id || state.collectionId !== known.id) {
         store.current = known.id;
-        writeStore(store);
+        pointerFailed = !writeStore(store);
       }
       state.collectionId = known.id;
       state.pendingCollectionName = '';
       state.pins = known.pins.map((pin) => ({ ...pin }));
       state.selected = Math.min(selected, state.pins.length - 1);
-      setSaveProblem('');
+      /* The board itself is already in Saved; only clear a previous warning
+         when the pointer write (if one was needed) actually succeeded. */
+      if (!pointerFailed) setSaveProblem('');
       return { ok: true, entry: known };
     }
     if (active && sameBoard(active.pins, pins)) {
@@ -3863,16 +3893,37 @@ function mergeIntoStore(store, incoming) {
   function syncFromOtherTab() {
     const store = readCollections();
     if (els.collections.open && !renameId) renderCollections();
-    if (state.collectionId === null) return;
+
+    if (state.collectionId === null) {
+      /* If another tab undoes its deletion while this board is still untouched,
+         rejoin the restored collection instead of making a duplicate on the
+         next edit. If this tab has edited in the meantime, leave it detached. */
+      const away = state.detached;
+      const back = away ? collectionById(store, away.id) : null;
+      if (back && away.print === boardHash(state.pins, 0) && sameBoard(back.pins, state.pins)) {
+        state.collectionId = back.id;
+        state.pendingCollectionName = '';
+        state.detached = null;
+        if (saveProblem === 'removed') setSaveProblem('');
+        if (els.collections.open && !renameId) renderCollections();
+        toast(`Reconnected to “${back.name}” restored in another tab`);
+      }
+      return;
+    }
 
     const entry = collectionById(store, state.collectionId);
     if (!entry) {
+      state.detached = {
+        id: state.collectionId,
+        print: boardHash(state.pins, 0),
+      };
       state.collectionId = null;
       state.pendingCollectionName = state.pins.length ? NEW_NAME : '';
       clearHistory();
       setSaveProblem('removed');
       return;
     }
+    state.detached = null;
     if (sameBoard(entry.pins, state.pins)) return;
 
     /* A composer or picking mode is working against the old pins. Let it
@@ -3920,14 +3971,14 @@ function mergeIntoStore(store, incoming) {
     els.collectionsUndo.textContent = '';
   }
 
-  function setCollectionsStatus(text) {
+  function setCollectionsStatus(text, { keepUndo = false } = {}) {
     clearTimeout(collectionsStatusTimer);
     els.collectionsStatusText.textContent = text || '';
-    clearCollectionsUndo();
+    if (!keepUndo) clearCollectionsUndo();
   }
 
-  function flashCollectionsStatus(text) {
-    setCollectionsStatus(text);
+  function flashCollectionsStatus(text, options) {
+    setCollectionsStatus(text, options);
     collectionsStatusTimer = setTimeout(() => {
       els.collectionsStatusText.textContent = '';
     }, 3000);
@@ -3948,16 +3999,21 @@ function mergeIntoStore(store, incoming) {
   function undoDeleteCollection() {
     if (!collectionsUndo) return;
     const { entry, index } = collectionsUndo;
-    clearCollectionsUndo();
     const restored = restoreToStore(readCollections(), entry, index);
     if (!restored.ok) {
       renderCollections();
+      /* Keep the Undo affordance: after freeing a slot, the same restore can
+         be tried again while the token is still on screen. */
       flashCollectionsStatus(restored.reason === 'full'
         ? `Couldn’t restore “${entry.name}”: the ${MAX_COLLECTIONS}-collection list is full.`
-        : `“${entry.name}” is already saved again.`);
+        : `“${entry.name}” is already saved again.`, { keepUndo: true });
       return;
     }
-    if (!writeStore(restored.store)) return;
+    if (!writeStore(restored.store)) {
+      flashCollectionsStatus(`Couldn’t restore “${entry.name}” — try again.`, { keepUndo: true });
+      return;
+    }
+    clearCollectionsUndo();
     renderCollections();
     flashCollectionsStatus(`Restored “${entry.name}”.`);
   }
@@ -4150,6 +4206,7 @@ function mergeIntoStore(store, incoming) {
     state.details = true;
     state.cardView = 'details';
     state.pendingCollectionName = '';
+    state.detached = null;
     clearHistory();
     writeHash(state.pins);
     render();
@@ -4165,9 +4222,10 @@ function mergeIntoStore(store, incoming) {
     const store = readCollections();
     if (!store.items.some((candidate) => candidate.id === entry.id)) return;
     store.current = entry.id;
-    writeStore(store);
+    const pointerSaved = writeStore(store);
     state.collectionId = entry.id;
-    setSaveProblem('');
+    state.detached = null;
+    if (pointerSaved) setSaveProblem('');
     els.collections.close();
     loadCurrentOrEmpty();
     if (state.pins.length) toast(`Opened “${entry.name}”`);
@@ -4579,6 +4637,16 @@ function mergeIntoStore(store, incoming) {
     /* Saving does not reopen a card that was put away: the pin lands selected
        and the toast says so, which is the confirmation the card was giving. */
 
+    /* Another tab may have changed this collection while the composer was
+       open. Never write this tab's stale pins over that version: keep this
+       tab's edit in a separate copy. Clearing remotePending also stops the
+       post-close refresh from discarding a local edit whose save failed. */
+    const remote = remotePending && state.collectionId !== null
+      ? collectionById(readCollections(), state.collectionId)
+      : null;
+    const separateCopy = Boolean(remote && !sameBoard(remote.pins, state.pins));
+    if (remotePending) remotePending = false;
+
     const look = lookFor(colourFor(pin.colour));
     const name = `${look.label}${pin.number ? ` ${pin.number}` : ''}`;
 
@@ -4593,8 +4661,21 @@ function mergeIntoStore(store, incoming) {
     }
     state.editingIndex = null;
 
-    writeHash(state.pins);
-    saveCurrentCollection();
+    let copyWhere = '';
+    if (separateCopy) {
+      const copyBase = `${remote.name} copy`;
+      state.collectionId = null;
+      state.detached = null;
+      state.pendingCollectionName = copyBase;
+      writeHash(state.pins);
+      saveCurrentCollection();
+      const made = currentCollection();
+      const copyName = made ? made.name : copyBase;
+      copyWhere = ` — another tab changed “${remote.name}”, so this goes to “${copyName}”`;
+    } else {
+      writeHash(state.pins);
+      saveCurrentCollection();
+    }
     closeComposer();
     render();
     relayout();
@@ -4604,10 +4685,10 @@ function mergeIntoStore(store, incoming) {
 
     copyText(urlFor(state.pins)).then((ok) => {
       const long = linkIsLong(urlFor(state.pins));
-      if (!ok) toast(`${area} pinned — copy the link below`);
-      else if (long) toast(`${area} pinned — link copied, but it’s long`);
-      else if (count > 1) toast(`${area} pinned — ${count} pins, link copied`);
-      else toast(`${area} pinned — link copied`);
+      if (!ok) toast(`${area} pinned${copyWhere} — copy the link below`);
+      else if (long) toast(`${area} pinned${copyWhere} — link copied, but it’s long`);
+      else if (count > 1) toast(`${area} pinned${copyWhere} — ${count} pins, link copied`);
+      else toast(`${area} pinned${copyWhere} — link copied`);
     });
   }
 

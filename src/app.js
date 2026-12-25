@@ -113,6 +113,7 @@
     selected: null,   // index into pins
     collectionId: null,       // the saved collection this tab is editing
     pendingCollectionName: '', // name to use if a full list stopped a link being saved
+    detached: null,           // { id, print } for a collection another tab deleted
     draft: null,      // { x, y, colour, picked } while the composer is open
     picking: false,
     zoom: 1,
@@ -1566,7 +1567,10 @@
       setSaveProblem('write');
       return { ok: false, reason: 'write', store: result.store, entry: result.entry };
     }
-    if (makeCurrent) state.collectionId = result.entry.id;
+    if (makeCurrent) {
+      state.collectionId = result.entry.id;
+      state.detached = null;
+    }
     return result;
   }
 
@@ -1615,6 +1619,7 @@
      screen without evicting anything; its first edit will save it as a new
      collection once room exists. */
   function adoptHashBoard(pins, selected) {
+    state.detached = null;
     const store = readCollections();
     const active = state.collectionId
       ? collectionById(store, state.collectionId)
@@ -1622,15 +1627,18 @@
     const known = store.items.find((entry) => sameBoard(entry.pins, pins));
 
     if (known) {
+      let pointerFailed = false;
       if (store.current !== known.id || state.collectionId !== known.id) {
         store.current = known.id;
-        writeStore(store);
+        pointerFailed = !writeStore(store);
       }
       state.collectionId = known.id;
       state.pendingCollectionName = '';
       state.pins = known.pins.map((pin) => ({ ...pin }));
       state.selected = Math.min(selected, state.pins.length - 1);
-      setSaveProblem('');
+      /* The board itself is already in Saved; only clear a previous warning
+         when the pointer write (if one was needed) actually succeeded. */
+      if (!pointerFailed) setSaveProblem('');
       return { ok: true, entry: known };
     }
     if (active && sameBoard(active.pins, pins)) {
@@ -1663,16 +1671,37 @@
   function syncFromOtherTab() {
     const store = readCollections();
     if (els.collections.open && !renameId) renderCollections();
-    if (state.collectionId === null) return;
+
+    if (state.collectionId === null) {
+      /* If another tab undoes its deletion while this board is still untouched,
+         rejoin the restored collection instead of making a duplicate on the
+         next edit. If this tab has edited in the meantime, leave it detached. */
+      const away = state.detached;
+      const back = away ? collectionById(store, away.id) : null;
+      if (back && away.print === boardHash(state.pins, 0) && sameBoard(back.pins, state.pins)) {
+        state.collectionId = back.id;
+        state.pendingCollectionName = '';
+        state.detached = null;
+        if (saveProblem === 'removed') setSaveProblem('');
+        if (els.collections.open && !renameId) renderCollections();
+        toast(`Reconnected to “${back.name}” restored in another tab`);
+      }
+      return;
+    }
 
     const entry = collectionById(store, state.collectionId);
     if (!entry) {
+      state.detached = {
+        id: state.collectionId,
+        print: boardHash(state.pins, 0),
+      };
       state.collectionId = null;
       state.pendingCollectionName = state.pins.length ? NEW_NAME : '';
       clearHistory();
       setSaveProblem('removed');
       return;
     }
+    state.detached = null;
     if (sameBoard(entry.pins, state.pins)) return;
 
     /* A composer or picking mode is working against the old pins. Let it
@@ -1720,14 +1749,14 @@
     els.collectionsUndo.textContent = '';
   }
 
-  function setCollectionsStatus(text) {
+  function setCollectionsStatus(text, { keepUndo = false } = {}) {
     clearTimeout(collectionsStatusTimer);
     els.collectionsStatusText.textContent = text || '';
-    clearCollectionsUndo();
+    if (!keepUndo) clearCollectionsUndo();
   }
 
-  function flashCollectionsStatus(text) {
-    setCollectionsStatus(text);
+  function flashCollectionsStatus(text, options) {
+    setCollectionsStatus(text, options);
     collectionsStatusTimer = setTimeout(() => {
       els.collectionsStatusText.textContent = '';
     }, 3000);
@@ -1748,16 +1777,21 @@
   function undoDeleteCollection() {
     if (!collectionsUndo) return;
     const { entry, index } = collectionsUndo;
-    clearCollectionsUndo();
     const restored = restoreToStore(readCollections(), entry, index);
     if (!restored.ok) {
       renderCollections();
+      /* Keep the Undo affordance: after freeing a slot, the same restore can
+         be tried again while the token is still on screen. */
       flashCollectionsStatus(restored.reason === 'full'
         ? `Couldn’t restore “${entry.name}”: the ${MAX_COLLECTIONS}-collection list is full.`
-        : `“${entry.name}” is already saved again.`);
+        : `“${entry.name}” is already saved again.`, { keepUndo: true });
       return;
     }
-    if (!writeStore(restored.store)) return;
+    if (!writeStore(restored.store)) {
+      flashCollectionsStatus(`Couldn’t restore “${entry.name}” — try again.`, { keepUndo: true });
+      return;
+    }
+    clearCollectionsUndo();
     renderCollections();
     flashCollectionsStatus(`Restored “${entry.name}”.`);
   }
@@ -1950,6 +1984,7 @@
     state.details = true;
     state.cardView = 'details';
     state.pendingCollectionName = '';
+    state.detached = null;
     clearHistory();
     writeHash(state.pins);
     render();
@@ -1965,9 +2000,10 @@
     const store = readCollections();
     if (!store.items.some((candidate) => candidate.id === entry.id)) return;
     store.current = entry.id;
-    writeStore(store);
+    const pointerSaved = writeStore(store);
     state.collectionId = entry.id;
-    setSaveProblem('');
+    state.detached = null;
+    if (pointerSaved) setSaveProblem('');
     els.collections.close();
     loadCurrentOrEmpty();
     if (state.pins.length) toast(`Opened “${entry.name}”`);
@@ -2379,6 +2415,16 @@
     /* Saving does not reopen a card that was put away: the pin lands selected
        and the toast says so, which is the confirmation the card was giving. */
 
+    /* Another tab may have changed this collection while the composer was
+       open. Never write this tab's stale pins over that version: keep this
+       tab's edit in a separate copy. Clearing remotePending also stops the
+       post-close refresh from discarding a local edit whose save failed. */
+    const remote = remotePending && state.collectionId !== null
+      ? collectionById(readCollections(), state.collectionId)
+      : null;
+    const separateCopy = Boolean(remote && !sameBoard(remote.pins, state.pins));
+    if (remotePending) remotePending = false;
+
     const look = lookFor(colourFor(pin.colour));
     const name = `${look.label}${pin.number ? ` ${pin.number}` : ''}`;
 
@@ -2393,8 +2439,21 @@
     }
     state.editingIndex = null;
 
-    writeHash(state.pins);
-    saveCurrentCollection();
+    let copyWhere = '';
+    if (separateCopy) {
+      const copyBase = `${remote.name} copy`;
+      state.collectionId = null;
+      state.detached = null;
+      state.pendingCollectionName = copyBase;
+      writeHash(state.pins);
+      saveCurrentCollection();
+      const made = currentCollection();
+      const copyName = made ? made.name : copyBase;
+      copyWhere = ` — another tab changed “${remote.name}”, so this goes to “${copyName}”`;
+    } else {
+      writeHash(state.pins);
+      saveCurrentCollection();
+    }
     closeComposer();
     render();
     relayout();
@@ -2404,10 +2463,10 @@
 
     copyText(urlFor(state.pins)).then((ok) => {
       const long = linkIsLong(urlFor(state.pins));
-      if (!ok) toast(`${area} pinned — copy the link below`);
-      else if (long) toast(`${area} pinned — link copied, but it’s long`);
-      else if (count > 1) toast(`${area} pinned — ${count} pins, link copied`);
-      else toast(`${area} pinned — link copied`);
+      if (!ok) toast(`${area} pinned${copyWhere} — copy the link below`);
+      else if (long) toast(`${area} pinned${copyWhere} — link copied, but it’s long`);
+      else if (count > 1) toast(`${area} pinned${copyWhere} — ${count} pins, link copied`);
+      else toast(`${area} pinned${copyWhere} — link copied`);
     });
   }
 

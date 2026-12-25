@@ -1675,6 +1675,158 @@ const resaved = await page.evaluate(() => {
 check('the detached board saves as a new collection on its next edit',
   resaved.items === 1 && resaved.pins === 2 && !resaved.warning, JSON.stringify(resaved));
 
+/* A composer open in this tab must not overwrite an edit made in the other tab. */
+const seedTwoTabs = async (caption) => {
+  await resetBoard();
+  await page.evaluate((text) => {
+    localStorage.setItem('pinboard.collections.v1', JSON.stringify({
+      current: 'room',
+      items: [{
+        id: 'room', name: 'Room', savedAt: 1,
+        pins: [{ x: 0.5, y: 0.5, colour: 'purple', number: '4', caption: text }],
+      }],
+    }));
+  }, caption);
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await other.goto(url, { waitUntil: 'load' });
+  await other.waitForSelector('.pin');
+};
+const editPinOn = async (target, caption) => {
+  await target.bringToFront();
+  await target.click('#editBtn');
+  await new Promise((r) => setTimeout(r, 200));
+  const spot = await target.evaluate(() => {
+    const r = document.getElementById('viewport').getBoundingClientRect();
+    return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.4 };
+  });
+  await target.mouse.click(spot.x, spot.y);
+  await target.waitForSelector('#composer[open]');
+  await target.click('#caption', { clickCount: 3 });
+  await target.type('#caption', caption);
+  await target.click('#savePin');
+  await new Promise((r) => setTimeout(r, 600));
+};
+
+await seedTwoTabs('Base');
+await page.bringToFront();
+await page.click('#editBtn');
+await new Promise((r) => setTimeout(r, 200));
+const roomSpot = await page.evaluate(() => {
+  const r = document.getElementById('viewport').getBoundingClientRect();
+  return { x: r.left + r.width * 0.45, y: r.top + r.height * 0.45 };
+});
+await page.mouse.click(roomSpot.x, roomSpot.y);
+await page.waitForSelector('#composer[open]');
+await page.click('#caption', { clickCount: 3 });
+await page.type('#caption', 'My change');
+
+await editPinOn(other, 'Other tab wins');
+const pendingToast = await page.evaluate(() => document.getElementById('toastText').textContent);
+check('a change in the other tab is noticed while the composer is open',
+  /another tab/i.test(pendingToast), pendingToast);
+
+await page.bringToFront();
+await page.click('#savePin');
+await new Promise((r) => setTimeout(r, 500));
+await page.waitForFunction(() => /another tab/i.test(document.getElementById('toastText').textContent), { timeout: 4000 });
+const conflictSave = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    names: store.items.map((entry) => entry.name),
+    captions: store.items.map((entry) => entry.pins[0].caption),
+    card: document.getElementById('spotCaption').textContent,
+    toast: document.getElementById('toastText').textContent,
+    warning: document.getElementById('savedBtn').classList.contains('has-warning'),
+  };
+});
+check('saving a composer after the other tab changed the collection keeps both versions',
+  conflictSave.names.includes('Room') && conflictSave.names.includes('Room copy')
+    && conflictSave.captions.includes('Other tab wins') && conflictSave.captions.includes('My change')
+    && conflictSave.card === 'My change' && !conflictSave.warning,
+  JSON.stringify(conflictSave));
+check('the toast explains that the edit went into a copy',
+  /Room copy/.test(conflictSave.toast) && /another tab/.test(conflictSave.toast), conflictSave.toast);
+
+/* If that save also fails, the local edit stays on screen with Undo; the other
+   tab's stored version is not allowed to replace it when the composer closes. */
+await seedTwoTabs('Base');
+await page.bringToFront();
+await page.click('#editBtn');
+await new Promise((r) => setTimeout(r, 200));
+await page.mouse.click(roomSpot.x, roomSpot.y);
+await page.waitForSelector('#composer[open]');
+await page.click('#caption', { clickCount: 3 });
+await page.type('#caption', 'My unsaved change');
+await editPinOn(other, 'Other tab wins');
+await page.bringToFront();
+await page.evaluate(() => {
+  const real = Storage.prototype.setItem;
+  window.__restoreSetItem = () => { Storage.prototype.setItem = real; };
+  Storage.prototype.setItem = function patched(key, value) {
+    if (key === 'pinboard.collections.v1') throw new DOMException('full', 'QuotaExceededError');
+    return real.call(this, key, value);
+  };
+});
+await page.click('#savePin');
+await new Promise((r) => setTimeout(r, 600));
+const failedConflict = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return {
+    stored: store.items.map((entry) => entry.pins[0].caption),
+    items: store.items.length,
+    card: document.getElementById('spotCaption').textContent,
+    pins: document.querySelectorAll('.pin').length,
+    warning: document.getElementById('savedBtn').classList.contains('has-warning'),
+    undoDisabled: document.getElementById('undoBtn').disabled,
+    toast: document.getElementById('toastText').textContent,
+  };
+});
+check('a failed save after a remote change keeps the local edit and its undo',
+  failedConflict.card === 'My unsaved change' && failedConflict.pins === 1
+    && failedConflict.warning && !failedConflict.undoDisabled,
+  JSON.stringify(failedConflict));
+check('the failed conflict save leaves the other tab’s stored version intact',
+  failedConflict.items === 1 && JSON.stringify(failedConflict.stored) === JSON.stringify(['Other tab wins'])
+    && /not saved/i.test(failedConflict.toast),
+  JSON.stringify(failedConflict));
+await page.evaluate(() => window.__restoreSetItem());
+
+/* Undoing a deletion in the other tab reattaches this untouched board. */
+await seedTwoTabs('Stay');
+await other.bringToFront();
+await other.click('#savedBtn');
+await other.waitForSelector('#collections[open]');
+await new Promise((r) => setTimeout(r, 200));
+await other.click('.collec.is-current .collec__more');
+await new Promise((r) => setTimeout(r, 150));
+await other.click('.collec.is-current .collec__delete');
+await new Promise((r) => setTimeout(r, 150));
+await other.click('.collec.is-current .collec__delete');
+await new Promise((r) => setTimeout(r, 400));
+await page.waitForFunction(() => document.getElementById('savedBtn').classList.contains('has-warning'), { timeout: 4000 });
+await other.click('#collectionsUndo');
+await new Promise((r) => setTimeout(r, 400));
+await page.waitForFunction(() => !document.getElementById('savedBtn').classList.contains('has-warning'), { timeout: 4000 });
+const reattached = await page.evaluate(() => ({
+  pins: document.querySelectorAll('.pin').length,
+  card: document.getElementById('spotCaption').textContent,
+  toast: document.getElementById('toastText').textContent,
+}));
+check('undoing the other tab’s deletion reconnects the detached board',
+  reattached.pins === 1 && reattached.card === 'Stay' && /Reconnected/.test(reattached.toast),
+  JSON.stringify(reattached));
+await page.bringToFront();
+await page.click('#removeBtn');
+await page.click('#removeBtn');
+await new Promise((r) => setTimeout(r, 400));
+const rejoined = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  return { items: store.items.length, id: store.items[0] && store.items[0].id, pins: store.items[0] && store.items[0].pins.length };
+});
+check('the reconnected board edits the restored collection, not a duplicate',
+  rejoined.items === 1 && rejoined.id === 'room' && rejoined.pins === 0, JSON.stringify(rejoined));
+
 await other.close();
 await resetBoard();
 
