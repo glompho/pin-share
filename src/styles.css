@@ -29,6 +29,13 @@
   --rule: 1.5px;
   --chrome-h: 0px;
 
+  /* One panel language for the floating notes on the plan. */
+  --panel-border: var(--rule) solid var(--ink);
+  --panel-padding: 10px 12px;
+  --panel-padding-phone: 9px 11px;
+  --panel-shadow: 5px 5px 0 rgba(var(--ink-rgb), 0.14);
+  --panel-shadow-phone: 3px 3px 0 rgba(var(--ink-rgb), 0.14);
+
   /* Fixed roles that the scheme fills in: text and controls that sit on ink,
      hairlines around accent-tinted controls, placeholders, the hatched
      "no circuit" disc, and the shadow tints. */
@@ -82,11 +89,11 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   bottom: 18px;
   z-index: 40;
   width: min(300px, calc(100vw - 36px));
-  padding: 10px 12px;
-  border: var(--rule) solid var(--ink);
+  padding: var(--panel-padding);
+  border: var(--panel-border);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 5px 5px 0 rgba(var(--ink-rgb), 0.14);
+  box-shadow: var(--panel-shadow);
   animation: card-in 0.2s ease both;
 }
 
@@ -293,11 +300,11 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   justify-content: space-between;
   gap: 14px;
   width: min(330px, calc(100vw - 36px));
-  padding: 10px 10px 10px 14px;
-  border: var(--rule) solid var(--ink);
+  padding: var(--panel-padding);
+  border: var(--panel-border);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 5px 5px 0 rgba(var(--ink-rgb), 0.14);
+  box-shadow: var(--panel-shadow);
   animation: card-in 0.2s ease both;
 }
 
@@ -1197,8 +1204,8 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   gap: 10px;
   width: max-content;
   max-width: calc(100vw - 36px);
-  padding: 8px 8px 8px 14px;
-  border: var(--rule) solid var(--ink);
+  padding: var(--panel-padding);
+  border: var(--panel-border);
   border-radius: var(--radius);
   background: var(--ink);
   color: var(--on-dark);
@@ -1206,7 +1213,7 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   font-size: var(--text-meta);
   font-weight: 500;
   white-space: nowrap;
-  box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.18);
+  box-shadow: var(--panel-shadow);
 }
 
 .pickbar button {
@@ -1611,6 +1618,13 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
 
 /* -------------------------------------------------------------- responsive --- */
 @media (max-width: 920px) {
+  .card,
+  .board-note,
+  .pickbar {
+    padding: var(--panel-padding-phone);
+    box-shadow: var(--panel-shadow-phone);
+  }
+
   .card {
     left: 10px;
     right: 10px;
@@ -1626,8 +1640,6 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     bottom: calc(12px + env(safe-area-inset-bottom));
     width: auto;
     max-width: none;
-    padding: 8px 8px 8px 12px;
-    box-shadow: 3px 3px 0 rgba(var(--ink-rgb), 0.14);
   }
   .board-note__name { font-size: 20px; }
   .board-note__add { height: 36px; }
@@ -1654,8 +1666,6 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   /* On a phone the card competes with the plan for the screen, so it carries
      two rows and the note: smaller type, tighter gaps, and the note's box
      trimmed rather than dropped — the words still need to be readable. */
-  .card { padding: 9px 11px; }
-
   .card__head { gap: 0 8px; }
   .card__disc { width: 22px; height: 22px; }
   .card__area { margin-top: 2px; }
@@ -1708,7 +1718,6 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     bottom: calc(12px + env(safe-area-inset-bottom));
     max-width: calc(100vw - 24px);
     transform: translateX(-50%);
-    padding: 8px 8px 8px 12px;
   }
 
   .toast { bottom: calc(var(--chrome-h) + 24px); }

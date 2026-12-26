@@ -40,6 +40,19 @@ const mobile = await page.evaluate(() => {
 check('mobile → card docked to the bottom', mobile.cardBottom >= mobile.viewportH - 12, `${mobile.cardBottom}/${mobile.viewportH}`);
 check('mobile → the pin is in the visible part of the plan', mobile.pinVisible, `pin x ${mobile.pinX}, card top ${mobile.cardTop}`);
 check('mobile → no horizontal overflow', mobile.scrollW <= mobile.innerW + 1, `${mobile.scrollW}/${mobile.innerW}`);
+const mobilePanels = await page.evaluate(() => {
+  const read = (sel) => {
+    const s = getComputedStyle(document.querySelector(sel));
+    return [
+      s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft,
+      s.borderTopWidth, s.borderTopStyle, s.borderTopColor, s.boxShadow,
+    ].join('|');
+  };
+  return { card: read('#card'), note: read('#boardNote'), pickbar: read('#pickbar') };
+});
+check('mobile → floating panels keep one panel style',
+  mobilePanels.card === mobilePanels.note && mobilePanels.note === mobilePanels.pickbar,
+  JSON.stringify(mobilePanels));
 const modesRight = await page.evaluate(() => Math.round(document.getElementById('pinSizeBtn').getBoundingClientRect().right));
 check('mobile → the pin-size button sits inside the screen', modesRight <= 380, String(modesRight));
 const zoomPosition = await page.evaluate(() => {

@@ -38,6 +38,20 @@ check('link → number on the pin', view.pinNumber === '24', view.pinNumber);
 check('link → opens zoomed on the spot', /scale\(1\.45\)/.test(view.zoom), view.zoom);
 check('heading font is Excalifont', view.font.includes('Excalifont'), view.font);
 
+const panelLook = await page.evaluate(() => {
+  const read = (sel) => {
+    const s = getComputedStyle(document.querySelector(sel));
+    return [
+      s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft,
+      s.borderTopWidth, s.borderTopStyle, s.borderTopColor, s.boxShadow,
+    ].join('|');
+  };
+  return { card: read('#card'), note: read('#boardNote'), pickbar: read('#pickbar') };
+});
+check('card, collection note and picking bar share one panel style',
+  panelLook.card === panelLook.note && panelLook.note === panelLook.pickbar,
+  JSON.stringify(panelLook));
+
 await page.click('#zoomFit');
 await idle();
 const fittedDesktop = await page.evaluate(() => {
