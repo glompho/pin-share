@@ -186,13 +186,13 @@ sw.js                    cached app shell: offline launches and silent next-laun
 manifest.webmanifest     installable app details for the hosted page
 icons/                   rendered home-screen PNGs beside the page
 test/board.test.mjs      unit tests for src/board.mjs (21)
-test/store.test.mjs      unit tests for src/store.mjs (23)
+test/store.test.mjs      unit tests for src/store.mjs (24)
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 scripts/render-icons.mjs renders icons/ from src/icon.svg
 scripts/checks/          browser harness + named suites (links, composer, markers, collections, mobile)
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                runs the suites in scripts/checks/ (269 browser checks)
+check.mjs                runs the suites in scripts/checks/ (290 browser checks)
 check-quick.mjs          browser smoke for the inner loop (15)
 check-edge.mjs           edge cases (44)
 check-offline.mjs        localhost app-shell checks: manifest, offline launch, update (16)
@@ -204,10 +204,10 @@ docs/                    screenshots
 
 ```bash
 npm ci
-npm test               # 47 unit tests, no browser needed
+npm test               # 48 unit tests, no browser needed
 npm run build
 npm run check:quick    # 15 browser smoke checks, for iterating
-npm run check          # 269 browser checks
+npm run check          # 290 browser checks
 npm run check:edge     # 44 edge cases
 npm run check:offline  # 16 hosted-shell checks on localhost
 npm run check:build    # fails if index.html is stale

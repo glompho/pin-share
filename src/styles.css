@@ -181,7 +181,7 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   overflow-wrap: anywhere;
 }
 
-/* Edit and Remove are occasional pin actions, so they sit in a small menu
+/* Delete, Move and Edit are occasional pin actions, so they sit in a small menu
    beside the card's chevron instead of a permanent footer row. */
 .card__menu-btn[aria-expanded="true"] { background: var(--paper-deep); color: var(--ink); }
 

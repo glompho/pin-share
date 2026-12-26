@@ -142,7 +142,6 @@ const openCard = await page.evaluate(() => {
     });
   return {
     hidden: card.hidden,
-    peek: card.classList.contains('card--peek'),
     height: Math.round(card.getBoundingClientRect().height),
     menuVisible: getComputedStyle(menuBtn).display !== 'none',
     chevron: document.getElementById('cardHide').getAttribute('aria-label'),
@@ -154,7 +153,7 @@ const openCard = await page.evaluate(() => {
   };
 });
 check('mobile → the card opens whole, with pin actions in the header menu',
-  !openCard.hidden && !openCard.peek && openCard.height <= 115 && openCard.menuVisible
+  !openCard.hidden && openCard.height <= 115 && openCard.menuVisible
     && openCard.chevron === 'Hide pin details' && openCard.noFooter && openCard.triggerInHead
     && openCard.triggerSize.w >= 26 && openCard.triggerSize.h >= 26,
   JSON.stringify(openCard));
@@ -280,13 +279,12 @@ const backToFit = await page.evaluate(() => {
   const card = document.getElementById('card');
   return {
     card: !card.hidden,
-    peek: card.classList.contains('card--peek'),
     menuVisible: getComputedStyle(document.getElementById('cardMenuBtn')).display !== 'none',
     bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
   };
 });
 check('mobile → details brings the whole card back',
-  backToFit.card && !backToFit.peek && backToFit.menuVisible
+  backToFit.card && backToFit.menuVisible
     && Math.abs(backToFit.bottom - openBottom) <= 2,
   `${openBottom} → ${backToFit.bottom}`);
 

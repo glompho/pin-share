@@ -1370,7 +1370,7 @@
 
   /* Record the board as it stands now. Call this before the change, from any
      routine that alters state.pins or state.selected. `label` names the undo in
-     the button's tooltip ("Undo remove"). */
+     the button's tooltip ("Undo delete"). */
   function commit(label) {
     if (restoring) return;
     undoStack.push({ ...snapshot(), label });
