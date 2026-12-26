@@ -309,6 +309,57 @@ check('mobile → the card stays put away across a reload',
     && rememberedAfter.hidden && rememberedAfter.show,
   JSON.stringify({ rememberedBefore, rememberedAfter }));
 
+/* Tidy appears only with full pins, as the first tool in the phone row so it
+   grows to the left without shifting the other controls. */
+await page.goto(`${url}#pins=5109,4714,murple,24,One;3100,6200,green,7,Two`, { waitUntil: 'load' });
+await page.waitForSelector('.pin');
+await idle();
+const mobileRailState = () => page.evaluate(() => {
+  const tools = document.querySelector('.map-tools');
+  const tidy = document.getElementById('tidyBtn');
+  const ids = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'undoBtn', 'redoBtn', 'savedBtn'];
+  const rows = new Set([...tools.children]
+    .filter((el) => !el.hidden && getComputedStyle(el).position === 'static')
+    .map((el) => Math.round(el.getBoundingClientRect().top)));
+  return {
+    tidyShown: !tidy.hidden,
+    tidyFirst: tools.firstElementChild === tidy,
+    rows: rows.size,
+    positions: ids.map((id) => {
+      const r = document.getElementById(id).getBoundingClientRect();
+      return `${Math.round(r.right)},${Math.round(r.top)}`;
+    }),
+    tidyLeft: Math.round(tidy.getBoundingClientRect().left),
+    pinSizeLeft: Math.round(document.getElementById('pinSizeBtn').getBoundingClientRect().left),
+  };
+});
+const mobileFullRail = await mobileRailState();
+check('mobile → full pins show Tidy first in the row on one line',
+  mobileFullRail.tidyShown && mobileFullRail.tidyFirst && mobileFullRail.rows === 1
+    && mobileFullRail.tidyLeft < mobileFullRail.pinSizeLeft,
+  JSON.stringify(mobileFullRail));
+await page.click('#pinSizeBtn');
+await idle();
+const mobileDotRail = await mobileRailState();
+check('mobile → dots hide Tidy without moving the row',
+  !mobileDotRail.tidyShown
+    && JSON.stringify(mobileDotRail.positions) === JSON.stringify(mobileFullRail.positions),
+  JSON.stringify({ mobileFullRail, mobileDotRail }));
+await page.click('#pinSizeBtn');
+await idle();
+const mobileTinyRail = await mobileRailState();
+check('mobile → tiny pins hide Tidy without moving the row',
+  !mobileTinyRail.tidyShown
+    && JSON.stringify(mobileTinyRail.positions) === JSON.stringify(mobileFullRail.positions),
+  JSON.stringify({ mobileFullRail, mobileTinyRail }));
+await page.click('#pinSizeBtn');
+await idle();
+const mobileRestoredRail = await mobileRailState();
+check('mobile → full pins bring Tidy back in the same spot',
+  mobileRestoredRail.tidyShown
+    && JSON.stringify(mobileRestoredRail.positions) === JSON.stringify(mobileFullRail.positions),
+  JSON.stringify({ mobileFullRail, mobileRestoredRail }));
+
 /* The collections dialog is a list to choose from, so on a phone it stays a
    centred card; only the composer docks to the bottom edge, where the keyboard
    is. */

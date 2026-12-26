@@ -667,7 +667,7 @@
     els.dropBtn.hidden = hasPins;
     els.boardAdd.hidden = !hasPins;
     els.addBtn.hidden = !hasPins;
-    els.tidyBtn.hidden = state.pins.length < 2;
+    syncTidy();
     const canStep = hasSelection && state.pins.length > 1;
     els.prevPin.hidden = !canStep;
     els.nextPin.hidden = !canStep;
@@ -2797,9 +2797,16 @@
     }
   }
 
+  /* Tidy only makes sense while markers show their full arrows; it sits first in
+     the rail so showing or hiding it grows away from the anchored tools. */
+  function syncTidy() {
+    els.tidyBtn.hidden = state.pins.length < 2 || state.pinMode !== 'pin';
+  }
+
   function applyPinMode() {
     els.markers.classList.toggle('markers--dots', state.pinMode === 'dot');
     els.markers.classList.toggle('markers--tiny', state.pinMode === 'tiny');
+    syncTidy();
     const label = `Pin size: ${PIN_MODE_LABELS[state.pinMode]}`;
     els.pinSizeBtn.setAttribute('aria-label', label);
     els.pinSizeBtn.title = label;

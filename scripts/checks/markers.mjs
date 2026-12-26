@@ -164,13 +164,45 @@ check('board → marker bubbles keep clear of the walls',
   boardBubbles.onWall === 0,
   JSON.stringify(boardBubbles));
 
+/* Tidy shows only with full pins, and sits first in the rail so toggling it
+   never shifts the other controls. */
+const railState = () => page.evaluate(() => {
+  const tools = document.querySelector('.map-tools');
+  const tidy = document.getElementById('tidyBtn');
+  const ids = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'undoBtn', 'redoBtn', 'savedBtn'];
+  return {
+    tidyShown: !tidy.hidden,
+    tidyFirst: tools.firstElementChild === tidy,
+    positions: ids.map((id) => {
+      const r = document.getElementById(id).getBoundingClientRect();
+      return `${Math.round(r.right)},${Math.round(r.top)}`;
+    }),
+  };
+});
+const fullRail = await railState();
+check('full pin mode offers Tidy as the rail’s first tool',
+  fullRail.tidyShown && fullRail.tidyFirst, JSON.stringify(fullRail));
+
 /* the board in dots mode (used by the README) */
 await page.click('#pinSizeBtn');
 await idle();
+const dotRail = await railState();
+check('dots mode hides Tidy without moving the other rail tools',
+  !dotRail.tidyShown && JSON.stringify(dotRail.positions) === JSON.stringify(fullRail.positions),
+  JSON.stringify({ fullRail, dotRail }));
 await shot('dots.png');
 await page.click('#pinSizeBtn');
+await idle();
+const tinyRail = await railState();
+check('tiny mode hides Tidy without moving the other rail tools',
+  !tinyRail.tidyShown && JSON.stringify(tinyRail.positions) === JSON.stringify(fullRail.positions),
+  JSON.stringify({ fullRail, tinyRail }));
 await page.click('#pinSizeBtn');
 await idle();
+const restoredRail = await railState();
+check('full mode brings Tidy back in the same rail spot',
+  restoredRail.tidyShown && JSON.stringify(restoredRail.positions) === JSON.stringify(fullRail.positions),
+  JSON.stringify({ fullRail, restoredRail }));
 
 await page.evaluate(() => document.activeElement?.blur());
 await shot('board.png');

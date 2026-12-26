@@ -113,8 +113,9 @@ it offline after the first visit.
   Selecting a pin or adding another never shuffles the settled ones; a bubble only
   moves when it would overlap another, and the stem still points at the exact spot.
   Spots are visual only — they aren't stored in the link.
-- **Tidy** re-lays the collection's pins if they have drifted, and appears in the rail once two
-  pins are on the plan.
+- **Tidy** re-lays the collection's pins if they have drifted. It appears first in the rail
+  once two pins are on the plan and only while full pins are showing, so it steps away with
+  dots and tiny pins without moving the other tools.
 - **Hide Places** hides the area names (it becomes **Show Places**). On a phone the chevron
   tucks the whole card away; an icon at the bottom-left takes its place and brings it back,
   so one of the two is always there. Once away it stays away - picking another pin moves the
