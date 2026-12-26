@@ -121,6 +121,12 @@ const openCard = await page.evaluate(() => {
   const card = document.getElementById('card');
   const menuBtn = document.getElementById('cardMenuBtn');
   const trigger = menuBtn.getBoundingClientRect();
+  const targets = [...card.querySelectorAll('.card__headnav button')]
+    .filter((el) => !el.hidden && getComputedStyle(el).display !== 'none')
+    .map((el) => {
+      const hit = getComputedStyle(el, '::before');
+      return { id: el.id, w: Math.round(parseFloat(hit.width) || 0), h: Math.round(parseFloat(hit.height) || 0) };
+    });
   return {
     hidden: card.hidden,
     peek: card.classList.contains('card--peek'),
@@ -131,6 +137,7 @@ const openCard = await page.evaluate(() => {
     triggerInHead: Boolean(menuBtn.closest('.card__headnav')),
     triggerSize: { w: Math.round(trigger.width), h: Math.round(trigger.height) },
     bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
+    targets,
   };
 });
 check('mobile → the card opens whole, with pin actions in the header menu',
@@ -138,6 +145,9 @@ check('mobile → the card opens whole, with pin actions in the header menu',
     && openCard.chevron === 'Hide pin details' && openCard.noFooter && openCard.triggerInHead
     && openCard.triggerSize.w >= 26 && openCard.triggerSize.h >= 26,
   JSON.stringify(openCard));
+check('mobile → card controls reach a 44px touch target',
+  openCard.targets.length > 0 && openCard.targets.every((t) => t.w >= 44 && t.h >= 44),
+  JSON.stringify(openCard.targets));
 
 const openBottom = openCard.bottom;
 await page.click('#cardHide');
