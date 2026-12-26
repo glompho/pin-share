@@ -40,7 +40,7 @@ check('board → three pins', boardView.pins === 3, String(boardView.pins));
 check('board → exactly one selected', boardView.selected === 1, String(boardView.selected));
 check('board → card shows the first pin', boardView.title === 'Murple 24', boardView.title);
 check('board → the pin counter counts them', boardView.problems && boardView.count === '1 / 3', boardView.count);
-check('board → document title counts pins', boardView.docTitle === '3 pins — Pinboard', boardView.docTitle);
+check('board → document title counts pins', boardView.docTitle === '3 pins — Works Pins', boardView.docTitle);
 
 /* The marker bubbles are placed around their pins: none may overlap another
    bubble or sit on a wall line. Wait for the fit animation to settle. */

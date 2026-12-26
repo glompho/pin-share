@@ -12,7 +12,7 @@ import { openBrowser, closeBrowser } from './scripts/chrome.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const MOUNT = '/pin-share/';
-const CACHE = 'pinboard-shell-v1';
+const CACHE = 'pinboard-shell-v2';
 const indexSource = await readFile(resolve(ROOT, 'index.html'), 'utf8');
 const swSource = await readFile(resolve(ROOT, 'sw.js'), 'utf8');
 
@@ -163,8 +163,8 @@ try {
   const manifestHref = await page.evaluate(() => document.querySelector('link[rel="manifest"]').href);
   const manifest = await (await fetch(manifestHref)).json();
   const manifestShape = {
-    name: manifest.name === 'Pinboard — The Climbing Works',
-    short: manifest.short_name === 'Pinboard',
+    name: manifest.name === 'Works Pins — The Climbing Works',
+    short: manifest.short_name === 'Works Pins',
     display: manifest.display === 'standalone',
     start: new URL(manifest.start_url, manifestHref).href === appUrl,
     scope: new URL(manifest.scope, manifestHref).href === appUrl,
@@ -264,7 +264,7 @@ try {
   await waitFor(() => page.evaluate(async () => {
     const names = await caches.keys();
     if (names.includes('pinboard-shell-v0')) return false;
-    const cache = await caches.open('pinboard-shell-v1');
+    const cache = await caches.open('pinboard-shell-v2');
     const response = await cache.match(new URL('./index.html', location.href).href);
     if (!response) return false;
     return (await response.text()).includes('name="shell-version" content="B"');

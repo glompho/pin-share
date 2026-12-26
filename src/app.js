@@ -685,15 +685,15 @@
     els.markers.classList.toggle('markers--dense', state.pins.length > 8);
 
     if (state.pins.length > 1) {
-      document.title = `${state.pins.length} pins — Pinboard`;
+      document.title = `${state.pins.length} pins — Works Pins`;
     } else if (hasSelection) {
       const pin = state.pins[state.selected];
       const area = cap(nearestArea(pin.x, pin.y));
       document.title = pin.caption
-        ? `${pin.caption} — Pinboard`
-        : `${area} — Pinboard`;
+        ? `${pin.caption} — Works Pins`
+        : `${area} — Works Pins`;
     } else {
-      document.title = 'Pinboard — The Climbing Works';
+      document.title = 'Works Pins — The Climbing Works';
     }
 
     updateChromeVar();
@@ -2626,7 +2626,7 @@
     const text = shareTextFor(pins);
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Pinboard', text, url });
+        await navigator.share({ title: 'Works Pins', text, url });
         return;
       } catch (error) {
         if (error && error.name === 'AbortError') return;

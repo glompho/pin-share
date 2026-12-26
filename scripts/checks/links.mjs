@@ -30,7 +30,7 @@ check('link → card shows the colour and number', view.title === 'Murple 24', v
 check('link → area detected', view.area === 'Barrel', view.area);
 check('link → caption decoded', view.caption === 'Nice crimp by the arêtes', view.caption);
 check('link → card shown, prompt hidden', !view.cardHidden && view.promptHidden);
-check('link → document title', view.docTitle === 'Nice crimp by the arêtes — Pinboard', view.docTitle);
+check('link → document title', view.docTitle === 'Nice crimp by the arêtes — Works Pins', view.docTitle);
 check('link → one pin marker', view.pinCount === 1, String(view.pinCount));
 check('link → pin draws a bubble and stem', view.bubble && view.stem);
 check('pin numbers cannot be selected', view.pinSelect === 'none', view.pinSelect);

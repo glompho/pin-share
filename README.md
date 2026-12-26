@@ -1,4 +1,4 @@
-# Pinboard
+# Works Pins
 
 Pins in the link. A single-file share page for The Climbing Works floor plan: drop one pin
 or thirty-four, add problems and numbers, and send the URL.

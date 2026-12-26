@@ -114,7 +114,7 @@ test('--check ignores line endings but not content', () => {
     rewrite(page, toCrlf);
     assert.equal(runBuild(dir, '--check').status, 0, 'a CRLF page matches CRLF sources');
 
-    writeFileSync(page, readFileSync(page, 'utf8').replace('Pinboard', 'Pinbord'));
+    writeFileSync(page, readFileSync(page, 'utf8').replace('Works Pins', 'Works Pinz'));
     const stale = runBuild(dir, '--check');
     assert.notEqual(stale.status, 0, 'a changed page is still out of date');
     assert.match(stale.output, /out of date/);

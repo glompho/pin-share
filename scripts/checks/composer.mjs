@@ -16,7 +16,7 @@ const landing = await page.evaluate(() => ({
 }));
 check('no hash → prompt shown', landing.prompt && landing.card);
 check('no hash → no pin', landing.pin === 0);
-check('no hash → default title', landing.title === 'Pinboard — The Climbing Works', landing.title);
+check('no hash → default title', landing.title === 'Works Pins — The Climbing Works', landing.title);
 
 /* Coming back to the bare URL resumes the collection last edited, because the
    board saves as you go. */

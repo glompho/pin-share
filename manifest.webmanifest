@@ -1,6 +1,6 @@
 {
-  "name": "Pinboard — The Climbing Works",
-  "short_name": "Pinboard",
+  "name": "Works Pins — The Climbing Works",
+  "short_name": "Works Pins",
   "description": "Share one spot on The Climbing Works floor plan. The pin lives in the link — no server, no account.",
   "id": "./",
   "start_url": "./",

@@ -58,7 +58,7 @@ const cleared = await page.evaluate(() => ({
 check('remove clears the hash when the last pin goes', cleared.hash === '', JSON.stringify(cleared.hash));
 check('remove removes the pin', cleared.pin === 0 && cleared.prompt);
 check('remove hides the card', cleared.card);
-check('empty board resets the title', cleared.title === 'Pinboard — The Climbing Works', cleared.title);
+check('empty board resets the title', cleared.title === 'Works Pins — The Climbing Works', cleared.title);
 
 /* a range of viewports keeps the pin on screen and the page unscrollable */
 for (const [w, h, name] of [[1920, 1080, '1920'], [1280, 720, '1280'], [1024, 800, '1024'], [820, 1180, 'tablet']]) {
