@@ -196,6 +196,26 @@ button { cursor: pointer; }
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.16);
+  animation: card-menu-in 0.14s ease-out both;
+}
+
+/* The little diamond joins the menu to its ⋯ button, which sits just left of
+   the chevron. */
+.card__menu::after {
+  content: "";
+  position: absolute;
+  right: 40px;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  border-right: var(--rule) solid var(--ink);
+  border-bottom: var(--rule) solid var(--ink);
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+
+@keyframes card-menu-in {
+  from { opacity: 0; transform: translateY(4px); }
 }
 
 .card__menu-act {

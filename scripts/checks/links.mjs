@@ -206,14 +206,17 @@ check('Edit and Remove live in one header menu, not a footer row',
   cardExtras.menuBtn && cardExtras.menuHidden && !cardExtras.footer, JSON.stringify(cardExtras));
 await page.click('#cardMenuBtn');
 const cardMenuOpen = await page.evaluate(() => {
-  const menu = document.getElementById('cardMenu').getBoundingClientRect();
+  const el = document.getElementById('cardMenu');
+  const menu = el.getBoundingClientRect();
   return {
-    hidden: document.getElementById('cardMenu').hidden,
+    hidden: el.hidden,
     expanded: document.getElementById('cardMenuBtn').getAttribute('aria-expanded'),
     actions: [...document.querySelectorAll('#cardMenu .card__menu-act')].map((b) => b.textContent.trim()),
     top: Math.round(menu.top),
     bottom: Math.round(menu.bottom),
     viewportH: window.innerHeight,
+    caret: getComputedStyle(el, '::after').width,
+    animation: getComputedStyle(el).animationName,
   };
 });
 check('the header menu opens Edit and Remove',
@@ -222,6 +225,8 @@ check('the header menu opens Edit and Remove',
   JSON.stringify(cardMenuOpen));
 check('the header menu opens inside the page above its card',
   cardMenuOpen.top >= 0 && cardMenuOpen.bottom <= cardMenuOpen.viewportH, JSON.stringify(cardMenuOpen));
+check('the header menu is joined to its button and eases in',
+  cardMenuOpen.caret === '8px' && cardMenuOpen.animation === 'card-menu-in', JSON.stringify(cardMenuOpen));
 await page.keyboard.press('Escape');
 await idle();
 const cardMenuClosed = await page.evaluate(() => ({
