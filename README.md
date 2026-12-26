@@ -20,9 +20,9 @@ it offline after the first visit.
 2. Optionally add a note. Circuit and number sit under it as chips: a circuit named in the
    note or its first number fills them and marks them **note**. Tap a chip to pick another
    colour or type a number yourself.
-3. **Add Pin** records it and puts it in the collection's link - including which pin is selected.
-   Copy the URL when you want to send it. **Edit** (in the card's **⋯** menu) then offers
-   **Update Pin** instead.
+3. **Add Pin** records it and puts it in the collection's link - including which pin is
+   selected. Copy the URL when you want to send it. **Edit** (in the card's **⋯** menu)
+   then offers **Update Pin** instead.
 4. Tap a pin to select it and use the card's **‹ / ›** to walk the collection; tap the pin
    counter (**1 / 3**) to swap the card for the list and jump between them.
 
@@ -44,9 +44,10 @@ it offline after the first visit.
   **Add pin**; with a pin selected it shows that pin and its list; while picking it carries
   **Snap** and **Cancel**; while adding, it is the composer. Only one is shown at a
   time, and the plan stays visible behind the composer on a wash of paper.
-- **Edit** moves it and **Remove** asks once, then deletes it - both live in the card's
-  **⋯** menu beside the chevron, so they only cost a click when needed. Removing leaves
-  an **Undo** in the toast; deleting a collection leaves an **Undo** in the sheet.
+- **Delete** asks once, then deletes it. **Move** changes only where the pin sits, and
+  **Edit** changes its note, circuit and number without moving it — all three live in the
+  card's **⋯** menu beside the chevron, so they only cost a click when needed. Deleting
+  leaves an **Undo** in the toast; deleting a collection leaves an **Undo** in the sheet.
 - **Picking a spot** dims the rest of the plan: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
 - **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall, and says so
@@ -57,7 +58,7 @@ it offline after the first visit.
   preview away. On a device with a cursor the preview also needs no press — it appears as
   soon as picking starts and follows the mouse.
 - **Undo / redo** steps back and forward through every change to the collection - a pin added,
-  moved or removed, a collection opened or an import. `Ctrl+Z` undoes and
+  moved or deleted, a collection opened or an import. `Ctrl+Z` undoes and
   `Ctrl+Shift+Z` (or `Ctrl+Y`, `Cmd` on a Mac) redoes; inside a note, `Ctrl+Z` edits the text
   as usual. Opening a different link starts a fresh history. Deleting a collection keeps its
   own **Undo** in the sheet.

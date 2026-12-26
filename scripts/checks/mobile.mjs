@@ -129,7 +129,7 @@ check('mobile → zoom controls hide again at fit', fitted.zoomHidden, JSON.stri
 /* On a phone the card has just two modes: whole at the bottom, or tucked away
    behind its bottom-left icon. It opens whole rather than in a summary that
    looks almost the same once expanded. Removing the footer row keeps it compact;
-   Edit and Remove sit in the header's menu. */
+   Delete, Move and Edit sit in the header's menu. */
 const openCard = await page.evaluate(() => {
   const card = document.getElementById('card');
   const menuBtn = document.getElementById('cardMenuBtn');
@@ -367,16 +367,16 @@ const historyStart = await page.evaluate(() => ({
 }));
 check('history starts empty on a link', historyStart.undo && historyStart.redo, JSON.stringify(historyStart));
 
-await cardAction(page, 'removeBtn');
-await cardAction(page, 'removeBtn');
+await cardAction(page, 'deleteBtn');
+await cardAction(page, 'deleteBtn');
 await idle();
 const recorded = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   label: document.getElementById('undoBtn').getAttribute('aria-label'),
   disabled: document.getElementById('undoBtn').disabled,
 }));
-check('removing a pin records an undo step',
-  recorded.pins === 1 && !recorded.disabled && /remove/i.test(recorded.label), JSON.stringify(recorded));
+check('deleting a pin records an undo step',
+  recorded.pins === 1 && !recorded.disabled && /delete/i.test(recorded.label), JSON.stringify(recorded));
 
 await page.click('#undoBtn');
 await idle();
@@ -413,8 +413,8 @@ const keyRedo = await page.evaluate(() => document.querySelectorAll('.pin').leng
 check('Ctrl+Shift+Z redoes', keyRedo === 1, String(keyRedo));
 
 await page.click('.pin');
-await cardAction(page, 'removeBtn');
-await cardAction(page, 'removeBtn');
+await cardAction(page, 'deleteBtn');
+await cardAction(page, 'deleteBtn');
 await idle();
 const droppedRedo = await page.evaluate(() => document.getElementById('redoBtn').disabled);
 check('a fresh change clears the redo pile', droppedRedo);
@@ -423,8 +423,8 @@ check('a fresh change clears the redo pile', droppedRedo);
 await page.goto(twoPins, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await idle();
-await cardAction(page, 'removeBtn');
-await cardAction(page, 'removeBtn');
+await cardAction(page, 'deleteBtn');
+await cardAction(page, 'deleteBtn');
 await idle();
 await page.goto(`${url}#pins=5000,5000,blue,1,Shared`, { waitUntil: 'load' });
 await idle();
@@ -435,16 +435,11 @@ check('a pasted link starts with a clean history', crossLink);
 await page.goto(`${url}#pins=5109,4714,murple,24,One;3100,6200,green,7,Two`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await idle();
-await cardAction(page, 'removeBtn');
-await cardAction(page, 'removeBtn');
+await cardAction(page, 'deleteBtn');
+await cardAction(page, 'deleteBtn');
 await idle();
 const beforeNote = await page.evaluate(() => location.hash);
 await cardAction(page, 'editBtn');
-const noteSpot = await page.evaluate(() => {
-  const r = document.getElementById('stage').getBoundingClientRect();
-  return { x: r.x + r.width * 0.4, y: r.y + r.height * 0.5 };
-});
-await page.mouse.click(noteSpot.x, noteSpot.y);
 await page.waitForSelector('#composer[open]');
 await idle();
 await page.click('#caption');

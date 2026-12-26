@@ -202,21 +202,22 @@ const head = await page.evaluate(() => ({
 check('the S/M/L head size control is gone', !head.control && head.buttons === 0, JSON.stringify(head));
 check('pin heads stay at the smallest size', head.scale === '0.8' && Math.abs(head.width - 46.4) < 1, JSON.stringify(head));
 
-/* 2d - the card has only its header menu for Edit and Remove */
+/* 2d - the card has only its header menu for Delete, Move and Edit */
 const cardExtras = await page.evaluate(() => ({
   copy: Boolean(document.getElementById('copyBtn')),
   locate: Boolean(document.getElementById('locateBtn')),
   share: Boolean(document.getElementById('shareBtn')),
   edit: Boolean(document.getElementById('editBtn')),
-  remove: Boolean(document.getElementById('removeBtn')),
+  move: Boolean(document.getElementById('moveBtn')),
+  delete: Boolean(document.getElementById('deleteBtn')),
   menuBtn: Boolean(document.getElementById('cardMenuBtn')),
   menuHidden: document.getElementById('cardMenu').hidden,
   footer: Boolean(document.querySelector('.card__actions')),
 }));
 check('the old copy, find and share buttons are gone from the card',
-  !cardExtras.copy && !cardExtras.locate && !cardExtras.share && cardExtras.edit && cardExtras.remove,
+  !cardExtras.copy && !cardExtras.locate && !cardExtras.share && cardExtras.edit && cardExtras.move && cardExtras.delete,
   JSON.stringify(cardExtras));
-check('Edit and Remove live in one header menu, not a footer row',
+check('Delete, Move and Edit live in one header menu, not a footer row',
   cardExtras.menuBtn && cardExtras.menuHidden && !cardExtras.footer, JSON.stringify(cardExtras));
 await page.click('#cardMenuBtn');
 const cardMenuOpen = await page.evaluate(() => {
@@ -233,9 +234,9 @@ const cardMenuOpen = await page.evaluate(() => {
     animation: getComputedStyle(el).animationName,
   };
 });
-check('the header menu opens Edit and Remove',
+check('the header menu opens Delete, Move and Edit',
   !cardMenuOpen.hidden && cardMenuOpen.expanded === 'true'
-    && cardMenuOpen.actions.join('|') === 'Edit|Remove',
+    && cardMenuOpen.actions.join('|') === 'Delete|Move|Edit',
   JSON.stringify(cardMenuOpen));
 check('the header menu opens inside the page above its card',
   cardMenuOpen.top >= 0 && cardMenuOpen.bottom <= cardMenuOpen.viewportH, JSON.stringify(cardMenuOpen));

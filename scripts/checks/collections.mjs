@@ -36,8 +36,8 @@ const col_reloaded = await page.evaluate(() =>
   JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.length);
 check('reloading the same link keeps one collection', col_reloaded === 1, String(col_reloaded));
 
-/* Editing is saving: there is no second step. */
-await cardAction(page, 'editBtn');
+/* Moving is saving: there is no second step. */
+await cardAction(page, 'moveBtn');
 const col_editSpot = await page.evaluate(() => {
   /* Measured in the viewport, not the stage: a zoomed board's stage can stand
      taller than the window, putting a "30% of the stage" point under the
@@ -46,16 +46,21 @@ const col_editSpot = await page.evaluate(() => {
   return { x: Math.round(r.x + r.width * 0.55), y: Math.round(r.y + r.height * 0.5) };
 });
 await page.mouse.click(col_editSpot.x, col_editSpot.y);
-await page.waitForSelector('#composer[open]');
-await page.click('#savePin');
 await idle();
 const col_autosaved = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
   const current = store.items.find((entry) => entry.id === store.current);
-  return { x: current.pins[0].x, pins: current.pins.length };
+  return {
+    x: current.pins[0].x,
+    pins: current.pins.length,
+    composerOpen: document.getElementById('composer').open,
+    pickbar: !document.getElementById('pickbar').hidden,
+  };
 });
-check('editing saves the collection without asking',
-  col_autosaved.pins === 3 && col_autosaved.x !== 0.5109, JSON.stringify(col_autosaved));
+check('moving saves the collection without asking',
+  col_autosaved.pins === 3 && col_autosaved.x !== 0.5109
+    && !col_autosaved.composerOpen && !col_autosaved.pickbar,
+  JSON.stringify(col_autosaved));
 
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
@@ -589,12 +594,6 @@ await idle();
 await page.keyboard.press('Escape');
 await idle();
 await cardAction(page, 'editBtn');
-await idle();
-const editAt = await page.evaluate(() => {
-  const r = document.getElementById('viewport').getBoundingClientRect();
-  return { x: r.left + r.width * 0.62, y: r.top + r.height * 0.35 };
-});
-await page.mouse.click(editAt.x, editAt.y);
 await page.waitForSelector('#composer[open]');
 await page.click('#savePin');
 await idle();
@@ -624,8 +623,8 @@ await page.evaluate(() => {
     return real.call(this, key, value);
   };
 });
-await cardAction(page, 'removeBtn');
-await cardAction(page, 'removeBtn');
+await cardAction(page, 'deleteBtn');
+await cardAction(page, 'deleteBtn');
 await idle();
 const failedWrite = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
@@ -702,8 +701,8 @@ check('the other tab opens Beta', otherBeta.caption === 'Beta pin', JSON.stringi
 /* This tab still edits Alpha, not Beta just because Beta became current.
    Puppeteer will only click inside the foreground tab. */
 await page.bringToFront();
-await cardAction(page, 'removeBtn');
-await cardAction(page, 'removeBtn');
+await cardAction(page, 'deleteBtn');
+await cardAction(page, 'deleteBtn');
 await idle();
 const isolated = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
@@ -738,13 +737,8 @@ await other.goto(url, { waitUntil: 'load' });
 await other.waitForSelector('.pin');
 await other.bringToFront();
 await cardAction(other, 'editBtn');
-await idleOn(other);
-const otherSpot = await other.evaluate(() => {
-  const r = document.getElementById('viewport').getBoundingClientRect();
-  return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.4 };
-});
-await other.mouse.click(otherSpot.x, otherSpot.y);
 await other.waitForSelector('#composer[open]');
+await idleOn(other);
 await other.click('#caption', { clickCount: 3 });
 await other.type('#caption', 'From other tab');
 await other.click('#savePin');
@@ -833,13 +827,8 @@ const seedTwoTabs = async (caption) => {
 const editPinOn = async (target, caption) => {
   await target.bringToFront();
   await cardAction(target, 'editBtn');
-  await idleOn(target);
-  const spot = await target.evaluate(() => {
-    const r = document.getElementById('viewport').getBoundingClientRect();
-    return { x: r.left + r.width * 0.55, y: r.top + r.height * 0.4 };
-  });
-  await target.mouse.click(spot.x, spot.y);
   await target.waitForSelector('#composer[open]');
+  await idleOn(target);
   await target.click('#caption', { clickCount: 3 });
   await target.type('#caption', caption);
   await target.click('#savePin');
@@ -849,13 +838,8 @@ const editPinOn = async (target, caption) => {
 await seedTwoTabs('Base');
 await page.bringToFront();
 await cardAction(page, 'editBtn');
-await idle();
-const roomSpot = await page.evaluate(() => {
-  const r = document.getElementById('viewport').getBoundingClientRect();
-  return { x: r.left + r.width * 0.45, y: r.top + r.height * 0.45 };
-});
-await page.mouse.click(roomSpot.x, roomSpot.y);
 await page.waitForSelector('#composer[open]');
+await idle();
 await page.click('#caption', { clickCount: 3 });
 await page.type('#caption', 'My change');
 
@@ -891,9 +875,8 @@ check('the toast explains that the edit went into a copy',
 await seedTwoTabs('Base');
 await page.bringToFront();
 await cardAction(page, 'editBtn');
-await idle();
-await page.mouse.click(roomSpot.x, roomSpot.y);
 await page.waitForSelector('#composer[open]');
+await idle();
 await page.click('#caption', { clickCount: 3 });
 await page.type('#caption', 'My unsaved change');
 await editPinOn(other, 'Other tab wins');
@@ -953,8 +936,8 @@ check('undoing the other tab’s deletion reconnects the detached board',
   reattached.pins === 1 && reattached.card === 'Stay' && /Reconnected/.test(reattached.toast),
   JSON.stringify(reattached));
 await page.bringToFront();
-await cardAction(page, 'removeBtn');
-await cardAction(page, 'removeBtn');
+await cardAction(page, 'deleteBtn');
+await cardAction(page, 'deleteBtn');
 await idle();
 const rejoined = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');

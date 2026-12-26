@@ -439,15 +439,22 @@ const reopened = await page.evaluate(() => ({
 check('round-trip → colour', reopened.title === 'Green', reopened.title);
 check('round-trip → caption', reopened.caption === 'The good crimp', reopened.caption);
 
-/* 5b — edit a pin: move it and change the note */
-await cardAction(page, 'editBtn');
+/* 5b — move a pin: only its spot changes, with no composer in the way */
+const beforeMove = await page.evaluate(() => {
+  const fields = location.hash.replace(/^#pins=/, '').split(';')[0].split(',');
+  return {
+    caption: document.getElementById('spotCaption').textContent,
+    title: document.getElementById('spotTitle').textContent,
+  };
+});
+await cardAction(page, 'moveBtn');
 const picking = await page.evaluate(() => ({
   visible: !document.getElementById('pickbar').hidden,
   text: document.getElementById('pickText').textContent,
   cardHidden: document.getElementById('card').hidden,
   noteHidden: document.getElementById('boardNote').hidden,
 }));
-check('edit → picking prompt', picking.visible && /new spot/.test(picking.text), picking.text);
+check('move → picking prompt', picking.visible && /new spot/.test(picking.text), picking.text);
 check('picking replaces the card in the same margin note',
   picking.cardHidden && picking.noteHidden, JSON.stringify(picking));
 
@@ -477,6 +484,30 @@ const spot = await page.evaluate(() => {
   return { x, y, nx: (x - stage.left) / stage.width, ny: (y - stage.top) / stage.height };
 });
 await page.mouse.click(spot.x, spot.y);
+await idle();
+const moved = await page.evaluate(() => {
+  const fields = location.hash.replace(/^#pins=/, '').split(';')[0].split(',');
+  return {
+    hash: location.hash,
+    x: Number(fields[0]) / 10000,
+    y: Number(fields[1]) / 10000,
+    caption: document.getElementById('spotCaption').textContent,
+    title: document.getElementById('spotTitle').textContent,
+    composerOpen: document.getElementById('composer').open,
+    pickbar: !document.getElementById('pickbar').hidden,
+  };
+});
+check('move → does not open the composer', !moved.composerOpen, JSON.stringify(moved));
+check('move → coordinate changes to the new spot',
+  Math.abs(moved.x - spot.nx) < 0.01 && Math.abs(moved.y - spot.ny) < 0.01,
+  `${moved.hash} vs ${spot.nx.toFixed(3)},${spot.ny.toFixed(3)}`);
+check('move → details stay put',
+  moved.caption === 'The good crimp' && moved.title === beforeMove.title, JSON.stringify(moved));
+check('move → picking mode ends', !moved.pickbar);
+
+/* 5c — edit a pin: compose straight from the menu without moving it */
+const beforeEditHash = moved.hash;
+await cardAction(page, 'editBtn');
 await page.waitForSelector('#composer[open]');
 await idle();
 const edit = await page.evaluate(() => ({
@@ -484,15 +515,18 @@ const edit = await page.evaluate(() => ({
   caption: document.getElementById('caption').value,
   selected: document.querySelector('.colour.is-selected')?.dataset.colour,
   button: document.getElementById('savePin').textContent,
+  pickbar: !document.getElementById('pickbar').hidden,
 }));
-check('edit → composer prefilled', edit.title === 'Edit pin' && edit.caption === 'The good crimp');
+check('edit → composer opens straight from the menu',
+  edit.title === 'Edit pin' && edit.caption === 'The good crimp', JSON.stringify(edit));
 check('edit → colour preselected', edit.selected === 'green', String(edit.selected));
 check('edit → button says update', edit.button === 'Update Pin', edit.button);
+check('edit → does not enter picking mode', !edit.pickbar);
 
-await page.evaluate(() => { document.getElementById('caption').value = 'Moved to the good hold'; });
+await page.evaluate(() => { document.getElementById('caption').value = 'Edited in place'; });
 await page.click('#savePin');
 await idle();
-const moved = await page.evaluate(() => {
+const edited = await page.evaluate(() => {
   const fields = location.hash.replace(/^#pins=/, '').split(';')[0].split(',');
   return {
     hash: location.hash,
@@ -502,11 +536,11 @@ const moved = await page.evaluate(() => {
     pickbar: !document.getElementById('pickbar').hidden,
   };
 });
-check('edit → new coordinate in the hash',
-  Math.abs(moved.x - spot.nx) < 0.01 && Math.abs(moved.y - spot.ny) < 0.01,
-  `${moved.hash} vs ${spot.nx.toFixed(3)},${spot.ny.toFixed(3)}`);
-check('edit → caption updated', moved.caption === 'Moved to the good hold', moved.caption);
-check('edit → picking mode ends', !moved.pickbar);
+check('edit → pin stays where it is',
+  Math.abs(edited.x - moved.x) < 0.001 && Math.abs(edited.y - moved.y) < 0.001,
+  `${beforeEditHash} -> ${edited.hash}`);
+check('edit → caption updated', edited.caption === 'Edited in place', edited.caption);
+check('edit → not picking after saving', !edited.pickbar);
 
 /* 5c — keyboard path */
 await resetBoard();

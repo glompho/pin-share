@@ -145,11 +145,12 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       </div>
     </div>
 
-    <!-- Editing and removing are occasional pin actions, so they live in the
-         header's menu instead of a permanent footer row. -->
+    <!-- Editing, moving and deleting are occasional pin actions, so they live
+         in the header's menu instead of a permanent footer row. -->
     <div class="card__menu" id="cardMenu" role="group" aria-label="Pin actions" hidden>
+      <button type="button" class="card__menu-act card__menu-delete" id="deleteBtn">Delete</button>
+      <button type="button" class="card__menu-act" id="moveBtn">Move</button>
       <button type="button" class="card__menu-act" id="editBtn">Edit</button>
-      <button type="button" class="card__menu-act card__menu-remove" id="removeBtn">Remove</button>
     </div>
 
     <div class="card__details" id="cardDetails">

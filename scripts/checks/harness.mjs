@@ -63,8 +63,8 @@ export async function createHarness({
     await page.evaluate(() => { document.getElementById('toast').style.visibility = ''; });
   };
 
-  /* Edit and Remove live in the pin card's header menu. Open it first unless a
-     previous click (arming Remove) left it open. */
+  /* Delete, Move and Edit live in the pin card's header menu. Open it first
+     unless a previous click (arming Delete) left it open. */
   const cardAction = async (target, id) => {
     const open = await target.evaluate(() => !document.getElementById('cardMenu').hidden);
     if (!open) {

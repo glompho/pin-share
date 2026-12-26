@@ -40,13 +40,13 @@ const weird = await page.evaluate(() => ({
 check('out-of-range coordinate is clamped', weird.x === '100%' && weird.y === '0%', `${weird.x} ${weird.y}`);
 check('unknown colour falls back to off-piste', weird.title === 'Off-piste', weird.title);
 
-/* remove takes two clicks and clears the board */
+/* deleting takes two clicks and clears the collection */
 await page.goto(`${url}#pins=5109,4714,murple,,Hello`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-await cardAction('removeBtn');
-const armed = await page.evaluate(() => document.getElementById('removeBtn').textContent);
-check('remove arms before deleting', armed === 'Remove?', armed);
-await cardAction('removeBtn');
+await cardAction('deleteBtn');
+const armed = await page.evaluate(() => document.getElementById('deleteBtn').textContent);
+check('delete arms before deleting', armed === 'Delete?', armed);
+await cardAction('deleteBtn');
 await idle();
 const cleared = await page.evaluate(() => ({
   hash: location.hash,
@@ -55,9 +55,9 @@ const cleared = await page.evaluate(() => ({
   card: document.getElementById('card').hidden,
   title: document.title,
 }));
-check('remove clears the hash when the last pin goes', cleared.hash === '', JSON.stringify(cleared.hash));
-check('remove removes the pin', cleared.pin === 0 && cleared.prompt);
-check('remove hides the card', cleared.card);
+check('delete clears the hash when the last pin goes', cleared.hash === '', JSON.stringify(cleared.hash));
+check('delete deletes the pin', cleared.pin === 0 && cleared.prompt);
+check('delete hides the card', cleared.card);
 check('empty board resets the title', cleared.title === 'Works Pins — The Climbing Works', cleared.title);
 
 /* a range of viewports keeps the pin on screen and the page unscrollable */
@@ -211,8 +211,8 @@ await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await settle();
 
-await cardAction('removeBtn');
-await cardAction('removeBtn');
+await cardAction('deleteBtn');
+await cardAction('deleteBtn');
 await idle();
 const afterRemove = await page.evaluate(() => document.querySelectorAll('.pin').length);
 await page.click('#toastAction');
@@ -221,8 +221,8 @@ const afterUndo = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   toast: document.getElementById('toast').textContent,
 }));
-check('removing a pin offers undo', afterRemove === 2, String(afterRemove));
-check('undo restores the removed pin',
+check('deleting a pin offers undo', afterRemove === 2, String(afterRemove));
+check('undo restores the deleted pin',
   afterUndo.pins === 3 && /(undid|restored)/i.test(afterUndo.toast), JSON.stringify(afterUndo));
 
 check('no errors in edge runs', errors.length === 0, errors.join(' | '));

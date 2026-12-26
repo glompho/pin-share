@@ -266,17 +266,17 @@ check('add → the new pin is selected', added.title === 'Blue 9', added.title);
 check('add → the pin counter follows', added.count === '4 / 4', added.count);
 
 /* removing a pin */
-await cardAction(page, 'removeBtn');
-const armedText = await page.evaluate(() => document.getElementById('removeBtn').textContent);
-await cardAction(page, 'removeBtn');
+await cardAction(page, 'deleteBtn');
+const armedText = await page.evaluate(() => document.getElementById('deleteBtn').textContent);
+await cardAction(page, 'deleteBtn');
 await idle();
 const removed = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   tuples: location.hash.replace(/^#pins=/, '').split(';').length,
   title: document.getElementById('spotTitle').textContent,
 }));
-check('remove → asks first', armedText === 'Remove?', armedText);
-check('remove → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
-check('remove → selection moves to a neighbour', Boolean(removed.title), removed.title);
+check('delete → asks first', armedText === 'Delete?', armedText);
+check('delete → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
+check('delete → selection moves to a neighbour', Boolean(removed.title), removed.title);
 
 }

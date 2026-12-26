@@ -47,7 +47,8 @@
     addBtn: $('addBtn'),
     tidyBtn: $('tidyBtn'),
     editBtn: $('editBtn'),
-    removeBtn: $('removeBtn'),
+    moveBtn: $('moveBtn'),
+    deleteBtn: $('deleteBtn'),
     problemsBtn: $('problemsBtn'),
     cardDetails: $('cardDetails'),
     cardList: $('cardList'),
@@ -134,7 +135,7 @@
     snap: true,
     cardView: 'details',
     pinMode: 'pin',
-    editing: false,
+    moving: false,
     editingIndex: null,
   };
 
@@ -622,7 +623,11 @@
       return;
     }
     const spot = snappedPoint(point);
-    openComposer(spot.x, spot.y, state.editing ? state.pins[state.editingIndex] : null, spot.snapped);
+    if (state.moving) {
+      moveSelectedPin(spot);
+      return;
+    }
+    openComposer(spot.x, spot.y, null, spot.snapped);
   }
 
   function onWheel(event) {
@@ -674,11 +679,12 @@
     els.problemsBtn.setAttribute('aria-pressed', String(listing));
     els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
     els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
-    /* The list is about the board, not one pin: editing and removing drop out. */
+    /* Move and Delete act on a spot: they drop out while picking or editing. */
     const menuAllowed = hasSelection && state.details && !listing && !busy;
     els.cardMenuBtn.hidden = !menuAllowed;
     els.editBtn.hidden = listing;
-    els.removeBtn.hidden = listing;
+    els.moveBtn.hidden = listing;
+    els.deleteBtn.hidden = listing;
     document.body.classList.toggle('is-picking', state.picking);
     els.pickbar.hidden = !state.picking || state.composing;
 
@@ -1310,7 +1316,7 @@
     els.cardNote.hidden = !caption;
     if (swapped) replayClass(els.cardNames, 'is-swapping');
     if (noted && caption) replayClass(els.cardNote, 'is-swapping');
-    resetRemove();
+    resetDelete();
   }
 
   /* -------------------------------------------------------------- selection --- */
@@ -1379,7 +1385,7 @@
     state.pins = snap.pins.map((pin) => ({ ...pin }));
     state.selected = snap.selected !== null && state.pins[snap.selected] ? snap.selected : null;
     state.draft = null;
-    state.editing = false;
+    state.moving = false;
     state.editingIndex = null;
     /* Undo restores the board, not the panel: a card put away stays away. */
     state.cardView = 'details';
@@ -1444,13 +1450,13 @@
     else delete els.undoBtn.dataset.count;
   }
 
-  /* The card's header menu holds the occasional pin actions (Edit, Remove) so
-     they no longer need a permanent footer row. */
+  /* The card's header menu holds the occasional pin actions (Delete, Move,
+     Edit) so they no longer need a permanent footer row. */
   function closeCardMenu({ focus = false } = {}) {
     const wasOpen = !els.cardMenu.hidden;
     els.cardMenu.hidden = true;
     els.cardMenuBtn.setAttribute('aria-expanded', 'false');
-    if (wasOpen) resetRemove();
+    if (wasOpen) resetDelete();
     if (focus && wasOpen) els.cardMenuBtn.focus({ preventScroll: true });
   }
 
@@ -1462,31 +1468,31 @@
     els.cardMenuBtn.setAttribute('aria-expanded', 'true');
   }
 
-  let removeArmed = false;
-  let removeTimer = 0;
+  let deleteArmed = false;
+  let deleteTimer = 0;
 
-  function resetRemove() {
-    removeArmed = false;
-    clearTimeout(removeTimer);
-    els.removeBtn.textContent = 'Remove';
-    els.removeBtn.classList.remove('is-armed');
+  function resetDelete() {
+    deleteArmed = false;
+    clearTimeout(deleteTimer);
+    els.deleteBtn.textContent = 'Delete';
+    els.deleteBtn.classList.remove('is-armed');
   }
 
-  function removeSelected() {
+  function deleteSelected() {
     if (state.selected === null) return;
-    if (!removeArmed) {
-      removeArmed = true;
-      els.removeBtn.textContent = 'Remove?';
-      els.removeBtn.classList.add('is-armed');
-      removeTimer = setTimeout(resetRemove, 4000);
+    if (!deleteArmed) {
+      deleteArmed = true;
+      els.deleteBtn.textContent = 'Delete?';
+      els.deleteBtn.classList.add('is-armed');
+      deleteTimer = setTimeout(resetDelete, 4000);
       return;
     }
-    resetRemove();
+    resetDelete();
     closeCardMenu();
     const index = state.selected;
     const removed = state.pins[index];
     if (!removed) return;
-    commit(`remove of ${lookFor(colourFor(removed.colour)).label}${removed.number ? ` ${removed.number}` : ''}`);
+    commit(`delete of ${lookFor(colourFor(removed.colour)).label}${removed.number ? ` ${removed.number}` : ''}`);
     state.pins.splice(index, 1);
     state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
     writeHash(state.pins);
@@ -1498,7 +1504,7 @@
       centreOn(0.5, 0.5, 1, true);
       els.dropBtn.focus({ preventScroll: true });
     }
-    toast('Pin removed — Undo (or Ctrl+Z) brings it back', {
+    toast('Pin deleted — Undo (or Ctrl+Z) brings it back', {
       label: 'Undo',
       run: () => {
         undo();
@@ -1780,7 +1786,7 @@
       state.selected = state.pins.length ? Math.min(state.selected, state.pins.length - 1) : null;
     }
     state.draft = null;
-    state.editing = false;
+    state.moving = false;
     state.editingIndex = null;
     state.cardView = 'details';
     clearHistory();
@@ -2096,7 +2102,7 @@
     state.pins = current ? current.pins.map((pin) => ({ ...pin })) : [];
     state.selected = state.pins.length ? 0 : null;
     state.draft = null;
-    state.editing = false;
+    state.moving = false;
     state.editingIndex = null;
     state.details = true;
     state.cardView = 'details';
@@ -2264,7 +2270,7 @@
           state.details = true;
           state.cardView = 'details';
           state.draft = null;
-          state.editing = false;
+          state.moving = false;
           state.editingIndex = null;
           state.pendingCollectionName = '';
           writeHash(state.pins);
@@ -2518,13 +2524,42 @@
 
   function resetComposer() {
     state.draft = null;
-    state.editing = false;
+    state.moving = false;
     state.editingIndex = null;
     state.composing = false;
     closeMetaPopover();
     stopPicking();
     render();
     flushRemoteChange();
+  }
+
+  /* Remember whether another tab changed the collection while this edit was
+     underway: keep this tab's version in a separate copy rather than writing
+     stale pins over the other version. */
+  function remoteCopyContext() {
+    const remote = remotePending && state.collectionId !== null
+      ? collectionById(readCollections(), state.collectionId)
+      : null;
+    const separateCopy = Boolean(remote && !sameBoard(remote.pins, state.pins));
+    if (remotePending) remotePending = false;
+    return { remote, separateCopy };
+  }
+
+  function saveBoardEdit(separateCopy, remote) {
+    if (!separateCopy) {
+      writeHash(state.pins);
+      saveCurrentCollection();
+      return '';
+    }
+    const copyBase = `${remote.name} copy`;
+    state.collectionId = null;
+    state.detached = null;
+    state.pendingCollectionName = copyBase;
+    writeHash(state.pins);
+    saveCurrentCollection();
+    const made = currentCollection();
+    const copyName = made ? made.name : copyBase;
+    return ` — another tab changed “${remote.name}”, so this goes to “${copyName}”`;
   }
 
   function submitPin(event) {
@@ -2541,25 +2576,17 @@
     };
 
     const editingIndex = state.editingIndex;
+    const editing = editingIndex !== null && Boolean(state.pins[editingIndex]);
     state.draft = null;
     /* Saving does not reopen a card that was put away: the pin lands selected
        and the toast says so, which is the confirmation the card was giving. */
 
-    /* Another tab may have changed this collection while the composer was
-       open. Never write this tab's stale pins over that version: keep this
-       tab's edit in a separate copy. Clearing remotePending also stops the
-       post-close refresh from discarding a local edit whose save failed. */
-    const remote = remotePending && state.collectionId !== null
-      ? collectionById(readCollections(), state.collectionId)
-      : null;
-    const separateCopy = Boolean(remote && !sameBoard(remote.pins, state.pins));
-    if (remotePending) remotePending = false;
-
+    const { remote, separateCopy } = remoteCopyContext();
     const look = lookFor(colourFor(pin.colour));
     const name = `${look.label}${pin.number ? ` ${pin.number}` : ''}`;
 
-    if (editingIndex !== null && state.pins[editingIndex]) {
-      commit(`move of ${name}`);
+    if (editing) {
+      commit(`edit of ${name}`);
       state.pins[editingIndex] = pin;
       state.selected = editingIndex;
     } else {
@@ -2569,50 +2596,60 @@
     }
     state.editingIndex = null;
 
-    let copyWhere = '';
-    if (separateCopy) {
-      const copyBase = `${remote.name} copy`;
-      state.collectionId = null;
-      state.detached = null;
-      state.pendingCollectionName = copyBase;
-      writeHash(state.pins);
-      saveCurrentCollection();
-      const made = currentCollection();
-      const copyName = made ? made.name : copyBase;
-      copyWhere = ` — another tab changed “${remote.name}”, so this goes to “${copyName}”`;
-    } else {
-      writeHash(state.pins);
-      saveCurrentCollection();
-    }
+    const copyWhere = saveBoardEdit(separateCopy, remote);
     closeComposer();
     render();
     relayout();
     centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
     const area = cap(nearestArea(pin.x, pin.y));
-    toast(`${area} pinned${copyWhere}`);
+    toast(`${editing ? 'Pin updated' : `${area} pinned`}${copyWhere}`);
   }
 
   /* --------------------------------------------------------------- actions --- */
 
+  /* Moving only changes the pin's spot; every other detail stays put. */
+  function moveSelectedPin(spot) {
+    const index = state.editingIndex;
+    const current = index !== null ? state.pins[index] : null;
+    if (!current) {
+      stopPicking();
+      return;
+    }
+    const pin = { ...current, x: spot.x, y: spot.y };
+    const look = lookFor(colourFor(pin.colour));
+    const name = `${look.label}${pin.number ? ` ${pin.number}` : ''}`;
+    const { remote, separateCopy } = remoteCopyContext();
+
+    commit(`move of ${name}`);
+    state.pins[index] = pin;
+    state.selected = index;
+    const copyWhere = saveBoardEdit(separateCopy, remote);
+    stopPicking();
+    relayout();
+    centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
+    const area = cap(nearestArea(pin.x, pin.y));
+    toast(`Moved to ${area}${copyWhere}`);
+  }
+
   /* The picking prompt names the snap state, so flipping Snap mid-pick reads
      correctly straight away. `message` overrides it for a caller with a reason. */
-  function pickMessage(editing) {
-    if (editing) return 'Tap the new spot for this pin';
+  function pickMessage(moving) {
+    if (moving) return 'Tap the new spot for this pin';
     return state.snap
       ? 'Tap a wall — the pin settles onto it'
       : 'Tap the plan to place a pin';
   }
 
-  function startPicking({ editing = false, message = '' } = {}) {
+  function startPicking({ moving = false, message = '' } = {}) {
     closeCardMenu();
-    if (!editing && state.pins.length >= MAX_PINS) {
+    if (!moving && state.pins.length >= MAX_PINS) {
       toast(`That’s ${MAX_PINS} pins — the limit for one link`);
       return;
     }
     state.picking = true;
-    state.editing = Boolean(editing && state.selected !== null);
-    state.editingIndex = state.editing ? state.selected : null;
-    els.pickText.textContent = message || pickMessage(state.editing);
+    state.moving = Boolean(moving && state.selected !== null);
+    state.editingIndex = state.moving ? state.selected : null;
+    els.pickText.textContent = message || pickMessage(state.moving);
     render();
     els.viewport.focus({ preventScroll: true });
     /* A mouse is already resting somewhere: show that spot straight away rather
@@ -2624,7 +2661,7 @@
     if (!state.picking) return;
     hideAim();
     state.picking = false;
-    state.editing = false;
+    state.moving = false;
     state.editingIndex = null;
     els.pickText.textContent = 'Tap the plan to place a pin';
     render();
@@ -2706,7 +2743,7 @@
     els.snapBtn.setAttribute('aria-label', label);
     els.snapBtn.title = label;
     els.snapText.textContent = state.snap ? 'Snap on' : 'Snap off';
-    if (state.picking) els.pickText.textContent = pickMessage(state.editing);
+    if (state.picking) els.pickText.textContent = pickMessage(state.moving);
     try {
       localStorage.setItem(SNAP_KEY, state.snap ? '1' : '0');
     } catch {
@@ -2869,9 +2906,17 @@
     els.editBtn.addEventListener('click', () => {
       closeCardMenu();
       if (state.selected === null) return;
-      startPicking({ editing: true });
+      const pin = state.pins[state.selected];
+      if (!pin) return;
+      state.editingIndex = state.selected;
+      openComposer(pin.x, pin.y, pin);
     });
-    els.removeBtn.addEventListener('click', removeSelected);
+    els.moveBtn.addEventListener('click', () => {
+      closeCardMenu();
+      if (state.selected === null) return;
+      startPicking({ moving: true });
+    });
+    els.deleteBtn.addEventListener('click', deleteSelected);
     els.problemsBtn.addEventListener('click', toggleProblems);
     els.prevPin.addEventListener('click', () => stepPin(-1));
     els.nextPin.addEventListener('click', () => stepPin(1));
@@ -3099,7 +3144,7 @@
          unless we already hold that board. */
       adoptHashBoard(next, nextSelected);
       state.draft = null;
-      state.editing = false;
+      state.moving = false;
       state.editingIndex = null;
       state.details = true;
       render();

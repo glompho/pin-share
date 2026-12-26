@@ -236,7 +236,7 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   white-space: nowrap;
 }
 .card__menu-act:hover { background: var(--paper-deep); color: var(--ink); }
-.card__menu-remove.is-armed { background: var(--accent-soft); color: var(--accent-deep); }
+.card__menu-delete.is-armed { background: var(--accent-soft); color: var(--accent-deep); }
 
 /* --------------------------------------------------------- card stepper --- */
 .card__step {
