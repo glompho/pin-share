@@ -94,8 +94,8 @@ button { cursor: pointer; }
   left: 18px;
   bottom: 18px;
   z-index: 40;
-  width: min(340px, calc(100vw - 36px));
-  padding: 14px;
+  width: min(300px, calc(100vw - 36px));
+  padding: 10px 12px;
   border: var(--rule) solid var(--ink);
   border-radius: var(--radius);
   background: var(--surface);
@@ -111,13 +111,13 @@ button { cursor: pointer; }
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 11px;
+  gap: 4px 8px;
 }
 
 .card__disc {
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 24px;
+  height: 24px;
   border: 2px solid var(--ink);
   border-radius: 50%;
   background: var(--pin-bg, var(--ink-soft));
@@ -133,8 +133,8 @@ button { cursor: pointer; }
   margin: 0;
   font-family: var(--font-hand);
   font-weight: 400;
-  font-size: 25px;
-  line-height: 1;
+  font-size: 13px;
+  line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -143,8 +143,8 @@ button { cursor: pointer; }
   display: grid;
   place-items: center;
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   margin-left: auto;
   border: 0;
   border-radius: var(--radius);
@@ -154,12 +154,12 @@ button { cursor: pointer; }
 }
 
 .card__hide:hover { background: var(--paper-deep); color: var(--ink); }
-.card__hide svg { width: 17px; height: 17px; }
+.card__hide svg { width: 15px; height: 15px; }
 
 .card__area {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -167,13 +167,13 @@ button { cursor: pointer; }
 }
 
 .card__note {
-  margin: 12px 0 0;
-  padding: 9px 11px;
+  margin: 9px 0 0;
+  padding: 7px 9px;
   border-left: 3px solid var(--accent);
   border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--sunken);
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--ink-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -185,8 +185,8 @@ button { cursor: pointer; }
 
 .card__menu {
   position: absolute;
-  top: 46px;
-  right: 10px;
+  top: 38px;
+  right: 8px;
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -220,8 +220,8 @@ button { cursor: pointer; }
 .card__step {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -230,7 +230,7 @@ button { cursor: pointer; }
 }
 
 .card__step:hover { background: var(--paper-deep); color: var(--ink); }
-.card__step svg { width: 15px; height: 15px; }
+.card__step svg { width: 14px; height: 14px; }
 
 /* The pin counter doubles as the problems-list toggle. It stays in the card
    head when the card is showing the list, so the toggle never vanishes. */
@@ -239,13 +239,13 @@ button { cursor: pointer; }
   align-items: center;
   gap: 5px;
   min-width: 44px;
-  height: 32px;
-  padding: 0 8px;
+  height: 28px;
+  padding: 0 7px;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--faint);
@@ -1618,11 +1618,10 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   /* On a phone the card competes with the plan for the screen, so it carries
      two rows and the note: smaller type, tighter gaps, and the note's box
      trimmed rather than dropped — the words still need to be readable. */
-  .card { padding: 10px 12px; }
+  .card { padding: 9px 11px; }
 
   .card__head { gap: 0 8px; }
-  .card__disc { width: 30px; height: 30px; }
-  .card__title { font-size: 19px; }
+  .card__disc { width: 22px; height: 22px; }
   .card__area { margin-top: 2px; }
 
   .card__step { width: 28px; height: 28px; }
@@ -1630,13 +1629,13 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   .card__hide { width: 26px; height: 26px; }
 
   .card__note {
-    margin: 8px 0 0;
-    padding: 6px 9px;
+    margin: 7px 0 0;
+    padding: 6px 8px;
     font-size: 11.5px;
     line-height: 1.35;
   }
 
-  .card__menu { top: 40px; right: 8px; }
+  .card__menu { top: 38px; right: 8px; }
 
   /* Put away, the card leaves a stand-in where the card sits — bottom-left,
      quiet, and still carrying its word — rather than joining the tools, where
