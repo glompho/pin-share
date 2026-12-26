@@ -302,8 +302,34 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
 .card__headnav { display: flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
 .card__headnav .card__hide { margin-left: 0; }
 
-/* -------------------------------------------------------------- board note --- */
+/* --------------------------------------------------------------- board note --- */
 /* The panel's quiet state: which board this is, and the one thing to do next. */
+.plan-hint {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  z-index: 20;
+  margin: 0;
+  padding: 7px 11px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: rgba(var(--surface-rgb), 0.88);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: plan-hint-in 0.3s ease both;
+}
+
+@keyframes plan-hint-in {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 4px)); }
+}
+
 .board-note {
   position: absolute;
   left: 18px;
@@ -1874,6 +1900,8 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     </div>
   </div>
 
+  <p class="plan-hint" id="planHint" hidden>Tap the plan to place your first pin</p>
+
   <aside class="board-note" id="boardNote" aria-label="Current board" hidden>
     <div class="board-note__title">
       <span class="board-note__eyebrow">Current board</span>
@@ -2572,6 +2600,7 @@ function mergeIntoStore(store, incoming) {
     cardMenuBtn: $('cardMenuBtn'),
     boardNote: $('boardNote'),
     boardName: $('boardName'),
+    planHint: $('planHint'),
     boardAdd: $('boardAdd'),
     dropBtn: $('dropBtn'),
     addBtn: $('addBtn'),
@@ -3185,6 +3214,7 @@ function mergeIntoStore(store, incoming) {
        icon that brings it back. */
     els.cardShow.hidden = !hasSelection || state.details || busy;
     els.boardNote.hidden = hasSelection || busy;
+    els.planHint.hidden = hasPins || busy;
     els.boardName.textContent = boardTitle();
     /* The chevron puts the whole card away; the icon brings it back whole. */
     els.cardHide.setAttribute('aria-label', 'Hide pin details');

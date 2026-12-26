@@ -13,10 +13,13 @@ const landing = await page.evaluate(() => ({
   card: document.getElementById('card').hidden,
   pin: document.querySelectorAll('.pin').length,
   title: document.title,
+  hint: !document.getElementById('planHint').hidden,
+  hintText: document.getElementById('planHint').textContent,
 }));
 check('no hash → prompt shown', landing.prompt && landing.card);
 check('no hash → no pin', landing.pin === 0);
 check('no hash → default title', landing.title === 'Works Pins — The Climbing Works', landing.title);
+check('empty board offers a first-pin hint', landing.hint && /first pin/i.test(landing.hintText), JSON.stringify(landing));
 
 /* Coming back to the bare URL resumes the collection last edited, because the
    board saves as you go. */
@@ -28,9 +31,11 @@ await page.waitForSelector('.pin');
 const resumed = await page.evaluate(() => ({
   pins: document.querySelectorAll('.pin').length,
   title: document.getElementById('spotTitle').textContent,
+  hint: !document.getElementById('planHint').hidden,
 }));
 check('the bare URL resumes the last collection',
   resumed.pins === 1 && resumed.title === 'Murple 24', JSON.stringify(resumed));
+check('a board with a pin drops the first-pin hint', resumed.pins === 1 && !resumed.hint, JSON.stringify(resumed));
 
 /* leave the next section a clean slate */
 await resetBoard();

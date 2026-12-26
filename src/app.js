@@ -42,6 +42,7 @@
     cardMenuBtn: $('cardMenuBtn'),
     boardNote: $('boardNote'),
     boardName: $('boardName'),
+    planHint: $('planHint'),
     boardAdd: $('boardAdd'),
     dropBtn: $('dropBtn'),
     addBtn: $('addBtn'),
@@ -655,6 +656,7 @@
        icon that brings it back. */
     els.cardShow.hidden = !hasSelection || state.details || busy;
     els.boardNote.hidden = hasSelection || busy;
+    els.planHint.hidden = hasPins || busy;
     els.boardName.textContent = boardTitle();
     /* The chevron puts the whole card away; the icon brings it back whole. */
     els.cardHide.setAttribute('aria-label', 'Hide pin details');
