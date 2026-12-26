@@ -1866,7 +1866,7 @@
 
   const pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'}`;
 
-  const savedDate = (ts) => {
+  const createdDate = (ts) => {
     if (!ts) return '';
     return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   };
@@ -1984,7 +1984,7 @@
       name.textContent = entry.name;
       const meta = document.createElement('span');
       meta.className = 'collec__meta';
-      meta.textContent = `${pinCount(entry)} · ${savedDate(entry.savedAt)}`;
+      meta.textContent = `${pinCount(entry)} · ${createdDate(entry.createdAt)}`;
       open.append(name, meta);
       open.addEventListener('click', () => switchCollection(entry));
 

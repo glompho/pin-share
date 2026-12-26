@@ -28,10 +28,14 @@ export function cleanCollection(entry) {
   if (!entry || typeof entry !== 'object') return null;
   const id = String(entry.id || '');
   if (!id) return null;
+  const savedAt = Number(entry.savedAt) || 0;
   const keep = {
     id,
     name: String(entry.name || 'Untitled').slice(0, 40),
-    savedAt: Number(entry.savedAt) || 0,
+    savedAt,
+    /* Older records predate the creation date; their last-saved stamp is the
+       best creation date they have. */
+    createdAt: Number(entry.createdAt) || savedAt,
     /* A collection may be empty: a new one starts that way, and clearing the
        board leaves one behind rather than deleting it. */
     pins: cleanPins(entry.pins),
@@ -89,8 +93,8 @@ export function samePins(a, b) {
     && boardHash(a.pins, 0) === boardHash(b.pins, 0);
 }
 
-/* Compare what a person would call the collection's contents. savedAt changes
-   on every save, so it does not make two copies different. */
+/* Compare what a person would call the collection's contents. savedAt and
+   createdAt do not change what is inside it. */
 export function sameCollection(a, b) {
   return samePins(a, b) && a.name === b.name;
 }
@@ -160,6 +164,7 @@ export function addCollectionToStore(store, name, pins, { makeCurrent = true, no
     id: newId(items),
     name: uniqueName(name, items),
     savedAt: now,
+    createdAt: now,
     pins: copyPins(pins),
   };
   items.unshift(entry);
@@ -269,6 +274,7 @@ export function mergeIntoStore(store, incoming) {
         id: newId(items),
         name: uniqueName(`${entry.name} (imported)`, items),
         savedAt: entry.savedAt,
+        createdAt: entry.createdAt,
         pins: entry.pins,
         importedFrom: sourceId,
         importedVersion: version,

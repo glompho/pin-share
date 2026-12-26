@@ -62,28 +62,47 @@ check('moving saves the collection without asking',
     && !col_autosaved.composerOpen && !col_autosaved.pickbar,
   JSON.stringify(col_autosaved));
 
+/* The row should show when the collection was made, not when it was last
+   saved, so push its save stamp a couple of days past its creation stamp. */
+await page.evaluate(() => {
+  const key = 'pinboard.collections.v1';
+  const store = JSON.parse(localStorage.getItem(key) || 'null');
+  store.items[0].savedAt = store.items[0].createdAt + 2 * 86400000;
+  localStorage.setItem(key, JSON.stringify(store));
+});
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
 await idle();
-const col_sheet = await page.evaluate(() => ({
-  rows: [...document.querySelectorAll('.collec')].map((el) => ({
-    name: el.querySelector('.collec__name').textContent,
-    meta: el.querySelector('.collec__meta').textContent,
-    current: el.classList.contains('is-current'),
-    badge: (el.querySelector('.collec__badge') || {}).textContent || '',
-  })),
-  saveForm: Boolean(document.getElementById('savedName')),
-  startAgain: Boolean(document.getElementById('startAgainBtn') || document.getElementById('startAgainAsk')),
-  heading: document.getElementById('collectionsTitle').textContent,
-  lead: document.querySelector('#collections .collections__lead').textContent,
-  savedAria: document.getElementById('savedBtn').getAttribute('aria-label'),
-  savedTitle: document.getElementById('savedBtn').title,
-  savedIcon: document.querySelector('#savedBtn svg').innerHTML,
-}));
+const col_sheet = await page.evaluate(() => {
+  const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  const entry = store.items[0];
+  return {
+    rows: [...document.querySelectorAll('.collec')].map((el) => ({
+      name: el.querySelector('.collec__name').textContent,
+      meta: el.querySelector('.collec__meta').textContent,
+      current: el.classList.contains('is-current'),
+      badge: (el.querySelector('.collec__badge') || {}).textContent || '',
+    })),
+    createdAt: entry.createdAt,
+    createdLabel: new Date(entry.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+    savedLabel: new Date(entry.savedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+    saveForm: Boolean(document.getElementById('savedName')),
+    startAgain: Boolean(document.getElementById('startAgainBtn') || document.getElementById('startAgainAsk')),
+    heading: document.getElementById('collectionsTitle').textContent,
+    lead: document.querySelector('#collections .collections__lead').textContent,
+    savedAria: document.getElementById('savedBtn').getAttribute('aria-label'),
+    savedTitle: document.getElementById('savedBtn').title,
+    savedIcon: document.querySelector('#savedBtn svg').innerHTML,
+  };
+});
 check('the sheet lists collections and marks the current one',
   col_sheet.rows.length === 1 && col_sheet.rows[0].current && col_sheet.rows[0].badge === 'Current',
   JSON.stringify(col_sheet.rows));
 check('a row says how much is in it', /^3 pins · /.test(col_sheet.rows[0].meta), col_sheet.rows[0].meta);
+check('a row shows the collection’s creation date',
+  col_sheet.createdAt > 0 && col_sheet.rows[0].meta === `3 pins · ${col_sheet.createdLabel}`
+    && col_sheet.createdLabel !== col_sheet.savedLabel,
+  JSON.stringify({ meta: col_sheet.rows[0].meta, created: col_sheet.createdLabel, saved: col_sheet.savedLabel }));
 check('there is no separate save form to fill in', col_sheet.saveForm === false);
 check('there is no Start again control in the sheet', col_sheet.startAgain === false);
 check('Saved carries a share mark and says it is for sharing or managing',
@@ -172,16 +191,19 @@ await page.keyboard.press('Enter');
 await idle();
 const col_created = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+  const current = store.items.find((entry) => entry.id === store.current) || {};
   return {
     names: store.items.map((entry) => entry.name),
-    currentName: (store.items.find((entry) => entry.id === store.current) || {}).name,
+    currentName: current.name,
+    currentCreatedAt: current.createdAt,
     pins: document.querySelectorAll('.pin').length,
     hash: location.hash,
     open: document.getElementById('collections').open,
   };
 });
 check('New collection adds the named empty one and opens it',
-  col_created.names.length === 2 && col_created.currentName === 'Project board' && col_created.pins === 0,
+  col_created.names.length === 2 && col_created.currentName === 'Project board' && col_created.pins === 0
+    && col_created.currentCreatedAt > 0,
   JSON.stringify(col_created));
 check('the new collection clears the link', col_created.hash === '', col_created.hash);
 check('choosing a collection closes the sheet', !col_created.open);

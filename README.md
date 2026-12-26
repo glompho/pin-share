@@ -74,7 +74,8 @@ it offline after the first visit.
   open page and is used on the next launch; nothing reloads while you are placing or
   writing a pin.
 - **Collections** — the collection you are on saves as you edit in this browser, so there is
-  no separate save step. **Share & save** lists them: the
+  no separate save step. Each row shows its pin count and the date it was created.
+  **Share & save** lists them: the
   current one is marked, tap any other to switch to it, and each row shows **Share**,
   **Rename** (in place) and **Delete** (asks once, then offers Undo) directly when the name
   leaves room; a long name tucks them behind **…**. **New collection** asks for a name, then

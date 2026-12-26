@@ -20,7 +20,7 @@ import {
 } from '../src/store.mjs';
 
 const pin = (x = 0.5, caption = '') => ({ x, y: 0.5, colour: 'blue', number: '1', caption });
-const collection = (id, name, pins = [pin()]) => ({ id, name, savedAt: 1, pins });
+const collection = (id, name, pins = [pin()]) => ({ id, name, savedAt: 1, createdAt: 1, pins });
 
 function memoryStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
@@ -37,16 +37,33 @@ test('cleanCollection keeps the valid fields and caps text and pins', () => {
     id: 7,
     name: 'x'.repeat(60),
     savedAt: '123',
+    createdAt: '456',
     pins: [{ x: 2, y: -1, colour: 'nope', number: '12345', caption: 'y'.repeat(200) }, { x: 'bad', y: 1 }],
   });
   assert.deepEqual(cleaned, {
     id: '7',
     name: 'x'.repeat(40),
     savedAt: 123,
+    createdAt: 456,
     pins: [{ x: 1, y: 0, colour: null, number: '1234', caption: 'y'.repeat(140) }],
   });
   assert.equal(cleanCollection(null), null);
   assert.equal(cleanCollection({ name: 'no id' }), null);
+});
+
+test('createdAt survives saves and falls back to savedAt for old records', () => {
+  const legacy = cleanCollection({ id: 'old', name: 'Old', savedAt: 77, pins: [] });
+  assert.equal(legacy.createdAt, 77);
+  assert.equal(legacy.savedAt, 77);
+
+  const store = { current: 'a', items: [collection('a', 'Alpha', [])] };
+  const saved = savePinsInStore(store, 'a', [pin(0.8, 'Edited')], 999);
+  assert.equal(saved.entry.createdAt, 1);
+  assert.equal(saved.entry.savedAt, 999);
+
+  const added = addCollectionToStore(store, 'Beta', [], { now: 42 });
+  assert.equal(added.entry.createdAt, 42);
+  assert.equal(added.entry.savedAt, 42);
 });
 
 test('cleanStore repairs the current pointer and caps the list', () => {
@@ -102,6 +119,7 @@ test('adding a collection makes it current on a copy of the store', () => {
   assert.equal(result.store.items.length, 2);
   assert.equal(result.store.current, result.entry.id);
   assert.equal(result.entry.name, 'Alpha 2');
+  assert.equal(result.entry.createdAt, 42);
   assert.equal(result.entry.savedAt, 42);
   assert.notEqual(result.entry.id, 'a');
 });
@@ -205,15 +223,16 @@ test('importing the same file again adds nothing', () => {
 });
 
 test('a changed version under a held id is kept as a copy, not skipped', () => {
-  const original = collection('a', 'Sunday', [pin(0.2, 'Old')]);
+  const original = { ...collection('a', 'Sunday', [pin(0.2, 'Old')]), createdAt: 55 };
   const store = { current: 'a', items: [original] };
-  const updated = collection('a', 'Sunday', [pin(0.8, 'New')]);
+  const updated = { ...collection('a', 'Sunday', [pin(0.8, 'New')]), createdAt: 55 };
   const merged = mergeIntoStore(store, [updated]);
 
   assert.equal(merged.added, 0);
   assert.equal(merged.copied, 1);
   const copy = merged.store.items.find((entry) => entry.id !== 'a');
   assert.equal(copy.name, 'Sunday (imported)');
+  assert.equal(copy.createdAt, 55);
   assert.equal(copy.pins[0].caption, 'New');
   assert.equal(copy.importedFrom, 'a');
   assert.match(copy.importedVersion, /^[0-9a-f]{8}$/);
