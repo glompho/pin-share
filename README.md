@@ -7,7 +7,7 @@ or thirty-four, add problems and numbers, and send the URL.
 
 [![CI](https://github.com/glompho/pin-share/actions/workflows/ci.yml/badge.svg)](https://github.com/glompho/pin-share/actions/workflows/ci.yml)
 
-![A board of pins](docs/board.png)
+![A plan full of pins](docs/board.png)
 
 ## Use it
 
@@ -20,10 +20,10 @@ it offline after the first visit.
 2. Optionally add a note. Circuit and number sit under it as chips: a circuit named in the
    note or its first number fills them and marks them **note**. Tap a chip to pick another
    colour or type a number yourself.
-3. **Add Pin** records it and puts it in the board's link - including which pin is selected.
+3. **Add Pin** records it and puts it in the collection's link - including which pin is selected.
    Copy the URL when you want to send it. **Edit** (in the card's **⋯** menu) then offers
    **Update Pin** instead.
-4. Tap a pin to select it and use the card's **‹ / ›** to walk the board; tap the pin
+4. Tap a pin to select it and use the card's **‹ / ›** to walk the collection; tap the pin
    counter (**1 / 3**) to swap the card for the list and jump between them.
 
 ![The composer](docs/composer.png)
@@ -40,14 +40,14 @@ it offline after the first visit.
   controls are square-cornered stamped notes, labels are technical mono, and safety orange
   marks the action to take. Circuit colours are reserved for the pins.
 - **One margin note does the close work.** On a desktop the note at bottom-left changes with
-  the job: with nothing selected it names the current board and offers **Drop a pin** or
+  the job: with nothing selected it names the current collection and offers **Drop a pin** or
   **Add pin**; with a pin selected it shows that pin and its list; while picking it carries
   **Snap** and **Cancel**; while adding, it is the composer. Only one is shown at a
   time, and the plan stays visible behind the composer on a wash of paper.
 - **Edit** moves it and **Remove** asks once, then deletes it - both live in the card's
   **⋯** menu beside the chevron, so they only cost a click when needed. Removing leaves
   an **Undo** in the toast; deleting a collection leaves an **Undo** in the sheet.
-- **Picking a spot** dims the rest of the board: existing pins stop taking clicks and hover,
+- **Picking a spot** dims the rest of the plan: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
 - **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall, and says so
   in the composer — most spots are problems *on* a wall. Turn it off to mark open floor; the
@@ -56,32 +56,32 @@ it offline after the first visit.
   dashed ring where you pressed, and a hairline between them. Dragging to pan puts the
   preview away. On a device with a cursor the preview also needs no press — it appears as
   soon as picking starts and follows the mouse.
-- **Undo / redo** steps back and forward through every change to the board - a pin added,
+- **Undo / redo** steps back and forward through every change to the collection - a pin added,
   moved or removed, a collection opened or an import. `Ctrl+Z` undoes and
   `Ctrl+Shift+Z` (or `Ctrl+Y`, `Cmd` on a Mac) redoes; inside a note, `Ctrl+Z` edits the text
   as usual. Opening a different link starts a fresh history. Deleting a collection keeps its
   own **Undo** in the sheet.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
-- **Share & save** — **Share** on a saved collection shares that collection's board link
+- **Share & save** — **Share** on a saved collection shares that collection's link
   without switching to it; where there is no share sheet it copies the link and says so in
-  the sheet. The **Saved** rail button carries a share mark and is labelled “Saved boards —
+  the sheet. The **Saved** rail button carries a share mark and is labelled “Saved collections —
   share or manage”; pressing it opens **Share & save**.
 - **Install and offline** — on the hosted site the page can be added to a home screen and
   opened like an app. After the first visit it opens without a connection, including a
-  board link that has never been seen before. A new version downloads quietly behind the
+  collection link that has never been seen before. A new version downloads quietly behind the
   open page and is used on the next launch; nothing reloads while you are placing or
   writing a pin.
-- **Collections** — the board you are on is itself a named collection in this browser, and it
-  **saves as you edit**, so there is no separate save step. **Share & save** lists them: the
+- **Collections** — the collection you are on saves as you edit in this browser, so there is
+  no separate save step. **Share & save** lists them: the
   current one is marked, tap any other to switch to it, and each row shows **Share**,
   **Rename** (in place) and **Delete** (asks once, then offers Undo) directly when the name
   leaves room; a long name tucks them behind **…**. **New collection** asks for a name, then
   starts an empty one; **Duplicate** copies the current one.
-- **Opening a link starts a collection.** A link is somebody else's board arriving in yours,
+- **Opening a link starts a collection.** A link is somebody else's collection arriving in yours,
   so it becomes its own collection rather than overwriting the one you were on — unless you
-  already hold that board, in which case it opens that one. A reload never duplicates it.
-  At 25 collections the link's board still opens, but is marked unsaved on **Saved**; delete
+  already hold that collection, in which case it opens that one. A reload never duplicates it.
+  At 25 collections a link still opens, but its collection is marked unsaved on **Saved**; delete
   a collection and make an edit to save it. Nothing already saved is evicted to make room.
 - **A full list refuses rather than replaces.** **New collection**, **Duplicate** and a
   restore that would exceed 25 collections are refused with a message. **Import…** brings in
@@ -95,16 +95,16 @@ it offline after the first visit.
   that changes aren't being saved and suggests **Export everything** instead.
 - **Tabs do not edit each other's work.** Each tab follows the collection it opened, even if
   another tab switches collections in the shared **Saved** list. If that collection changes
-  in another tab while this tab is idle, the board and link refresh from it and undo history
+  in another tab while this tab is idle, the collection and link refresh from it and undo history
   starts again. If this tab has the composer open, saving keeps both versions: the other
   tab's change stays put and this edit goes into a **… copy**. A save that fails keeps the
-  local edit and its undo on screen. If the collection is deleted in another
-  tab, this board stays on screen, **Saved** is marked, and the next edit stores it as a new
-  collection — unless the deletion is undone before that edit, in which case the board
-  reconnects to the restored collection.
+  local edit and its undo on screen. If the collection is deleted in another tab,
+  its pins stay on screen, **Saved** is marked, and the next edit stores them as a new
+  collection — unless the deletion is undone before that edit, in which case the collection
+  reconnects to the restored one.
 - **Files** sit together in the sheet: **Import…** brings in everything a file holds
-  (collections, and the board and display settings too if the file carries them), and
-  **Export everything** writes all collections plus the current board and settings in one
+  (collections, and the collection and display settings too if the file carries them), and
+  **Export everything** writes all collections plus the current collection and settings in one
   file. Both are plain buttons — no second dialog to answer.
 - **Pin size** — one button on the right cycles full pins → numbered dots → tiny numbered
   dots. The choice is remembered. The numbered heads always use the small size.
@@ -112,8 +112,8 @@ it offline after the first visit.
   Selecting a pin or adding another never shuffles the settled ones; a bubble only
   moves when it would overlap another, and the stem still points at the exact spot.
   Spots are visual only — they aren't stored in the link.
-- **Tidy** re-lays the whole board out if it has drifted, and appears in the rail once two
-  pins are on the board.
+- **Tidy** re-lays the collection's pins if they have drifted, and appears in the rail once two
+  pins are on the plan.
 - **Hide Places** hides the area names (it becomes **Show Places**). On a phone the chevron
   tucks the whole card away; an icon at the bottom-left takes its place and brings it back,
   so one of the two is always there. Once away it stays away - picking another pin moves the
@@ -175,7 +175,7 @@ package-lock.json        locked dependency tree (CI installs with npm ci)
 src/index.template.html  source: the markup
 src/styles.css           source: the stylesheet
 src/app.js               source: the application script
-src/board.mjs            pure board logic: link codec, colours, note parsing
+src/board.mjs            pure link and collection logic: codec, colours, note parsing
 src/store.mjs            pure collection store: cleaning, limits, migration, merges
 src/map.svg              the hand-drawn plan
 src/icon.svg             source drawing for the home-screen icons
@@ -300,6 +300,6 @@ is why the local one carries the weight.
 - Notes ≤140 characters.
 - Up to 25 collections per browser; they live in `localStorage`, on that device only.
   Reaching the limit never removes an existing collection: new work is refused, skipped or
-  held as an unsaved link board until there is room.
-- Nothing is uploaded. The link is the whole board; only collections and display
+  held as an unsaved link collection until there is room.
+- Nothing is uploaded. The link carries the pins; only collections and display
   preferences stay in this browser. Collection names never travel in a link.

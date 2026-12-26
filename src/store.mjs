@@ -12,7 +12,7 @@ export const LEGACY_SAVED_KEY = 'pinboard.saved.v1';
 export const MAX_COLLECTIONS = 25;
 export const NEW_NAME = 'New collection';
 export const LINK_NAME = 'Shared collection';
-export const IMPORTED_BOARD_NAME = 'Imported board';
+export const IMPORTED_COLLECTION_NAME = 'Imported collection';
 
 const copyPins = (pins) => pins.map((pin) => ({ ...pin }));
 

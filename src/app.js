@@ -637,7 +637,7 @@
   function boardTitle() {
     const entry = currentCollection();
     if (entry) return entry.name;
-    return state.pins.length ? 'Unsaved board' : 'New board';
+    return state.pins.length ? 'Unsaved collection' : 'New collection';
   }
 
   function render() {
@@ -1298,7 +1298,7 @@
     const area = cap(nearestArea(pin.x, pin.y));
     const list = state.cardView === 'list';
     const title = list ? boardTitle() : (pin.number ? `${look.label} ${pin.number}` : look.label);
-    const where = list ? `${state.pins.length} pins on this board` : area;
+    const where = list ? `${state.pins.length} pins in this collection` : area;
     const caption = pin.caption || '';
     const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
     const noted = els.cardNote.textContent !== caption;
@@ -1597,13 +1597,13 @@
     const write = next === 'write';
     const removed = next === 'removed';
     els.collectionsWarning.textContent = full
-      ? `This board isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`
+      ? `This collection isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`
       : (write
         ? 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.'
-        : (removed ? 'This collection was deleted in another tab. Your board is still here; your next edit saves it as a new collection.' : ''));
+        : (removed ? 'This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection.' : ''));
     els.collectionsWarning.hidden = !next;
     els.savedBtn.classList.toggle('has-warning', Boolean(next));
-    const label = next ? 'Saved — changes are not being saved' : 'Saved boards — share or manage';
+    const label = next ? 'Saved — changes are not being saved' : 'Saved collections — share or manage';
     els.savedBtn.setAttribute('aria-label', label);
     els.savedBtn.title = label;
     if (!changed) return;
@@ -1611,7 +1611,7 @@
       ? 'Not saved — the collection list is full'
       : (write
         ? 'Couldn’t save in this browser — export a copy'
-        : 'Collection removed in another tab — this board is still here'));
+        : 'Collection removed in another tab — its pins are still here'));
   }
 
   function writeStore(store) {
@@ -2252,11 +2252,11 @@
       if (pins.length) {
         const selected = typeof data.selected === 'number' && data.selected >= 0 && data.selected < pins.length
           ? data.selected : 0;
-        const addedBoard = addCollection(IMPORTED_BOARD_NAME, pins);
+        const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, pins);
         if (!addedBoard.ok) {
           boardNote = addedBoard.reason === 'full'
-            ? ' The file’s board was skipped because the list is full.'
-            : ' The file’s board could not be saved.';
+            ? ' The file’s collection was skipped because the list is full.'
+            : ' The file’s collection could not be saved.';
         } else {
           clearHistory();
           state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
@@ -2292,7 +2292,7 @@
     if (merged.copied) {
       parts.push(`${merged.copied} changed ${merged.copied === 1 ? 'version' : 'versions'} kept as ${merged.copied === 1 ? 'an imported copy' : 'imported copies'}`);
     }
-    if (boardText) parts.push('opened its board');
+    if (boardText) parts.push('opened its collection');
     if (merged.identical) {
       parts.push(`${merged.identical} unchanged ${merged.identical === 1 ? 'collection was' : 'collections were'} already here`);
     }

@@ -455,7 +455,7 @@ const col_importedAll = await page.evaluate(() => ({
 }));
 check('import brings in the board and settings too',
   col_importedAll.names.includes('Imported three')
-    && col_importedAll.names.includes('Imported board')
+    && col_importedAll.names.includes('Imported collection')
     && /wasp,7/.test(col_importedAll.hash)
     && col_importedAll.labelsPressed === 'false'
     && col_importedAll.mode === 'dot',

@@ -1856,7 +1856,7 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
           <span>Redo</span>
         </button>
       </div>
-      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved boards — share or manage" title="Saved boards — share or manage">
+      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved collections — share or manage" title="Saved collections — share or manage">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
         <span>Saved</span>
       </button>
@@ -1878,10 +1878,10 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     </div>
   </div>
 
-  <aside class="board-note" id="boardNote" aria-label="Current board" hidden>
+  <aside class="board-note" id="boardNote" aria-label="Current collection" hidden>
     <div class="board-note__title">
-      <span class="board-note__eyebrow">Current board</span>
-      <span class="board-note__name" id="boardName">New board</span>
+      <span class="board-note__eyebrow">Current collection</span>
+      <span class="board-note__name" id="boardName">New collection</span>
     </div>
     <button class="btn btn--primary board-note__add" id="dropBtn" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -2009,7 +2009,7 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
       </button>
     </div>
 
-    <p class="collections__lead">Share a board's link, or switch collections.</p>
+    <p class="collections__lead">Share a collection's link, or switch collections.</p>
     <p class="collections__warning" id="collectionsWarning" role="alert" hidden></p>
 
     <ul class="collections" id="collectionList"></ul>
@@ -2240,7 +2240,7 @@ const LEGACY_SAVED_KEY = 'pinboard.saved.v1';
 const MAX_COLLECTIONS = 25;
 const NEW_NAME = 'New collection';
 const LINK_NAME = 'Shared collection';
-const IMPORTED_BOARD_NAME = 'Imported board';
+const IMPORTED_COLLECTION_NAME = 'Imported collection';
 
 const copyPins = (pins) => pins.map((pin) => ({ ...pin }));
 
@@ -3171,7 +3171,7 @@ function mergeIntoStore(store, incoming) {
   function boardTitle() {
     const entry = currentCollection();
     if (entry) return entry.name;
-    return state.pins.length ? 'Unsaved board' : 'New board';
+    return state.pins.length ? 'Unsaved collection' : 'New collection';
   }
 
   function render() {
@@ -3832,7 +3832,7 @@ function mergeIntoStore(store, incoming) {
     const area = cap(nearestArea(pin.x, pin.y));
     const list = state.cardView === 'list';
     const title = list ? boardTitle() : (pin.number ? `${look.label} ${pin.number}` : look.label);
-    const where = list ? `${state.pins.length} pins on this board` : area;
+    const where = list ? `${state.pins.length} pins in this collection` : area;
     const caption = pin.caption || '';
     const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
     const noted = els.cardNote.textContent !== caption;
@@ -4131,13 +4131,13 @@ function mergeIntoStore(store, incoming) {
     const write = next === 'write';
     const removed = next === 'removed';
     els.collectionsWarning.textContent = full
-      ? `This board isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`
+      ? `This collection isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`
       : (write
         ? 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.'
-        : (removed ? 'This collection was deleted in another tab. Your board is still here; your next edit saves it as a new collection.' : ''));
+        : (removed ? 'This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection.' : ''));
     els.collectionsWarning.hidden = !next;
     els.savedBtn.classList.toggle('has-warning', Boolean(next));
-    const label = next ? 'Saved — changes are not being saved' : 'Saved boards — share or manage';
+    const label = next ? 'Saved — changes are not being saved' : 'Saved collections — share or manage';
     els.savedBtn.setAttribute('aria-label', label);
     els.savedBtn.title = label;
     if (!changed) return;
@@ -4145,7 +4145,7 @@ function mergeIntoStore(store, incoming) {
       ? 'Not saved — the collection list is full'
       : (write
         ? 'Couldn’t save in this browser — export a copy'
-        : 'Collection removed in another tab — this board is still here'));
+        : 'Collection removed in another tab — its pins are still here'));
   }
 
   function writeStore(store) {
@@ -4786,11 +4786,11 @@ function mergeIntoStore(store, incoming) {
       if (pins.length) {
         const selected = typeof data.selected === 'number' && data.selected >= 0 && data.selected < pins.length
           ? data.selected : 0;
-        const addedBoard = addCollection(IMPORTED_BOARD_NAME, pins);
+        const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, pins);
         if (!addedBoard.ok) {
           boardNote = addedBoard.reason === 'full'
-            ? ' The file’s board was skipped because the list is full.'
-            : ' The file’s board could not be saved.';
+            ? ' The file’s collection was skipped because the list is full.'
+            : ' The file’s collection could not be saved.';
         } else {
           clearHistory();
           state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
@@ -4826,7 +4826,7 @@ function mergeIntoStore(store, incoming) {
     if (merged.copied) {
       parts.push(`${merged.copied} changed ${merged.copied === 1 ? 'version' : 'versions'} kept as ${merged.copied === 1 ? 'an imported copy' : 'imported copies'}`);
     }
-    if (boardText) parts.push('opened its board');
+    if (boardText) parts.push('opened its collection');
     if (merged.identical) {
       parts.push(`${merged.identical} unchanged ${merged.identical === 1 ? 'collection was' : 'collections were'} already here`);
     }

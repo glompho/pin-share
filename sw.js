@@ -1,7 +1,7 @@
 /* The app shell around index.html: installable, offline after one visit.
 
-   The board itself never reaches this file — it lives in the URL's #hash, which
-   browsers do not send — so one cached shell can open any shared board. Every
+   The collection itself never reaches this file — it lives in the URL's #hash, which
+   browsers do not send — so one cached shell can open any shared collection. Every
    navigation serves the cached page immediately and refreshes it in the
    background for the next launch; nothing reloads the running page. */
 
@@ -76,7 +76,7 @@ self.addEventListener('fetch', (event) => {
     if (fresh) return fresh;
 
     return new Response(
-      navigation ? 'This board is not available offline yet.' : '',
+      navigation ? 'This collection is not available offline yet.' : '',
       {
         status: navigation ? 503 : 504,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },

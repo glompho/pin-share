@@ -81,7 +81,7 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
           <span>Redo</span>
         </button>
       </div>
-      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved boards — share or manage" title="Saved boards — share or manage">
+      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved collections — share or manage" title="Saved collections — share or manage">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
         <span>Saved</span>
       </button>
@@ -103,10 +103,10 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
     </div>
   </div>
 
-  <aside class="board-note" id="boardNote" aria-label="Current board" hidden>
+  <aside class="board-note" id="boardNote" aria-label="Current collection" hidden>
     <div class="board-note__title">
-      <span class="board-note__eyebrow">Current board</span>
-      <span class="board-note__name" id="boardName">New board</span>
+      <span class="board-note__eyebrow">Current collection</span>
+      <span class="board-note__name" id="boardName">New collection</span>
     </div>
     <button class="btn btn--primary board-note__add" id="dropBtn" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -234,7 +234,7 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       </button>
     </div>
 
-    <p class="collections__lead">Share a board's link, or switch collections.</p>
+    <p class="collections__lead">Share a collection's link, or switch collections.</p>
     <p class="collections__warning" id="collectionsWarning" role="alert" hidden></p>
 
     <ul class="collections" id="collectionList"></ul>
