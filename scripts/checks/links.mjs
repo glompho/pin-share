@@ -205,15 +205,23 @@ check('the old copy, find and share buttons are gone from the card',
 check('Edit and Remove live in one header menu, not a footer row',
   cardExtras.menuBtn && cardExtras.menuHidden && !cardExtras.footer, JSON.stringify(cardExtras));
 await page.click('#cardMenuBtn');
-const cardMenuOpen = await page.evaluate(() => ({
-  hidden: document.getElementById('cardMenu').hidden,
-  expanded: document.getElementById('cardMenuBtn').getAttribute('aria-expanded'),
-  actions: [...document.querySelectorAll('#cardMenu .card__menu-act')].map((b) => b.textContent.trim()),
-}));
+const cardMenuOpen = await page.evaluate(() => {
+  const menu = document.getElementById('cardMenu').getBoundingClientRect();
+  return {
+    hidden: document.getElementById('cardMenu').hidden,
+    expanded: document.getElementById('cardMenuBtn').getAttribute('aria-expanded'),
+    actions: [...document.querySelectorAll('#cardMenu .card__menu-act')].map((b) => b.textContent.trim()),
+    top: Math.round(menu.top),
+    bottom: Math.round(menu.bottom),
+    viewportH: window.innerHeight,
+  };
+});
 check('the header menu opens Edit and Remove',
   !cardMenuOpen.hidden && cardMenuOpen.expanded === 'true'
     && cardMenuOpen.actions.join('|') === 'Edit|Remove',
   JSON.stringify(cardMenuOpen));
+check('the header menu opens inside the page above its card',
+  cardMenuOpen.top >= 0 && cardMenuOpen.bottom <= cardMenuOpen.viewportH, JSON.stringify(cardMenuOpen));
 await page.keyboard.press('Escape');
 await idle();
 const cardMenuClosed = await page.evaluate(() => ({
