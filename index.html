@@ -107,6 +107,13 @@ button { cursor: pointer; }
   from { opacity: 0; transform: translateY(6px); }
 }
 
+@keyframes card-swap {
+  from { opacity: 0.15; transform: translateY(2px); }
+}
+
+.card__names.is-swapping,
+.card__note.is-swapping { animation: card-swap 0.2s ease-out both; }
+
 .card__head {
   display: flex;
   align-items: center;
@@ -564,6 +571,18 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   outline-offset: 3px;
   box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0.16), 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
 }
+
+@keyframes pin-ring-pulse {
+  0%, 100% {
+    outline-offset: 3px;
+    box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0.16), 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
+  }
+  45% {
+    outline-offset: 5px;
+    box-shadow: 0 0 0 11px rgba(var(--accent-rgb), 0.24), 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
+  }
+}
+.pin.is-selected.is-pulsed .pin__bubble { animation: pin-ring-pulse 0.45s ease-out both; }
 
 /* Dots: one circle per pin, centred on the spot, no stem or anchor. The box is
    a little wider than the circle so the touch target stays comfortable. */
@@ -2514,6 +2533,7 @@ function mergeIntoStore(store, incoming) {
     cardHide: $('cardHide'),
     cardShow: $('cardShow'),
     cardDisc: $('spotDisc'),
+    cardNames: document.querySelector('.card__names'),
     cardTitle: $('spotTitle'),
     cardArea: $('spotArea'),
     cardNote: $('spotCaption'),
@@ -3179,6 +3199,10 @@ function mergeIntoStore(store, incoming) {
     updateChromeVar();
   }
 
+  /* The pin the user just picked: it keeps its pulse through the redraws that
+     finish a selection step, then settles back on later renders. */
+  let pulsedPin = null;
+
   function renderMarkers() {
     const frag = document.createDocumentFragment();
     const built = [];
@@ -3197,6 +3221,10 @@ function mergeIntoStore(store, incoming) {
         number: state.draft.number,
       }, { draft: true });
       frag.append(draftEl);
+    }
+    if (pulsedPin && state.selected !== null && built[state.selected]
+      && built[state.selected].__pin === pulsedPin) {
+      built[state.selected].classList.add('is-pulsed');
     }
     els.markers.replaceChildren(frag);
 
@@ -3753,6 +3781,12 @@ function mergeIntoStore(store, incoming) {
     toast('Markers tidied');
   }
 
+  function replayClass(el, name) {
+    el.classList.remove(name);
+    void el.offsetWidth;
+    el.classList.add(name);
+  }
+
   function renderCard() {
     if (state.selected === null) return;
     const pin = state.pins[state.selected];
@@ -3762,18 +3796,19 @@ function mergeIntoStore(store, incoming) {
     const look = lookFor(colour);
     const area = cap(nearestArea(pin.x, pin.y));
     const list = state.cardView === 'list';
+    const title = list ? boardTitle() : (pin.number ? `${look.label} ${pin.number}` : look.label);
+    const where = list ? `${state.pins.length} pins on this board` : area;
+    const caption = pin.caption || '';
+    const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
+    const noted = els.cardNote.textContent !== caption;
 
     els.cardDisc.style.setProperty('--pin-bg', look.bg);
-    els.cardTitle.textContent = list ? boardTitle() : (pin.number ? `${look.label} ${pin.number}` : look.label);
-    els.cardArea.textContent = list ? `${state.pins.length} pins on this board` : area;
-
-    if (pin.caption) {
-      els.cardNote.textContent = pin.caption;
-      els.cardNote.hidden = false;
-    } else {
-      els.cardNote.hidden = true;
-      els.cardNote.textContent = '';
-    }
+    els.cardTitle.textContent = title;
+    els.cardArea.textContent = where;
+    els.cardNote.textContent = caption;
+    els.cardNote.hidden = !caption;
+    if (swapped) replayClass(els.cardNames, 'is-swapping');
+    if (noted && caption) replayClass(els.cardNote, 'is-swapping');
     resetRemove();
   }
 
@@ -3784,6 +3819,13 @@ function mergeIntoStore(store, incoming) {
      ring and the counter still follow the tap, so the board answers on its own. */
   function selectPin(index, { focus = false } = {}) {
     if (!state.pins[index]) return;
+    if (state.selected !== index) {
+      const pulsed = state.pins[index];
+      pulsedPin = pulsed;
+      queueMicrotask(() => {
+        if (pulsedPin === pulsed) pulsedPin = null;
+      });
+    }
     state.selected = index;
     state.cardView = 'details';
     writeHash(state.pins);

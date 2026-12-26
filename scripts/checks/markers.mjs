@@ -42,6 +42,29 @@ check('board → card shows the first pin', boardView.title === 'Murple 24', boa
 check('board → the pin counter counts them', boardView.problems && boardView.count === '1 / 3', boardView.count);
 check('board → document title counts pins', boardView.docTitle === '3 pins — Works Pins', boardView.docTitle);
 
+/* Stepping moves the selection: the new pin answers with a ring pulse and the
+   card swaps its words in rather than snapping. */
+await page.click('#nextPin');
+await idle();
+const stepped = await page.evaluate(() => {
+  const pin = document.querySelectorAll('.pin')[1];
+  return {
+    title: document.getElementById('spotTitle').textContent,
+    count: document.getElementById('pinPos').textContent,
+    selected: pin.classList.contains('is-selected'),
+    pulsed: pin.classList.contains('is-pulsed'),
+    ring: getComputedStyle(pin.querySelector('.pin__bubble')).animationName,
+    names: getComputedStyle(document.querySelector('.card__names')).animationName,
+    note: getComputedStyle(document.getElementById('spotCaption')).animationName,
+  };
+});
+check('stepping to the next pin pulses its ring and swaps the card',
+  stepped.title === 'Green' && stepped.count === '2 / 3' && stepped.selected && stepped.pulsed
+    && stepped.ring === 'pin-ring-pulse' && stepped.names === 'card-swap' && stepped.note === 'card-swap',
+  JSON.stringify(stepped));
+await page.click('#prevPin');
+await idle();
+
 /* The marker bubbles are placed around their pins: none may overlap another
    bubble or sit on a wall line. Wait for the fit animation to settle. */
 await page.waitForFunction(

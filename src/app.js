@@ -34,6 +34,7 @@
     cardHide: $('cardHide'),
     cardShow: $('cardShow'),
     cardDisc: $('spotDisc'),
+    cardNames: document.querySelector('.card__names'),
     cardTitle: $('spotTitle'),
     cardArea: $('spotArea'),
     cardNote: $('spotCaption'),
@@ -699,6 +700,10 @@
     updateChromeVar();
   }
 
+  /* The pin the user just picked: it keeps its pulse through the redraws that
+     finish a selection step, then settles back on later renders. */
+  let pulsedPin = null;
+
   function renderMarkers() {
     const frag = document.createDocumentFragment();
     const built = [];
@@ -717,6 +722,10 @@
         number: state.draft.number,
       }, { draft: true });
       frag.append(draftEl);
+    }
+    if (pulsedPin && state.selected !== null && built[state.selected]
+      && built[state.selected].__pin === pulsedPin) {
+      built[state.selected].classList.add('is-pulsed');
     }
     els.markers.replaceChildren(frag);
 
@@ -1273,6 +1282,12 @@
     toast('Markers tidied');
   }
 
+  function replayClass(el, name) {
+    el.classList.remove(name);
+    void el.offsetWidth;
+    el.classList.add(name);
+  }
+
   function renderCard() {
     if (state.selected === null) return;
     const pin = state.pins[state.selected];
@@ -1282,18 +1297,19 @@
     const look = lookFor(colour);
     const area = cap(nearestArea(pin.x, pin.y));
     const list = state.cardView === 'list';
+    const title = list ? boardTitle() : (pin.number ? `${look.label} ${pin.number}` : look.label);
+    const where = list ? `${state.pins.length} pins on this board` : area;
+    const caption = pin.caption || '';
+    const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
+    const noted = els.cardNote.textContent !== caption;
 
     els.cardDisc.style.setProperty('--pin-bg', look.bg);
-    els.cardTitle.textContent = list ? boardTitle() : (pin.number ? `${look.label} ${pin.number}` : look.label);
-    els.cardArea.textContent = list ? `${state.pins.length} pins on this board` : area;
-
-    if (pin.caption) {
-      els.cardNote.textContent = pin.caption;
-      els.cardNote.hidden = false;
-    } else {
-      els.cardNote.hidden = true;
-      els.cardNote.textContent = '';
-    }
+    els.cardTitle.textContent = title;
+    els.cardArea.textContent = where;
+    els.cardNote.textContent = caption;
+    els.cardNote.hidden = !caption;
+    if (swapped) replayClass(els.cardNames, 'is-swapping');
+    if (noted && caption) replayClass(els.cardNote, 'is-swapping');
     resetRemove();
   }
 
@@ -1304,6 +1320,13 @@
      ring and the counter still follow the tap, so the board answers on its own. */
   function selectPin(index, { focus = false } = {}) {
     if (!state.pins[index]) return;
+    if (state.selected !== index) {
+      const pulsed = state.pins[index];
+      pulsedPin = pulsed;
+      queueMicrotask(() => {
+        if (pulsedPin === pulsed) pulsedPin = null;
+      });
+    }
     state.selected = index;
     state.cardView = 'details';
     writeHash(state.pins);

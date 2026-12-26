@@ -81,6 +81,13 @@ button { cursor: pointer; }
   from { opacity: 0; transform: translateY(6px); }
 }
 
+@keyframes card-swap {
+  from { opacity: 0.15; transform: translateY(2px); }
+}
+
+.card__names.is-swapping,
+.card__note.is-swapping { animation: card-swap 0.2s ease-out both; }
+
 .card__head {
   display: flex;
   align-items: center;
@@ -538,6 +545,18 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   outline-offset: 3px;
   box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0.16), 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
 }
+
+@keyframes pin-ring-pulse {
+  0%, 100% {
+    outline-offset: 3px;
+    box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0.16), 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
+  }
+  45% {
+    outline-offset: 5px;
+    box-shadow: 0 0 0 11px rgba(var(--accent-rgb), 0.24), 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
+  }
+}
+.pin.is-selected.is-pulsed .pin__bubble { animation: pin-ring-pulse 0.45s ease-out both; }
 
 /* Dots: one circle per pin, centred on the spot, no stem or anchor. The box is
    a little wider than the circle so the touch target stays comfortable. */
