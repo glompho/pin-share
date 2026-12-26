@@ -281,34 +281,8 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
 .card__headnav { display: flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
 .card__headnav .card__hide { margin-left: 0; }
 
-/* --------------------------------------------------------------- board note --- */
+/* -------------------------------------------------------------- board note --- */
 /* The panel's quiet state: which board this is, and the one thing to do next. */
-.plan-hint {
-  position: absolute;
-  top: 44%;
-  left: 50%;
-  z-index: 20;
-  margin: 0;
-  padding: 7px 11px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius);
-  background: rgba(var(--surface-rgb), 0.88);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-  animation: plan-hint-in 0.3s ease both;
-}
-
-@keyframes plan-hint-in {
-  from { opacity: 0; transform: translate(-50%, calc(-50% + 4px)); }
-}
-
 .board-note {
   position: absolute;
   left: 18px;
