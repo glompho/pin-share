@@ -1,5 +1,8 @@
 # Working on this repo
 
+For a map of the code, runtime flows, storage rules and UI/test pitfalls, read
+[GUIDE.md](GUIDE.md).
+
 ## Commit as you go
 
 A feature lands as its own commit as soon as it works, not at the end of the

@@ -171,7 +171,10 @@ is still the complete page, just without that shell.
 
 ## Working on it
 
-```
+New to the repo? [GUIDE.md](GUIDE.md) maps the code, runtime flows, storage
+rules and the UI/test pitfalls worth knowing before changing anything.
+
+```bash
 index.html               the built, self-contained page (generated — don't edit)
 package.json             npm scripts, Node engine, pinned puppeteer-core
 package-lock.json        locked dependency tree (CI installs with npm ci)
