@@ -131,15 +131,22 @@ export async function run(h) {
       );
       const inside = (child) =>
         child.left >= bar.left && child.right <= bar.right && child.top >= bar.top && child.bottom <= bar.bottom;
+      const hit = (button) => {
+        const style = getComputedStyle(button, '::before');
+        return { w: Math.round(parseFloat(style.width) || 0), h: Math.round(parseFloat(style.height) || 0) };
+      };
       return {
         picking: document.body.classList.contains('is-picking'),
         overlap,
         barInside: bar.left >= 0 && bar.right <= window.innerWidth,
+        centred: Math.abs((bar.left + bar.right) / 2 - window.innerWidth / 2) <= 1,
         cancelInside: inside(cancel),
         snapInside: inside(snap),
         promptInside: inside(prompt),
         text,
         counts: document.getElementById('snapBtn').getAttribute('aria-pressed') === 'true',
+        snapHit: hit(document.getElementById('snapBtn')),
+        cancelHit: hit(document.getElementById('pickCancel')),
       };
     });
   const pickingChrome = await readPickingChrome();
@@ -154,10 +161,19 @@ export async function run(h) {
       pickingChrome.text === 'Tap the plan to place a pin' &&
       !/wall|settle/i.test(pickingChrome.text) &&
       pickingChrome.barInside &&
+      pickingChrome.centred &&
       pickingChrome.promptInside &&
       pickingChrome.snapInside &&
       pickingChrome.cancelInside,
     JSON.stringify(pickingChrome),
+  );
+  check(
+    'mobile → the picking bar buttons reach a 44px touch target',
+    pickingChrome.snapHit.w >= 44 &&
+      pickingChrome.snapHit.h >= 44 &&
+      pickingChrome.cancelHit.w >= 44 &&
+      pickingChrome.cancelHit.h >= 44,
+    JSON.stringify({ snap: pickingChrome.snapHit, cancel: pickingChrome.cancelHit }),
   );
   await page.setViewport({ width: 360, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await idle();
@@ -165,6 +181,7 @@ export async function run(h) {
   check(
     'mobile → the picking bar fits a 360px phone',
     narrowPicking.barInside &&
+      narrowPicking.centred &&
       narrowPicking.promptInside &&
       narrowPicking.snapInside &&
       narrowPicking.cancelInside &&

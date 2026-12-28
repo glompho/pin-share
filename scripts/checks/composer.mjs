@@ -538,7 +538,7 @@ export async function run(h) {
     cardHidden: document.getElementById('card').hidden,
     noteHidden: document.getElementById('boardNote').hidden,
   }));
-  check('move → picking prompt', picking.visible && /new spot/.test(picking.text), picking.text);
+  check('move → picking prompt', picking.visible && picking.text === 'Tap the new spot', picking.text);
   check(
     'picking replaces the card in the same margin note',
     picking.cardHidden && picking.noteHidden,

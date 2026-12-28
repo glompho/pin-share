@@ -541,7 +541,7 @@ export function setLabels(visible) {
    for a caller with a reason. */
 /** @param {boolean} moving */
 export function pickMessage(moving) {
-  return moving ? 'Tap the new spot for this pin' : 'Tap the plan to place a pin';
+  return moving ? 'Tap the new spot' : 'Tap the plan to place a pin';
 }
 
 /** @param {boolean} on */
