@@ -187,3 +187,26 @@ export function saveCurrentCollection() {
  * @returns {boolean}
  */
 export const sameBoard = (a, b) => a.length === b.length && boardHash(a, 0) === boardHash(b, 0);
+
+/**
+ * Compare full local pin state, including the local-only done ticks that
+ * `sameBoard` deliberately ignores, so cross-tab sync notices tick-only saves.
+ *
+ * @param {Pin[]} a
+ * @param {Pin[]} b
+ * @returns {boolean}
+ */
+export function sameBoardState(a, b) {
+  if (a.length !== b.length) return false;
+  return a.every((pin, index) => {
+    const other = b[index];
+    return (
+      pin.x === other.x &&
+      pin.y === other.y &&
+      (pin.colour ?? null) === (other.colour ?? null) &&
+      pin.number === other.number &&
+      pin.caption === other.caption &&
+      Boolean(pin.done) === Boolean(other.done)
+    );
+  });
+}

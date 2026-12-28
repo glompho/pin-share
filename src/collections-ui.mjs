@@ -32,6 +32,7 @@ import {
   pinCount,
   renameStoredCollection,
   sameBoard,
+  sameBoardState,
   saveCurrentCollection,
   writeStore,
 } from './persistence.mjs';
@@ -137,7 +138,7 @@ export function syncFromOtherTab() {
        next edit. If this tab has edited in the meantime, leave it detached. */
     const away = state.detached;
     const back = away ? collectionById(store, away.id) : null;
-    if (away && back && away.print === boardHash(state.pins, 0) && sameBoard(back.pins, state.pins)) {
+    if (away && back && away.print === boardHash(state.pins, 0) && sameBoardState(back.pins, state.pins)) {
       state.collectionId = back.id;
       state.pendingCollectionName = '';
       state.detached = null;
@@ -161,7 +162,7 @@ export function syncFromOtherTab() {
     return;
   }
   state.detached = null;
-  if (sameBoard(entry.pins, state.pins)) {
+  if (sameBoardState(entry.pins, state.pins)) {
     renderBoardNote();
     return;
   }
@@ -1141,7 +1142,7 @@ export function handleImportFile(_event) {
 export function remoteCopyContext() {
   const remote =
     remotePending && state.collectionId !== null ? collectionById(readCollections(), state.collectionId) : null;
-  const separateCopy = Boolean(remote && !sameBoard(remote.pins, state.pins));
+  const separateCopy = Boolean(remote && !sameBoardState(remote.pins, state.pins));
   if (remotePending) remotePending = false;
   return { remote, separateCopy };
 }

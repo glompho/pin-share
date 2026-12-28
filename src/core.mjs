@@ -55,6 +55,7 @@ export const els = {
   pinPos: $('pinPos'),
   prevPin: $('prevPin'),
   nextPin: $('nextPin'),
+  pinDoneBtn: $('pinDoneBtn'),
   labelsBtn: $('labelsBtn'),
   labelsText: $('labelsText'),
   pinSizeBtn: $('pinSizeBtn'),
@@ -69,6 +70,9 @@ export const els = {
   pickCancel: $('pickCancel'),
   pickSnap: $('snapBtn'),
   problemList: $('problemList'),
+  problemProgress: $('problemProgress'),
+  problemDoneCount: $('problemDoneCount'),
+  clearDoneBtn: $('clearDoneBtn'),
   collections: $('collections'),
   collectionList: $('collectionList'),
   collectionsEmpty: $('collectionsEmpty'),
@@ -128,7 +132,7 @@ export const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)'
 
 /** @type {import('./types.js').AppState} */
 export const state = {
-  pins: [], // [{ x, y, colour, number, caption }]
+  pins: [], // [{ x, y, colour, number, caption, done? }]
   selected: null, // index into pins
   pulsedPin: null,
   collectionId: null, // the saved collection this tab is editing

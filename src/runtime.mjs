@@ -377,6 +377,15 @@ export function render() {
   els.cardList.hidden = state.cardView !== 'list';
   const listing = state.cardView === 'list';
   els.circuitFilter.hidden = !listing;
+  els.problemProgress.hidden = !listing;
+  els.pinDoneBtn.hidden = listing || !hasSelection;
+  if (hasSelection && state.selected !== null) {
+    const done = Boolean(state.pins[state.selected]?.done);
+    els.pinDoneBtn.setAttribute('aria-pressed', String(done));
+    const doneLabel = done ? 'Mark pin not done' : 'Mark pin done';
+    els.pinDoneBtn.setAttribute('aria-label', doneLabel);
+    els.pinDoneBtn.title = doneLabel;
+  }
   els.problemsBtn.setAttribute('aria-pressed', String(listing));
   els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
   els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
@@ -390,6 +399,7 @@ export function render() {
   els.pickbar.hidden = !state.picking || state.composing;
 
   if (listing) {
+    renderProblemProgress();
     renderCircuitFilter();
     renderProblems();
   }
@@ -614,16 +624,66 @@ export function renderCircuitFilter() {
   els.circuitFilter.replaceChildren(frag);
 }
 
+/**
+ * Toggle one pin's local done tick without touching selection or undo history.
+ *
+ * @param {number} index
+ * @returns {void}
+ */
+export function togglePinDone(index) {
+  const pin = state.pins[index];
+  if (!pin) return;
+  if (pin.done) delete pin.done;
+  else pin.done = true;
+  saveCurrentCollection();
+  render();
+}
+
+/** Clear every done tick in the current collection. */
+export function clearDonePins() {
+  let changed = false;
+  for (const pin of state.pins) {
+    if (!pin.done) continue;
+    delete pin.done;
+    changed = true;
+  }
+  if (!changed) return;
+  saveCurrentCollection();
+  render();
+}
+
+function renderProblemProgress() {
+  const done = state.pins.filter((pin) => pin.done).length;
+  els.problemProgress.hidden = done === 0;
+  els.problemDoneCount.textContent = done === 0 ? '' : `${done} done`;
+}
+
+const DONE_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
+
 export function renderProblems() {
   const frag = document.createDocumentFragment();
   state.pins.forEach((pin, index) => {
     if (state.circuitFilter && circuitKey(pin.colour) !== state.circuitFilter) return;
     const look = lookFor(colourFor(pin.colour));
     const area = cap(nearestArea(pin.x, pin.y));
+    const titleText = pin.number ? `${look.label} ${pin.number}` : look.label;
     const item = document.createElement('li');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `problem${index === state.selected ? ' is-selected' : ''}`;
+    item.className = `problem${index === state.selected ? ' is-selected' : ''}${pin.done ? ' is-done' : ''}`;
+    const check = document.createElement('button');
+    check.type = 'button';
+    check.className = 'problem__check';
+    check.setAttribute('role', 'checkbox');
+    check.setAttribute('aria-checked', String(Boolean(pin.done)));
+    check.setAttribute('aria-label', `${pin.done ? 'Mark not done' : 'Mark done'}: ${titleText}`);
+    check.innerHTML = DONE_SVG;
+    check.addEventListener('click', (event) => {
+      event.stopPropagation();
+      togglePinDone(index);
+    });
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'problem__open';
 
     const disc = document.createElement('span');
     disc.className = 'problem__disc';
@@ -633,16 +693,15 @@ export function renderProblems() {
     body.className = 'problem__body';
     const title = document.createElement('span');
     title.className = 'problem__title';
-    title.textContent = pin.number ? `${look.label} ${pin.number}` : look.label;
+    title.textContent = titleText;
     const areaEl = document.createElement('span');
     areaEl.className = 'problem__area';
     areaEl.textContent = area;
     body.append(title, areaEl);
 
-    button.append(disc, body);
-
-    button.addEventListener('click', () => selectPin(index, { focus: true }));
-    item.append(button);
+    open.append(disc, body);
+    open.addEventListener('click', () => selectPin(index, { focus: true }));
+    item.append(check, open);
     frag.append(item);
   });
   els.problemList.replaceChildren(frag);

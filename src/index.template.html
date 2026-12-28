@@ -141,6 +141,9 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
         <button class="card__step" id="nextPin" type="button" aria-label="Next pin" title="Next pin">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </button>
+        <button class="card__step card__done" id="pinDoneBtn" type="button" aria-label="Mark pin done" aria-pressed="false" title="Mark pin done" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.7-5.1"/></svg>
+        </button>
         <button class="card__step card__menu-btn" id="cardMenuBtn" type="button" aria-label="Pin actions" title="Pin actions" aria-haspopup="true" aria-expanded="false" aria-controls="cardMenu">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
         </button>
@@ -159,6 +162,10 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
     </div>
 
     <div class="circuit-filter" id="circuitFilter" role="group" aria-label="Filter problems by circuit" hidden></div>
+    <div class="problem-progress" id="problemProgress" hidden>
+      <span id="problemDoneCount"></span>
+      <button type="button" class="problem-clear" id="clearDoneBtn">Clear done</button>
+    </div>
 
     <div class="card__details" id="cardDetails">
       <p class="card__note" id="spotCaption" hidden></p>

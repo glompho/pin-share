@@ -71,10 +71,16 @@ it offline after the first visit.
   own **Undo** in the sheet.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
-- **Circuit summary and filter** — the problems list starts with chips counting the pins in
+- **Circuit summary and filter** - the problems list starts with chips counting the pins in
   each circuit, plus **All**. Tap a circuit to show only its pins in the list and dim the
   other pins on the plan; tap another to switch, or tap the active chip / **All** to clear.
-- **Share & save** — **Share** on a saved collection opens its share card. Pick **PNG**,
+- **Done ticks** - mark a pin done from the circle-check in the pin card, or from the tick
+  at the left of its row in the problems list. A done row keeps its place with a filled tick
+  and a quieter title; ticking a row does not open the pin. While anything is done the list
+  shows the count and **Clear done** to reset the collection. Ticks save with the collection
+  in this browser and survive reloads, editing, moving, deleting/undo and duplicating, but
+  stay out of links, QR codes, Share and Print / PDF. Ticking is not an undo step.
+- **Share & save** - **Share** on a saved collection opens its share card. Pick **PNG**,
   **SVG** or **Link**, then **With notes** or **Without notes**. Link previews the URL
   in the card with a scannable QR code — with notes or with the notes left out — and shares
   it without switching to that collection; where there is no share sheet it copies the link

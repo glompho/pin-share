@@ -281,7 +281,7 @@ export async function run(h) {
   await page.evaluate(() => document.getElementById('problemsBtn').click());
   await idle();
 
-  await page.evaluate(() => document.querySelectorAll('.problem')[2].click());
+  await page.evaluate(() => document.querySelectorAll('.problem')[2].querySelector('.problem__open').click());
   await idle();
   const jumped = await page.evaluate(() => ({
     title: document.getElementById('spotTitle').textContent,
@@ -466,4 +466,196 @@ export async function run(h) {
   );
   await page.click('#shareCard [data-share-close]');
   await idle();
+
+  /* 6d - local done ticks: card button, problems list checkboxes, progress and
+     Clear done. Ticks live on saved pins only, never in the link. */
+  await resetBoard();
+  const doneBoard = '#u=3xx,3my,o,First;3h1,3uw,p,Second&g=2e4,4s8,7,Green+one&o=1jk,2bc,,Off+one';
+  await page.goto(`${url}${doneBoard}`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  const doneHash = await page.evaluate(() => location.hash);
+  const doneReady = await page.evaluate(() => ({
+    hidden: document.getElementById('pinDoneBtn').hidden,
+    pressed: document.getElementById('pinDoneBtn').getAttribute('aria-pressed'),
+    label: document.getElementById('pinDoneBtn').getAttribute('aria-label'),
+    progressHidden: document.getElementById('problemProgress').hidden,
+  }));
+  check(
+    'a selected pin offers its done tick in the card header',
+    !doneReady.hidden &&
+      doneReady.pressed === 'false' &&
+      doneReady.label === 'Mark pin done' &&
+      doneReady.progressHidden,
+    JSON.stringify(doneReady),
+  );
+
+  await page.click('#pinDoneBtn');
+  await idle();
+  const cardDone = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const pins = store?.items.find((entry) => entry.id === store.current)?.pins || [];
+    const button = document.getElementById('pinDoneBtn');
+    return {
+      pressed: button.getAttribute('aria-pressed'),
+      label: button.getAttribute('aria-label'),
+      filled: getComputedStyle(button).backgroundColor !== 'rgba(0, 0, 0, 0)',
+      stored: pins.map((pin) => Boolean(pin.done)),
+      hash: location.hash,
+      undoDisabled: document.getElementById('undoBtn').disabled,
+    };
+  });
+  check(
+    'ticking the card marks only that pin done, saves it and leaves the link alone',
+    cardDone.pressed === 'true' &&
+      cardDone.label === 'Mark pin not done' &&
+      cardDone.filled &&
+      cardDone.stored.join('|') === 'true|false|false|false' &&
+      cardDone.hash === doneHash &&
+      cardDone.undoDisabled,
+    JSON.stringify(cardDone),
+  );
+
+  await page.click('#problemsBtn');
+  await idle();
+  const doneList = await page.evaluate(() => {
+    const rows = [...document.querySelectorAll('#problemList .problem')].map((row) => ({
+      title: row.querySelector('.problem__title').textContent,
+      done: row.classList.contains('is-done'),
+      checked: row.querySelector('.problem__check')?.getAttribute('aria-checked'),
+      role: row.querySelector('.problem__check')?.getAttribute('role'),
+      selected: row.classList.contains('is-selected'),
+    }));
+    return {
+      rows,
+      progressShown: getComputedStyle(document.getElementById('problemProgress')).display !== 'none',
+      progressText: document.getElementById('problemDoneCount').textContent,
+      doneButtonHidden: document.getElementById('pinDoneBtn').hidden,
+    };
+  });
+  check(
+    'the problems list ticks done pins and shows the done count',
+    doneList.rows.length === 4 &&
+      doneList.rows[0].done &&
+      doneList.rows[0].checked === 'true' &&
+      doneList.rows[0].role === 'checkbox' &&
+      doneList.rows[0].selected &&
+      doneList.rows.slice(1).every((row) => !row.done && row.checked === 'false') &&
+      doneList.progressShown &&
+      doneList.progressText === '1 done' &&
+      doneList.doneButtonHidden,
+    JSON.stringify(doneList),
+  );
+
+  await page.click('#problemList .problem:nth-child(2) .problem__check');
+  await idle();
+  const rowDone = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const pins = store?.items.find((entry) => entry.id === store.current)?.pins || [];
+    const rows = [...document.querySelectorAll('#problemList .problem')];
+    return {
+      listOpen: !document.getElementById('cardList').hidden && document.getElementById('cardDetails').hidden,
+      stillSelected: rows.findIndex((row) => row.classList.contains('is-selected')),
+      done: rows.map((row) => row.classList.contains('is-done')),
+      checked: rows.map((row) => row.querySelector('.problem__check').getAttribute('aria-checked')),
+      progressText: document.getElementById('problemDoneCount').textContent,
+      stored: pins.map((pin) => Boolean(pin.done)),
+      hash: location.hash,
+    };
+  });
+  check(
+    'the row tick toggles done without opening the pin and updates progress',
+    rowDone.listOpen &&
+      rowDone.stillSelected === 0 &&
+      rowDone.done.join('|') === 'true|true|false|false' &&
+      rowDone.checked.join('|') === 'true|true|false|false' &&
+      rowDone.progressText === '2 done' &&
+      rowDone.stored.join('|') === 'true|true|false|false' &&
+      rowDone.hash === doneHash,
+    JSON.stringify(rowDone),
+  );
+
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  await page.click('#problemsBtn');
+  await idle();
+  const doneReload = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const rows = [...document.querySelectorAll('#problemList .problem')];
+    return {
+      collections: store?.items.length ?? 0,
+      done: rows.map((row) => row.classList.contains('is-done')),
+      progressText: document.getElementById('problemDoneCount').textContent,
+    };
+  });
+  check(
+    'done ticks persist across a reload without duplicating the collection',
+    doneReload.collections === 1 &&
+      doneReload.done.join('|') === 'true|true|false|false' &&
+      doneReload.progressText === '2 done',
+    JSON.stringify(doneReload),
+  );
+
+  await page.click('#problemList .problem:first-child .problem__open');
+  await idle();
+  await cardAction(page, 'editBtn');
+  await page.waitForSelector('#composer[open]');
+  await idle();
+  await page.click('#caption', { count: 3 });
+  await page.type('#caption', 'Edited after done');
+  await page.click('#savePin');
+  await idle();
+  const editedDone = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const pins = store?.items.find((entry) => entry.id === store.current)?.pins || [];
+    return {
+      caption: pins[0]?.caption,
+      done: pins[0]?.done === true,
+      others: pins.slice(1).map((pin) => Boolean(pin.done)),
+      pressed: document.getElementById('pinDoneBtn').getAttribute('aria-pressed'),
+    };
+  });
+  check(
+    'editing a checked pin keeps its done tick',
+    editedDone.caption === 'Edited after done' &&
+      editedDone.done &&
+      editedDone.others.join('|') === 'true|false|false' &&
+      editedDone.pressed === 'true',
+    JSON.stringify(editedDone),
+  );
+
+  await page.click('#pinDoneBtn');
+  await idle();
+  await page.click('#pinDoneBtn');
+  await idle();
+  await page.click('#problemsBtn');
+  await idle();
+  await page.click('#clearDoneBtn');
+  await idle();
+  const clearedDone = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const pins = store?.items.find((entry) => entry.id === store.current)?.pins || [];
+    const rows = [...document.querySelectorAll('#problemList .problem')];
+    return {
+      listOpen: !document.getElementById('cardList').hidden,
+      rows: rows.length,
+      done: rows.map((row) => row.classList.contains('is-done')),
+      checked: rows.map((row) => row.querySelector('.problem__check').getAttribute('aria-checked')),
+      stored: pins.map((pin) => Boolean(pin.done)),
+      progressHidden: document.getElementById('problemProgress').hidden,
+      pressed: document.getElementById('pinDoneBtn').getAttribute('aria-pressed'),
+    };
+  });
+  check(
+    'Clear done resets every tick in the problems list',
+    clearedDone.listOpen &&
+      clearedDone.rows === 4 &&
+      clearedDone.done.every((done) => !done) &&
+      clearedDone.checked.every((checked) => checked === 'false') &&
+      clearedDone.stored.every((done) => !done) &&
+      clearedDone.progressHidden &&
+      clearedDone.pressed === 'false',
+    JSON.stringify(clearedDone),
+  );
 }

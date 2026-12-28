@@ -219,15 +219,24 @@ test('cleanPins keeps only valid saved pins', () => {
   assert.deepEqual(cleanPins('nope'), []);
 
   const cleaned = cleanPins([
-    { x: 0.2, y: 0.3, colour: 'wasp', number: '07', caption: 'hi' },
-    { x: 2, y: -1, colour: 'nope', number: '12345', caption: 'x'.repeat(200) },
+    { x: 0.2, y: 0.3, colour: 'wasp', number: '07', caption: 'hi', done: true },
+    { x: 2, y: -1, colour: 'nope', number: '12345', caption: 'x'.repeat(200), done: 'yes' },
     { x: 'bad', y: 0.1 },
     { x: 0.5, y: 0.5 },
   ]);
   assert.equal(cleaned.length, 3);
-  assert.deepEqual(cleaned[0], { x: 0.2, y: 0.3, colour: 'wasp', number: '07', caption: 'hi' });
+  assert.deepEqual(cleaned[0], { x: 0.2, y: 0.3, colour: 'wasp', number: '07', caption: 'hi', done: true });
   assert.deepEqual(cleaned[1], { x: 1, y: 0, colour: null, number: '1234', caption: 'x'.repeat(140) });
   assert.deepEqual(cleaned[2], { x: 0.5, y: 0.5, colour: null, number: '', caption: '' });
+});
+
+test('local done ticks stay out of shared links', () => {
+  const pin = { x: 0.5109, y: 0.4714, colour: 'murple', number: '24', caption: 'Nice crimp' };
+  const ticked = { ...pin, done: true };
+  assert.equal(boardHash([ticked], 0), boardHash([pin], 0), 'done does not change the link');
+  assert.equal(boardHash([ticked], 0), '#u=3xx,3my,o,Nice+crimp');
+  const decoded = readBoard(boardHash([ticked], 0));
+  assert.deepEqual(decoded, [pin], 'a link never carries done back');
 });
 
 test('cleanPins caps at 40 pins', () => {

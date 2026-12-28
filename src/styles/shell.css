@@ -868,6 +868,53 @@ dialog::backdrop {
   .filter-chip {
     height: 44px;
   }
+  .problem-clear {
+    min-height: 44px;
+  }
+  .problem {
+    gap: 2px;
+    padding: 0 8px 0 0;
+  }
+  .problem__check {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+  }
+  .problem__check::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    transform: translate(-50%, -50%);
+  }
+  .problem__check:hover::before {
+    border-color: var(--ink);
+  }
+  .problem__check[aria-checked="true"] {
+    border: 0;
+    background: transparent;
+  }
+  .problem__check[aria-checked="true"]::before {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+  .problem__check[aria-checked="true"]:hover::before {
+    background: var(--ink-soft);
+  }
+  .problem__check svg {
+    position: relative;
+    z-index: 1;
+  }
+  .problem__open {
+    min-height: 44px;
+  }
   .share-circuit-chip {
     height: 44px;
   }

@@ -141,6 +141,34 @@ export async function run(h) {
     JSON.stringify(refreshed),
   );
 
+  /* A local-only done tick still reaches the other tab, while the link on both
+     sticks to the shared pin fields. */
+  await other.bringToFront();
+  await other.click('#pinDoneBtn');
+  await page.waitForFunction(() => document.getElementById('pinDoneBtn').getAttribute('aria-pressed') === 'true', {
+    timeout: 4000,
+  });
+  const tickSynced = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const entry = store.items.find((item) => item.id === store.current);
+    return {
+      pressed: document.getElementById('pinDoneBtn').getAttribute('aria-pressed'),
+      stored: entry?.pins[0]?.done === true,
+      caption: document.getElementById('spotCaption').textContent,
+      toast: document.getElementById('toastText').textContent,
+      hash: location.hash,
+    };
+  });
+  check(
+    'a done tick in the other tab refreshes this board without touching its link',
+    tickSynced.pressed === 'true' &&
+      tickSynced.stored &&
+      tickSynced.caption === 'From other tab' &&
+      /another tab/.test(tickSynced.toast) &&
+      /^#p=3uw,3uw,4,From\+other\+tab(?:&|$)/.test(tickSynced.hash),
+    JSON.stringify(tickSynced),
+  );
+
   /* Deleting the collection in the other tab keeps this board on screen and
    detaches it, so the next edit saves it as a new collection. */
   await other.click('#savedBtn');

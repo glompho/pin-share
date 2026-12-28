@@ -205,6 +205,14 @@
   background: var(--paper-deep);
   color: var(--ink);
 }
+.card__done[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.card__done[aria-pressed="true"]:hover {
+  background: var(--ink-soft);
+  color: var(--on-dark);
+}
 .card__step svg {
   width: 14px;
   height: 14px;

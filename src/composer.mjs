@@ -234,6 +234,7 @@ export function submitPin(event) {
   if (!state.draft) return;
 
   const caption = els.caption.value.trim().slice(0, MAX_NOTE);
+  /** @type {Pin} */
   const pin = {
     x: state.draft.x,
     y: state.draft.y,
@@ -243,7 +244,9 @@ export function submitPin(event) {
   };
 
   const editingIndex = state.editingIndex;
-  const editing = editingIndex !== null && Boolean(state.pins[editingIndex]);
+  const previous = editingIndex !== null ? state.pins[editingIndex] : null;
+  const editing = Boolean(previous);
+  if (previous?.done) pin.done = true;
   clearEditingState();
   /* Saving does not reopen a card that was put away: the pin lands selected
      and the toast says so, which is the confirmation the card was giving. */
@@ -252,7 +255,7 @@ export function submitPin(event) {
   const look = lookFor(colourFor(pin.colour));
   const name = `${look.label}${pin.number ? ` ${pin.number}` : ''}`;
 
-  if (editing) {
+  if (editingIndex !== null && previous) {
     commit(`edit of ${name}`);
     state.pins[editingIndex] = pin;
     state.selected = editingIndex;

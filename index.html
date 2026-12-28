@@ -354,6 +354,14 @@ button:not(.pin):not(:disabled):active {
   background: var(--paper-deep);
   color: var(--ink);
 }
+.card__done[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.card__done[aria-pressed="true"]:hover {
+  background: var(--ink-soft);
+  color: var(--on-dark);
+}
 .card__step svg {
   width: 14px;
   height: 14px;
@@ -990,16 +998,45 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   list-style: none;
 }
 
+.problem-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 3px 0 5px;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.problem-clear {
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.problem-clear:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
 .problem {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 7px 9px;
-  border: 0;
+  padding: 5px 9px 5px 7px;
   border-radius: var(--radius);
-  background: transparent;
-  text-align: left;
 }
 
 .problem:hover {
@@ -1008,6 +1045,54 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 .problem.is-selected {
   background: var(--sunken);
   box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.problem__check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: transparent;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.problem__check:hover {
+  border-color: var(--ink);
+}
+.problem__check svg {
+  width: 12px;
+  height: 12px;
+}
+.problem__check[aria-checked="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.problem__check[aria-checked="true"]:hover {
+  background: var(--ink-soft);
+}
+
+.problem__open {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.problem.is-done .problem__title {
+  color: var(--muted);
 }
 
 .problem__disc {
@@ -2744,6 +2829,53 @@ dialog::backdrop {
   .filter-chip {
     height: 44px;
   }
+  .problem-clear {
+    min-height: 44px;
+  }
+  .problem {
+    gap: 2px;
+    padding: 0 8px 0 0;
+  }
+  .problem__check {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+  }
+  .problem__check::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    transform: translate(-50%, -50%);
+  }
+  .problem__check:hover::before {
+    border-color: var(--ink);
+  }
+  .problem__check[aria-checked="true"] {
+    border: 0;
+    background: transparent;
+  }
+  .problem__check[aria-checked="true"]::before {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+  .problem__check[aria-checked="true"]:hover::before {
+    background: var(--ink-soft);
+  }
+  .problem__check svg {
+    position: relative;
+    z-index: 1;
+  }
+  .problem__open {
+    min-height: 44px;
+  }
   .share-circuit-chip {
     height: 44px;
   }
@@ -2961,6 +3093,9 @@ dialog::backdrop {
         <button class="card__step" id="nextPin" type="button" aria-label="Next pin" title="Next pin">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </button>
+        <button class="card__step card__done" id="pinDoneBtn" type="button" aria-label="Mark pin done" aria-pressed="false" title="Mark pin done" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.7-5.1"/></svg>
+        </button>
         <button class="card__step card__menu-btn" id="cardMenuBtn" type="button" aria-label="Pin actions" title="Pin actions" aria-haspopup="true" aria-expanded="false" aria-controls="cardMenu">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
         </button>
@@ -2979,6 +3114,10 @@ dialog::backdrop {
     </div>
 
     <div class="circuit-filter" id="circuitFilter" role="group" aria-label="Filter problems by circuit" hidden></div>
+    <div class="problem-progress" id="problemProgress" hidden>
+      <span id="problemDoneCount"></span>
+      <button type="button" class="problem-clear" id="clearDoneBtn">Clear done</button>
+    </div>
 
     <div class="card__details" id="cardDetails">
       <p class="card__note" id="spotCaption" hidden></p>
@@ -3351,20 +3490,22 @@ dialog::backdrop {
     for (const raw of value.slice(0, MAX_PINS)) {
       if (!raw || typeof raw !== "object") continue;
       const candidate = (
-        /** @type {{ x?: unknown, y?: unknown, colour?: unknown, number?: unknown, caption?: unknown }} */
+        /** @type {{ x?: unknown, y?: unknown, colour?: unknown, number?: unknown, caption?: unknown, done?: unknown }} */
         raw
       );
       const x = Number(candidate.x);
       const y = Number(candidate.y);
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       const colour = colourFor(candidate.colour || "");
-      pins.push({
+      const pin = {
         x: clamp01(x),
         y: clamp01(y),
         colour: colour ? colour.id : null,
         number: cleanNumber(candidate.number || ""),
         caption: String(candidate.caption || "").slice(0, MAX_NOTE)
-      });
+      };
+      if (candidate.done === true) pin.done = true;
+      pins.push(pin);
     }
     return pins;
   }
@@ -3664,6 +3805,7 @@ dialog::backdrop {
     pinPos: $("pinPos"),
     prevPin: $("prevPin"),
     nextPin: $("nextPin"),
+    pinDoneBtn: $("pinDoneBtn"),
     labelsBtn: $("labelsBtn"),
     labelsText: $("labelsText"),
     pinSizeBtn: $("pinSizeBtn"),
@@ -3678,6 +3820,9 @@ dialog::backdrop {
     pickCancel: $("pickCancel"),
     pickSnap: $("snapBtn"),
     problemList: $("problemList"),
+    problemProgress: $("problemProgress"),
+    problemDoneCount: $("problemDoneCount"),
+    clearDoneBtn: $("clearDoneBtn"),
     collections: $("collections"),
     collectionList: $("collectionList"),
     collectionsEmpty: $("collectionsEmpty"),
@@ -3735,7 +3880,7 @@ dialog::backdrop {
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var state = {
     pins: [],
-    // [{ x, y, colour, number, caption }]
+    // [{ x, y, colour, number, caption, done? }]
     selected: null,
     // index into pins
     pulsedPin: null,
@@ -4404,6 +4549,13 @@ ${boardHash(entry.pins, 0)}`;
     return true;
   }
   var sameBoard = (a, b) => a.length === b.length && boardHash(a, 0) === boardHash(b, 0);
+  function sameBoardState(a, b) {
+    if (a.length !== b.length) return false;
+    return a.every((pin, index) => {
+      const other = b[index];
+      return pin.x === other.x && pin.y === other.y && (pin.colour ?? null) === (other.colour ?? null) && pin.number === other.number && pin.caption === other.caption && Boolean(pin.done) === Boolean(other.done);
+    });
+  }
 
   // src/runtime.mjs
   var hooks = {};
@@ -4660,6 +4812,15 @@ ${boardHash(entry.pins, 0)}`;
     els.cardList.hidden = state.cardView !== "list";
     const listing = state.cardView === "list";
     els.circuitFilter.hidden = !listing;
+    els.problemProgress.hidden = !listing;
+    els.pinDoneBtn.hidden = listing || !hasSelection;
+    if (hasSelection && state.selected !== null) {
+      const done = Boolean(state.pins[state.selected]?.done);
+      els.pinDoneBtn.setAttribute("aria-pressed", String(done));
+      const doneLabel = done ? "Mark pin not done" : "Mark pin done";
+      els.pinDoneBtn.setAttribute("aria-label", doneLabel);
+      els.pinDoneBtn.title = doneLabel;
+    }
     els.problemsBtn.setAttribute("aria-pressed", String(listing));
     els.problemsBtn.setAttribute("aria-label", `All problems (${state.pins.length})`);
     els.problemsBtn.title = listing ? "Back to pin details" : "All problems";
@@ -4671,6 +4832,7 @@ ${boardHash(entry.pins, 0)}`;
     document.body.classList.toggle("is-picking", state.picking);
     els.pickbar.hidden = !state.picking || state.composing;
     if (listing) {
+      renderProblemProgress();
       renderCircuitFilter();
       renderProblems();
     }
@@ -4847,16 +5009,54 @@ ${boardHash(entry.pins, 0)}`;
     for (const chip of chips.values()) addChip(chip.key, chip.label, chip.bg, chip.count);
     els.circuitFilter.replaceChildren(frag);
   }
+  function togglePinDone(index) {
+    const pin = state.pins[index];
+    if (!pin) return;
+    if (pin.done) delete pin.done;
+    else pin.done = true;
+    saveCurrentCollection();
+    render();
+  }
+  function clearDonePins() {
+    let changed = false;
+    for (const pin of state.pins) {
+      if (!pin.done) continue;
+      delete pin.done;
+      changed = true;
+    }
+    if (!changed) return;
+    saveCurrentCollection();
+    render();
+  }
+  function renderProblemProgress() {
+    const done = state.pins.filter((pin) => pin.done).length;
+    els.problemProgress.hidden = done === 0;
+    els.problemDoneCount.textContent = done === 0 ? "" : `${done} done`;
+  }
+  var DONE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
   function renderProblems() {
     const frag = document.createDocumentFragment();
     state.pins.forEach((pin, index) => {
       if (state.circuitFilter && circuitKey(pin.colour) !== state.circuitFilter) return;
       const look = lookFor(colourFor(pin.colour));
       const area = cap(nearestArea(pin.x, pin.y));
+      const titleText = pin.number ? `${look.label} ${pin.number}` : look.label;
       const item = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `problem${index === state.selected ? " is-selected" : ""}`;
+      item.className = `problem${index === state.selected ? " is-selected" : ""}${pin.done ? " is-done" : ""}`;
+      const check = document.createElement("button");
+      check.type = "button";
+      check.className = "problem__check";
+      check.setAttribute("role", "checkbox");
+      check.setAttribute("aria-checked", String(Boolean(pin.done)));
+      check.setAttribute("aria-label", `${pin.done ? "Mark not done" : "Mark done"}: ${titleText}`);
+      check.innerHTML = DONE_SVG;
+      check.addEventListener("click", (event) => {
+        event.stopPropagation();
+        togglePinDone(index);
+      });
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "problem__open";
       const disc = document.createElement("span");
       disc.className = "problem__disc";
       disc.style.setProperty("--pin-bg", look.bg);
@@ -4864,14 +5064,14 @@ ${boardHash(entry.pins, 0)}`;
       body.className = "problem__body";
       const title = document.createElement("span");
       title.className = "problem__title";
-      title.textContent = pin.number ? `${look.label} ${pin.number}` : look.label;
+      title.textContent = titleText;
       const areaEl = document.createElement("span");
       areaEl.className = "problem__area";
       areaEl.textContent = area;
       body.append(title, areaEl);
-      button.append(disc, body);
-      button.addEventListener("click", () => selectPin(index, { focus: true }));
-      item.append(button);
+      open.append(disc, body);
+      open.addEventListener("click", () => selectPin(index, { focus: true }));
+      item.append(check, open);
       frag.append(item);
     });
     els.problemList.replaceChildren(frag);
@@ -7292,7 +7492,7 @@ ${qrMarkup}
     if (state.collectionId === null) {
       const away = state.detached;
       const back = away ? collectionById(store, away.id) : null;
-      if (away && back && away.print === boardHash(state.pins, 0) && sameBoard(back.pins, state.pins)) {
+      if (away && back && away.print === boardHash(state.pins, 0) && sameBoardState(back.pins, state.pins)) {
         state.collectionId = back.id;
         state.pendingCollectionName = "";
         state.detached = null;
@@ -7315,7 +7515,7 @@ ${qrMarkup}
       return;
     }
     state.detached = null;
-    if (sameBoard(entry.pins, state.pins)) {
+    if (sameBoardState(entry.pins, state.pins)) {
       renderBoardNote();
       return;
     }
@@ -8063,7 +8263,7 @@ ${qrMarkup}
   }
   function remoteCopyContext() {
     const remote = remotePending && state.collectionId !== null ? collectionById(readCollections(), state.collectionId) : null;
-    const separateCopy = Boolean(remote && !sameBoard(remote.pins, state.pins));
+    const separateCopy = Boolean(remote && !sameBoardState(remote.pins, state.pins));
     if (remotePending) remotePending = false;
     return { remote, separateCopy };
   }
@@ -8606,12 +8806,14 @@ ${qrMarkup}
       caption
     };
     const editingIndex = state.editingIndex;
-    const editing = editingIndex !== null && Boolean(state.pins[editingIndex]);
+    const previous = editingIndex !== null ? state.pins[editingIndex] : null;
+    const editing = Boolean(previous);
+    if (previous?.done) pin.done = true;
     clearEditingState();
     const { remote, separateCopy } = remoteCopyContext();
     const look = lookFor(colourFor(pin.colour));
     const name = `${look.label}${pin.number ? ` ${pin.number}` : ""}`;
-    if (editing) {
+    if (editingIndex !== null && previous) {
       commit(`edit of ${name}`);
       state.pins[editingIndex] = pin;
       state.selected = editingIndex;
@@ -8866,6 +9068,10 @@ ${qrMarkup}
     els.problemsBtn.addEventListener("click", toggleProblems);
     els.prevPin.addEventListener("click", () => stepPin(-1));
     els.nextPin.addEventListener("click", () => stepPin(1));
+    els.pinDoneBtn.addEventListener("click", () => {
+      if (state.selected !== null) togglePinDone(state.selected);
+    });
+    els.clearDoneBtn.addEventListener("click", clearDonePins);
     els.savedBtn.addEventListener("click", openCollections);
     els.collectionsUndo.addEventListener("click", undoDeleteCollection);
     for (const button of document.querySelectorAll("[data-collections-close]")) {

@@ -23,12 +23,14 @@ Everywhere except the URL, a pin is an object:
 | `colour` | Circuit id string (below), or `null` for Off-piste. |
 | `number` | Digits only, at most 4, or `''` (leading zeros kept). |
 | `caption` | Note text, at most `MAX_NOTE = 140` characters. |
+| `done` | Optional local-only boolean; only stored as `true` on saved/exported pins. Never read or written by the URL codec, posters, QR codes or the share card. |
 
 `cleanPins()` (used for saved collections and import files) is defensive: it
 takes the first `MAX_PINS` raw array entries, skips non-objects and entries whose
-`Number(x)` / `Number(y)` is not finite, clamps coordinates to `0–1`, maps
+`Number(x)` / `Number(y)` is not finite, clamps coordinates to `0-1`, maps
 unknown/empty colours to `null`, strips non-digits and caps the number at 4
-characters, and caps the caption at 140 characters. Area names and marker/bubble
+characters, caps the caption at 140 characters, and keeps `done: true` only when
+it is exactly `true` (any other value is dropped). Area names and marker/bubble
 positions are derived or visual only and are never stored.
 
 ## URL hash
@@ -72,6 +74,8 @@ https://glompho.github.io/pin-share/#u=3xx,3my,o,Nice+crimp&g=2e4,4s8,,The+good+
   fractions, signs and whitespace do not parse in the section format.
 - A tuple with fewer than 2 fields, or invalid coordinates, is skipped. Missing `#`, an
   empty hash, or unrelated hash content yields `[]`.
+- Local `done` ticks are never part of a link: `boardHash()` ignores them and
+  `readBoard()` returns pins without `done`.
 - The note is URL-encoded with `encodeField()` and decoded with `decodeField()`.
   `encodeField(value)` is `encodeURIComponent(String(value))` with `%20` changed
   to `+`; `decodeField(value)` changes `+` back to `%20`, then decodes. A
@@ -180,6 +184,11 @@ surfaced in the UI as an unsaved warning.
 - Optional fields: `importedFrom` (non-empty string, capped at 80) and
   `importedVersion` (non-empty string, capped at 16). They mark imported copies
   and let a repeat import recognise its own source.
+- A pin may also carry `"done": true` for a local done tick. It survives
+  reloads, editing, moving, duplicate and export/import in the collection store;
+  it is omitted when not done and is never used for link identity or merge
+  comparisons (`boardHash` ignores it, so differing ticks alone do not make an
+  imported collection count as a changed version).
 
 New collections are unshifted to the front with a generated `c...` id, unique
 name (a duplicate becomes `Name 2`, etc., capped at 40), and both timestamps set
@@ -234,6 +243,8 @@ by **Export everything**, which downloads a file named pin-share-all.json:
   `selected` is the current selection index or `null`.
 - `prefs` contains `labels` (boolean) and `pinMode` (`'pin'`, `'dot'` or
   `'tiny'`).
+- Pins in `collections` and `board` keep their local `"done": true` ticks when
+  present; a tick is never added to a shared URL.
 - Exports do not include display preferences from the other keys or any
   derived/visual state.
 

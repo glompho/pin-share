@@ -6,17 +6,13 @@ implementation notes in [GUIDE.md](../GUIDE.md).
 
 ## Worth picking up next
 
-Nothing is queued here right now. The share-card ideas — QR codes, shorter
-section/base36 links with live length feedback, and the circuit summary/filter —
-are implemented.
+Nothing is queued here right now. The share-card ideas - QR codes, shorter
+section/base36 links with live length feedback, and the circuit summary/filter -
+and session check-off (local done ticks) are implemented.
 
 ## Saved for later
 
-- **Session check-off** — let pins be marked as done/tried during a session.
-  - Keep it local to the collection (not in the shared link), with a subtle tick
-    in the card and list.
-  - Storage shape, clearing a check, and what happens when a collection is
-    deleted or duplicated can be decided when this is picked up.
+Nothing is parked here right now.
 
 ## Deliberately not doing
 

@@ -85,6 +85,23 @@ test('an exported payload parses back into collections, board and prefs', () => 
   assert.deepEqual(parsed.prefs, { labels: false, pinMode: 'tiny' });
 });
 
+test('exported and imported pins keep local done ticks', () => {
+  const ticked = { ...pin(), done: true };
+  const payload = exportPayload({
+    store: { current: 'a', items: [{ ...collection(), pins: [ticked] }] },
+    pins: [ticked],
+    selected: 0,
+    labels: true,
+    pinMode: 'pin',
+  });
+  assert.deepEqual(payload.board, [ticked]);
+  assert.deepEqual(payload.collections[0]?.pins, [ticked]);
+  const parsed = parseImportFile(JSON.parse(JSON.stringify(payload)));
+  assert.deepEqual(parsed.pins, [ticked]);
+  const incoming = /** @type {{ pins?: unknown }} */ (parsed.incoming[0]);
+  assert.deepEqual(incoming.pins, [ticked]);
+});
+
 test('describeImport reports each merge result and board note consistently', () => {
   const empty = { added: 0, copied: 0, identical: 0, skippedFull: 0, skippedInvalid: 0 };
   assert.equal(describeImport(empty), 'Nothing to import.');

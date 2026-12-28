@@ -98,8 +98,8 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 
 State lives in one `state` object in `src/core.mjs`:
 
-- `pins` — `{ x, y, colour, number, caption }[]`, with `x`/`y` normalized
-  0–1 on the plan.
+- `pins` - `{ x, y, colour, number, caption, done? }[]`, with `x`/`y` normalized
+  0-1 on the plan. `done` is local-only and never encoded in links or posters.
 - `selected` — index into `pins`, or `null`.
 - `collectionId` — the saved collection this tab is editing (may be `null` for an
   unsaved link follow-up, with `pendingCollectionName` carrying the name).
@@ -115,7 +115,7 @@ State lives in one `state` object in `src/core.mjs`:
 `render()` in `src/runtime.mjs` is the central redraw. It closes an open card menu,
 redraws markers and the card, decides which single bottom-left panel is showing
 (card, board note or picking bar), refreshes buttons/titles, draws the circuit
-filter chips when the problems list is open, and updates the mobile chrome
+filter chips and done progress when the problems list is open, and updates the mobile chrome
 height. Not every change goes through `render()`: `setPinMode`,
 `setSnap`, labels, zoom and menu toggles update directly. When adding a new
 piece of state, check whether it needs a line in `render()` and in every reset
@@ -160,7 +160,15 @@ Call it whenever either input changes.
 
 The pin counter/pin position button toggles the problems list in place of the
 pin details; on phones the card has just whole or tucked-away states (no
-intermediate peek state). The empty board shows one prompt only: the board note
+intermediate peek state). Problems-list rows put a checkbox button before the
+open button; `togglePinDone(index)` in `runtime.mjs` toggles the pin's local
+`done` flag, saves the collection and redraws without selecting the pin,
+writing the hash or committing history. The selected pin's `#pinDoneBtn` in the
+card header toggles the same flag (hidden while the list is open). While any
+pin is done, `renderProblemProgress()` shows the count and **Clear done** above
+the rows; `clearDonePins()` resets every tick in the current collection. Coarse
+pointers make the row check, open button and Clear done 44px targets in
+`shell.css`. The empty board shows one prompt only: the board note
 in the bottom-left (the old centered `.plan-hint` was removed intentionally).
 Its title is a button that renames the current collection in place (naming a
 fresh board creates its collection), and it shows the collection's creation
@@ -194,11 +202,19 @@ link, 40-character collection names, 140-character notes.
 Other invariants:
 
 - Tabs follow their own `collectionId`, not the shared `current` pointer.
-  Storage events call `syncFromOtherTab()`. If the collection changes while a
-  composer or picking is open, `remotePending` holds the refresh. Saving after
-  a remote change uses `remoteCopyContext()` + `saveBoardEdit()` to keep both
-  versions as a `... copy` collection; a failed write shows the warning dot and
-  a `Not saved` toast.
+  Storage events call `syncFromOtherTab()`. `sameBoard` ignores local done ticks
+  for link identity; `sameBoardState()` compares full pin data including ticks
+  so tick-only saves from another tab refresh too. If the collection changes
+  while a composer or picking is open, `remotePending` holds the refresh.
+  Saving after a remote change uses `remoteCopyContext()` + `saveBoardEdit()`
+  to keep both versions as a `... copy` collection; a failed write shows the
+  warning dot and a `Not saved` toast.
+- `done` lives on each saved pin in `pinboard.collections.v1`: cleanPins keeps
+  only `done === true`, edit copies it through the composer, move spreads the
+  old pin, and delete/undo, duplicate and JSON export/import carry pins
+  naturally. Links, share links, posters, QR codes and Print / PDF ignore it.
+  Import merge identity still compares shared pin content with `boardHash`, so
+  differing local ticks alone do not create an imported copy.
 - Legacy compatibility: old `.sets` import shape still reads; the exported file
   still has a `board` property; legacy `pinboard.saved.v1` migrates once. Do not
   rename storage keys or the export `board` field casually.
@@ -239,8 +255,9 @@ Interaction rules that are easy to break:
 - Focus rings use accent; primary/orange and dark picking-bar surfaces override
   the focus colour so the ring stays visible.
 - Phones get 44px effective touch targets on card header controls, the tools
-  row, the toast's Undo action and the picking bar's Snap/Cancel buttons
-  through transparent `::before` hit areas, with gaps adjusted so visuals do
+  row, the toast's Undo action, the picking bar's Snap/Cancel buttons and the
+  problems-list done check/open/Clear done controls through transparent
+  `::before` hit areas or thumb-sized boxes, with gaps adjusted so visuals do
   not grow. Check `@media (pointer: coarse)` before adding pseudo-elements to
   those buttons.
   Phone chrome, the composer, the Share & save sheet and the map's fit/pan
@@ -316,6 +333,11 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
 - **New pin action/menu item:** template button + `els` entry + `render()`
   hidden state + listener + pick/composer branch + undo label/toast + CSS if
   needed + tests and README.
+- **Done-tick changes:** keep ticks on saved pins only; `boardHash`/links,
+  posters and share exports must ignore `done`, while edit/move/duplicate,
+  export/import and cross-tab sync preserve it. Browser checks live in
+  `markers.mjs`, `sync.mjs` and `mobile.mjs`; format details are in
+  `docs/data-formats.md`.
 - **New persisted field:** add to `cleanCollection` with a migration/fallback,
   set on create, preserve on save/rename/restore/import/copy, use in UI, update
   export naturally via `store.items`, add unit + browser check.

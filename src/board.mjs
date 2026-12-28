@@ -356,18 +356,23 @@ export function cleanPins(value) {
   for (const raw of value.slice(0, MAX_PINS)) {
     if (!raw || typeof raw !== 'object') continue;
     const candidate =
-      /** @type {{ x?: unknown, y?: unknown, colour?: unknown, number?: unknown, caption?: unknown }} */ (raw);
+      /** @type {{ x?: unknown, y?: unknown, colour?: unknown, number?: unknown, caption?: unknown, done?: unknown }} */ (
+        raw
+      );
     const x = Number(candidate.x);
     const y = Number(candidate.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     const colour = colourFor(candidate.colour || '');
-    pins.push({
+    /** @type {Pin} */
+    const pin = {
       x: clamp01(x),
       y: clamp01(y),
       colour: colour ? colour.id : null,
       number: cleanNumber(candidate.number || ''),
       caption: String(candidate.caption || '').slice(0, MAX_NOTE),
-    });
+    };
+    if (candidate.done === true) pin.done = true;
+    pins.push(pin);
   }
   return pins;
 }

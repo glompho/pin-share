@@ -8,6 +8,7 @@
  * @property {string|null} colour Circuit id, or null for Off-piste
  * @property {string} number Digits, or empty
  * @property {string} caption Note text, capped at MAX_NOTE
+ * @property {boolean} [done] Local-only session check-off (never in a shared link)
  */
 
 /**
@@ -129,6 +130,7 @@
  * @property {HTMLSpanElement} pinPos
  * @property {HTMLButtonElement} prevPin
  * @property {HTMLButtonElement} nextPin
+ * @property {HTMLButtonElement} pinDoneBtn
  * @property {HTMLButtonElement} labelsBtn
  * @property {HTMLSpanElement} labelsText
  * @property {HTMLButtonElement} pinSizeBtn
@@ -143,6 +145,9 @@
  * @property {HTMLButtonElement} pickCancel
  * @property {HTMLButtonElement} pickSnap
  * @property {HTMLUListElement} problemList
+ * @property {HTMLDivElement} problemProgress
+ * @property {HTMLSpanElement} problemDoneCount
+ * @property {HTMLButtonElement} clearDoneBtn
  * @property {HTMLDialogElement} collections
  * @property {HTMLUListElement} collectionList
  * @property {HTMLParagraphElement} collectionsEmpty

@@ -75,6 +75,7 @@ import {
   applyPinMode,
   centreOn,
   clampPan,
+  clearDonePins,
   closeCardMenu,
   closeProblems,
   cyclePinMode,
@@ -97,6 +98,7 @@ import {
   setSnap,
   stepPin,
   toggleCardMenu,
+  togglePinDone,
   toggleProblems,
   updateChromeVar,
   zoomAt,
@@ -338,6 +340,10 @@ export function bind() {
   els.problemsBtn.addEventListener('click', toggleProblems);
   els.prevPin.addEventListener('click', () => stepPin(-1));
   els.nextPin.addEventListener('click', () => stepPin(1));
+  els.pinDoneBtn.addEventListener('click', () => {
+    if (state.selected !== null) togglePinDone(state.selected);
+  });
+  els.clearDoneBtn.addEventListener('click', clearDonePins);
 
   els.savedBtn.addEventListener('click', openCollections);
   els.collectionsUndo.addEventListener('click', undoDeleteCollection);

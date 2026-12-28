@@ -649,6 +649,41 @@ export async function run(h) {
   const undoRestored = await page.evaluate(() => document.querySelectorAll('.pin').length);
   check('mobile → tapping the toast Undo puts the pin back', undoRestored === 2, String(undoRestored));
 
+  /* Done ticks live in the problems list on a phone too; the whole tick and
+     Clear done button should be thumb-sized, not the compact desktop squares. */
+  await page.click('#problemsBtn');
+  await idle();
+  await page.click('#problemList .problem:first-child .problem__check');
+  await idle();
+  const doneTouch = await page.evaluate(() => {
+    const box = (el) => {
+      const r = el.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height) };
+    };
+    return {
+      check: box(document.querySelector('#problemList .problem__check')),
+      open: box(document.querySelector('#problemList .problem__open')),
+      clear: box(document.getElementById('clearDoneBtn')),
+      done: document.querySelectorAll('#problemList .problem.is-done').length,
+      progressShown: getComputedStyle(document.getElementById('problemProgress')).display !== 'none',
+    };
+  });
+  check(
+    'mobile → the problems-list done controls reach a 44px touch target',
+    doneTouch.check.w >= 44 &&
+      doneTouch.check.h >= 44 &&
+      doneTouch.open.h >= 44 &&
+      doneTouch.clear.w >= 44 &&
+      doneTouch.clear.h >= 44 &&
+      doneTouch.done === 1 &&
+      doneTouch.progressShown,
+    JSON.stringify(doneTouch),
+  );
+  await page.click('#clearDoneBtn');
+  await idle();
+  await page.click('#problemsBtn');
+  await idle();
+
   /* The collections dialog is a list to choose from, so on a phone it stays a
    centred card; only the composer docks to the bottom edge, where the keyboard
    is. */

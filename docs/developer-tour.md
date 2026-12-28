@@ -38,8 +38,10 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
 
 ## Glossary
 
-- **Pin** — one spot on the plan: `{ x, y, colour, number, caption }`, with
-  `x`/`y` normalised `0–1`. Stored in collections and links.
+- **Pin** - one spot on the plan: `{ x, y, colour, number, caption, done? }`,
+  with `x`/`y` normalised `0-1`. Stored in collections and links; the optional
+  `done` tick is local to a saved collection and never travels in a link.
+  Links ignore `done`.
 - **Collection** — a named set of pins saved in this browser. The UI says
   *collection*; internal names such as `board.mjs` and `boardHash` are legacy.
 - **Circuit / colour** — one of the Works circuit ids (`blue`, `green`,
@@ -57,7 +59,11 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
 - **Board note** — the bottom-left margin panel shown when nothing is selected;
   it names the current collection and offers **Drop a pin** / **Add pin**.
 - **Pin card** — the card for the selected pin: details, or the list of all
-  pins, with **‹ / ›** navigation and the **⋯** menu (Delete, Move, Edit).
+  pins, with **‹ / ›** navigation, a done-tick button, and the **⋯** menu
+  (Delete, Move, Edit).
+- **Done tick** — local progress on a saved pin: the card header check or the
+  checkbox beside a problems-list row toggles `done`, the list shows the count
+  and **Clear done**, and ticks never appear in links or share output.
 - **Composer** — the dialog/sheet where a pin's note, circuit and number are
   entered or edited.
 - **Picking** — placement mode: the plan dims, existing pins stop taking
