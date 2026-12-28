@@ -34,6 +34,7 @@ export const els = {
   cardTitle: $('spotTitle'),
   cardArea: $('spotArea'),
   cardNote: $('spotCaption'),
+  circuitFilter: $('circuitFilter'),
   cardMenu: $('cardMenu'),
   cardMenuBtn: $('cardMenuBtn'),
   boardNote: $('boardNote'),
@@ -142,7 +143,15 @@ export const state = {
   pinMode: 'pin',
   moving: false,
   editingIndex: null,
+  circuitFilter: null,
 };
+
+/**
+ * Stable key for grouping/filtering pins by circuit; off-piste is its own key.
+ * @param {string|null} colour
+ * @returns {string}
+ */
+export const circuitKey = (colour) => colour || 'off-piste';
 
 /**
  * @param {number} v
@@ -203,6 +212,7 @@ export function resetLoadedBoardState() {
   state.cardView = 'details';
   state.pendingCollectionName = '';
   state.detached = null;
+  state.circuitFilter = null;
 }
 
 /**

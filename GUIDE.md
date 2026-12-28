@@ -110,11 +110,13 @@ State lives in one `state` object in `src/core.mjs`:
 - `composing` / `draft` — the composer dialog's state for a new or edited pin.
 - `pinMode` — `'pin'` (full), `'dot'` or `'tiny'`.
 - `labels`, `snap`, `zoom`, `tx`, `ty` — view preferences and camera.
+- `circuitFilter` — active circuit chip key in the problems list, or `null` for All.
 
 `render()` in `src/runtime.mjs` is the central redraw. It closes an open card menu,
 redraws markers and the card, decides which single bottom-left panel is showing
-(card, board note or picking bar), refreshes buttons/titles, and updates the
-mobile chrome height. Not every change goes through `render()`: `setPinMode`,
+(card, board note or picking bar), refreshes buttons/titles, draws the circuit
+filter chips when the problems list is open, and updates the mobile chrome
+height. Not every change goes through `render()`: `setPinMode`,
 `setSnap`, labels, zoom and menu toggles update directly. When adding a new
 piece of state, check whether it needs a line in `render()` and in every reset
 path (undo, import, collection switch, hash change, composer close).

@@ -1,5 +1,16 @@
 import { colourFor } from './board.mjs';
-import { cap, clamp, els, lookFor, mobileQuery, nearestArea, reduceMotion, state, writeHash } from './core.mjs';
+import {
+  cap,
+  circuitKey,
+  clamp,
+  els,
+  lookFor,
+  mobileQuery,
+  nearestArea,
+  reduceMotion,
+  state,
+  writeHash,
+} from './core.mjs';
 import { toast } from './feedback.mjs';
 import {
   boardTitle,
@@ -332,6 +343,9 @@ export function panelStates() {
 }
 
 export function render() {
+  if (state.circuitFilter && !state.pins.some((pin) => circuitKey(pin.colour) === state.circuitFilter)) {
+    state.circuitFilter = null;
+  }
   /* Any redraw changes what the menu was opened over: close it first. */
   if (!els.cardMenu.hidden) closeCardMenu();
   hooks.renderMarkers?.();
@@ -362,6 +376,7 @@ export function render() {
   els.cardDetails.hidden = state.cardView !== 'details';
   els.cardList.hidden = state.cardView !== 'list';
   const listing = state.cardView === 'list';
+  els.circuitFilter.hidden = !listing;
   els.problemsBtn.setAttribute('aria-pressed', String(listing));
   els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
   els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
@@ -374,7 +389,10 @@ export function render() {
   document.body.classList.toggle('is-picking', state.picking);
   els.pickbar.hidden = !state.picking || state.composing;
 
-  if (state.cardView === 'list') renderProblems();
+  if (listing) {
+    renderCircuitFilter();
+    renderProblems();
+  }
   els.markers.classList.toggle('markers--dense', state.pins.length > 8);
 
   if (state.pins.length > 1) {
@@ -533,9 +551,73 @@ export function deleteSelected() {
   });
 }
 
+/**
+ * Toggle or clear the problems-list circuit filter. Selecting another
+ * circuit replaces it; passing null or the active key shows every pin again.
+ *
+ * @param {string|null} filter
+ * @returns {void}
+ */
+export function setCircuitFilter(filter) {
+  const next = filter && state.pins.some((pin) => circuitKey(pin.colour) === filter) ? filter : null;
+  if (state.circuitFilter === next) return;
+  state.circuitFilter = next;
+  render();
+}
+
+export function renderCircuitFilter() {
+  /** @type {Map<string, { key: string, label: string, bg: string, count: number }>} */
+  const chips = new Map();
+  for (const pin of state.pins) {
+    const key = circuitKey(pin.colour);
+    const existing = chips.get(key);
+    if (existing) existing.count += 1;
+    else {
+      const look = lookFor(colourFor(pin.colour));
+      chips.set(key, { key, label: look.label, bg: look.bg, count: 1 });
+    }
+  }
+
+  const frag = document.createDocumentFragment();
+  /**
+   * @param {string|null} key
+   * @param {string} label
+   * @param {string} background
+   * @param {number} count
+   */
+  const addChip = (key, label, background, count) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'filter-chip';
+    button.dataset.filter = key ?? '';
+    const active = state.circuitFilter === key;
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-label', key === null ? `Show all pins (${count})` : `Show only ${label} pins (${count})`);
+    if (key !== null) {
+      const disc = document.createElement('span');
+      disc.className = 'filter-chip__disc';
+      disc.setAttribute('aria-hidden', 'true');
+      disc.style.setProperty('--pin-bg', background);
+      button.append(disc);
+    }
+    const text = document.createElement('span');
+    text.textContent = `${label} ${count}`;
+    button.append(text);
+    button.addEventListener('click', () => {
+      setCircuitFilter(key === null || key === state.circuitFilter ? null : key);
+    });
+    frag.append(button);
+  };
+
+  addChip(null, 'All', '', state.pins.length);
+  for (const chip of chips.values()) addChip(chip.key, chip.label, chip.bg, chip.count);
+  els.circuitFilter.replaceChildren(frag);
+}
+
 export function renderProblems() {
   const frag = document.createDocumentFragment();
   state.pins.forEach((pin, index) => {
+    if (state.circuitFilter && circuitKey(pin.colour) !== state.circuitFilter) return;
     const look = lookFor(colourFor(pin.colour));
     const area = cap(nearestArea(pin.x, pin.y));
     const item = document.createElement('li');

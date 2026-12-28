@@ -864,6 +864,10 @@ dialog::backdrop {
     padding: 12px 0;
     margin: -12px 0;
   }
+  /* Filter chips in the problems list grow to a thumb-sized row on touch. */
+  .filter-chip {
+    height: 44px;
+  }
   /* Share-card controls keep their compact look with a 44px tap area. */
   .share-tab,
   .share-notes__opt,

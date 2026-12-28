@@ -5,7 +5,7 @@
  * any order.
  */
 export async function run(h) {
-  const { page, url, shot, cardAction, begin, idle, check } = h;
+  const { page, url, shot, cardAction, begin, idle, check, resetBoard } = h;
 
   await begin({ snap: false });
 
@@ -356,4 +356,88 @@ export async function run(h) {
   check('delete → asks first', armedText === 'Delete?', armedText);
   check('delete → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
   check('delete → selection moves to a neighbour', Boolean(removed.title), removed.title);
+
+  /* circuit summary chips filter the list and dim other pins */
+  await resetBoard();
+  const filterBoard = '#u=3xx,3my,o,First;3h0,3uw,p,Second&g=2e4,4s8,7,Green+one&o=1jk,2bc,,Off+one';
+  await page.goto(`${url}${filterBoard}`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  await page.click('.pin');
+  await idle();
+  await page.click('#problemsBtn');
+  await idle();
+  const readFilter = () =>
+    page.evaluate(() => {
+      const active = document.querySelector('#circuitFilter .filter-chip[aria-pressed="true"]');
+      const out = [...document.querySelectorAll('.pin.is-filtered-out')];
+      return {
+        shown: !document.getElementById('circuitFilter').hidden,
+        chips: [...document.querySelectorAll('#circuitFilter .filter-chip')].map((chip) => ({
+          filter: chip.dataset.filter,
+          label: chip.textContent.trim(),
+          pressed: chip.getAttribute('aria-pressed'),
+        })),
+        rows: [...document.querySelectorAll('#problemList .problem__title')].map((row) => row.textContent),
+        matches: document.querySelectorAll('.pin.is-filter-match').length,
+        out: out.length,
+        active: active ? active.dataset.filter : '',
+        dimOpacity: out.length ? getComputedStyle(out[0]).opacity : '',
+        pinOpacity: [...document.querySelectorAll('.pin')].map((pin) => getComputedStyle(pin).opacity),
+      };
+    });
+  const filtersInitial = await readFilter();
+  check(
+    'the problems list shows a circuit summary with counts of pins',
+    filtersInitial.shown &&
+      filtersInitial.chips.map((chip) => chip.label).join('|') === 'All 4|Murple 2|Green 1|Off-piste 1' &&
+      filtersInitial.chips[0].pressed === 'true' &&
+      filtersInitial.chips.slice(1).every((chip) => chip.pressed === 'false') &&
+      filtersInitial.rows.join('|') === 'Murple 24|Murple 25|Green 7|Off-piste' &&
+      filtersInitial.matches === 0 &&
+      filtersInitial.out === 0,
+    JSON.stringify(filtersInitial),
+  );
+
+  await page.click('#circuitFilter [data-filter="murple"]');
+  await idle();
+  const murpleFilter = await readFilter();
+  check(
+    'tapping a circuit chip filters the list and dims the other pins on the map',
+    murpleFilter.active === 'murple' &&
+      murpleFilter.chips.find((chip) => chip.filter === 'murple')?.pressed === 'true' &&
+      murpleFilter.rows.join('|') === 'Murple 24|Murple 25' &&
+      murpleFilter.matches === 2 &&
+      murpleFilter.out === 2 &&
+      Number(murpleFilter.dimOpacity) > 0 &&
+      Number(murpleFilter.dimOpacity) < 1 &&
+      murpleFilter.pinOpacity.filter((opacity) => Number(opacity) === 1).length === 2,
+    JSON.stringify(murpleFilter),
+  );
+
+  await page.click('#circuitFilter [data-filter="green"]');
+  await idle();
+  const greenFilter = await readFilter();
+  check(
+    'another circuit chip replaces the active filter',
+    greenFilter.active === 'green' &&
+      greenFilter.rows.join('|') === 'Green 7' &&
+      greenFilter.matches === 1 &&
+      greenFilter.out === 3,
+    JSON.stringify(greenFilter),
+  );
+
+  await page.click('#circuitFilter [data-filter=""]');
+  await idle();
+  const clearedFilter = await readFilter();
+  check(
+    'All clears the circuit filter and brings every pin back',
+    clearedFilter.active === '' &&
+      clearedFilter.chips[0].pressed === 'true' &&
+      clearedFilter.rows.length === 4 &&
+      clearedFilter.matches === 0 &&
+      clearedFilter.out === 0 &&
+      clearedFilter.pinOpacity.every((opacity) => Number(opacity) === 1),
+    JSON.stringify(clearedFilter),
+  );
 }

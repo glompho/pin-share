@@ -6,14 +6,9 @@ implementation notes in [GUIDE.md](../GUIDE.md).
 
 ## Worth picking up next
 
-These came out of the share-card review and are the promising ones to reach for
-when there is room. None are implemented yet.
-
-1. **Circuit summary and filter**
-   - A compact summary of counts per circuit that can act as filter chips: tap a
-     circuit to highlight its pins, dim the rest, and filter the pin list.
-   - Most useful once a board has many pins and the list gets long.
-   - Likely touches `src/runtime.mjs`, `src/markers.mjs` and the card/list UI.
+Nothing is queued here right now. The share-card ideas — QR codes, shorter
+section/base36 links with live length feedback, and the circuit summary/filter —
+are implemented.
 
 ## Saved for later
 

@@ -634,6 +634,7 @@ export function bind() {
     if (els.composer.open) els.composer.close();
     if (els.collections.open) els.collections.close();
     state.cardView = 'details';
+    state.circuitFilter = null;
 
     const next = readBoard(location.hash);
     if (!next.length) {

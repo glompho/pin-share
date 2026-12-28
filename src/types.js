@@ -88,6 +88,7 @@
  * @property {'pin'|'dot'|'tiny'} pinMode
  * @property {boolean} moving
  * @property {number|null} editingIndex
+ * @property {string|null} circuitFilter
  */
 
 /**
@@ -107,6 +108,7 @@
  * @property {HTMLHeadingElement} cardTitle
  * @property {HTMLParagraphElement} cardArea
  * @property {HTMLParagraphElement} cardNote
+ * @property {HTMLDivElement} circuitFilter
  * @property {HTMLDivElement} cardMenu
  * @property {HTMLButtonElement} cardMenuBtn
  * @property {HTMLElement} boardNote

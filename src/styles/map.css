@@ -186,6 +186,12 @@ body.is-picking .viewport:active {
   opacity: 0.55;
   pointer-events: none;
 }
+.pin.is-filtered-out {
+  opacity: 0.2;
+}
+.pin.is-filtered-out.is-selected {
+  opacity: 0.55;
+}
 .pin--draft .pin__bubble {
   border-style: dashed;
 }
@@ -314,6 +320,53 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   display: none;
 }
 /* ------------------------------------------------------------ card list --- */
+.circuit-filter {
+  display: flex;
+  gap: 5px;
+  margin: 8px 0 3px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.filter-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.filter-chip:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.filter-chip[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.filter-chip__disc {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pin-bg, var(--ink-soft));
+  background-origin: border-box;
+  box-shadow: inset 0 0 0 1px rgba(var(--surface-rgb), 0.55);
+}
+
 .problem-list {
   display: flex;
   flex-direction: column;

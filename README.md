@@ -71,6 +71,9 @@ it offline after the first visit.
   own **Undo** in the sheet.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
+- **Circuit summary and filter** — the problems list starts with chips counting the pins in
+  each circuit, plus **All**. Tap a circuit to show only its pins in the list and dim the
+  other pins on the plan; tap another to switch, or tap the active chip / **All** to clear.
 - **Share & save** — **Share** on a saved collection opens its share card. Pick **PNG**,
   **SVG** or **Link**, then **With notes** or **Without notes**. Link previews the URL
   in the card with a scannable QR code — with notes or with the notes left out — and shares

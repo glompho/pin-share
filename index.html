@@ -794,6 +794,12 @@ body.is-picking .viewport:active {
   opacity: 0.55;
   pointer-events: none;
 }
+.pin.is-filtered-out {
+  opacity: 0.2;
+}
+.pin.is-filtered-out.is-selected {
+  opacity: 0.55;
+}
 .pin--draft .pin__bubble {
   border-style: dashed;
 }
@@ -922,6 +928,53 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   display: none;
 }
 /* ------------------------------------------------------------ card list --- */
+.circuit-filter {
+  display: flex;
+  gap: 5px;
+  margin: 8px 0 3px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.filter-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.filter-chip:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.filter-chip[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.filter-chip__disc {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pin-bg, var(--ink-soft));
+  background-origin: border-box;
+  box-shadow: inset 0 0 0 1px rgba(var(--surface-rgb), 0.55);
+}
+
 .problem-list {
   display: flex;
   flex-direction: column;
@@ -2571,6 +2624,10 @@ dialog::backdrop {
     padding: 12px 0;
     margin: -12px 0;
   }
+  /* Filter chips in the problems list grow to a thumb-sized row on touch. */
+  .filter-chip {
+    height: 44px;
+  }
   /* Share-card controls keep their compact look with a 44px tap area. */
   .share-tab,
   .share-notes__opt,
@@ -2752,6 +2809,8 @@ dialog::backdrop {
       <button type="button" class="card__menu-act" id="moveBtn">Move</button>
       <button type="button" class="card__menu-act" id="editBtn">Edit</button>
     </div>
+
+    <div class="circuit-filter" id="circuitFilter" role="group" aria-label="Filter problems by circuit" hidden></div>
 
     <div class="card__details" id="cardDetails">
       <p class="card__note" id="spotCaption" hidden></p>
@@ -3402,6 +3461,7 @@ dialog::backdrop {
     cardTitle: $("spotTitle"),
     cardArea: $("spotArea"),
     cardNote: $("spotCaption"),
+    circuitFilter: $("circuitFilter"),
     cardMenu: $("cardMenu"),
     cardMenuBtn: $("cardMenuBtn"),
     boardNote: $("boardNote"),
@@ -3513,8 +3573,10 @@ dialog::backdrop {
     cardView: "details",
     pinMode: "pin",
     moving: false,
-    editingIndex: null
+    editingIndex: null,
+    circuitFilter: null
   };
+  var circuitKey = (colour) => colour || "off-piste";
   var clamp = (v, min, max) => Math.min(max, Math.max(min, v));
   var SMALL_WORDS = /* @__PURE__ */ new Set(["of", "the", "and", "a", "an", "in", "on"]);
   var cap = (s) => s.split(" ").map((word, index) => index > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
@@ -3542,6 +3604,7 @@ dialog::backdrop {
     state.cardView = "details";
     state.pendingCollectionName = "";
     state.detached = null;
+    state.circuitFilter = null;
   }
   function nearestArea(x, y) {
     let best = AREAS[0];
@@ -4375,6 +4438,9 @@ ${boardHash(entry.pins, 0)}`;
     };
   }
   function render() {
+    if (state.circuitFilter && !state.pins.some((pin) => circuitKey(pin.colour) === state.circuitFilter)) {
+      state.circuitFilter = null;
+    }
     if (!els.cardMenu.hidden) closeCardMenu();
     hooks.renderMarkers?.();
     renderCard();
@@ -4404,6 +4470,7 @@ ${boardHash(entry.pins, 0)}`;
     els.cardDetails.hidden = state.cardView !== "details";
     els.cardList.hidden = state.cardView !== "list";
     const listing = state.cardView === "list";
+    els.circuitFilter.hidden = !listing;
     els.problemsBtn.setAttribute("aria-pressed", String(listing));
     els.problemsBtn.setAttribute("aria-label", `All problems (${state.pins.length})`);
     els.problemsBtn.title = listing ? "Back to pin details" : "All problems";
@@ -4414,7 +4481,10 @@ ${boardHash(entry.pins, 0)}`;
     els.deleteBtn.hidden = listing;
     document.body.classList.toggle("is-picking", state.picking);
     els.pickbar.hidden = !state.picking || state.composing;
-    if (state.cardView === "list") renderProblems();
+    if (listing) {
+      renderCircuitFilter();
+      renderProblems();
+    }
     els.markers.classList.toggle("markers--dense", state.pins.length > 8);
     if (state.pins.length > 1) {
       document.title = `${state.pins.length} pins \u2014 Works Pins`;
@@ -4543,9 +4613,55 @@ ${boardHash(entry.pins, 0)}`;
       }
     });
   }
+  function setCircuitFilter(filter) {
+    const next = filter && state.pins.some((pin) => circuitKey(pin.colour) === filter) ? filter : null;
+    if (state.circuitFilter === next) return;
+    state.circuitFilter = next;
+    render();
+  }
+  function renderCircuitFilter() {
+    const chips = /* @__PURE__ */ new Map();
+    for (const pin of state.pins) {
+      const key = circuitKey(pin.colour);
+      const existing = chips.get(key);
+      if (existing) existing.count += 1;
+      else {
+        const look = lookFor(colourFor(pin.colour));
+        chips.set(key, { key, label: look.label, bg: look.bg, count: 1 });
+      }
+    }
+    const frag = document.createDocumentFragment();
+    const addChip = (key, label, background, count) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "filter-chip";
+      button.dataset.filter = key ?? "";
+      const active = state.circuitFilter === key;
+      button.setAttribute("aria-pressed", String(active));
+      button.setAttribute("aria-label", key === null ? `Show all pins (${count})` : `Show only ${label} pins (${count})`);
+      if (key !== null) {
+        const disc = document.createElement("span");
+        disc.className = "filter-chip__disc";
+        disc.setAttribute("aria-hidden", "true");
+        disc.style.setProperty("--pin-bg", background);
+        button.append(disc);
+      }
+      const text = document.createElement("span");
+      text.textContent = `${label} ${count}`;
+      button.append(text);
+      button.addEventListener("click", () => {
+        setCircuitFilter(key === null || key === state.circuitFilter ? null : key);
+      });
+      frag.append(button);
+    };
+    addChip(null, "All", "", state.pins.length);
+    for (const chip of chips.values()) addChip(chip.key, chip.label, chip.bg, chip.count);
+    els.circuitFilter.replaceChildren(frag);
+  }
   function renderProblems() {
     const frag = document.createDocumentFragment();
     state.pins.forEach((pin, index) => {
+      if (state.circuitFilter && circuitKey(pin.colour) !== state.circuitFilter) return;
       const look = lookFor(colourFor(pin.colour));
       const area = cap(nearestArea(pin.x, pin.y));
       const item = document.createElement("li");
@@ -7657,9 +7773,11 @@ ${qrMarkup}
   function renderMarkers() {
     const frag = document.createDocumentFragment();
     const built = [];
+    const filter = state.circuitFilter;
     state.pins.forEach((pin, index) => {
       const el = buildPin(pin, { draft: false, index });
       el.__pin = pin;
+      if (filter) el.classList.add(circuitKey(pin.colour) === filter ? "is-filter-match" : "is-filtered-out");
       built.push(el);
       frag.append(el);
     });
@@ -8669,6 +8787,7 @@ ${qrMarkup}
       if (els.composer.open) els.composer.close();
       if (els.collections.open) els.collections.close();
       state.cardView = "details";
+      state.circuitFilter = null;
       const next = readBoard(location.hash);
       if (!next.length) {
         if (!state.pins.length) return;

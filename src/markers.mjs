@@ -1,5 +1,5 @@
 import { colourFor } from './board.mjs';
-import { cap, els, lookFor, nearestArea, reduceMotion, state, world } from './core.mjs';
+import { cap, circuitKey, els, lookFor, nearestArea, reduceMotion, state, world } from './core.mjs';
 import { toast } from './feedback.mjs';
 import {
   bubbleRect,
@@ -51,9 +51,11 @@ export function renderMarkers() {
   const frag = document.createDocumentFragment();
   /** @type {PinElement[]} */
   const built = [];
+  const filter = state.circuitFilter;
   state.pins.forEach((pin, index) => {
     const el = buildPin(pin, { draft: false, index });
     el.__pin = pin;
+    if (filter) el.classList.add(circuitKey(pin.colour) === filter ? 'is-filter-match' : 'is-filtered-out');
     built.push(el);
     frag.append(el);
   });
