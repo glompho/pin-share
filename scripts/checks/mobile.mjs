@@ -658,6 +658,13 @@ export async function run(h) {
   const sheetPlace = await page.evaluate(() => {
     const sheet = document.querySelector('#collections .sheet');
     const r = sheet.getBoundingClientRect();
+    const posterTargets = [...document.querySelectorAll('.collections__image button')].map((button) => {
+      const hit = getComputedStyle(button, '::before');
+      return {
+        w: Math.round(parseFloat(hit.width) || 0),
+        h: Math.round(parseFloat(hit.height) || 0),
+      };
+    });
     return {
       top: Math.round(r.top),
       bottom: Math.round(r.bottom),
@@ -666,6 +673,7 @@ export async function run(h) {
       vw: window.innerWidth,
       vh: window.innerHeight,
       radius: getComputedStyle(sheet).borderRadius,
+      posterTargets,
     };
   });
   check(
@@ -678,6 +686,12 @@ export async function run(h) {
     'mobile → collections is a card, not a bottom sheet',
     sheetPlace.bottom < sheetPlace.vh - 8,
     JSON.stringify(sheetPlace),
+  );
+  check(
+    'mobile → the poster buttons reach a 44px touch target',
+    sheetPlace.posterTargets.length === 2 &&
+      sheetPlace.posterTargets.every((target) => target.w >= 44 && target.h >= 44),
+    JSON.stringify(sheetPlace.posterTargets),
   );
   await page.evaluate(() => document.getElementById('collections').close());
   await idle();

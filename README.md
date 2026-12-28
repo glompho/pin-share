@@ -76,6 +76,12 @@ it offline after the first visit.
   the sheet. The **Saved** rail button carries a share mark and is labelled “Saved collections —
   share or manage”; pressing it opens **Share & save**. Dates from another year include the
   year, and hovering a date shows the full date.
+- **Save image** — **Share & save** also turns the current collection into a clean white
+  poster: the plan with its pins, numbers and Places labels, the collection name and date,
+  and a numbered list of every pin's circuit, number, area and note. **Save image** downloads a
+  PNG, or hands the PNG to the phone's share sheet when the browser can share files; **SVG**
+  downloads the same poster as vector artwork. The poster follows the current Places and pin
+  size choices.
 - **Install and offline** — on the hosted site the page can be added to a home screen and
   opened like an app. After the first visit it opens without a connection, including a
   collection link that has never been seen before. A new version downloads quietly behind the

@@ -71,7 +71,7 @@ suite and run `npm run docs` if screenshots changed.
 ## Where tests live
 
 - `test/*.test.mjs` — unit tests for pure modules (`board`, `store`, `geometry`,
-  `files`, `svg-plan`), store fuzzing, build guards, cross-file contracts and
+  `files`, `poster`, `svg-plan`), store fuzzing, build guards, cross-file contracts and
   documentation links/commands. Run with `npm test`.
 - `scripts/checks/` — browser suites for the full UI flows, grouped by feature.
 - `scripts/check-edge.mjs`, `scripts/check-quick.mjs`,

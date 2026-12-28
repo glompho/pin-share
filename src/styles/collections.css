@@ -237,14 +237,16 @@
 
 /* ------------------------------------------------------------- the actions --- */
 .collections__make,
-.collections__files {
+.collections__files,
+.collections__image {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
 }
 
 .collections__make button,
-.collections__files button {
+.collections__files button,
+.collections__image button {
   height: 30px;
   padding: 0 11px;
   border: 1px solid var(--ink);
@@ -256,16 +258,25 @@
   color: var(--ink-soft);
 }
 .collections__make button:hover,
-.collections__files button:hover {
+.collections__files button:hover,
+.collections__image button:hover {
   background: var(--paper-deep);
   color: var(--ink);
 }
 
-.collections__make button:disabled {
+.collections__make button:disabled,
+.collections__image button:disabled {
   opacity: 0.45;
   cursor: default;
   background: var(--surface);
   border-color: var(--line);
+}
+
+/* The current collection's poster export sits at the top of the sheet, ahead
+   of the saved list, so it is one tap away from the board being shared. */
+.collections__image {
+  align-items: center;
+  gap: 7px;
 }
 
 /* Files sit in their own band: they move collections between devices, which is

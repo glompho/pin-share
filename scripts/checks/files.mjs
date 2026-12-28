@@ -6,7 +6,7 @@
  * any order.
  */
 export async function run(h) {
-  const { page, url, resetBoard, begin, idle, check } = h;
+  const { page, url, resetBoard, begin, idle, check, errors } = h;
 
   await begin({ snap: false });
 
@@ -71,7 +71,166 @@ export async function run(h) {
     JSON.stringify({ status: col_exportedAll.status, files: col_exportedAll.files, dialogs: col_exportedAll.dialogs }),
   );
 
+  /* 6c3a — the current collection exports as a white poster SVG or PNG,
+     downloading it or handing a PNG file to the native share sheet. */
   await page.evaluate(() => document.getElementById('collections').close());
+  await resetBoard();
+  const posterBoard = ['5109,4714,murple,24,Nice+crimp', '3100,6200,green,7,Second+note+for+the+poster'].join(';');
+  await page.goto(`${url}#pins=${posterBoard}`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  await page.click('#savedBtn');
+  await page.waitForSelector('#collections[open]');
+  await idle();
+  const posterButtons = await page.evaluate(() => ({
+    lead: document.querySelector('#collections .collections__lead').textContent,
+    buttons: [...document.querySelectorAll('.collections__image button')].map((button) => button.textContent.trim()),
+    dialogs: document.querySelectorAll('dialog[open]').length,
+  }));
+  check(
+    'the Share & save sheet offers Save image and SVG for the current collection',
+    posterButtons.buttons.join('|') === 'Save image|SVG' &&
+      /image/i.test(posterButtons.lead) &&
+      posterButtons.dialogs === 1,
+    JSON.stringify(posterButtons),
+  );
+
+  await page.evaluate(() => {
+    window.__downloads = [];
+    window.__exportBlobs = [];
+  });
+  await page.click('#saveSvgBtn');
+  await page.waitForFunction(() => /Saved SVG/.test(document.getElementById('collectionsStatusText').textContent), {
+    timeout: 4000,
+  });
+  const posterSvg = await page.evaluate(async () => {
+    const blob = [...window.__exportBlobs].reverse().find((candidate) => candidate.type.includes('svg'));
+    const text = blob ? await blob.text() : '';
+    return {
+      filename: window.__downloads[window.__downloads.length - 1] || '',
+      type: blob ? blob.type : '',
+      text,
+      disabled: document.getElementById('saveSvgBtn').disabled,
+    };
+  });
+  check(
+    'Save SVG downloads a white poster with the plan, pins and note list',
+    posterSvg.filename === 'works-pins-shared-collection.svg' &&
+      posterSvg.type.includes('image/svg+xml') &&
+      !posterSvg.disabled &&
+      /<svg[^>]+width="1400"/.test(posterSvg.text) &&
+      /<rect width="1400" height="\d+" fill="#ffffff"\/>/.test(posterSvg.text) &&
+      /<text[^>]*>Shared collection<\/text>/.test(posterSvg.text) &&
+      posterSvg.text.includes('2 pins · Made ') &&
+      posterSvg.text.includes('Murple 24') &&
+      posterSvg.text.includes('Nice crimp') &&
+      posterSvg.text.includes('Green 7') &&
+      posterSvg.text.includes('Second note for the poster') &&
+      posterSvg.text.includes('PINNED PROBLEMS'),
+    JSON.stringify({
+      filename: posterSvg.filename,
+      type: posterSvg.type,
+      disabled: posterSvg.disabled,
+      length: posterSvg.text.length,
+    }),
+  );
+
+  await page.evaluate(() => {
+    window.__downloads = [];
+    window.__exportBlobs = [];
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+  });
+  await page.click('#saveImageBtn');
+  await page.waitForFunction(() => /Saved image/.test(document.getElementById('collectionsStatusText').textContent), {
+    timeout: 10000,
+  });
+  const posterPng = await page.evaluate(async () => {
+    const blob = [...window.__exportBlobs].reverse().find((candidate) => candidate.type === 'image/png');
+    if (!blob) return { filename: '', size: 0, width: 0, height: 0, corner: [], ink: 0 };
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas');
+    canvas.width = 280;
+    canvas.height = Math.round((bitmap.height / bitmap.width) * 280);
+    const context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const data = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let ink = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] < 180 && data[i + 1] < 180 && data[i + 2] < 180) ink += 1;
+    }
+    const corner = [...context.getImageData(1, 1, 1, 1).data];
+    return {
+      filename: window.__downloads[window.__downloads.length - 1] || '',
+      type: blob.type,
+      size: blob.size,
+      width: bitmap.width,
+      height: bitmap.height,
+      corner,
+      ink,
+    };
+  });
+  check(
+    'Save image downloads a crisp white PNG with the plan drawn on it',
+    posterPng.filename === 'works-pins-shared-collection.png' &&
+      posterPng.type === 'image/png' &&
+      posterPng.size > 10_000 &&
+      posterPng.width === 2800 &&
+      posterPng.height >= 2500 &&
+      posterPng.corner.join(',') === '255,255,255,255' &&
+      posterPng.ink > 100,
+    JSON.stringify(posterPng),
+  );
+
+  await page.evaluate(() => {
+    window.__downloads = [];
+    window.__exportBlobs = [];
+    window.__sharedImage = null;
+    Object.defineProperty(navigator, 'canShare', {
+      value: (data) => Boolean(data && Array.isArray(data.files) && data.files.length === 1),
+      configurable: true,
+    });
+    Object.defineProperty(navigator, 'share', {
+      value: async (data) => {
+        const file = data.files[0];
+        window.__sharedImage = {
+          title: data.title,
+          text: data.text,
+          name: file.name,
+          type: file.type,
+          size: file.size,
+        };
+      },
+      configurable: true,
+    });
+  });
+  await page.click('#saveImageBtn');
+  await page.waitForFunction(() => /Shared image/.test(document.getElementById('collectionsStatusText').textContent), {
+    timeout: 10000,
+  });
+  const posterShared = await page.evaluate(() => ({
+    shared: window.__sharedImage,
+    downloads: window.__downloads.slice(),
+  }));
+  check(
+    'Save image hands the PNG to the native share sheet when files can be shared',
+    posterShared.downloads.length === 0 &&
+      posterShared.shared &&
+      posterShared.shared.title === 'Works Pins' &&
+      posterShared.shared.name === 'works-pins-shared-collection.png' &&
+      posterShared.shared.type === 'image/png' &&
+      posterShared.shared.size > 10_000 &&
+      posterShared.shared.text === '2 pins on The Climbing Works plan',
+    JSON.stringify(posterShared),
+  );
+  check('exporting the poster raises no console errors', errors.length === 0, errors.join(' | '));
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+    document.getElementById('collections').close();
+  });
+  await idle();
+
   await resetBoard();
 
   const col_sendFile = async (payload) => {

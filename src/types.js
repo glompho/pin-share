@@ -151,6 +151,8 @@
  * @property {HTMLInputElement} newCollectionName
  * @property {HTMLButtonElement} newCollectionCancel
  * @property {HTMLButtonElement} duplicateBtn
+ * @property {HTMLButtonElement} saveImageBtn
+ * @property {HTMLButtonElement} saveSvgBtn
  * @property {HTMLButtonElement} importBtn
  * @property {HTMLButtonElement} exportAllBtn
  * @property {HTMLInputElement} importFile

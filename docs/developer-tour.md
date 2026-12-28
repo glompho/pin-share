@@ -23,12 +23,14 @@ hidden module graph.
    I/O, guidance, aim preview. Imports only pure modules.
 4. **Feature modules** — `src/markers.mjs` (markers, wall grid, bubbles, Tidy),
    `src/history.mjs` (undo/redo), `src/collections-ui.mjs` (Share & save,
-   import/export, sharing, cross-tab sync), `src/composer.mjs` (composer,
+   import/export, sharing, cross-tab sync), `src/poster-ui.mjs` (Save image
+   export, rasterising and sharing the PNG), `src/composer.mjs` (composer,
    picking, move/edit/delete pin actions).
 5. **Pure modules** — `src/board.mjs` (link codec, circuits, note parsing),
    `src/store.mjs` (collection store, limits, migration, merges),
    `src/geometry.mjs` (transforms, snapping, bubble layout), `src/files.mjs`
-   (export/import JSON), `src/svg-plan.mjs` (reads `map.svg` at build time),
+   (export/import JSON), `src/poster.mjs` (poster SVG layout),
+   `src/svg-plan.mjs` (reads `map.svg` at build time),
    `src/plan-data.mjs` (build-filled dimensions/area anchors).
 
 For deeper rules, checklists and pitfalls see [GUIDE.md](../GUIDE.md); all
@@ -78,14 +80,14 @@ modules may call sideways into each other (for example `composer` uses
 features.
 
 ```text
-pure            board.mjs   store.mjs   geometry.mjs   files.mjs
+pure            board.mjs   store.mjs   geometry.mjs   files.mjs   poster.mjs
                 svg-plan.mjs  plan-data.mjs
                   ^             ^
 shared UI       core.mjs   feedback.mjs   persistence.mjs
                   ^             ^              ^
                 runtime.mjs  (markers/history callbacks via installHooks)
                   ^
-features        markers.mjs   history.mjs   collections-ui.mjs   composer.mjs
+features        markers.mjs   history.mjs   collections-ui.mjs   poster-ui.mjs   composer.mjs
                   ^
 entry           app.js  (gestures, bind, boot, installHooks)
 ```

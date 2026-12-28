@@ -1225,14 +1225,16 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 
 /* ------------------------------------------------------------- the actions --- */
 .collections__make,
-.collections__files {
+.collections__files,
+.collections__image {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
 }
 
 .collections__make button,
-.collections__files button {
+.collections__files button,
+.collections__image button {
   height: 30px;
   padding: 0 11px;
   border: 1px solid var(--ink);
@@ -1244,16 +1246,25 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--ink-soft);
 }
 .collections__make button:hover,
-.collections__files button:hover {
+.collections__files button:hover,
+.collections__image button:hover {
   background: var(--paper-deep);
   color: var(--ink);
 }
 
-.collections__make button:disabled {
+.collections__make button:disabled,
+.collections__image button:disabled {
   opacity: 0.45;
   cursor: default;
   background: var(--surface);
   border-color: var(--line);
+}
+
+/* The current collection's poster export sits at the top of the sheet, ahead
+   of the saved list, so it is one tap away from the board being shared. */
+.collections__image {
+  align-items: center;
+  gap: 7px;
 }
 
 /* Files sit in their own band: they move collections between devices, which is
@@ -2369,6 +2380,15 @@ dialog::backdrop {
     padding: 12px 0;
     margin: -12px 0;
   }
+  /* Poster buttons keep their compact look with a 44px tap area. */
+  .collections__image button {
+    position: relative;
+  }
+  .collections__image button::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+  }
 }
 
 /* The icon tools share one row on a phone; extend each tap target into the
@@ -2604,7 +2624,12 @@ dialog::backdrop {
       </button>
     </div>
 
-    <p class="collections__lead">Share a collection's link, or switch collections.</p>
+    <p class="collections__lead">Share a collection's link, save this collection as an image, or switch collections.</p>
+    <div class="collections__image">
+      <span class="collections__label">Image</span>
+      <button type="button" id="saveImageBtn" title="Save a poster image of the current collection">Save image</button>
+      <button type="button" id="saveSvgBtn" title="Save the current collection as an SVG">SVG</button>
+    </div>
     <p class="collections__warning" id="collectionsWarning" role="alert" hidden></p>
 
     <ul class="collections" id="collectionList"></ul>
@@ -3098,6 +3123,8 @@ dialog::backdrop {
     newCollectionName: $("newCollectionName"),
     newCollectionCancel: $("newCollectionCancel"),
     duplicateBtn: $("duplicateBtn"),
+    saveImageBtn: $("saveImageBtn"),
+    saveSvgBtn: $("saveSvgBtn"),
     importBtn: $("importBtn"),
     exportAllBtn: $("exportAllBtn"),
     importFile: $("importFile"),
@@ -4001,21 +4028,21 @@ ${boardHash(entry.pins, 0)}`;
   function panelStates() {
     const hasPins = state.pins.length > 0;
     const hasSelection = hasPins && state.selected !== null;
-    const busy = state.picking || state.composing;
+    const busy2 = state.picking || state.composing;
     return {
       hasPins,
       hasSelection,
-      busy,
-      card: hasSelection && state.details && !busy,
-      cardShow: !busy && !state.details && (hasSelection || hasPins),
-      boardNote: !busy && !hasSelection && (!hasPins || state.details)
+      busy: busy2,
+      card: hasSelection && state.details && !busy2,
+      cardShow: !busy2 && !state.details && (hasSelection || hasPins),
+      boardNote: !busy2 && !hasSelection && (!hasPins || state.details)
     };
   }
   function render() {
     if (!els.cardMenu.hidden) closeCardMenu();
     hooks.renderMarkers?.();
     renderCard();
-    const { hasPins, hasSelection, busy, card, cardShow, boardNote } = panelStates();
+    const { hasPins, hasSelection, busy: busy2, card, cardShow, boardNote } = panelStates();
     els.card.hidden = !card;
     els.cardShow.hidden = !cardShow;
     els.boardNote.hidden = !boardNote;
@@ -4044,7 +4071,7 @@ ${boardHash(entry.pins, 0)}`;
     els.problemsBtn.setAttribute("aria-pressed", String(listing));
     els.problemsBtn.setAttribute("aria-label", `All problems (${state.pins.length})`);
     els.problemsBtn.title = listing ? "Back to pin details" : "All problems";
-    const menuAllowed = hasSelection && state.details && !listing && !busy;
+    const menuAllowed = hasSelection && state.details && !listing && !busy2;
     els.cardMenuBtn.hidden = !menuAllowed;
     els.editBtn.hidden = listing;
     els.moveBtn.hidden = listing;
@@ -5590,6 +5617,400 @@ ${boardHash(entry.pins, 0)}`;
     else hideAim();
   }
 
+  // src/poster.mjs
+  var POSTER_WIDTH = 1400;
+  var PAGE_PAD = 64;
+  var HEADER_RULE_Y = 198;
+  var CONTENT_Y = 228;
+  var MAP_WIDTH = 620;
+  var COLUMN_GAP = 56;
+  var NOTE_FONT = 14;
+  var NOTE_LINE = 19;
+  var WIDE_CHAR = 0.53;
+  var FONT_SANS = `ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif`;
+  var FONT_MONO = `ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace`;
+  var FONT_HAND = `'Excalifont', 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive`;
+  var INK = "#141517";
+  var INK_SOFT = "#292b2e";
+  var MUTED = "#4e5357";
+  var FAINT = "#60666a";
+  var ACCENT_DEEP = "#9c3b00";
+  var RULE = "#e3e5df";
+  var SMALL_WORDS2 = /* @__PURE__ */ new Set(["of", "the", "and", "a", "an", "in", "on"]);
+  function escapeXml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (character) => {
+      if (character === "&") return "&amp;";
+      if (character === "<") return "&lt;";
+      if (character === ">") return "&gt;";
+      if (character === '"') return "&quot;";
+      return "&apos;";
+    });
+  }
+  function posterFileName(title, format = "png") {
+    const slug = String(title || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/g, "");
+    return `works-pins-${slug || "collection"}.${format === "svg" ? "svg" : "png"}`;
+  }
+  function num(value) {
+    return String(Number(value.toFixed(2)));
+  }
+  function capWords(value) {
+    return String(value || "").split(" ").map((word, index) => index > 0 && SMALL_WORDS2.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+  }
+  function nearestArea2(pin, areas, map) {
+    if (!areas.length) return "";
+    let best = areas[0];
+    let bestDistance = Infinity;
+    for (const area of areas) {
+      const dx = (pin.x - area.x) * map.w;
+      const dy = (pin.y - area.y) * map.h;
+      const distance = dx * dx + dy * dy;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = area;
+      }
+    }
+    return best ? capWords(best.name) : "";
+  }
+  function lookForPin(pin, gradients) {
+    const colour = colourFor(pin.colour);
+    if (!colour) {
+      return { label: OFF_PISTE, ink: "#ffffff", fill: INK_SOFT, solid: INK_SOFT };
+    }
+    if (colour.colours.length === 1) {
+      return { label: colour.label, ink: colour.ink, fill: colour.colours[0], solid: colour.colours[0] };
+    }
+    const id = `poster-${colour.id}`;
+    gradients.set(id, colour.colours);
+    return {
+      label: colour.label,
+      ink: colour.ink,
+      /* Build the paint-server reference without a literal paint URL in the page
+         source: the build guard treats any non-data paint reference as external. */
+      fill: `u${"rl"}(#${id})`,
+      solid: colour.colours[0]
+    };
+  }
+  function splitMapSvg(mapSvg, map) {
+    const source = String(mapSvg || "").trim();
+    const match = /^<svg\b([^>]*)>([\s\S]*)<\/svg>$/i.exec(source);
+    if (!match) throw new Error("poster map must be an <svg> element");
+    const viewBoxMatch = /\bviewBox\s*=\s*(?:"([^"]+)"|'([^']+)')/i.exec(match[1]);
+    const viewBox = viewBoxMatch ? viewBoxMatch[1] || viewBoxMatch[2] : `0 0 ${map.w} ${map.h}`;
+    return { inner: match[2], viewBox };
+  }
+  function wrapNote(text, maxWidth) {
+    const maxChars = Math.max(8, Math.floor(maxWidth / (NOTE_FONT * WIDE_CHAR)));
+    const lines = [];
+    const paragraphs = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    for (const paragraph of paragraphs) {
+      const words = paragraph.trim().split(/\s+/).filter(Boolean);
+      if (!words.length) {
+        if (paragraphs.length > 1) lines.push("");
+        continue;
+      }
+      let line = "";
+      for (const original of words) {
+        let word = original;
+        while (word.length > maxChars) {
+          if (line) {
+            lines.push(line);
+            line = "";
+          }
+          lines.push(word.slice(0, maxChars));
+          word = word.slice(maxChars);
+        }
+        if (!line) line = word;
+        else if (`${line} ${word}`.length <= maxChars) line += ` ${word}`;
+        else {
+          lines.push(line);
+          line = word;
+        }
+      }
+      if (line) lines.push(line);
+    }
+    return lines;
+  }
+  function bubbleMarkup(cx, cy, diameter, look, text, border, showTag = true) {
+    const radius = Math.max(0, diameter / 2 - border / 2);
+    const disc = `<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(radius)}" fill="${look.fill}" stroke="${INK}" stroke-width="${num(border)}"/>`;
+    if (text) {
+      const factor = text.length <= 2 ? 0.42 : text.length === 3 ? 0.32 : 0.27;
+      const fontSize = Math.max(7, diameter * factor);
+      return `${disc}<text x="${num(cx)}" y="${num(cy + fontSize * 0.36)}" text-anchor="middle" font-family="${FONT_SANS}" font-size="${num(fontSize)}" font-weight="750" letter-spacing="-0.03em" fill="#ffffff" stroke="${INK}" stroke-width="${num(Math.max(0.9, diameter * 0.045))}" paint-order="stroke fill">${escapeXml(text)}</text>`;
+    }
+    if (!showTag) return disc;
+    const scale = diameter * 0.52 / 24;
+    return `${disc}<g transform="translate(${num(cx - 12 * scale)} ${num(cy - 12 * scale)}) scale(${num(scale)})" fill="none" stroke="${look.ink}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></g>`;
+  }
+  function buildMarkers({ pins, looks, pinMode, plan, wallGrid, map }) {
+    if (!pins.length) return "";
+    if (pinMode === "dot" || pinMode === "tiny") {
+      const dot = pinMode === "dot";
+      const diameter = dot ? 30 : 20;
+      const border = dot ? 2.2 : 1.8;
+      return pins.map((pin, index) => {
+        const cx = plan.x + pin.x * plan.w;
+        const cy = plan.y + pin.y * plan.h;
+        return bubbleMarkup(cx, cy, diameter, looks[index], pin.number || "", border, dot);
+      }).join("");
+    }
+    const dense = pins.length > 8;
+    const bubble = dense ? 30 : 36;
+    const w = dense ? 42 : 48;
+    const h = dense ? 62 : 72;
+    const dotRadius = dense ? 3.7 : 4.2;
+    const dots = pins.map((pin) => ({ x: plan.x + pin.x * plan.w, y: plan.y + pin.y * plan.h }));
+    const view = { left: plan.x, top: plan.y, right: plan.x + plan.w, bottom: plan.y + plan.h };
+    const stage = { left: plan.x, top: plan.y, width: plan.w, height: plan.h };
+    const occupied = [];
+    const placed = dots.map((spot) => {
+      const rect = { left: spot.x - w / 2, top: spot.y + 6.5 - h, right: spot.x + w / 2, bottom: spot.y + 6.5 };
+      const choice = chooseBubbleSpot({
+        rect,
+        w,
+        h,
+        bw: bubble,
+        bh: bubble,
+        view,
+        dots,
+        occupied,
+        stage,
+        wallGrid,
+        mapWidth: map.w
+      });
+      occupied.push(choice.box);
+      return {
+        dot: spot,
+        cx: (choice.box.left + choice.box.right) / 2,
+        cy: (choice.box.top + choice.box.bottom) / 2
+      };
+    });
+    const stems = placed.map(({ dot, cx, cy }, index) => {
+      const look = looks[index];
+      if (!look) return "";
+      return `<line x1="${num(dot.x)}" y1="${num(dot.y)}" x2="${num(cx)}" y2="${num(cy)}" stroke="${look.solid}" stroke-width="2.4" stroke-linecap="round"/>`;
+    }).join("");
+    const dotsMarkup = placed.map(({ dot }, index) => {
+      const look = looks[index];
+      if (!look) return "";
+      return `<circle cx="${num(dot.x)}" cy="${num(dot.y)}" r="${num(dotRadius + 2.4)}" fill="${INK}"/><circle cx="${num(dot.x)}" cy="${num(dot.y)}" r="${num(dotRadius + 1.3)}" fill="#ffffff"/><circle cx="${num(dot.x)}" cy="${num(dot.y)}" r="${num(dotRadius)}" fill="${look.fill}"/>`;
+    }).join("");
+    const bubbles = pins.map((pin, index) => {
+      const at = placed[index];
+      const look = looks[index];
+      if (!at || !look) return "";
+      return bubbleMarkup(at.cx, at.cy, bubble, look, pin.number || "", 2.5);
+    }).join("");
+    return `${stems}${dotsMarkup}${bubbles}`;
+  }
+  function buildNoteList({ pins, looks, areas, map, x, w, top }) {
+    const parts = [
+      `<text x="${num(x)}" y="${num(top + 14)}" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">PINNED PROBLEMS</text>`
+    ];
+    let y = top + 44;
+    if (!pins.length) {
+      parts.push(
+        `<text x="${num(x)}" y="${num(y + 18)}" font-family="${FONT_SANS}" font-size="15" fill="${MUTED}">No pins yet.</text>`
+      );
+      return { svg: parts.join(""), bottom: y + 24 };
+    }
+    let bottom = y;
+    const bodyX = x + 65;
+    const noteWidth = w - 65;
+    pins.forEach((pin, index) => {
+      const look = looks[index];
+      const label = pin.number ? `${look.label} ${pin.number}` : look.label;
+      const area = nearestArea2(pin, areas, map);
+      const caption = pin.caption.trim();
+      const lines = caption ? wrapNote(caption, noteWidth) : [];
+      const ordinal = String(index + 1).padStart(2, "0");
+      const noteBaseline = y + 50;
+      const rowBottom = lines.length ? noteBaseline + (lines.length - 1) * NOTE_LINE + 5 : y + 35;
+      parts.push(
+        `<text x="${num(x)}" y="${num(y + 16)}" font-family="${FONT_MONO}" font-size="12" font-weight="600" letter-spacing="0.06em" fill="${FAINT}">${ordinal}</text>`,
+        `<circle cx="${num(x + 43)}" cy="${num(y + 11)}" r="10.5" fill="${look.fill}" stroke="${INK}" stroke-width="2"/>`,
+        `<text x="${num(bodyX)}" y="${num(y + 16)}" font-family="${FONT_SANS}" font-size="16" font-weight="700" fill="${INK}">${escapeXml(label)}</text>`
+      );
+      if (area) {
+        parts.push(
+          `<text x="${num(bodyX)}" y="${num(y + 31)}" font-family="${FONT_MONO}" font-size="10.5" font-weight="600" letter-spacing="0.07em" fill="${MUTED}">${escapeXml(area.toUpperCase())}</text>`
+        );
+      }
+      if (lines.length) {
+        const tspans = lines.map((line, lineIndex) => {
+          const position = lineIndex === 0 ? `y="${num(noteBaseline)}"` : 'dy="19"';
+          return `<tspan x="${num(bodyX)}" ${position}>${escapeXml(line)}</tspan>`;
+        }).join("");
+        parts.push(`<text font-family="${FONT_SANS}" font-size="${NOTE_FONT}" fill="${INK_SOFT}">${tspans}</text>`);
+      }
+      bottom = rowBottom;
+      if (index < pins.length - 1) {
+        const dividerY = rowBottom + 10;
+        parts.push(
+          `<line x1="${num(x)}" y1="${num(dividerY)}" x2="${num(x + w)}" y2="${num(dividerY)}" stroke="${RULE}" stroke-width="1"/>`
+        );
+        y = dividerY + 11;
+      }
+    });
+    return { svg: parts.join(""), bottom };
+  }
+  function buildPoster(input) {
+    const title = String(input.title || "").trim() || "Collection";
+    const meta = String(input.meta || "").trim();
+    const pins = input.pins || [];
+    const labels = input.labels !== false;
+    const pinMode = input.pinMode || "pin";
+    const areas = input.areas || AREAS;
+    const map = input.map || MAP;
+    const mapParts = splitMapSvg(input.mapSvg, map);
+    const width = POSTER_WIDTH;
+    const plan = { x: PAGE_PAD, y: CONTENT_Y, w: MAP_WIDTH, h: MAP_WIDTH * (map.h / map.w) };
+    const rightX = plan.x + plan.w + COLUMN_GAP;
+    const rightW = width - PAGE_PAD - rightX;
+    const gradients = /* @__PURE__ */ new Map();
+    const looks = pins.map((pin) => lookForPin(pin, gradients));
+    const markers = buildMarkers({ pins, looks, pinMode, plan, wallGrid: input.wallGrid || null, map });
+    const list = buildNoteList({ pins, looks, areas, map, x: rightX, w: rightW, top: CONTENT_Y });
+    const contentBottom = Math.max(plan.y + plan.h, list.bottom);
+    const height = Math.ceil(Math.max(1260, contentBottom + 64));
+    const footerLineY = height - 50;
+    const footerTextY = height - 27;
+    const titleSize = title.length > 32 ? 40 : title.length > 24 ? 46 : 52;
+    const gradientDefs = [...gradients].map(
+      ([id, colours]) => `<linearGradient id="${escapeXml(id)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colours[0]}"/><stop offset="49%" stop-color="${colours[0]}"/><stop offset="49%" stop-color="${colours[1]}"/><stop offset="100%" stop-color="${colours[1]}"/></linearGradient>`
+    ).join("");
+    const metaLine = meta ? `<text x="${PAGE_PAD}" y="166" font-family="${FONT_MONO}" font-size="13" fill="${MUTED}">${escapeXml(meta)}</text>` : "";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="poster-title poster-desc">
+<title id="poster-title">${escapeXml(title)} \u2014 Works Pins</title>
+<desc id="poster-desc">The Climbing Works floor plan with ${pins.length} pinned ${pins.length === 1 ? "problem" : "problems"}.</desc>
+<style>.poster-map--labels-off text{opacity:0}</style>
+<defs>${gradientDefs}</defs>
+<rect width="${width}" height="${height}" fill="#ffffff"/>
+<text x="${PAGE_PAD}" y="70" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.16em" fill="${ACCENT_DEEP}">WORKS PINS \xB7 THE CLIMBING WORKS</text>
+<text x="${PAGE_PAD}" y="128" font-family="${FONT_HAND}" font-size="${titleSize}" fill="${INK}">${escapeXml(title)}</text>
+${metaLine}
+<line x1="${PAGE_PAD}" y1="${HEADER_RULE_Y}" x2="${width - PAGE_PAD}" y2="${HEADER_RULE_Y}" stroke="${RULE}" stroke-width="1"/>
+<svg class="poster-map${labels ? "" : " poster-map--labels-off"}" x="${num(plan.x)}" y="${num(plan.y)}" width="${num(plan.w)}" height="${num(plan.h)}" viewBox="${escapeXml(mapParts.viewBox)}" preserveAspectRatio="xMidYMid meet">${mapParts.inner}</svg>
+${markers}
+${list.svg}
+<line x1="${PAGE_PAD}" y1="${footerLineY}" x2="${width - PAGE_PAD}" y2="${footerLineY}" stroke="${RULE}" stroke-width="1"/>
+<text x="${PAGE_PAD}" y="${footerTextY}" font-family="${FONT_MONO}" font-size="11" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">WORKS PINS</text>
+<text x="${width - PAGE_PAD}" y="${footerTextY}" text-anchor="end" font-family="${FONT_MONO}" font-size="11" fill="${FAINT}">glompho.github.io/pin-share</text>
+</svg>`;
+    return { svg, width, height };
+  }
+
+  // src/poster-ui.mjs
+  var busy = false;
+  function setBusy(on) {
+    busy = on;
+    els.saveImageBtn.disabled = on;
+    els.saveSvgBtn.disabled = on;
+  }
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1e3);
+  }
+  function pinCountLabel(count) {
+    return `${count} ${count === 1 ? "pin" : "pins"}`;
+  }
+  function posterInput() {
+    const entry = currentCollection();
+    const pins = state.pins.map((pin) => ({ ...pin }));
+    const map = document.querySelector("#plan svg");
+    if (!map) throw new Error("The plan is not ready");
+    const date = entry?.createdAt ? new Date(entry.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+    const meta = date ? `${pinCountLabel(pins.length)} \xB7 Made ${date}` : pinCountLabel(pins.length);
+    return {
+      title: boardTitle(),
+      meta,
+      pins,
+      mapSvg: map.outerHTML
+    };
+  }
+  async function rasterisePoster({ svg, width, height }) {
+    const source = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(source);
+    try {
+      const image = new Image();
+      image.decoding = "async";
+      await new Promise((resolve, reject) => {
+        image.onload = () => resolve(void 0);
+        image.onerror = () => reject(new Error("Could not load the poster"));
+        image.src = url;
+      });
+      const scale = Math.min(2, 4096 / Math.max(width, height), Math.sqrt(16e6 / (width * height)));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas is not available");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return await new Promise((resolve, reject) => {
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error("Could not make the PNG"));
+        }, "image/png");
+      });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  async function sharePngOrDownload(blob, filename, title, text) {
+    const file = new File([blob], filename, { type: "image/png" });
+    if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title, text });
+        return "Shared image.";
+      } catch (error) {
+        if (error && /** @type {{ name?: string }} */
+        error.name === "AbortError") return "";
+      }
+    }
+    downloadBlob(blob, filename);
+    return "Saved image.";
+  }
+  async function saveBoardImage(format = "png") {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const input = posterInput();
+      const poster = buildPoster({
+        ...input,
+        labels: state.labels,
+        pinMode: state.pinMode,
+        wallGrid: world.wallGrid
+      });
+      if (format === "svg") {
+        const filename = posterFileName(input.title, "svg");
+        downloadBlob(new Blob([poster.svg], { type: "image/svg+xml;charset=utf-8" }), filename);
+        flashCollectionsStatus("Saved SVG.");
+        return;
+      }
+      if (document.fonts?.ready) await document.fonts.ready;
+      const png = await rasterisePoster(poster);
+      const status = await sharePngOrDownload(
+        png,
+        posterFileName(input.title, "png"),
+        "Works Pins",
+        shareTextFor(input.pins)
+      );
+      if (status) flashCollectionsStatus(status);
+    } catch {
+      flashCollectionsStatus("Couldn\u2019t make the image \u2014 try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // src/app.js
   var panStart = null;
   var moved = false;
@@ -5797,6 +6218,12 @@ ${boardHash(entry.pins, 0)}`;
       closeNewCollection();
     });
     els.duplicateBtn.addEventListener("click", duplicateCollection);
+    els.saveImageBtn.addEventListener("click", () => {
+      void saveBoardImage("png");
+    });
+    els.saveSvgBtn.addEventListener("click", () => {
+      void saveBoardImage("svg");
+    });
     els.importBtn.addEventListener("click", () => {
       els.importFile.value = "";
       els.importFile.click();

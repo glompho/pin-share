@@ -79,6 +79,8 @@ export const els = {
   newCollectionName: $('newCollectionName'),
   newCollectionCancel: $('newCollectionCancel'),
   duplicateBtn: $('duplicateBtn'),
+  saveImageBtn: $('saveImageBtn'),
+  saveSvgBtn: $('saveSvgBtn'),
   importBtn: $('importBtn'),
   exportAllBtn: $('exportAllBtn'),
   importFile: $('importFile'),

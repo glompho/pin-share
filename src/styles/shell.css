@@ -864,6 +864,15 @@ dialog::backdrop {
     padding: 12px 0;
     margin: -12px 0;
   }
+  /* Poster buttons keep their compact look with a 44px tap area. */
+  .collections__image button {
+    position: relative;
+  }
+  .collections__image button::before {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+  }
 }
 
 /* The icon tools share one row on a phone; extend each tap target into the

@@ -61,6 +61,7 @@ import {
   tidyMarkers,
 } from './markers.mjs';
 import { renameCurrentCollection, renameStoredCollection } from './persistence.mjs';
+import { saveBoardImage } from './poster-ui.mjs';
 import {
   apply,
   applyPinMode,
@@ -358,6 +359,12 @@ export function bind() {
     closeNewCollection();
   });
   els.duplicateBtn.addEventListener('click', duplicateCollection);
+  els.saveImageBtn.addEventListener('click', () => {
+    void saveBoardImage('png');
+  });
+  els.saveSvgBtn.addEventListener('click', () => {
+    void saveBoardImage('svg');
+  });
   els.importBtn.addEventListener('click', () => {
     els.importFile.value = '';
     els.importFile.click();
