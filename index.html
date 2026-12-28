@@ -2971,6 +2971,23 @@ dialog::backdrop {
       label: colour.label
     };
   }
+  function clearEditingState() {
+    state.draft = null;
+    state.moving = false;
+    state.editingIndex = null;
+  }
+  function clearPickingState() {
+    state.picking = false;
+    state.moving = false;
+    state.editingIndex = null;
+  }
+  function resetLoadedBoardState() {
+    clearEditingState();
+    state.details = true;
+    state.cardView = "details";
+    state.pendingCollectionName = "";
+    state.detached = null;
+  }
   function nearestArea(x, y) {
     let best = AREAS[0];
     let bestDistance = Infinity;
@@ -4016,9 +4033,7 @@ ${boardHash(entry.pins, 0)}`;
     restoring = true;
     state.pins = snap.pins.map((pin2) => ({ ...pin2 }));
     state.selected = snap.selected !== null && state.pins[snap.selected] ? snap.selected : null;
-    state.draft = null;
-    state.moving = false;
-    state.editingIndex = null;
+    clearEditingState();
     state.cardView = "details";
     writeHash(state.pins);
     render();
@@ -4158,15 +4173,13 @@ ${boardHash(entry.pins, 0)}`;
     if (state.selected !== null) {
       state.selected = state.pins.length ? Math.min(state.selected, state.pins.length - 1) : null;
     }
-    state.draft = null;
-    state.moving = false;
-    state.editingIndex = null;
+    clearEditingState();
     state.cardView = "details";
     clearHistory();
     writeHash(state.pins);
     render();
     relayout();
-    toast(`Updated \u201C${entry.name}\u201D from another tab`);
+    toast(`Updated "${entry.name}" from another tab`);
   }
   function flushRemoteChange() {
     if (!remotePending || els.composer.open || state.picking) return;
@@ -4449,13 +4462,7 @@ ${boardHash(entry.pins, 0)}`;
     const current = currentCollection();
     state.pins = current ? current.pins.map((pin) => ({ ...pin })) : [];
     state.selected = state.pins.length ? 0 : null;
-    state.draft = null;
-    state.moving = false;
-    state.editingIndex = null;
-    state.details = true;
-    state.cardView = "details";
-    state.pendingCollectionName = "";
-    state.detached = null;
+    resetLoadedBoardState();
     clearHistory();
     writeHash(state.pins);
     render();
@@ -4587,12 +4594,7 @@ ${boardHash(entry.pins, 0)}`;
         clearHistory();
         state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
         state.selected = parsed.selected;
-        state.details = true;
-        state.cardView = "details";
-        state.draft = null;
-        state.moving = false;
-        state.editingIndex = null;
-        state.pendingCollectionName = "";
+        resetLoadedBoardState();
         writeHash(state.pins);
         els.collections.close();
         render();
@@ -5170,9 +5172,7 @@ ${boardHash(entry.pins, 0)}`;
     if (els.composer.open) els.composer.close();
   }
   function resetComposer() {
-    state.draft = null;
-    state.moving = false;
-    state.editingIndex = null;
+    clearEditingState();
     state.composing = false;
     closeMetaPopover();
     stopPicking();
@@ -5192,7 +5192,7 @@ ${boardHash(entry.pins, 0)}`;
     };
     const editingIndex = state.editingIndex;
     const editing = editingIndex !== null && Boolean(state.pins[editingIndex]);
-    state.draft = null;
+    clearEditingState();
     const { remote, separateCopy } = remoteCopyContext();
     const look = lookFor(colourFor(pin.colour));
     const name = `${look.label}${pin.number ? ` ${pin.number}` : ""}`;
@@ -5205,7 +5205,6 @@ ${boardHash(entry.pins, 0)}`;
       state.pins.push(pin);
       state.selected = state.pins.length - 1;
     }
-    state.editingIndex = null;
     const copyWhere = saveBoardEdit(separateCopy, remote);
     closeComposer();
     render();
@@ -5252,9 +5251,7 @@ ${boardHash(entry.pins, 0)}`;
   function stopPicking() {
     if (!state.picking) return;
     hideAim();
-    state.picking = false;
-    state.moving = false;
-    state.editingIndex = null;
+    clearPickingState();
     els.pickText.textContent = "Tap the plan to place a pin";
     render();
     flushRemoteChange();
@@ -5658,7 +5655,7 @@ ${boardHash(entry.pins, 0)}`;
         clearHistory();
         state.pins = [];
         state.selected = null;
-        state.draft = null;
+        clearEditingState();
         render();
         relayout();
         return;
@@ -5667,9 +5664,7 @@ ${boardHash(entry.pins, 0)}`;
       if (boardHash(next, nextSelected) === boardHash(state.pins, state.selected)) return;
       clearHistory();
       adoptHashBoard(next, nextSelected);
-      state.draft = null;
-      state.moving = false;
-      state.editingIndex = null;
+      clearEditingState();
       state.details = true;
       render();
       fitBase();

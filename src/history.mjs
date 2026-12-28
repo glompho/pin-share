@@ -1,4 +1,4 @@
-import { els, state, writeHash } from './core.mjs';
+import { clearEditingState, els, state, writeHash } from './core.mjs';
 import { toast } from './feedback.mjs';
 import { saveCurrentCollection } from './persistence.mjs';
 import { centreOn, endZoomPeek, focusPin, relayout, render } from './runtime.mjs';
@@ -42,9 +42,7 @@ export function applySnapshot(snap) {
   restoring = true;
   state.pins = snap.pins.map((pin) => ({ ...pin }));
   state.selected = snap.selected !== null && state.pins[snap.selected] ? snap.selected : null;
-  state.draft = null;
-  state.moving = false;
-  state.editingIndex = null;
+  clearEditingState();
   /* Undo restores the board, not the panel: a card put away stays away. */
   state.cardView = 'details';
   writeHash(state.pins);

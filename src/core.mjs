@@ -154,6 +154,29 @@ export function lookFor(colour) {
   };
 }
 
+/** Clear transient composer/pick edit state before another board operation. */
+export function clearEditingState() {
+  state.draft = null;
+  state.moving = false;
+  state.editingIndex = null;
+}
+
+/** End picking mode without touching the composer's own state. */
+export function clearPickingState() {
+  state.picking = false;
+  state.moving = false;
+  state.editingIndex = null;
+}
+
+/** Prepare the visible board state after loading or importing a collection. */
+export function resetLoadedBoardState() {
+  clearEditingState();
+  state.details = true;
+  state.cardView = 'details';
+  state.pendingCollectionName = '';
+  state.detached = null;
+}
+
 export function nearestArea(x, y) {
   let best = AREAS[0];
   let bestDistance = Infinity;

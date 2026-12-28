@@ -12,6 +12,8 @@ import {
 import { flushRemoteChange, remoteCopyContext, saveBoardEdit } from './collections-ui.mjs';
 import {
   cap,
+  clearEditingState,
+  clearPickingState,
   cursorState,
   els,
   hideAim,
@@ -214,9 +216,7 @@ export function closeComposer() {
 }
 
 export function resetComposer() {
-  state.draft = null;
-  state.moving = false;
-  state.editingIndex = null;
+  clearEditingState();
   state.composing = false;
   closeMetaPopover();
   stopPicking();
@@ -239,7 +239,7 @@ export function submitPin(event) {
 
   const editingIndex = state.editingIndex;
   const editing = editingIndex !== null && Boolean(state.pins[editingIndex]);
-  state.draft = null;
+  clearEditingState();
   /* Saving does not reopen a card that was put away: the pin lands selected
      and the toast says so, which is the confirmation the card was giving. */
 
@@ -256,7 +256,6 @@ export function submitPin(event) {
     state.pins.push(pin);
     state.selected = state.pins.length - 1;
   }
-  state.editingIndex = null;
 
   const copyWhere = saveBoardEdit(separateCopy, remote);
   closeComposer();
@@ -313,9 +312,7 @@ export function startPicking({ moving = false, message = '' } = {}) {
 export function stopPicking() {
   if (!state.picking) return;
   hideAim();
-  state.picking = false;
-  state.moving = false;
-  state.editingIndex = null;
+  clearPickingState();
   els.pickText.textContent = 'Tap the plan to place a pin';
   render();
   flushRemoteChange();

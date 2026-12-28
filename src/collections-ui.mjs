@@ -1,5 +1,5 @@
 import { boardHash, linkIsLong } from './board.mjs';
-import { baseUrl, cap, els, nearestArea, state, writeHash } from './core.mjs';
+import { baseUrl, cap, clearEditingState, els, nearestArea, resetLoadedBoardState, state, writeHash } from './core.mjs';
 import { copyText, saveProblem, setSaveProblem, toast } from './feedback.mjs';
 import { describeImport, exportPayload, parseImportFile } from './files.mjs';
 import { clearHistory } from './history.mjs';
@@ -144,15 +144,13 @@ export function syncFromOtherTab() {
   if (state.selected !== null) {
     state.selected = state.pins.length ? Math.min(state.selected, state.pins.length - 1) : null;
   }
-  state.draft = null;
-  state.moving = false;
-  state.editingIndex = null;
+  clearEditingState();
   state.cardView = 'details';
   clearHistory();
   writeHash(state.pins);
   render();
   relayout();
-  toast(`Updated “${entry.name}” from another tab`);
+  toast(`Updated "${entry.name}" from another tab`);
 }
 
 export function flushRemoteChange() {
@@ -485,13 +483,7 @@ export function loadCurrentOrEmpty() {
   const current = currentCollection();
   state.pins = current ? current.pins.map((pin) => ({ ...pin })) : [];
   state.selected = state.pins.length ? 0 : null;
-  state.draft = null;
-  state.moving = false;
-  state.editingIndex = null;
-  state.details = true;
-  state.cardView = 'details';
-  state.pendingCollectionName = '';
-  state.detached = null;
+  resetLoadedBoardState();
   clearHistory();
   writeHash(state.pins);
   render();
@@ -646,12 +638,7 @@ export function applyImport(data) {
       clearHistory();
       state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
       state.selected = parsed.selected;
-      state.details = true;
-      state.cardView = 'details';
-      state.draft = null;
-      state.moving = false;
-      state.editingIndex = null;
-      state.pendingCollectionName = '';
+      resetLoadedBoardState();
       writeHash(state.pins);
       els.collections.close();
       render();

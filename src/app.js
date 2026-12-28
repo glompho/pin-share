@@ -35,6 +35,7 @@ import {
   $,
   aimState,
   clamp,
+  clearEditingState,
   cursorState,
   DRAG_SLOP,
   els,
@@ -541,7 +542,7 @@ export function bind() {
       clearHistory();
       state.pins = [];
       state.selected = null;
-      state.draft = null;
+      clearEditingState();
       render();
       relayout();
       return;
@@ -553,9 +554,7 @@ export function bind() {
     /* A link is somebody else's board: it arrives as a collection of its own
        unless we already hold that board. */
     adoptHashBoard(next, nextSelected);
-    state.draft = null;
-    state.moving = false;
-    state.editingIndex = null;
+    clearEditingState();
     state.details = true;
     render();
     fitBase();
