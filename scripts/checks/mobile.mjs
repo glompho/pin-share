@@ -454,6 +454,42 @@ export async function run(h) {
     JSON.stringify({ mobileFullRail, mobileRestoredRail }),
   );
 
+  /* The confirmation toast must stay out of the bottom controls. */
+  await page.click('#tidyBtn');
+  await idle();
+  const tidyToast = await page.evaluate(() => {
+    const rect = document.getElementById('toast').getBoundingClientRect();
+    const tools = document.querySelector('.map-tools').getBoundingClientRect();
+    const card = document.getElementById('card').getBoundingClientRect();
+    const zoom = document.querySelector('.zoom').getBoundingClientRect();
+    const overlaps = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+    return {
+      shown: document.getElementById('toast').classList.contains('is-on'),
+      text: document.getElementById('toastText').textContent,
+      top: Math.round(rect.top),
+      bottom: Math.round(rect.bottom),
+      left: Math.round(rect.left),
+      right: Math.round(rect.right),
+      vh: window.innerHeight,
+      vw: window.innerWidth,
+      clearsTools: !overlaps(rect, tools),
+      clearsCard: !overlaps(rect, card),
+      clearsZoom: !overlaps(rect, zoom),
+    };
+  });
+  check(
+    'mobile → the toast sits at the top and clears the controls',
+    tidyToast.shown &&
+      /tidied/i.test(tidyToast.text) &&
+      tidyToast.top < tidyToast.vh / 2 &&
+      tidyToast.left >= 0 &&
+      tidyToast.right <= tidyToast.vw &&
+      tidyToast.clearsTools &&
+      tidyToast.clearsCard &&
+      tidyToast.clearsZoom,
+    JSON.stringify(tidyToast),
+  );
+
   /* The collections dialog is a list to choose from, so on a phone it stays a
    centred card; only the composer docks to the bottom edge, where the keyboard
    is. */

@@ -2133,8 +2133,16 @@ dialog::backdrop {
     transform: translateX(-50%);
   }
 
+  /* On a phone the bottom belongs to the tools and the card, so the toast
+     moves to the top, below the zoom row, and wraps within the screen. */
   .toast {
-    bottom: calc(var(--chrome-h) + 24px);
+    top: calc(env(safe-area-inset-top) + 62px);
+    bottom: auto;
+    max-width: calc(100vw - 24px);
+    transform: translate(-50%, -12px);
+  }
+  .toast.is-on {
+    transform: translate(-50%, 0);
   }
 }
 

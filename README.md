@@ -135,7 +135,8 @@ it offline after the first visit.
 
 On a phone the card opens whole at the bottom, the zoom buttons move to the top of the
 screen, and the other controls share one row above it. A card that has been tucked away
-leaves its icon at the bottom-left. The composer becomes a sheet:
+leaves its icon at the bottom-left. Toasts sit at the top so they never cover the
+controls, and the composer becomes a sheet:
 
 ![On a phone](docs/mobile.png)
 
