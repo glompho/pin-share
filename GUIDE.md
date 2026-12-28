@@ -301,10 +301,10 @@ Interaction rules that are easy to break:
   the focus colour so the ring stays visible.
 - Phones get 44px effective touch targets on card header controls, the tools
   row, the toast's Undo action, the picking bar's Snap/Cancel buttons and the
-  problems-list done check/open/Clear done controls through transparent
-  `::before` hit areas or thumb-sized boxes, with gaps adjusted so visuals do
-  not grow. Check `@media (pointer: coarse)` before adding pseudo-elements to
-  those buttons.
+  problems-list filter chips, sort select, Hide done, Clear done and row
+  check/open controls through transparent `::before` hit areas or thumb-sized
+  boxes, with gaps adjusted so visuals do not grow. Check
+  `@media (pointer: coarse)` before adding pseudo-elements to those buttons.
   Phone chrome, the composer, the Share & save sheet and the map's fit/pan
   `insets()` honour `env(safe-area-inset-*)` for landscape notches and home
   bars; the map reads them through the hidden `.safe-area-probe`.
@@ -383,6 +383,13 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   export/import and cross-tab sync preserve it. Browser checks live in
   `markers.mjs`, `sync.mjs` and `mobile.mjs`; format details are in
   `docs/data-formats.md`.
+- **Composer drafts:** keep drafts in the page-session `savedDrafts` map in
+  `composer.mjs`, never in storage or links. Closing a dirty composer saves the
+  draft and offers **Discard** in the toast; `Discard draft` removes it,
+  `submitPin()` clears it, and empty/unchanged closes stay silent. New-pin
+  drafts use key `'new'` so they follow the page across collection switches;
+  edit drafts include collection id, pin index and source fields so only the
+  same pin restores them. Browser checks live in `composer.mjs`.
 - **New persisted field:** add to `cleanCollection` with a migration/fallback,
   set on create, preserve on save/rename/restore/import/copy, use in UI, update
   export naturally via `store.items`, add unit + browser check.

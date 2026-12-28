@@ -152,6 +152,11 @@ Preference keys are read/written with try/catch in [src/runtime.mjs](../src/runt
 storage failures are ignored for preferences. A failed collection write is
 surfaced in the UI as an unsaved warning.
 
+Page-session UI state is memory-only and never written to `localStorage`: the
+active circuit filter and problems-list sort / Hide done controls, the
+per-collection share setup memory, and unfinished composer drafts (`savedDrafts`
+inside `composer.mjs`). Reloading starts all of them fresh.
+
 ### Store and collection shape
 
 ```json
