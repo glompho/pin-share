@@ -230,7 +230,7 @@ Interaction rules that are easy to break:
   the composer or Saved sheet.
 - Responsive breakpoints are `max-width: 1200px` (toast placement), `920px`, `600px` and `380px`. Mobile
   tests are strict: card height ≤115px when open, map tools fit one row at
-  360px, Details icon sits bottom-left, composer is a bottom sheet but Share &
+  360px, Details icon shares the tools row, composer is a bottom sheet but Share &
   save stays a centered card. `--chrome-h` is measured from the visible panel
   and drives map insets/tool positioning.
 - Docs screenshots are generated from checks (`npm run docs`); run it when UI

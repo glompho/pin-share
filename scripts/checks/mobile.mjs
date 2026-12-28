@@ -242,9 +242,9 @@ export async function run(h) {
   check('mobile → zoom controls hide again at fit', fitted.zoomHidden, JSON.stringify(fitted));
 
   /* On a phone the card has just two modes: whole at the bottom, or tucked away
-   behind its bottom-left icon. It opens whole rather than in a summary that
-   looks almost the same once expanded. Removing the footer row keeps it compact;
-   Delete, Move and Edit sit in the header's menu. */
+   behind its Details icon in the tools row. It opens whole rather than in a
+   summary that looks almost the same once expanded. Removing the footer row
+   keeps it compact; Delete, Move and Edit sit in the header's menu. */
   const openCard = await page.evaluate(() => {
     const card = document.getElementById('card');
     const menuBtn = document.getElementById('cardMenuBtn');
@@ -301,30 +301,33 @@ export async function run(h) {
 
   const detailsTool = await page.evaluate(() => {
     const show = document.getElementById('cardShow');
-    const tools = document.querySelector('.map-tools').getBoundingClientRect();
+    const saved = document.getElementById('savedBtn').getBoundingClientRect();
     const rect = show.getBoundingClientRect();
     const span = show.querySelector('span');
     return {
       visible: !show.hidden,
       labelShown: getComputedStyle(span).display !== 'none',
-      /* it stands in the card's corner rather than the tools' row */
-      left: Math.round(rect.left),
-      fromBottom: Math.round(window.innerHeight - rect.bottom),
+      inTools: Boolean(show.closest('.map-tools')),
+      position: getComputedStyle(show).position,
+      sameLine: Math.abs(rect.top - saved.top) <= 1 && Math.abs(rect.height - saved.height) <= 1,
+      right: Math.round(rect.right),
+      vw: window.innerWidth,
       size: { w: Math.round(rect.width), h: Math.round(rect.height) },
-      clearsTools: rect.top >= tools.bottom - 1 || rect.right <= tools.left + 1,
       expanded: show.getAttribute('aria-expanded'),
       controls: show.getAttribute('aria-controls'),
       aria: show.getAttribute('aria-label'),
     };
   });
   check(
-    'mobile → the details chip is an icon in the card’s corner',
+    'mobile → the tucked card leaves a Details icon in the tools row',
     detailsTool.visible &&
       !detailsTool.labelShown &&
-      detailsTool.left === 12 &&
-      detailsTool.fromBottom === 12 &&
-      detailsTool.size.w === 36 &&
-      detailsTool.clearsTools,
+      detailsTool.inTools &&
+      detailsTool.position === 'static' &&
+      detailsTool.sameLine &&
+      detailsTool.right <= detailsTool.vw &&
+      detailsTool.size.w === 38 &&
+      detailsTool.size.h === 38,
     JSON.stringify(detailsTool),
   );
   check(
@@ -362,7 +365,7 @@ export async function run(h) {
 
   const toolbar = await page.evaluate(() => {
     const rect = document.querySelector('.map-tools').getBoundingClientRect();
-    const centres = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'savedBtn']
+    const centres = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'savedBtn', 'cardShow']
       .map((id) => document.getElementById(id).getBoundingClientRect())
       .map((r) => r.top + r.height / 2);
     return {
@@ -393,6 +396,7 @@ export async function run(h) {
     const chip = document.getElementById('cardShow');
     const span = chip.querySelector('span');
     const chipRect = chip.getBoundingClientRect();
+    const savedTop = Math.round(document.getElementById('savedBtn').getBoundingClientRect().top);
     return {
       rows: rows.size,
       height: Math.round(rect.height),
@@ -400,9 +404,12 @@ export async function run(h) {
       right: Math.round(rect.right),
       vw: window.innerWidth,
       chip: {
-        left: Math.round(chipRect.left),
+        right: Math.round(chipRect.right),
+        top: Math.round(chipRect.top),
+        savedTop,
         size: Math.round(chipRect.width),
         label: getComputedStyle(span).display !== 'none',
+        position: getComputedStyle(chip).position,
       },
     };
   });
@@ -412,8 +419,12 @@ export async function run(h) {
     JSON.stringify(narrow),
   );
   check(
-    'mobile → the icon stays put on a narrow phone',
-    narrow.chip.size === 36 && narrow.chip.left === 12 && !narrow.chip.label,
+    'mobile → the details icon shares the narrow row',
+    narrow.chip.position === 'static' &&
+      narrow.chip.size === 36 &&
+      narrow.chip.top === narrow.chip.savedTop &&
+      narrow.chip.right <= narrow.vw - 12 &&
+      !narrow.chip.label,
     JSON.stringify(narrow.chip),
   );
 

@@ -108,8 +108,7 @@ for (const [w, h, name] of [
         const el = document.getElementById(id);
         return el && !el.hidden ? el.offsetHeight : 0;
       };
-      const chip = height('cardShow');
-      const chrome = Math.max(height('card'), height('boardNote'), height('pickbar'), chip ? chip + 12 : 0);
+      const chrome = Math.max(height('card'), height('boardNote'), height('pickbar'));
       bottom = chrome + 22;
     }
     const k = Math.min(Math.max(140, vw - left - right) / mapW, Math.max(160, vh - top - bottom) / mapH);

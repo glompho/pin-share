@@ -121,8 +121,8 @@ it offline after the first visit.
   once two pins are on the plan and only while full pins are showing, so it steps away with
   dots and tiny pins without moving the other tools.
 - **Hide Places** hides the area names (it becomes **Show Places**). On a phone the chevron
-  tucks the whole card away; an icon at the bottom-left takes its place and brings it back,
-  so one of the two is always there. Once away it stays away - picking another pin moves the
+  tucks the whole card away; a **Details** icon joins the controls row to bring it back, so
+  one of the two is always there. Once away it stays away - picking another pin moves the
   selection, not the card - and so does a tap on the plan itself, which also lets the pin
   go.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
@@ -136,7 +136,8 @@ it offline after the first visit.
 
 On a phone the card opens whole at the bottom, the zoom buttons move to the top of the
 screen, and the other controls share one row above it. A card that has been tucked away
-leaves its icon at the bottom-left. Toasts sit at the top so they never cover the
+leaves its Details icon in that row, wrapping only if the row runs out of space. Toasts sit
+at the top so they never cover the
 controls, and stay above open sheets; on narrow desktop windows they also move to
 the top to clear the card, and long notices wrap. The fitted plan, panels, the composer
 and the sheets keep clear of notches and the home bar. The composer becomes a sheet:

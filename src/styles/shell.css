@@ -672,14 +672,12 @@ dialog::backdrop {
     line-height: 1.35;
   }
 
-  /* Put away, the card leaves a stand-in where the card sits — bottom-left,
-     quiet, and still carrying its word — rather than joining the tools, where
-     it read as a peer of Add pin. */
+  /* Put away, the card leaves Details as an icon in the tools row; if the row
+     runs out of room it wraps like the rest of the tools. */
   .map-tool.card-show {
-    left: calc(12px + env(safe-area-inset-left));
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    width: 36px;
-    height: 36px;
+    position: static;
+    width: 38px;
+    height: 38px;
     padding: 0;
     justify-content: center;
     border-radius: var(--radius);
@@ -745,6 +743,10 @@ dialog::backdrop {
   .map-tool--icon {
     width: 36px;
     padding: 0;
+  }
+  .map-tool.card-show {
+    width: 36px;
+    height: 36px;
   }
 }
 

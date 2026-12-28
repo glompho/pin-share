@@ -50,10 +50,7 @@ export function chromeHeight() {
   const card = els.card.hidden ? 0 : els.card.offsetHeight;
   const note = els.boardNote.hidden ? 0 : els.boardNote.offsetHeight;
   const pick = els.pickbar.hidden ? 0 : els.pickbar.offsetHeight;
-  /* Put away, the card leaves its chip on the map's edge; the tools keep
-     clear of that the same way they keep clear of the card. */
-  const chip = els.cardShow.hidden ? 0 : els.cardShow.offsetHeight + 12;
-  return Math.max(card, note, pick, chip);
+  return Math.max(card, note, pick);
 }
 
 /** @type {HTMLDivElement | null} */
