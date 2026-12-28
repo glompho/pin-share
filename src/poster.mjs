@@ -22,6 +22,7 @@
  *   areas?: Area[],
  *   map?: { w: number, h: number },
  *   withNotes?: boolean,
+ *   link?: string,
  * }} PosterInput
  * @typedef {{
  *   label: string,
@@ -34,6 +35,7 @@
 import { colourFor, OFF_PISTE } from './board.mjs';
 import { chooseBubbleSpot } from './geometry.mjs';
 import { AREAS, MAP } from './plan-data.mjs';
+import { qrMatrix } from './qr.mjs';
 
 export const POSTER_WIDTH = 1400;
 
@@ -469,9 +471,16 @@ ${markers}
   const list = buildNoteList({ pins, looks, areas, map, x: rightX, w: rightW, top: CONTENT_Y });
 
   const contentBottom = Math.max(plan.y + plan.h, list.bottom);
-  const height = Math.ceil(Math.max(1260, contentBottom + 64));
-  const footerLineY = height - 50;
-  const footerTextY = height - 27;
+  const qr = input.link ? qrMatrix(input.link) : null;
+  const height = Math.ceil(Math.max(1260, contentBottom + 64 + (qr ? 62 : 0)));
+  const footerLineY = height - (qr ? 112 : 50);
+  const footerTextY = height - (qr ? 48 : 27);
+  const footerBrandY = qr ? height - 76 : footerTextY;
+  const qrSize = 68;
+  const qrMarkup = qr
+    ? `<svg x="${width - PAGE_PAD - qrSize}" y="${height - 102}" width="${qrSize}" height="${qrSize}" viewBox="0 0 ${qr.size} ${qr.size}" shape-rendering="crispEdges" aria-hidden="true"><path d="${qr.path}" fill="${INK}"/></svg>
+<text x="${width - PAGE_PAD}" y="${height - 15}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.5" font-weight="700" letter-spacing="0.08em" fill="${FAINT}">SCAN TO OPEN</text>`
+    : '';
   const titleSize = title.length > 32 ? 40 : title.length > 24 ? 46 : 52;
   const metaLine = meta
     ? `<text x="${PAGE_PAD}" y="166" font-family="${FONT_MONO}" font-size="13" fill="${MUTED}">${escapeXml(meta)}</text>`
@@ -491,8 +500,9 @@ ${metaLine}
 ${markers}
 ${list.svg}
 <line x1="${PAGE_PAD}" y1="${footerLineY}" x2="${width - PAGE_PAD}" y2="${footerLineY}" stroke="${RULE}" stroke-width="1"/>
-<text x="${PAGE_PAD}" y="${footerTextY}" font-family="${FONT_MONO}" font-size="11" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">WORKS PINS</text>
-<text x="${width - PAGE_PAD}" y="${footerTextY}" text-anchor="end" font-family="${FONT_MONO}" font-size="11" fill="${FAINT}">glompho.github.io/pin-share</text>
+<text x="${PAGE_PAD}" y="${footerBrandY}" font-family="${FONT_MONO}" font-size="11" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">WORKS PINS</text>
+<text x="${PAGE_PAD}" y="${footerTextY}" font-family="${FONT_MONO}" font-size="11" fill="${FAINT}">glompho.github.io/pin-share</text>
+${qrMarkup}
 </svg>`;
 
   return { svg, width, height };

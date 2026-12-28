@@ -18,6 +18,7 @@
     "src/svg-plan.mjs",
     "src/files.mjs",
     "src/poster.mjs",
+    "src/qr.mjs",
     "test/**/*.mjs"
   ]
 }

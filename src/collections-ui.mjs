@@ -25,6 +25,7 @@ import {
   writeStore,
 } from './persistence.mjs';
 import { exportPoster, posterPreview } from './poster-ui.mjs';
+import { qrSvg } from './qr.mjs';
 import {
   centreOn,
   closeCardMenu,
@@ -352,7 +353,7 @@ function shareLinkFor(entry, withNotes) {
 function previewFor(entry, withNotes) {
   const cached = sharePreviews.get(withNotes);
   if (cached) return cached;
-  const preview = posterPreview(entry, { withNotes });
+  const preview = posterPreview(entry, { withNotes, link: shareLinkFor(entry, withNotes) });
   sharePreviews.set(withNotes, preview);
   return preview;
 }
@@ -409,7 +410,13 @@ function renderShareCard() {
   } else {
     els.sharePreviewImg.removeAttribute('src');
     els.sharePreviewImg.alt = '';
-    els.shareLinkPreview.textContent = shareLinkFor(shareEntry, shareWithNotes);
+    const link = shareLinkFor(shareEntry, shareWithNotes);
+    els.shareLinkText.textContent = link;
+    const qr = qrSvg(link, {
+      label: `QR code for ${shareEntry.name} with${shareWithNotes ? '' : 'out'} notes`,
+    });
+    els.shareLinkQr.innerHTML = qr;
+    els.shareLinkQr.hidden = !qr;
     els.shareFileSize.textContent = '';
   }
 }
@@ -488,6 +495,7 @@ export async function runShareOption(kind = shareFormat, withNotes = shareWithNo
       format,
       withNotes: notes,
       shareText: shareTextFor(pinsForShare(entry, notes)),
+      link: shareLinkFor(entry, notes),
     });
     els.shareCardStatus.textContent = status;
   } catch {

@@ -73,12 +73,13 @@ it offline after the first visit.
   counter between them opens the list of every pin.
 - **Share & save** — **Share** on a saved collection opens its share card. Pick **PNG**,
   **SVG** or **Link**, then **With notes** or **Without notes**. Link previews the URL
-  in the card — with notes or with the notes left out — and shares it without switching to
-  that collection; where there is no share sheet it copies the link and confirms it in a
-  toast. PNG and SVG show a preview as soon as an image format is chosen: with notes is a
-  clean white poster with the plan, pins, numbers, collection name and date, and a numbered
-  list of every pin's circuit, number, area and note; without notes is just the plan and
-  pins, with no header, footer or sidebar. The preview shows the approximate file size of each
+  in the card with a scannable QR code — with notes or with the notes left out — and shares
+  it without switching to that collection; where there is no share sheet it copies the link
+  and confirms it in a toast. PNG and SVG show a preview as soon as an image format is chosen:
+  with notes is a clean white poster with the plan, pins, numbers, collection name and date,
+  a numbered list of every pin's circuit, number, area and note, and a small **Scan to open**
+  QR in the footer; without notes is just the plan and pins, with no header, footer or
+  sidebar. The preview shows the approximate file size of each
   image format so the SVG's much smaller size is clear. Files go to the phone's share sheet
   when the browser can share files, otherwise they download. The card follows the current
   Places and pin size choices. The **Saved** rail button carries a share mark and is labelled

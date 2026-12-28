@@ -29,8 +29,8 @@ hidden module graph.
 5. **Pure modules** — `src/board.mjs` (link codec, circuits, note parsing),
    `src/store.mjs` (collection store, limits, migration, merges),
    `src/geometry.mjs` (transforms, snapping, bubble layout), `src/files.mjs`
-   (export/import JSON), `src/poster.mjs` (poster SVG layout),
-   `src/svg-plan.mjs` (reads `map.svg` at build time),
+   (export/import JSON), `src/poster.mjs` (poster SVG layout), `src/qr.mjs`
+   (local QR code SVG), `src/svg-plan.mjs` (reads `map.svg` at build time),
    `src/plan-data.mjs` (build-filled dimensions/area anchors).
 
 For deeper rules, checklists and pitfalls see [GUIDE.md](../GUIDE.md); all

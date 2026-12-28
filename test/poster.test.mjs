@@ -85,6 +85,32 @@ test('buildPoster without notes is just the map with pins and no header, footer 
   );
 });
 
+test('the poster carries a QR code only when it has a footer', () => {
+  const poster = buildPoster({
+    title: 'Sunday project',
+    meta: '2 pins',
+    pins,
+    mapSvg,
+    link: 'https://glompho.github.io/pin-share/#u=1234,5678,24,Nice',
+    areas,
+    map: { w: 100, h: 160 },
+  });
+  assert.match(poster.svg, /shape-rendering="crispEdges"/);
+  assert.match(poster.svg, /SCAN TO OPEN/);
+
+  const plain = buildPoster({
+    title: 'Sunday project',
+    meta: '2 pins',
+    pins,
+    mapSvg,
+    withNotes: false,
+    link: 'https://glompho.github.io/pin-share/#u=1234,5678,24,Nice',
+    areas,
+    map: { w: 100, h: 160 },
+  });
+  assert.doesNotMatch(plain.svg, /shape-rendering="crispEdges"|SCAN TO OPEN/);
+});
+
 test('buildPoster respects hidden labels and the current pin display mode', () => {
   const hidden = buildPoster({
     title: 'Quiet board',

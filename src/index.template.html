@@ -297,7 +297,10 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       <div class="share-preview__image" id="sharePreviewImage">
         <img id="sharePreviewImg" alt="">
       </div>
-      <p class="share-link-preview" id="shareLinkPreview" hidden></p>
+      <div class="share-link-preview" id="shareLinkPreview" hidden>
+        <p class="share-link-preview__url" id="shareLinkText"></p>
+        <div class="share-link-preview__qr" id="shareLinkQr"></div>
+      </div>
     </div>
     <p class="share-preview__size" id="shareFileSize" aria-live="polite"></p>
 

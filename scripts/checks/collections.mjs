@@ -197,6 +197,8 @@ export async function run(h) {
         imageWidth: image.naturalWidth,
         imageSrc: image.getAttribute('src') || '',
         linkText: link.textContent,
+        linkQr: Boolean(document.querySelector('#shareLinkQr svg')),
+        linkQrLabel: document.querySelector('#shareLinkQr svg')?.getAttribute('aria-label') || '',
         collectionsOpen: document.getElementById('collections').open,
         oldImageRow: Boolean(document.querySelector('.collections__image')),
         focus: active ? active.getAttribute('data-share-tab') || active.id : '',
@@ -308,7 +310,9 @@ export async function run(h) {
       /#[a-z]=/.test(linkCard.linkText) &&
       linkCard.linkText.includes('#u=') &&
       linkCard.linkText.includes('First') &&
-      linkCard.linkText.includes('Third'),
+      linkCard.linkText.includes('Third') &&
+      linkCard.linkQr &&
+      linkCard.linkQrLabel.includes('with notes'),
     JSON.stringify({ go: linkCard.go, hint: linkCard.hint, link: linkCard.linkText }),
   );
   await page.click('#shareCard [data-share-notes="false"]');
@@ -322,7 +326,9 @@ export async function run(h) {
       !linkNoNotesCard.linkText.includes('First') &&
       !linkNoNotesCard.linkText.includes('Second') &&
       !linkNoNotesCard.linkText.includes('Third') &&
-      linkNoNotesCard.linkText.length < linkCard.linkText.length,
+      linkNoNotesCard.linkText.length < linkCard.linkText.length &&
+      linkNoNotesCard.linkQr &&
+      linkNoNotesCard.linkQrLabel.includes('without notes'),
     JSON.stringify({ hint: linkNoNotesCard.hint, link: linkNoNotesCard.linkText }),
   );
   await page.click('#shareGoBtn');

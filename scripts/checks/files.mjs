@@ -138,7 +138,8 @@ export async function run(h) {
       posterSvg.text.includes('Nice crimp') &&
       posterSvg.text.includes('Green 7') &&
       posterSvg.text.includes('Second note for the poster') &&
-      posterSvg.text.includes('PINNED PROBLEMS'),
+      posterSvg.text.includes('PINNED PROBLEMS') &&
+      posterSvg.text.includes('SCAN TO OPEN'),
     JSON.stringify({
       filename: posterSvg.filename,
       type: posterSvg.type,
@@ -178,7 +179,8 @@ export async function run(h) {
       !posterMapSvg.text.includes('Shared collection') &&
       !posterMapSvg.text.includes('Nice crimp') &&
       !posterMapSvg.text.includes('Second note for the poster') &&
-      !posterMapSvg.text.includes('Made '),
+      !posterMapSvg.text.includes('Made ') &&
+      !posterMapSvg.text.includes('SCAN TO OPEN'),
     JSON.stringify({
       filename: posterMapSvg.filename,
       type: posterMapSvg.type,

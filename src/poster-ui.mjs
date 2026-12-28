@@ -126,9 +126,10 @@ async function shareFileOrDownload(blob, filename, mime, label, text) {
 /**
  * @param {Collection} entry
  * @param {boolean} withNotes
+ * @param {string} link
  * @returns {PosterBuild}
  */
-function posterFor(entry, withNotes) {
+function posterFor(entry, withNotes, link = '') {
   const input = posterInput(entry);
   const poster = buildPoster({
     ...input,
@@ -136,6 +137,7 @@ function posterFor(entry, withNotes) {
     pinMode: state.pinMode,
     wallGrid: world.wallGrid,
     withNotes,
+    link,
   });
   return { poster, input };
 }
@@ -146,11 +148,11 @@ function posterFor(entry, withNotes) {
  * line-art poster's PNG exports; the caller owns and revokes the URL.
  *
  * @param {Collection} entry
- * @param {{ withNotes?: boolean }} [options]
+ * @param {{ withNotes?: boolean, link?: string }} [options]
  * @returns {PosterPreview}
  */
-export function posterPreview(entry, { withNotes = true } = {}) {
-  const { poster } = posterFor(entry, withNotes);
+export function posterPreview(entry, { withNotes = true, link = '' } = {}) {
+  const { poster } = posterFor(entry, withNotes, link);
   const blob = new Blob([poster.svg], { type: 'image/svg+xml;charset=utf-8' });
   return {
     url: URL.createObjectURL(blob),
@@ -165,11 +167,11 @@ export function posterPreview(entry, { withNotes = true } = {}) {
  * Build and share (or download) one collection's poster.
  *
  * @param {Collection} entry
- * @param {{ format?: PosterFormat, withNotes?: boolean, shareText?: string }} [options]
+ * @param {{ format?: PosterFormat, withNotes?: boolean, shareText?: string, link?: string }} [options]
  * @returns {Promise<string>} Status line for the share card, or '' if cancelled.
  */
-export async function exportPoster(entry, { format = 'png', withNotes = true, shareText = '' } = {}) {
-  const { poster, input } = posterFor(entry, withNotes);
+export async function exportPoster(entry, { format = 'png', withNotes = true, shareText = '', link = '' } = {}) {
+  const { poster, input } = posterFor(entry, withNotes, link);
   const label = format === 'svg' ? 'SVG' : 'PNG';
   const filename = posterFileName(input.title, format, withNotes);
   let blob;

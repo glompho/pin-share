@@ -12,6 +12,7 @@
     "src/geometry.mjs",
     "src/files.mjs",
     "src/poster.mjs",
+    "src/qr.mjs",
     "src/core.mjs",
     "src/feedback.mjs",
     "src/inline-rename.mjs",
