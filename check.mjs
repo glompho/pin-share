@@ -6,11 +6,12 @@
  * rely on the saved state and viewport left by earlier ones. Adding a check
  * means opening the suite it belongs to, not editing this file.
  */
+
+import * as collections from './scripts/checks/collections.mjs';
+import * as composer from './scripts/checks/composer.mjs';
 import { createHarness } from './scripts/checks/harness.mjs';
 import * as links from './scripts/checks/links.mjs';
-import * as composer from './scripts/checks/composer.mjs';
 import * as markers from './scripts/checks/markers.mjs';
-import * as collections from './scripts/checks/collections.mjs';
 import * as mobile from './scripts/checks/mobile.mjs';
 
 const h = await createHarness();
@@ -28,4 +29,4 @@ for (const suite of [links, composer, markers, collections, mobile]) {
   await suite.run(h);
 }
 
-process.exit(await h.finish() ? 1 : 0);
+process.exit((await h.finish()) ? 1 : 0);

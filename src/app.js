@@ -11,14 +11,15 @@
 
   /* The map size and the area-label anchors are generated from src/map.svg by
      build.mjs. Edit the drawing, not this block. */
-  const MAP = /*MAP_DIMS*/;
-  const AREAS = /*AREAS_TABLE*/;
+  const MAP = /*MAP_DIMS*/ { w: 1, h: 1 };
+  const AREAS = /*AREAS_TABLE*/ [];
   const MAX_ZOOM = 6;
   const LABELS_KEY = 'pinboard.labels.v1';
   const SNAP_KEY = 'pinboard.snap.v1';
   const CARD_KEY = 'pinboard.card.v1';
 
-  const TAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
+  const TAG_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
 
   /* ------------------------------------------------------------------ dom --- */
 
@@ -117,12 +118,12 @@
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const state = {
-    pins: [],         // [{ x, y, colour, number, caption }]
-    selected: null,   // index into pins
-    collectionId: null,       // the saved collection this tab is editing
+    pins: [], // [{ x, y, colour, number, caption }]
+    selected: null, // index into pins
+    collectionId: null, // the saved collection this tab is editing
     pendingCollectionName: '', // name to use if a full list stopped a link being saved
-    detached: null,           // { id, print } for a collection another tab deleted
-    draft: null,      // { x, y, colour, picked } while the composer is open
+    detached: null, // { id, print } for a collection another tab deleted
+    draft: null, // { x, y, colour, picked } while the composer is open
     composing: false, // the annotation panel is showing the composer
     picking: false,
     zoom: 1,
@@ -141,21 +142,21 @@
 
   const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
   const SMALL_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on']);
-  const cap = (s) => s
-    .split(' ')
-    .map((word, index) => (index > 0 && SMALL_WORDS.has(word))
-      ? word
-      : word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+  const cap = (s) =>
+    s
+      .split(' ')
+      .map((word, index) => (index > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+      .join(' ');
 
   /* --------------------------------------------------------------- helpers --- */
 
   function lookFor(colour) {
     if (!colour) return { bg: 'var(--ink-soft)', ink: 'var(--surface)', label: OFF_PISTE };
     return {
-      bg: colour.colours.length > 1
-        ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
-        : colour.colours[0],
+      bg:
+        colour.colours.length > 1
+          ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
+          : colour.colours[0],
       ink: colour.ink,
       label: colour.label,
     };
@@ -324,10 +325,11 @@
     const i = insets();
     const availW = Math.max(80, i.vw - i.left - i.right);
     const availH = Math.max(80, i.vh - i.top - i.bottom);
-    const zoom = clamp(Math.min(
-      availW / Math.max(1, (maxX - minX) * state.baseW),
-      availH / Math.max(1, (maxY - minY) * state.baseH),
-    ), 1, 1.6);
+    const zoom = clamp(
+      Math.min(availW / Math.max(1, (maxX - minX) * state.baseW), availH / Math.max(1, (maxY - minY) * state.baseH)),
+      1,
+      1.6,
+    );
     centreOn((minX + maxX) / 2, (minY + maxY) / 2, zoom, animate);
   }
 
@@ -366,11 +368,14 @@
 
   function scheduleZoomPeekEnd() {
     clearTimeout(zoomPeekTimer);
-    zoomPeekTimer = setTimeout(() => {
-      clearTimeout(zoomPeekTimer);
-      zoomPeekTimer = 0;
-      document.body.classList.remove('is-zoom-peek');
-    }, reduceMotion.matches ? 0 : 2200);
+    zoomPeekTimer = setTimeout(
+      () => {
+        clearTimeout(zoomPeekTimer);
+        zoomPeekTimer = 0;
+        document.body.classList.remove('is-zoom-peek');
+      },
+      reduceMotion.matches ? 0 : 2200,
+    );
   }
 
   function nudgeZoomControls() {
@@ -424,7 +429,8 @@
     lastCursor = { x: event.clientX, y: event.clientY };
     if (!state.picking || pointers.size) return;
     const point = normalisedAt(event.clientX, event.clientY);
-    if (point) showAim(point); else hideAim();
+    if (point) showAim(point);
+    else hideAim();
   }
 
   function previewAtCursor() {
@@ -438,14 +444,17 @@
        has not been over it yet still deserves a preview, so fall back to the
        middle of the visible plan rather than leaving the board bare. */
     const at = lastCursor ? normalisedAt(lastCursor.x, lastCursor.y) : null;
-    const point = at || (() => {
-      const centre = screenCentre();
-      if (!state.baseW || !state.baseH) return null;
-      const x = (centre.x - state.tx) / (state.baseW * state.zoom);
-      const y = (centre.y - state.ty) / (state.baseH * state.zoom);
-      return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
-    })();
-    if (point) showAim(point); else hideAim();
+    const point =
+      at ||
+      (() => {
+        const centre = screenCentre();
+        if (!state.baseW || !state.baseH) return null;
+        const x = (centre.x - state.tx) / (state.baseW * state.zoom);
+        const y = (centre.y - state.ty) / (state.baseH * state.zoom);
+        return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
+      })();
+    if (point) showAim(point);
+    else hideAim();
   }
 
   function onPointerDown(event) {
@@ -509,7 +518,8 @@
         }
       } else if (state.picking) {
         const point = normalisedAt(event.clientX, event.clientY);
-        if (point) showAim(point); else hideAim();
+        if (point) showAim(point);
+        else hideAim();
       }
     } else if (pointers.size === 2 && pinch) {
       hideAim();
@@ -696,9 +706,7 @@
     } else if (hasSelection) {
       const pin = state.pins[state.selected];
       const area = cap(nearestArea(pin.x, pin.y));
-      document.title = pin.caption
-        ? `${pin.caption} — Works Pins`
-        : `${area} — Works Pins`;
+      document.title = pin.caption ? `${pin.caption} — Works Pins` : `${area} — Works Pins`;
     } else {
       document.title = 'Works Pins — The Climbing Works';
     }
@@ -721,16 +729,18 @@
     });
     let draftEl = null;
     if (state.draft) {
-      draftEl = buildPin({
-        x: state.draft.x,
-        y: state.draft.y,
-        colour: state.draft.colour,
-        number: state.draft.number,
-      }, { draft: true });
+      draftEl = buildPin(
+        {
+          x: state.draft.x,
+          y: state.draft.y,
+          colour: state.draft.colour,
+          number: state.draft.number,
+        },
+        { draft: true },
+      );
       frag.append(draftEl);
     }
-    if (pulsedPin && state.selected !== null && built[state.selected]
-      && built[state.selected].__pin === pulsedPin) {
+    if (pulsedPin && state.selected !== null && built[state.selected] && built[state.selected].__pin === pulsedPin) {
       built[state.selected].classList.add('is-pulsed');
     }
     els.markers.replaceChildren(frag);
@@ -760,7 +770,7 @@
     const number = pin.number || '';
     const selected = !draft && index === state.selected;
     const el = document.createElement(draft ? 'span' : 'button');
-    el.className = 'pin' + (draft ? ' pin--draft' : '');
+    el.className = `pin${draft ? ' pin--draft' : ''}`;
     if (!draft) {
       el.type = 'button';
       if (selected) el.classList.add('is-selected');
@@ -810,9 +820,9 @@
      outline, every <text> is an area label. So the walls are exactly the paths,
      and their centre lines can be lifted once at boot to keep the floating
      marker bubbles clear of the ink. */
-  const WALL_GAP = 24;      // preferred clear px between a bubble's edge and the ink
-  const WALL_CELLS = 16;    // wall spatial-grid resolution
-  const DOT_CLEAR = 12;     // clear px kept between a bubble and a pin's exact spot
+  const WALL_GAP = 24; // preferred clear px between a bubble's edge and the ink
+  const WALL_CELLS = 16; // wall spatial-grid resolution
+  const DOT_CLEAR = 12; // clear px kept between a bubble and a pin's exact spot
   /* A fine enough grid that a clear slot between two samples is not missed:
      angles every 10° (0, ±10, … 180) and leaders from 0.8x to 1.4x. */
   const BUBBLE_ANGLES = (() => {
@@ -820,10 +830,11 @@
     for (let deg = 10; deg <= 180; deg += 10) list.push(deg, -deg);
     return list;
   })();
-  const BUBBLE_SCALES = [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4]
-    .sort((a, b) => Math.abs(a - 1) - Math.abs(b - 1));
+  const BUBBLE_SCALES = [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4].sort(
+    (a, b) => Math.abs(a - 1) - Math.abs(b - 1),
+  );
 
-  let wallGrid;             // { n, cells: Map<"i,j", [[ax,ay,bx,by], …]> }
+  let wallGrid; // { n, cells: Map<"i,j", [[ax,ay,bx,by], …]> }
   let bubblesTimer = 0;
   /* A chosen marker spot is remembered per pin as an angle and leader scale,
      so a re-render or a selection change can reapply it exactly — and so a
@@ -858,11 +869,13 @@
         const ang = (n[0] * Math.PI) / 180;
         const cos = Math.cos(ang);
         const sin = Math.sin(ang);
-        m = mulMat(m, mulMat(
-          mulMat({ a: 1, b: 0, c: 0, d: 1, e: n[1], f: n[2] },
-            { a: cos, b: sin, c: -sin, d: cos, e: 0, f: 0 }),
-          { a: 1, b: 0, c: 0, d: 1, e: -n[1], f: -n[2] },
-        ));
+        m = mulMat(
+          m,
+          mulMat(
+            mulMat({ a: 1, b: 0, c: 0, d: 1, e: n[1], f: n[2] }, { a: cos, b: sin, c: -sin, d: cos, e: 0, f: 0 }),
+            { a: 1, b: 0, c: 0, d: 1, e: -n[1], f: -n[2] },
+          ),
+        );
       } else if (kind === 'scale') {
         m = mulMat(m, { a: n[0], b: 0, c: 0, d: n.length > 1 ? n[1] : n[0], e: 0, f: 0 });
       } else if (kind === 'matrix') {
@@ -875,7 +888,10 @@
   function buildWalls() {
     const svg = document.querySelector('#plan svg');
     if (!svg) return null;
-    const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    const vb = (svg.getAttribute('viewBox') || '')
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
     const vx = vb[0] || 0;
     const vy = vb[1] || 0;
     const vw = vb[2];
@@ -896,7 +912,8 @@
         for (let j = j0; j <= j1; j += 1) {
           const key = `${i},${j}`;
           const list = cells.get(key);
-          if (list) list.push(seg); else cells.set(key, [seg]);
+          if (list) list.push(seg);
+          else cells.set(key, [seg]);
         }
       }
       count += 1;
@@ -905,10 +922,7 @@
     for (const path of svg.querySelectorAll('path')) {
       const host = path.closest('g[transform]');
       const m = host ? parseTransform(host.getAttribute('transform')) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
-      const at = (x, y) => [
-        (m.a * x + m.c * y + m.e - vx) / vw,
-        (m.b * x + m.d * y + m.f - vy) / vh,
-      ];
+      const at = (x, y) => [(m.a * x + m.c * y + m.e - vx) / vw, (m.b * x + m.d * y + m.f - vy) / vh];
 
       let from = null;
       for (const [, cmd, args] of (path.getAttribute('d') || '').matchAll(/([MC])([^MC]*)/g)) {
@@ -966,9 +980,12 @@
           seen.add(seg);
           const [ax, ay, bx, by] = seg;
           const distance = segmentDistance(
-            cx, cy,
-            stage.left + ax * stage.width, stage.top + ay * stage.height,
-            stage.left + bx * stage.width, stage.top + by * stage.height,
+            cx,
+            cy,
+            stage.left + ax * stage.width,
+            stage.top + ay * stage.height,
+            stage.left + bx * stage.width,
+            stage.top + by * stage.height,
           );
           if (distance < nearest) nearest = distance;
         }
@@ -1018,10 +1035,8 @@
     return best;
   }
 
-  const overlaps = (a, b, pad = 0) => a.left < b.right + pad
-    && a.right > b.left - pad
-    && a.top < b.bottom + pad
-    && a.bottom > b.top - pad;
+  const overlaps = (a, b, pad = 0) =>
+    a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad;
 
   /* Lexicographic compare, so the first difference decides the priority. */
   function lexLess(a, b) {
@@ -1031,10 +1046,11 @@
     return false;
   }
 
-  const insideView = (rect, view) => rect.left >= view.left + 6
-    && rect.top >= view.top + 6
-    && rect.right <= view.right - 6
-    && rect.bottom <= view.bottom - 6;
+  const insideView = (rect, view) =>
+    rect.left >= view.left + 6 &&
+    rect.top >= view.top + 6 &&
+    rect.right <= view.right - 6 &&
+    rect.bottom <= view.bottom - 6;
 
   function bubbleCandidates(dotX, dotY, radius, minRadius) {
     const list = [];
@@ -1145,10 +1161,16 @@
     bubblesTimer = 0;
     if (state.pinMode !== 'pin') return;
     /* Mid-transition the pin positions are still moving; wait for the settle. */
-    if (els.stage.classList.contains('is-animating')) { scheduleBubbles(300); return; }
+    if (els.stage.classList.contains('is-animating')) {
+      scheduleBubbles(300);
+      return;
+    }
 
     const stage = els.stage.getBoundingClientRect();
-    if (!stage.width || !stage.height) { scheduleBubbles(60); return; }
+    if (!stage.width || !stage.height) {
+      scheduleBubbles(60);
+      return;
+    }
 
     const view = els.viewport.getBoundingClientRect();
     const items = [];
@@ -1201,16 +1223,16 @@
         const a = items[i];
         const b = items[j];
         if (!overlaps(a.box, b.box, 2)) continue;
-        if (!a.spot && !b.spot) { moving.add(a); moving.add(b); }
-        else if (!a.spot) moving.add(a);
+        if (!a.spot && !b.spot) {
+          moving.add(a);
+          moving.add(b);
+        } else if (!a.spot) moving.add(a);
         else if (!b.spot) moving.add(b);
         else moving.add(a.spot.order <= b.spot.order ? a : b);
       }
     }
 
-    const occupied = items
-      .filter((item) => !moving.has(item))
-      .map((item) => item.box);
+    const occupied = items.filter((item) => !moving.has(item)).map((item) => item.box);
 
     const queue = [...moving];
     queue.sort((a, b) => {
@@ -1227,7 +1249,7 @@
     let nextOrder = spotOrder;
     for (const item of queue) {
       const dotX = item.w / 2;
-      const dotY = item.h - 6.5;             // the dot's centre (bottom: 2, 9px tall)
+      const dotY = item.h - 6.5; // the dot's centre (bottom: 2, 9px tall)
       const radius = Math.max(0, dotY - item.bh / 2);
       const minRadius = item.bw / 2 + DOT_CLEAR + 0.5;
       const reach = item.bw / 2 + DOT_CLEAR;
@@ -1303,7 +1325,7 @@
     const look = lookFor(colour);
     const area = cap(nearestArea(pin.x, pin.y));
     const list = state.cardView === 'list';
-    const title = list ? boardTitle() : (pin.number ? `${look.label} ${pin.number}` : look.label);
+    const title = list ? boardTitle() : pin.number ? `${look.label} ${pin.number}` : look.label;
     const where = list ? `${state.pins.length} pins in this collection` : area;
     const caption = pin.caption || '';
     const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
@@ -1357,7 +1379,7 @@
      the current snapshot onto the redo pile, and any fresh change clears it. */
   const UNDO_LIMIT = 30;
 
-  let undoStack = [];   // [{ pins: [...], selected, label }]
+  let undoStack = []; // [{ pins: [...], selected, label }]
   let redoStack = [];
   /* A change that arrives while a snapshot is being restored would record the
      restored board as if the user had done it; this flag suppresses that. */
@@ -1520,7 +1542,7 @@
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'problem' + (index === state.selected ? ' is-selected' : '');
+      button.className = `problem${index === state.selected ? ' is-selected' : ''}`;
 
       const disc = document.createElement('span');
       disc.className = 'problem__disc';
@@ -1575,7 +1597,8 @@
   /* The pin counter doubles as the problems-list toggle. */
   function toggleProblems() {
     if (state.pins.length < 2) return;
-    if (state.cardView === 'list') closeProblems(); else openProblems();
+    if (state.cardView === 'list') closeProblems();
+    else openProblems();
   }
 
   /* ---------------------------------------------------------- collections --- */
@@ -1604,20 +1627,24 @@
     const removed = next === 'removed';
     els.collectionsWarning.textContent = full
       ? `This collection isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`
-      : (write
+      : write
         ? 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.'
-        : (removed ? 'This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection.' : ''));
+        : removed
+          ? 'This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection.'
+          : '';
     els.collectionsWarning.hidden = !next;
     els.savedBtn.classList.toggle('has-warning', Boolean(next));
     const label = next ? 'Saved — changes are not being saved' : 'Saved collections — share or manage';
     els.savedBtn.setAttribute('aria-label', label);
     els.savedBtn.title = label;
     if (!changed) return;
-    toast(full
-      ? 'Not saved — the collection list is full'
-      : (write
-        ? 'Couldn’t save in this browser — export a copy'
-        : 'Collection removed in another tab — its pins are still here'));
+    toast(
+      full
+        ? 'Not saved — the collection list is full'
+        : write
+          ? 'Couldn’t save in this browser — export a copy'
+          : 'Collection removed in another tab — its pins are still here',
+    );
   }
 
   function writeStore(store) {
@@ -1678,8 +1705,7 @@
     return true;
   }
 
-  const sameBoard = (a, b) => a.length === b.length
-    && boardHash(a, 0) === boardHash(b, 0);
+  const sameBoard = (a, b) => a.length === b.length && boardHash(a, 0) === boardHash(b, 0);
 
   /* Adopt the board the URL describes. A link for a board we already hold opens
      that collection rather than making a duplicate, so reloading and following
@@ -1850,9 +1876,12 @@
       renderCollections();
       /* Keep the Undo affordance: after freeing a slot, the same restore can
          be tried again while the token is still on screen. */
-      flashCollectionsStatus(restored.reason === 'full'
-        ? `Couldn’t restore “${entry.name}”: the ${MAX_COLLECTIONS}-collection list is full.`
-        : `“${entry.name}” is already saved again.`, { keepUndo: true });
+      flashCollectionsStatus(
+        restored.reason === 'full'
+          ? `Couldn’t restore “${entry.name}”: the ${MAX_COLLECTIONS}-collection list is full.`
+          : `“${entry.name}” is already saved again.`,
+        { keepUndo: true },
+      );
       return;
     }
     if (!writeStore(restored.store)) {
@@ -1907,7 +1936,7 @@
     const armed = deleteArmedId === entry.id;
     const remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'collec__act collec__delete' + (armed ? ' is-armed' : '');
+    remove.className = `collec__act collec__delete${armed ? ' is-armed' : ''}`;
     remove.textContent = armed ? 'Delete?' : 'Delete';
     remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
     remove.addEventListener('click', () => requestDeleteCollection(entry));
@@ -1925,8 +1954,7 @@
       item.classList.remove('is-compact');
       const name = item.querySelector('.collec__name');
       const meta = item.querySelector('.collec__meta');
-      const fits = name.scrollWidth <= name.clientWidth + 1
-        && meta.scrollWidth <= meta.clientWidth + 1;
+      const fits = name.scrollWidth <= name.clientWidth + 1 && meta.scrollWidth <= meta.clientWidth + 1;
       item.classList.toggle('is-compact', !fits);
       if (fits && item.dataset.id === openMenuId) {
         openMenuId = null;
@@ -1946,7 +1974,7 @@
     for (const entry of store.items) {
       const isCurrent = entry.id === state.collectionId;
       const item = document.createElement('li');
-      item.className = 'collec' + (isCurrent ? ' is-current' : '');
+      item.className = `collec${isCurrent ? ' is-current' : ''}`;
       item.dataset.id = entry.id;
 
       if (renameId === entry.id) {
@@ -1965,13 +1993,21 @@
           else renderCollections();
         };
         input.addEventListener('keydown', (event) => {
-          if (event.key === 'Enter') { event.preventDefault(); finish(true); }
-          else if (event.key === 'Escape') { event.preventDefault(); finish(false); }
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            finish(true);
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            finish(false);
+          }
         });
         input.addEventListener('blur', () => finish(true));
         item.append(input);
         frag.append(item);
-        queueMicrotask(() => { input.focus(); input.select(); });
+        queueMicrotask(() => {
+          input.focus();
+          input.select();
+        });
         continue;
       }
 
@@ -2033,7 +2069,9 @@
   }
 
   function renameCollection(entry, value) {
-    const name = String(value || '').trim().slice(0, 40);
+    const name = String(value || '')
+      .trim()
+      .slice(0, 40);
     if (!name) {
       renderCollections();
       return;
@@ -2212,15 +2250,22 @@
 
   function exportAll() {
     const store = readCollections();
-    downloadText('pin-share-all.json', JSON.stringify({
-      app: 'pin-share',
-      version: 2,
-      collections: store.items,
-      current: store.current,
-      board: state.pins.map((pin) => ({ ...pin })),
-      selected: state.selected,
-      prefs: { labels: state.labels, pinMode: state.pinMode },
-    }, null, 2));
+    downloadText(
+      'pin-share-all.json',
+      JSON.stringify(
+        {
+          app: 'pin-share',
+          version: 2,
+          collections: store.items,
+          current: store.current,
+          board: state.pins.map((pin) => ({ ...pin })),
+          selected: state.selected,
+          prefs: { labels: state.labels, pinMode: state.pinMode },
+        },
+        null,
+        2,
+      ),
+    );
     flashCollectionsStatus('Exported everything.');
   }
 
@@ -2246,8 +2291,7 @@
      exported with. Import brings in everything the file carries, so there is no
      second question to answer. The old `sets` shape is still accepted. */
   function applyImport(data) {
-    const incoming = Array.isArray(data && data.collections) ? data.collections
-      : (Array.isArray(data && data.sets) ? data.sets : []);
+    const incoming = Array.isArray(data?.collections) ? data.collections : Array.isArray(data?.sets) ? data.sets : [];
     const merged = mergeCollections(incoming);
     if (merged.failed) return;
 
@@ -2256,13 +2300,14 @@
     if (data && Array.isArray(data.board) && data.board.length) {
       const pins = cleanPins(data.board);
       if (pins.length) {
-        const selected = typeof data.selected === 'number' && data.selected >= 0 && data.selected < pins.length
-          ? data.selected : 0;
+        const selected =
+          typeof data.selected === 'number' && data.selected >= 0 && data.selected < pins.length ? data.selected : 0;
         const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, pins);
         if (!addedBoard.ok) {
-          boardNote = addedBoard.reason === 'full'
-            ? ' The file’s collection was skipped because the list is full.'
-            : ' The file’s collection could not be saved.';
+          boardNote =
+            addedBoard.reason === 'full'
+              ? ' The file’s collection was skipped because the list is full.'
+              : ' The file’s collection could not be saved.';
         } else {
           clearHistory();
           state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
@@ -2283,7 +2328,7 @@
       }
     }
 
-    if (data && data.prefs && typeof data.prefs === 'object') {
+    if (data?.prefs && typeof data.prefs === 'object') {
       if (typeof data.prefs.labels === 'boolean') setLabels(data.prefs.labels);
       if (data.prefs.pinMode === 'pin' || data.prefs.pinMode === 'dot' || data.prefs.pinMode === 'tiny') {
         setPinMode(data.prefs.pinMode);
@@ -2296,17 +2341,23 @@
       parts.push(`Imported ${merged.added} ${merged.added === 1 ? 'collection' : 'collections'}`);
     }
     if (merged.copied) {
-      parts.push(`${merged.copied} changed ${merged.copied === 1 ? 'version' : 'versions'} kept as ${merged.copied === 1 ? 'an imported copy' : 'imported copies'}`);
+      parts.push(
+        `${merged.copied} changed ${merged.copied === 1 ? 'version' : 'versions'} kept as ${merged.copied === 1 ? 'an imported copy' : 'imported copies'}`,
+      );
     }
     if (boardText) parts.push('opened its collection');
     if (merged.identical) {
-      parts.push(`${merged.identical} unchanged ${merged.identical === 1 ? 'collection was' : 'collections were'} already here`);
+      parts.push(
+        `${merged.identical} unchanged ${merged.identical === 1 ? 'collection was' : 'collections were'} already here`,
+      );
     }
     if (merged.skippedFull) {
       parts.push(`${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`);
     }
     if (merged.skippedInvalid) {
-      parts.push(`${merged.skippedInvalid} unreadable ${merged.skippedInvalid === 1 ? 'entry was' : 'entries were'} ignored`);
+      parts.push(
+        `${merged.skippedInvalid} unreadable ${merged.skippedInvalid === 1 ? 'entry was' : 'entries were'} ignored`,
+      );
     }
     let said = parts.join('; ');
     if (!said) {
@@ -2319,8 +2370,8 @@
     else flashCollectionsStatus(`${said}.`);
   }
 
-  function handleImportFile(event) {
-    const file = els.importFile.files && els.importFile.files[0];
+  function handleImportFile(_event) {
+    const file = els.importFile.files?.[0];
     els.importFile.value = '';
     if (!file) return;
     const reader = new FileReader();
@@ -2344,7 +2395,7 @@
     for (const colour of entries) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'colour' + (colour.id ? '' : ' colour--none');
+      button.className = `colour${colour.id ? '' : ' colour--none'}`;
       button.dataset.colour = colour.id || '';
       button.setAttribute('role', 'radio');
       button.setAttribute('aria-checked', 'false');
@@ -2422,13 +2473,12 @@
   }
 
   function updateNumberHint() {
-    const guessed = Boolean(state.draft
-      && !state.draft.numberPicked
-      && state.draft.numberDetected
-      && state.draft.number);
+    const guessed = Boolean(
+      state.draft && !state.draft.numberPicked && state.draft.numberDetected && state.draft.number,
+    );
     els.numberHint.hidden = !guessed;
     els.numberChip.classList.toggle('is-detected', guessed);
-    const number = state.draft && state.draft.number ? state.draft.number : '';
+    const number = state.draft?.number ? state.draft.number : '';
     els.numberChipText.textContent = number || 'None';
     els.numberChip.setAttribute(
       'aria-label',
@@ -2449,9 +2499,7 @@
     const look = lookFor(found);
     els.colourChipDisc.style.setProperty(
       '--chip-bg',
-      selected
-        ? look.bg
-        : 'repeating-linear-gradient(135deg, var(--hatch-a) 0 3px, var(--hatch-b) 3px 6px)',
+      selected ? look.bg : 'repeating-linear-gradient(135deg, var(--hatch-a) 0 3px, var(--hatch-b) 3px 6px)',
     );
     els.colourChipText.textContent = selected ? look.label : OFF_PISTE;
     els.colourChip.classList.toggle('is-detected', guessed);
@@ -2477,11 +2525,11 @@
       y,
       colour: colourBase,
       colourBase,
-      colourPicked: Boolean(source && source.colour),
+      colourPicked: Boolean(source?.colour),
       colourDetected: false,
       number: numberBase,
       numberBase,
-      numberPicked: Boolean(source && source.number),
+      numberPicked: Boolean(source?.number),
       numberDetected: false,
     };
 
@@ -2537,9 +2585,8 @@
      underway: keep this tab's version in a separate copy rather than writing
      stale pins over the other version. */
   function remoteCopyContext() {
-    const remote = remotePending && state.collectionId !== null
-      ? collectionById(readCollections(), state.collectionId)
-      : null;
+    const remote =
+      remotePending && state.collectionId !== null ? collectionById(readCollections(), state.collectionId) : null;
     const separateCopy = Boolean(remote && !sameBoard(remote.pins, state.pins));
     if (remotePending) remotePending = false;
     return { remote, separateCopy };
@@ -2635,9 +2682,7 @@
      correctly straight away. `message` overrides it for a caller with a reason. */
   function pickMessage(moving) {
     if (moving) return 'Tap the new spot for this pin';
-    return state.snap
-      ? 'Tap a wall — the pin settles onto it'
-      : 'Tap the plan to place a pin';
+    return state.snap ? 'Tap a wall — the pin settles onto it' : 'Tap the plan to place a pin';
   }
 
   function startPicking({ moving = false, message = '' } = {}) {
@@ -2697,9 +2742,7 @@
       flashCollectionsStatus('Couldn’t copy the link — select the address bar.');
       return;
     }
-    flashCollectionsStatus(linkIsLong(url)
-      ? 'Link copied — it’s long, some apps may truncate it.'
-      : 'Link copied.');
+    flashCollectionsStatus(linkIsLong(url) ? 'Link copied — it’s long, some apps may truncate it.' : 'Link copied.');
   }
 
   /* The card has just two modes on a phone - whole, or tucked away behind its
@@ -2820,7 +2863,8 @@
     if (!PIN_MODES.includes(mode) || mode === state.pinMode) return;
     state.pinMode = mode;
     applyPinMode();
-    if (mode === 'pin') placeBubbles(); else resetBubbleStyles();
+    if (mode === 'pin') placeBubbles();
+    else resetBubbleStyles();
     try {
       localStorage.setItem(MODE_KEY, mode);
     } catch {
@@ -3062,25 +3106,52 @@
          while a dialog or a text field owns the keystroke, so editing a note
          still undoes typing first. */
       const mod = event.ctrlKey || event.metaKey;
-      const typing = event.target.closest && event.target.closest('input, textarea, [contenteditable="true"]');
+      const typing = event.target.closest?.('input, textarea, [contenteditable="true"]');
       const inDialog = els.composer.open || els.collections.open;
       if (mod && !event.altKey && !typing && !inDialog) {
         const key = event.key.toLowerCase();
-        if (key === 'z' && !event.shiftKey) { undo(); event.preventDefault(); return; }
-        if ((key === 'z' && event.shiftKey) || key === 'y') { redo(); event.preventDefault(); return; }
+        if (key === 'z' && !event.shiftKey) {
+          undo();
+          event.preventDefault();
+          return;
+        }
+        if ((key === 'z' && event.shiftKey) || key === 'y') {
+          redo();
+          event.preventDefault();
+          return;
+        }
       }
-      if (els.composer.open || els.collections.open
-        || els.pinForm.contains(event.target)) return;
+      if (els.composer.open || els.collections.open || els.pinForm.contains(event.target)) return;
       if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
 
       const step = event.shiftKey ? 120 : 44;
-      if (event.key === 'ArrowLeft') { state.tx += step; clampPan(); apply(); event.preventDefault(); }
-      else if (event.key === 'ArrowRight') { state.tx -= step; clampPan(); apply(); event.preventDefault(); }
-      else if (event.key === 'ArrowUp') { state.ty += step; clampPan(); apply(); event.preventDefault(); }
-      else if (event.key === 'ArrowDown') { state.ty -= step; clampPan(); apply(); event.preventDefault(); }
-      else if (event.key === '+' || event.key === '=') { zoomFromCentre(1.4); event.preventDefault(); }
-      else if (event.key === '-') { zoomFromCentre(1 / 1.4); event.preventDefault(); }
-      else if (event.key === 'Enter' && !state.pins.length) {
+      if (event.key === 'ArrowLeft') {
+        state.tx += step;
+        clampPan();
+        apply();
+        event.preventDefault();
+      } else if (event.key === 'ArrowRight') {
+        state.tx -= step;
+        clampPan();
+        apply();
+        event.preventDefault();
+      } else if (event.key === 'ArrowUp') {
+        state.ty += step;
+        clampPan();
+        apply();
+        event.preventDefault();
+      } else if (event.key === 'ArrowDown') {
+        state.ty -= step;
+        clampPan();
+        apply();
+        event.preventDefault();
+      } else if (event.key === '+' || event.key === '=') {
+        zoomFromCentre(1.4);
+        event.preventDefault();
+      } else if (event.key === '-') {
+        zoomFromCentre(1 / 1.4);
+        event.preventDefault();
+      } else if (event.key === 'Enter' && !state.pins.length) {
         const centre = screenCentre();
         const point = {
           x: (centre.x - state.tx) / (state.baseW * state.zoom),
@@ -3104,7 +3175,7 @@
     });
 
     mobileQuery.addEventListener('change', () => {
-    render();
+      render();
       updateChromeVar();
       relayout();
     });

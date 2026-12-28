@@ -21,21 +21,25 @@ const SHELL = [
 const SHELL_URLS = new Set(SHELL);
 
 self.addEventListener('install', (event) => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    await cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' })));
-    await self.skipWaiting();
-  })());
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' })));
+      await self.skipWaiting();
+    })(),
+  );
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys
-      .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE)
-      .map((key) => caches.delete(key)));
-    await self.clients.claim();
-  })());
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key)),
+      );
+      await self.clients.claim();
+    })(),
+  );
 });
 
 self.addEventListener('fetch', (event) => {
@@ -67,20 +71,19 @@ self.addEventListener('fetch', (event) => {
   })();
   event.waitUntil(refreshed);
 
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const cached = await cache.match(key);
-    if (cached) return cached;
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(key);
+      if (cached) return cached;
 
-    const fresh = await refreshed;
-    if (fresh) return fresh;
+      const fresh = await refreshed;
+      if (fresh) return fresh;
 
-    return new Response(
-      navigation ? 'This collection is not available offline yet.' : '',
-      {
+      return new Response(navigation ? 'This collection is not available offline yet.' : '', {
         status: navigation ? 503 : 504,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-      },
-    );
-  })());
+      });
+    })(),
+  );
 });

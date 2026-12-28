@@ -32,14 +32,13 @@ export function colourFor(id) {
 }
 
 /* If the note names a circuit, we can pick the colour for them. */
-const normalise = (text) => String(text)
-  .toLowerCase()
-  .replace(/[^\p{L}\p{N}]+/gu, ' ')
-  .trim();
+const normalise = (text) =>
+  String(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
 
-const COLOUR_WORDS = new Map(
-  COLOURS.map((colour) => [normalise(colour.label), colour.id]),
-);
+const COLOUR_WORDS = new Map(COLOURS.map((colour) => [normalise(colour.label), colour.id]));
 COLOUR_WORDS.set('irnbru', 'irn-bru');
 
 export function detectColour(text) {
@@ -111,7 +110,9 @@ export function readBoard(hash) {
       y: clamp01(y / SCALE),
       colour: colour ? colour.id : null,
       number: cleanNumber(fields[3] || ''),
-      caption: decodeField(fields[4] || '').trim().slice(0, 140),
+      caption: decodeField(fields[4] || '')
+        .trim()
+        .slice(0, 140),
     });
     if (pins.length >= MAX_PINS) break;
   }
@@ -129,16 +130,18 @@ export function readSelected(hash, count) {
 }
 
 export function boardHash(pins, selected) {
-  const payload = pins.map((pin) => [
-    Math.round(pin.x * SCALE),
-    Math.round(pin.y * SCALE),
-    pin.colour || '',
-    pin.number || '',
-    pin.caption ? encodeField(pin.caption) : '',
-  ].join(',')).join(';');
-  const pick = Number.isInteger(selected) && selected > 0 && selected < pins.length
-    ? `&sel=${selected}`
-    : '';
+  const payload = pins
+    .map((pin) =>
+      [
+        Math.round(pin.x * SCALE),
+        Math.round(pin.y * SCALE),
+        pin.colour || '',
+        pin.number || '',
+        pin.caption ? encodeField(pin.caption) : '',
+      ].join(','),
+    )
+    .join(';');
+  const pick = Number.isInteger(selected) && selected > 0 && selected < pins.length ? `&sel=${selected}` : '';
   return `#pins=${payload}${pick}`;
 }
 
@@ -151,16 +154,16 @@ export function cleanPins(value) {
   if (!Array.isArray(value)) return [];
   const pins = [];
   for (const raw of value.slice(0, MAX_PINS)) {
-    const x = Number(raw && raw.x);
-    const y = Number(raw && raw.y);
+    const x = Number(raw?.x);
+    const y = Number(raw?.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    const colour = colourFor((raw && raw.colour) || '');
+    const colour = colourFor(raw?.colour || '');
     pins.push({
       x: clamp01(x),
       y: clamp01(y),
       colour: colour ? colour.id : null,
-      number: cleanNumber((raw && raw.number) || ''),
-      caption: String((raw && raw.caption) || '').slice(0, 140),
+      number: cleanNumber(raw?.number || ''),
+      caption: String(raw?.caption || '').slice(0, 140),
     });
   }
   return pins;

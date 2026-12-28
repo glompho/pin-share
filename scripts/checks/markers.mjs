@@ -4,311 +4,345 @@
  * Run in order by check.mjs; the page and its saved state carry across suites.
  */
 export async function run(h) {
-  const { page, browser, url, resetBoard, shot, cardAction, rowAction, settle, idle, idleOn, check } = h;
+  const { page, url, shot, cardAction, idle, check } = h;
 
-/* 6 — coordinate-only link (no colour/note) */
-await page.goto(`${url}#pins=5600,700`, { waitUntil: 'load' });
-await page.waitForSelector('.pin');
-const bare = await page.evaluate(() => ({
-  title: document.getElementById('spotTitle').textContent,
-  area: document.getElementById('spotArea').textContent,
-  captionHidden: document.getElementById('spotCaption').hidden,
-  tag: Boolean(document.querySelector('.pin__bubble svg')),
-}));
-check('bare coordinate → off-piste title', bare.title === 'Off-piste', bare.title);
-check('bare coordinate → area', bare.area === 'Comp Wall', bare.area);
-check('bare coordinate → no caption row', bare.captionHidden);
-check('bare coordinate → pin shows the tag icon', bare.tag, String(bare.tag));
-
-/* 6b — a board of several pins */
-const board = [
-  '5109,4714,murple,24,Nice+crimp',
-  '3100,6200,green,,The+good+crimp',
-  '7000,7000,wasp,7,Wasp+7',
-].join(';');
-await page.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
-await page.waitForSelector('.pin');
-const boardView = await page.evaluate(() => ({
-  pins: document.querySelectorAll('.pin').length,
-  selected: document.querySelectorAll('.pin.is-selected').length,
-  title: document.getElementById('spotTitle').textContent,
-  problems: !document.getElementById('problemsBtn').hidden,
-  count: document.getElementById('pinPos').textContent,
-  docTitle: document.title,
-}));
-check('board → three pins', boardView.pins === 3, String(boardView.pins));
-check('board → exactly one selected', boardView.selected === 1, String(boardView.selected));
-check('board → card shows the first pin', boardView.title === 'Murple 24', boardView.title);
-check('board → the pin counter counts them', boardView.problems && boardView.count === '1 / 3', boardView.count);
-check('board → document title counts pins', boardView.docTitle === '3 pins — Works Pins', boardView.docTitle);
-
-/* Stepping moves the selection: the new pin answers with a ring pulse and the
-   card swaps its words in rather than snapping. */
-await page.click('#nextPin');
-await idle();
-const stepped = await page.evaluate(() => {
-  const pin = document.querySelectorAll('.pin')[1];
-  return {
+  /* 6 — coordinate-only link (no colour/note) */
+  await page.goto(`${url}#pins=5600,700`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  const bare = await page.evaluate(() => ({
     title: document.getElementById('spotTitle').textContent,
+    area: document.getElementById('spotArea').textContent,
+    captionHidden: document.getElementById('spotCaption').hidden,
+    tag: Boolean(document.querySelector('.pin__bubble svg')),
+  }));
+  check('bare coordinate → off-piste title', bare.title === 'Off-piste', bare.title);
+  check('bare coordinate → area', bare.area === 'Comp Wall', bare.area);
+  check('bare coordinate → no caption row', bare.captionHidden);
+  check('bare coordinate → pin shows the tag icon', bare.tag, String(bare.tag));
+
+  /* 6b — a board of several pins */
+  const board = ['5109,4714,murple,24,Nice+crimp', '3100,6200,green,,The+good+crimp', '7000,7000,wasp,7,Wasp+7'].join(
+    ';',
+  );
+  await page.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  const boardView = await page.evaluate(() => ({
+    pins: document.querySelectorAll('.pin').length,
+    selected: document.querySelectorAll('.pin.is-selected').length,
+    title: document.getElementById('spotTitle').textContent,
+    problems: !document.getElementById('problemsBtn').hidden,
     count: document.getElementById('pinPos').textContent,
-    selected: pin.classList.contains('is-selected'),
-    pulsed: pin.classList.contains('is-pulsed'),
-    ring: getComputedStyle(pin.querySelector('.pin__bubble')).animationName,
-    names: getComputedStyle(document.querySelector('.card__names')).animationName,
-    note: getComputedStyle(document.getElementById('spotCaption')).animationName,
-  };
-});
-check('stepping to the next pin pulses its ring and swaps the card',
-  stepped.title === 'Green' && stepped.count === '2 / 3' && stepped.selected && stepped.pulsed
-    && stepped.ring === 'pin-ring-pulse' && stepped.names === 'card-swap' && stepped.note === 'card-swap',
-  JSON.stringify(stepped));
-await page.click('#prevPin');
-await idle();
+    docTitle: document.title,
+  }));
+  check('board → three pins', boardView.pins === 3, String(boardView.pins));
+  check('board → exactly one selected', boardView.selected === 1, String(boardView.selected));
+  check('board → card shows the first pin', boardView.title === 'Murple 24', boardView.title);
+  check('board → the pin counter counts them', boardView.problems && boardView.count === '1 / 3', boardView.count);
+  check('board → document title counts pins', boardView.docTitle === '3 pins — Works Pins', boardView.docTitle);
 
-/* The marker bubbles are placed around their pins: none may overlap another
+  /* Stepping moves the selection: the new pin answers with a ring pulse and the
+   card swaps its words in rather than snapping. */
+  await page.click('#nextPin');
+  await idle();
+  const stepped = await page.evaluate(() => {
+    const pin = document.querySelectorAll('.pin')[1];
+    return {
+      title: document.getElementById('spotTitle').textContent,
+      count: document.getElementById('pinPos').textContent,
+      selected: pin.classList.contains('is-selected'),
+      pulsed: pin.classList.contains('is-pulsed'),
+      ring: getComputedStyle(pin.querySelector('.pin__bubble')).animationName,
+      names: getComputedStyle(document.querySelector('.card__names')).animationName,
+      note: getComputedStyle(document.getElementById('spotCaption')).animationName,
+    };
+  });
+  check(
+    'stepping to the next pin pulses its ring and swaps the card',
+    stepped.title === 'Green' &&
+      stepped.count === '2 / 3' &&
+      stepped.selected &&
+      stepped.pulsed &&
+      stepped.ring === 'pin-ring-pulse' &&
+      stepped.names === 'card-swap' &&
+      stepped.note === 'card-swap',
+    JSON.stringify(stepped),
+  );
+  await page.click('#prevPin');
+  await idle();
+
+  /* The marker bubbles are placed around their pins: none may overlap another
    bubble or sit on a wall line. Wait for the fit animation to settle. */
-await page.waitForFunction(
-  () => !document.getElementById('stage').classList.contains('is-animating'),
-  { timeout: 4000 },
-);
-await idle();
-const boardBubbles = await page.evaluate(() => {
-  const pins = [...document.querySelectorAll('.pin')];
-  const bubbles = pins.map((pin) => {
-    const r = pin.querySelector('.pin__bubble').getBoundingClientRect();
-    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  await page.waitForFunction(() => !document.getElementById('stage').classList.contains('is-animating'), {
+    timeout: 4000,
   });
-  const dots = pins.map((pin) => {
-    const r = pin.querySelector('.pin__dot').getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  });
+  await idle();
+  const boardBubbles = await page.evaluate(() => {
+    const pins = [...document.querySelectorAll('.pin')];
+    const bubbles = pins.map((pin) => {
+      const r = pin.querySelector('.pin__bubble').getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    });
+    const dots = pins.map((pin) => {
+      const r = pin.querySelector('.pin__dot').getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
 
-  let overlaps = 0;
-  for (let i = 0; i < bubbles.length; i += 1) {
-    for (let j = i + 1; j < bubbles.length; j += 1) {
-      const a = bubbles[i];
-      const b = bubbles[j];
-      if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) overlaps += 1;
+    let overlaps = 0;
+    for (let i = 0; i < bubbles.length; i += 1) {
+      for (let j = i + 1; j < bubbles.length; j += 1) {
+        const a = bubbles[i];
+        const b = bubbles[j];
+        if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) overlaps += 1;
+      }
     }
-  }
 
-  /* A bubble must never sit over a pin's exact spot (its dot). */
-  let dotsCovered = 0;
-  for (const bubble of bubbles) {
-    const cx = (bubble.left + bubble.right) / 2;
-    const cy = (bubble.top + bubble.bottom) / 2;
-    const radius = (bubble.right - bubble.left) / 2;
-    for (const dot of dots) {
-      if (Math.hypot(cx - dot.x, cy - dot.y) < radius) dotsCovered += 1;
+    /* A bubble must never sit over a pin's exact spot (its dot). */
+    let dotsCovered = 0;
+    for (const bubble of bubbles) {
+      const cx = (bubble.left + bubble.right) / 2;
+      const cy = (bubble.top + bubble.bottom) / 2;
+      const radius = (bubble.right - bubble.left) / 2;
+      for (const dot of dots) {
+        if (Math.hypot(cx - dot.x, cy - dot.y) < radius) dotsCovered += 1;
+      }
     }
-  }
 
-  /* Re-read the wall centre lines (every <path> is a wall or outline). */
-  const svg = document.querySelector('#plan svg');
-  const box = svg.viewBox.baseVal;
-  const root = svg.getCTM().inverse();
-  const stage = document.getElementById('stage').getBoundingClientRect();
-  const number = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
-  const segs = [];
-  for (const path of svg.querySelectorAll('path')) {
-    const m = root.multiply(path.getCTM());
-    const at = (x, y) => [
-      (m.a * x + m.c * y + m.e - box.x) / box.width,
-      (m.b * x + m.d * y + m.f - box.y) / box.height,
-    ];
-    let from = null;
-    for (const [, cmd, args] of (path.getAttribute('d') || '').matchAll(/([MC])([^MC]*)/g)) {
-      const n = (args.match(number) || []).map(Number);
-      if (cmd === 'M') from = [n[0], n[1]];
-      else if (from) {
-        for (let k = 0; k + 5 < n.length; k += 6) {
-          const to = [n[k + 4], n[k + 5]];
-          segs.push([...at(from[0], from[1]), ...at(to[0], to[1])]);
-          from = to;
+    /* Re-read the wall centre lines (every <path> is a wall or outline). */
+    const svg = document.querySelector('#plan svg');
+    const box = svg.viewBox.baseVal;
+    const root = svg.getCTM().inverse();
+    const stage = document.getElementById('stage').getBoundingClientRect();
+    const number = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
+    const segs = [];
+    for (const path of svg.querySelectorAll('path')) {
+      const m = root.multiply(path.getCTM());
+      const at = (x, y) => [
+        (m.a * x + m.c * y + m.e - box.x) / box.width,
+        (m.b * x + m.d * y + m.f - box.y) / box.height,
+      ];
+      let from = null;
+      for (const [, cmd, args] of (path.getAttribute('d') || '').matchAll(/([MC])([^MC]*)/g)) {
+        const n = (args.match(number) || []).map(Number);
+        if (cmd === 'M') from = [n[0], n[1]];
+        else if (from) {
+          for (let k = 0; k + 5 < n.length; k += 6) {
+            const to = [n[k + 4], n[k + 5]];
+            segs.push([...at(from[0], from[1]), ...at(to[0], to[1])]);
+            from = to;
+          }
         }
       }
     }
-  }
-  const hitsWall = (r) => {
-    const cx = (r.left + r.right) / 2;
-    const cy = (r.top + r.bottom) / 2;
-    const radius = (r.right - r.left) / 2;
-    const distance = (px, py, ax, ay, bx, by) => {
-      const dx = bx - ax;
-      const dy = by - ay;
-      const len = dx * dx + dy * dy;
-      const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
-      return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    const hitsWall = (r) => {
+      const cx = (r.left + r.right) / 2;
+      const cy = (r.top + r.bottom) / 2;
+      const radius = (r.right - r.left) / 2;
+      const distance = (px, py, ax, ay, bx, by) => {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const len = dx * dx + dy * dy;
+        const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+        return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      };
+      return segs.some(
+        ([ax, ay, bx, by]) =>
+          distance(
+            cx,
+            cy,
+            stage.left + ax * stage.width,
+            stage.top + ay * stage.height,
+            stage.left + bx * stage.width,
+            stage.top + by * stage.height,
+          ) <=
+          radius + 1,
+      );
     };
-    return segs.some(([ax, ay, bx, by]) => distance(
-      cx, cy,
-      stage.left + ax * stage.width, stage.top + ay * stage.height,
-      stage.left + bx * stage.width, stage.top + by * stage.height,
-    ) <= radius + 1);
-  };
 
-  return {
-    bubbles: bubbles.length,
-    overlaps,
-    dotsCovered,
-    onWall: bubbles.filter((bubble) => hitsWall(bubble)).length,
-  };
-});
-check('board → marker bubbles are placed without overlapping',
-  boardBubbles.bubbles === 3 && boardBubbles.overlaps === 0,
-  JSON.stringify(boardBubbles));
-check('board → marker bubbles never cover a pin dot',
-  boardBubbles.dotsCovered === 0,
-  JSON.stringify(boardBubbles));
-check('board → marker bubbles keep clear of the walls',
-  boardBubbles.onWall === 0,
-  JSON.stringify(boardBubbles));
+    return {
+      bubbles: bubbles.length,
+      overlaps,
+      dotsCovered,
+      onWall: bubbles.filter((bubble) => hitsWall(bubble)).length,
+    };
+  });
+  check(
+    'board → marker bubbles are placed without overlapping',
+    boardBubbles.bubbles === 3 && boardBubbles.overlaps === 0,
+    JSON.stringify(boardBubbles),
+  );
+  check('board → marker bubbles never cover a pin dot', boardBubbles.dotsCovered === 0, JSON.stringify(boardBubbles));
+  check('board → marker bubbles keep clear of the walls', boardBubbles.onWall === 0, JSON.stringify(boardBubbles));
 
-/* Tidy shows only with full pins, and sits first in the rail so toggling it
+  /* Tidy shows only with full pins, and sits first in the rail so toggling it
    never shifts the other controls. */
-const railState = () => page.evaluate(() => {
-  const tools = document.querySelector('.map-tools');
-  const tidy = document.getElementById('tidyBtn');
-  const ids = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'undoBtn', 'redoBtn', 'savedBtn'];
-  return {
-    tidyShown: !tidy.hidden,
-    tidyFirst: tools.firstElementChild === tidy,
-    positions: ids.map((id) => {
-      const r = document.getElementById(id).getBoundingClientRect();
-      return `${Math.round(r.right)},${Math.round(r.top)}`;
-    }),
-  };
-});
-const fullRail = await railState();
-check('full pin mode offers Tidy as the rail’s first tool',
-  fullRail.tidyShown && fullRail.tidyFirst, JSON.stringify(fullRail));
+  const railState = () =>
+    page.evaluate(() => {
+      const tools = document.querySelector('.map-tools');
+      const tidy = document.getElementById('tidyBtn');
+      const ids = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'undoBtn', 'redoBtn', 'savedBtn'];
+      return {
+        tidyShown: !tidy.hidden,
+        tidyFirst: tools.firstElementChild === tidy,
+        positions: ids.map((id) => {
+          const r = document.getElementById(id).getBoundingClientRect();
+          return `${Math.round(r.right)},${Math.round(r.top)}`;
+        }),
+      };
+    });
+  const fullRail = await railState();
+  check(
+    'full pin mode offers Tidy as the rail’s first tool',
+    fullRail.tidyShown && fullRail.tidyFirst,
+    JSON.stringify(fullRail),
+  );
 
-/* the board in dots mode (used by the README) */
-await page.click('#pinSizeBtn');
-await idle();
-const dotRail = await railState();
-check('dots mode hides Tidy without moving the other rail tools',
-  !dotRail.tidyShown && JSON.stringify(dotRail.positions) === JSON.stringify(fullRail.positions),
-  JSON.stringify({ fullRail, dotRail }));
-await shot('dots.png');
-await page.click('#pinSizeBtn');
-await idle();
-const tinyRail = await railState();
-check('tiny mode hides Tidy without moving the other rail tools',
-  !tinyRail.tidyShown && JSON.stringify(tinyRail.positions) === JSON.stringify(fullRail.positions),
-  JSON.stringify({ fullRail, tinyRail }));
-await page.click('#pinSizeBtn');
-await idle();
-const restoredRail = await railState();
-check('full mode brings Tidy back in the same rail spot',
-  restoredRail.tidyShown && JSON.stringify(restoredRail.positions) === JSON.stringify(fullRail.positions),
-  JSON.stringify({ fullRail, restoredRail }));
+  /* the board in dots mode (used by the README) */
+  await page.click('#pinSizeBtn');
+  await idle();
+  const dotRail = await railState();
+  check(
+    'dots mode hides Tidy without moving the other rail tools',
+    !dotRail.tidyShown && JSON.stringify(dotRail.positions) === JSON.stringify(fullRail.positions),
+    JSON.stringify({ fullRail, dotRail }),
+  );
+  await shot('dots.png');
+  await page.click('#pinSizeBtn');
+  await idle();
+  const tinyRail = await railState();
+  check(
+    'tiny mode hides Tidy without moving the other rail tools',
+    !tinyRail.tidyShown && JSON.stringify(tinyRail.positions) === JSON.stringify(fullRail.positions),
+    JSON.stringify({ fullRail, tinyRail }),
+  );
+  await page.click('#pinSizeBtn');
+  await idle();
+  const restoredRail = await railState();
+  check(
+    'full mode brings Tidy back in the same rail spot',
+    restoredRail.tidyShown && JSON.stringify(restoredRail.positions) === JSON.stringify(fullRail.positions),
+    JSON.stringify({ fullRail, restoredRail }),
+  );
 
-await page.evaluate(() => document.activeElement?.blur());
-await shot('board.png');
+  await page.evaluate(() => document.activeElement?.blur());
+  await shot('board.png');
 
-await page.click('#problemsBtn');
-await idle();
-const list = await page.evaluate(() => ({
-  inCard: !document.getElementById('cardList').hidden && document.getElementById('cardDetails').hidden,
-  modal: Boolean(document.getElementById('problems')),
-  rows: document.querySelectorAll('.problem').length,
-  selected: document.querySelectorAll('.problem.is-selected').length,
-  first: document.querySelector('.problem__title').textContent,
-  cardVisible: !document.getElementById('card').hidden,
-  title: document.getElementById('spotTitle').textContent,
-  collection: (() => {
-    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
-    return store ? (store.items.find((entry) => entry.id === store.current) || {}).name : '';
-  })(),
-  pressed: document.getElementById('problemsBtn').getAttribute('aria-pressed'),
-  headVisible: !document.getElementById('cardHide').closest('.card__head').hidden,
-  top: Math.round(document.getElementById('card').getBoundingClientRect().top),
-}));
-check('the list replaces the card, not a modal', list.inCard && !list.modal && list.cardVisible, JSON.stringify(list));
-check('problems list opens with every pin', list.rows === 3, String(list.rows));
-check('problems list marks the selection', list.selected === 1, String(list.selected));
-check('problems list labels the rows', list.first === 'Murple 24', list.first);
-check('the pin counter opens the list under the collection name',
-  Boolean(list.collection) && list.title === list.collection && list.title !== 'Problems'
-    && list.pressed === 'true' && list.headVisible, JSON.stringify(list));
+  await page.click('#problemsBtn');
+  await idle();
+  const list = await page.evaluate(() => ({
+    inCard: !document.getElementById('cardList').hidden && document.getElementById('cardDetails').hidden,
+    modal: Boolean(document.getElementById('problems')),
+    rows: document.querySelectorAll('.problem').length,
+    selected: document.querySelectorAll('.problem.is-selected').length,
+    first: document.querySelector('.problem__title').textContent,
+    cardVisible: !document.getElementById('card').hidden,
+    title: document.getElementById('spotTitle').textContent,
+    collection: (() => {
+      const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+      return store ? store.items.find((entry) => entry.id === store.current)?.name : '';
+    })(),
+    pressed: document.getElementById('problemsBtn').getAttribute('aria-pressed'),
+    headVisible: !document.getElementById('cardHide').closest('.card__head').hidden,
+    top: Math.round(document.getElementById('card').getBoundingClientRect().top),
+  }));
+  check(
+    'the list replaces the card, not a modal',
+    list.inCard && !list.modal && list.cardVisible,
+    JSON.stringify(list),
+  );
+  check('problems list opens with every pin', list.rows === 3, String(list.rows));
+  check('problems list marks the selection', list.selected === 1, String(list.selected));
+  check('problems list labels the rows', list.first === 'Murple 24', list.first);
+  check(
+    'the pin counter opens the list under the collection name',
+    Boolean(list.collection) &&
+      list.title === list.collection &&
+      list.title !== 'Problems' &&
+      list.pressed === 'true' &&
+      list.headVisible,
+    JSON.stringify(list),
+  );
 
-/* Pin-only actions drop out while the list is showing. */
-const listActions = await page.evaluate(() => ({
-  menuHidden: document.getElementById('cardMenu').hidden,
-  menuBtnHidden: document.getElementById('cardMenuBtn').hidden,
-}));
-check('pin-only controls step aside in the list view',
-  listActions.menuHidden && listActions.menuBtnHidden,
-  JSON.stringify(listActions));
+  /* Pin-only actions drop out while the list is showing. */
+  const listActions = await page.evaluate(() => ({
+    menuHidden: document.getElementById('cardMenu').hidden,
+    menuBtnHidden: document.getElementById('cardMenuBtn').hidden,
+  }));
+  check(
+    'pin-only controls step aside in the list view',
+    listActions.menuHidden && listActions.menuBtnHidden,
+    JSON.stringify(listActions),
+  );
 
-await shot('card-list.png');
+  await shot('card-list.png');
 
-await page.evaluate(() => document.getElementById('problemsBtn').click());
-await idle();
+  await page.evaluate(() => document.getElementById('problemsBtn').click());
+  await idle();
 
-await page.evaluate(() => document.querySelectorAll('.problem')[2].click());
-await idle();
-const jumped = await page.evaluate(() => ({
-  title: document.getElementById('spotTitle').textContent,
-  backToDetails: !document.getElementById('cardDetails').hidden && document.getElementById('cardList').hidden,
-  pressed: document.getElementById('problemsBtn').getAttribute('aria-pressed'),
-  pin: document.querySelector('.pin.is-selected .pin__num')?.textContent,
-}));
-check('picking from the list selects that pin',
-  jumped.title === 'Wasp 7' && jumped.pin === '7' && jumped.backToDetails && jumped.pressed === 'false',
-  JSON.stringify(jumped));
+  await page.evaluate(() => document.querySelectorAll('.problem')[2].click());
+  await idle();
+  const jumped = await page.evaluate(() => ({
+    title: document.getElementById('spotTitle').textContent,
+    backToDetails: !document.getElementById('cardDetails').hidden && document.getElementById('cardList').hidden,
+    pressed: document.getElementById('problemsBtn').getAttribute('aria-pressed'),
+    pin: document.querySelector('.pin.is-selected .pin__num')?.textContent,
+  }));
+  check(
+    'picking from the list selects that pin',
+    jumped.title === 'Wasp 7' && jumped.pin === '7' && jumped.backToDetails && jumped.pressed === 'false',
+    JSON.stringify(jumped),
+  );
 
-/* The selected pin travels in the link, so a shared link opens on it. */
-const selectedHash = await page.evaluate(() => location.hash);
-check('selecting a pin puts it in the link', /[#&]sel=2\b/.test(selectedHash), selectedHash);
+  /* The selected pin travels in the link, so a shared link opens on it. */
+  const selectedHash = await page.evaluate(() => location.hash);
+  check('selecting a pin puts it in the link', /[#&]sel=2\b/.test(selectedHash), selectedHash);
 
-await page.goto(`${url}${selectedHash}`, { waitUntil: 'load' });
-await page.waitForSelector('.pin');
-const reopenedSelection = await page.evaluate(() => ({
-  title: document.getElementById('spotTitle').textContent,
-  selectedNumber: document.querySelector('.pin.is-selected .pin__num')?.textContent,
-  card: !document.getElementById('card').hidden,
-}));
-check('a link reopens on the selected pin',
-  reopenedSelection.title === 'Wasp 7' && reopenedSelection.selectedNumber === '7' && reopenedSelection.card,
-  JSON.stringify(reopenedSelection));
+  await page.goto(`${url}${selectedHash}`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  const reopenedSelection = await page.evaluate(() => ({
+    title: document.getElementById('spotTitle').textContent,
+    selectedNumber: document.querySelector('.pin.is-selected .pin__num')?.textContent,
+    card: !document.getElementById('card').hidden,
+  }));
+  check(
+    'a link reopens on the selected pin',
+    reopenedSelection.title === 'Wasp 7' && reopenedSelection.selectedNumber === '7' && reopenedSelection.card,
+    JSON.stringify(reopenedSelection),
+  );
 
-/* adding a fourth pin from the tools */
-await page.click('#addBtn');
-await idle();
-const tap = await page.evaluate(() => {
-  const r = document.getElementById('viewport').getBoundingClientRect();
-  return { x: r.left + r.width * 0.6, y: r.top + r.height * 0.3 };
-});
-await page.mouse.click(tap.x, tap.y);
-await page.waitForSelector('#composer[open]');
-await page.type('#caption', 'Blue 9');
-await page.click('#savePin');
-await idle();
-const added = await page.evaluate(() => ({
-  pins: document.querySelectorAll('.pin').length,
-  tuples: location.hash.replace(/^#pins=/, '').split(';').length,
-  title: document.getElementById('spotTitle').textContent,
-  count: document.getElementById('pinPos').textContent,
-}));
-check('add → a fourth pin appears', added.pins === 4, String(added.pins));
-check('add → the link carries four pins', added.tuples === 4, String(added.tuples));
-check('add → the new pin is selected', added.title === 'Blue 9', added.title);
-check('add → the pin counter follows', added.count === '4 / 4', added.count);
+  /* adding a fourth pin from the tools */
+  await page.click('#addBtn');
+  await idle();
+  const tap = await page.evaluate(() => {
+    const r = document.getElementById('viewport').getBoundingClientRect();
+    return { x: r.left + r.width * 0.6, y: r.top + r.height * 0.3 };
+  });
+  await page.mouse.click(tap.x, tap.y);
+  await page.waitForSelector('#composer[open]');
+  await page.type('#caption', 'Blue 9');
+  await page.click('#savePin');
+  await idle();
+  const added = await page.evaluate(() => ({
+    pins: document.querySelectorAll('.pin').length,
+    tuples: location.hash.replace(/^#pins=/, '').split(';').length,
+    title: document.getElementById('spotTitle').textContent,
+    count: document.getElementById('pinPos').textContent,
+  }));
+  check('add → a fourth pin appears', added.pins === 4, String(added.pins));
+  check('add → the link carries four pins', added.tuples === 4, String(added.tuples));
+  check('add → the new pin is selected', added.title === 'Blue 9', added.title);
+  check('add → the pin counter follows', added.count === '4 / 4', added.count);
 
-/* removing a pin */
-await cardAction(page, 'deleteBtn');
-const armedText = await page.evaluate(() => document.getElementById('deleteBtn').textContent);
-await cardAction(page, 'deleteBtn');
-await idle();
-const removed = await page.evaluate(() => ({
-  pins: document.querySelectorAll('.pin').length,
-  tuples: location.hash.replace(/^#pins=/, '').split(';').length,
-  title: document.getElementById('spotTitle').textContent,
-}));
-check('delete → asks first', armedText === 'Delete?', armedText);
-check('delete → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
-check('delete → selection moves to a neighbour', Boolean(removed.title), removed.title);
-
+  /* removing a pin */
+  await cardAction(page, 'deleteBtn');
+  const armedText = await page.evaluate(() => document.getElementById('deleteBtn').textContent);
+  await cardAction(page, 'deleteBtn');
+  await idle();
+  const removed = await page.evaluate(() => ({
+    pins: document.querySelectorAll('.pin').length,
+    tuples: location.hash.replace(/^#pins=/, '').split(';').length,
+    title: document.getElementById('spotTitle').textContent,
+  }));
+  check('delete → asks first', armedText === 'Delete?', armedText);
+  check('delete → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
+  check('delete → selection moves to a neighbour', Boolean(removed.title), removed.title);
 }

@@ -1,24 +1,24 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import {
-  SCALE,
-  MAX_PINS,
-  MAX_HASH,
-  OFF_PISTE,
+  boardHash,
   COLOURS,
-  colourFor,
   cleanNumber,
-  nextNumber,
+  cleanPins,
+  colourFor,
+  decodeField,
   detectColour,
   detectNumber,
   encodeField,
-  decodeField,
+  linkIsLong,
+  MAX_HASH,
+  MAX_PINS,
+  nextNumber,
+  OFF_PISTE,
   readBoard,
   readSelected,
-  boardHash,
-  cleanPins,
-  linkIsLong,
+  SCALE,
 } from '../src/board.mjs';
 
 test('the circuit catalogue is complete', () => {
@@ -99,9 +99,7 @@ test('readBoard decodes a shared link', () => {
 });
 
 test('readBoard clamps coordinates and drops unknown colours', () => {
-  assert.deepEqual(readBoard('#pins=99999,-200,chartreuse'), [
-    { x: 1, y: 0, colour: null, number: '', caption: '' },
-  ]);
+  assert.deepEqual(readBoard('#pins=99999,-200,chartreuse'), [{ x: 1, y: 0, colour: null, number: '', caption: '' }]);
 });
 
 test('readBoard ignores malformed input', () => {

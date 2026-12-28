@@ -37,9 +37,7 @@ try {
 }
 
 if (scoped && typeof scoped.stdout === 'string') {
-  const stray = scoped.stdout
-    .split('\n')
-    .filter((line) => line.startsWith('!! ') && /(^|[/\\])\.tmp-/.test(line));
+  const stray = scoped.stdout.split('\n').filter((line) => line.startsWith('!! ') && /(^|[/\\])\.tmp-/.test(line));
   if (stray.length) {
     warnings.push(`scratch files in the tree: ${stray.map((line) => line.slice(3)).join(', ')}`);
   }

@@ -15,7 +15,7 @@
  * Edit src/index.template.html (markup), src/styles.css and src/app.js.
  * Never hand-edit index.html: it is generated from those three.
  */
-import { readFileSync, writeFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 
 const here = new URL('.', import.meta.url);
 const templateUrl = new URL('src/index.template.html', here);
@@ -103,7 +103,12 @@ const applyMatrix = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * 
    blank padding lines carry no ink and are ignored entirely. */
 function readAreaLabels(source) {
   const viewBox = /viewBox="([^"]+)"/.exec(source);
-  const box = viewBox ? viewBox[1].trim().split(/[\s,]+/).map(Number) : [];
+  const box = viewBox
+    ? viewBox[1]
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number)
+    : [];
   const vx = Number.isFinite(box[0]) ? box[0] : 0;
   const vy = Number.isFinite(box[1]) ? box[1] : 0;
   const vw = box[2];
@@ -113,8 +118,7 @@ function readAreaLabels(source) {
   const tag = /<(\/?)([a-zA-Z][\w:.-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
   const stack = [];
   const areas = [];
-  let m;
-  while ((m = tag.exec(source))) {
+  for (let m = tag.exec(source); m; m = tag.exec(source)) {
     const closing = m[1] === '/';
     const name = m[2].toLowerCase();
     const attrs = m[3] || '';
@@ -142,7 +146,10 @@ function readAreaLabels(source) {
       const start = tag.lastIndex;
       const end = source.indexOf('</text>', start);
       if (end < 0) continue;
-      const text = source.slice(start, end).replace(/<[^>]+>/g, '').trim();
+      const text = source
+        .slice(start, end)
+        .replace(/<[^>]+>/g, '')
+        .trim();
       const host = stack[stack.length - 1];
       if (host) host.lines.push({ x: num(attrOf(attrs, 'x')), y: num(attrOf(attrs, 'y')), text });
       tag.lastIndex = end + '</text>'.length;
@@ -172,7 +179,9 @@ const areaTable = [
 for (const marker of ['<!--MAP-->', '<!--STYLES-->', '<!--SCRIPT-->']) {
   if (!template.includes(marker)) throw new Error(`template is missing the ${marker} placeholder`);
 }
-for (const token of ['/*BOARD*/', '/*STORE*/', '/*MAP_DIMS*/', '/*AREAS_TABLE*/']) {
+const MAP_PLACEHOLDER = '/*MAP_DIMS*/ { w: 1, h: 1 }';
+const AREAS_PLACEHOLDER = '/*AREAS_TABLE*/ []';
+for (const token of ['/*BOARD*/', '/*STORE*/', MAP_PLACEHOLDER, AREAS_PLACEHOLDER]) {
   if (!js.includes(token)) throw new Error(`app.js is missing the ${token} placeholder`);
 }
 
@@ -180,9 +189,10 @@ for (const token of ['/*BOARD*/', '/*STORE*/', '/*MAP_DIMS*/', '/*AREAS_TABLE*/'
    keywords and inline them inside the app IIFE. Node imports the same files
    with both intact. `store.mjs` follows `board.mjs`, so its imports resolve to
    the copies already in scope. */
-const asInlineModule = (source) => source
-  .replace(/^import[^\r\n]*;[ \t]*\r?\n?/gm, '')
-  .replace(/^export\s+(?=(?:const|let|var|function|class|async)\b)/gm, '');
+const asInlineModule = (source) =>
+  source
+    .replace(/^import[^\r\n]*;[ \t]*\r?\n?/gm, '')
+    .replace(/^export\s+(?=(?:const|let|var|function|class|async)\b)/gm, '');
 const boardSource = asInlineModule(board);
 const storeSource = asInlineModule(store);
 if (!boardSource.includes('readBoard') || !boardSource.includes('COLOURS')) {
@@ -197,8 +207,8 @@ if (!storeSource.includes('readCollections') || /^\s*(?:import|export)\b/m.test(
 const script = js
   .replace('/*BOARD*/', () => boardSource)
   .replace('/*STORE*/', () => storeSource)
-  .replace('/*MAP_DIMS*/', () => mapDims)
-  .replace('/*AREAS_TABLE*/', () => areaTable);
+  .replace(MAP_PLACEHOLDER, () => mapDims)
+  .replace(AREAS_PLACEHOLDER, () => areaTable);
 
 const html = template
   .replace('<!--MAP-->', () => svg)

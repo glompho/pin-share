@@ -53,12 +53,10 @@ export function cleanCollection(entry) {
 }
 
 export function cleanStore(value) {
-  const items = Array.isArray(value && value.items)
+  const items = Array.isArray(value?.items)
     ? value.items.map(cleanCollection).filter(Boolean).slice(0, MAX_COLLECTIONS)
     : [];
-  const current = items.some((entry) => entry.id === value.current)
-    ? value.current
-    : (items[0] ? items[0].id : null);
+  const current = items.some((entry) => entry.id === value.current) ? value.current : items[0] ? items[0].id : null;
   return { current, items };
 }
 
@@ -88,9 +86,7 @@ export function newId(items = []) {
 }
 
 export function samePins(a, b) {
-  return Boolean(a && b)
-    && a.pins.length === b.pins.length
-    && boardHash(a.pins, 0) === boardHash(b.pins, 0);
+  return Boolean(a && b) && a.pins.length === b.pins.length && boardHash(a.pins, 0) === boardHash(b.pins, 0);
 }
 
 /* Compare what a person would call the collection's contents. savedAt and
@@ -130,7 +126,7 @@ function migrateLegacy(storage) {
   try {
     const raw = JSON.parse(storage.getItem(LEGACY_SAVED_KEY) || '[]');
     if (!Array.isArray(raw) || !raw.length) return { current: null, items: [] };
-    const store = cleanStore({ items: raw, current: raw[0] && raw[0].id });
+    const store = cleanStore({ items: raw, current: raw[0]?.id });
     if (writeCollections(store, storage)) storage.removeItem(LEGACY_SAVED_KEY);
     return store;
   } catch {
@@ -191,7 +187,9 @@ export function savePinsInStore(store, id, pins, now = Date.now()) {
 }
 
 export function renameInStore(store, id, name) {
-  const clean = String(name || '').trim().slice(0, 40);
+  const clean = String(name || '')
+    .trim()
+    .slice(0, 40);
   const found = collectionById(store, id);
   if (!clean || !found) return { store, entry: null };
   const entry = { ...found, name: clean };
@@ -211,7 +209,7 @@ export function removeFromStore(store, id) {
   const items = store.items.filter((candidate) => candidate.id !== id);
   let current = store.current;
   if (current === id) {
-    current = items[index] ? items[index].id : (items[index - 1] ? items[index - 1].id : null);
+    current = items[index] ? items[index].id : items[index - 1] ? items[index - 1].id : null;
   }
   return { store: { current, items }, entry, index };
 }
@@ -254,12 +252,12 @@ export function mergeIntoStore(store, incoming) {
     }
     const sourceId = entry.importedFrom || entry.id;
     const version = sourceVersion(entry);
-    const alreadyHeld = items.some((item) => (
-      (item.id === entry.id && sameCollection(item, entry))
-      || (item.importedFrom === sourceId
-        && (item.importedVersion === version
-          || (!item.importedVersion && samePins(item, entry))))
-    ));
+    const alreadyHeld = items.some(
+      (item) =>
+        (item.id === entry.id && sameCollection(item, entry)) ||
+        (item.importedFrom === sourceId &&
+          (item.importedVersion === version || (!item.importedVersion && samePins(item, entry)))),
+    );
     if (alreadyHeld) {
       identical += 1;
       continue;

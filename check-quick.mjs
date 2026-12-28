@@ -13,10 +13,14 @@ const fileShell = await page.evaluate(() => ({
   touch: Boolean(document.querySelector('link[rel="apple-touch-icon"]')),
   controller: 'serviceWorker' in navigator ? Boolean(navigator.serviceWorker.controller) : false,
 }));
-check('file:// creates no manifest, touch icon or service worker',
-  !fileShell.manifest && !fileShell.touch && !fileShell.controller
-    && !requests.some((link) => /(?:sw\.js|manifest\.webmanifest|\/icons\/)/.test(link)),
-  JSON.stringify(fileShell));
+check(
+  'file:// creates no manifest, touch icon or service worker',
+  !fileShell.manifest &&
+    !fileShell.touch &&
+    !fileShell.controller &&
+    !requests.some((link) => /(?:sw\.js|manifest\.webmanifest|\/icons\/)/.test(link)),
+  JSON.stringify(fileShell),
+);
 
 /* A shared link opens on its pin. */
 await page.goto(`${url}#pins=5109,4714,murple,24,Smoke`, { waitUntil: 'load' });
@@ -32,11 +36,19 @@ const opened = await page.evaluate(() => ({
   menuBtn: Boolean(document.getElementById('cardMenuBtn')),
   footerGone: !document.querySelector('.card__actions'),
 }));
-check('shared link opens on its pin with actions in the header menu',
-  opened.title === 'Murple 24' && opened.pins === 1 && opened.card && opened.marker
-    && opened.copyGone && opened.locateGone && opened.shareGone
-    && opened.menuBtn && opened.footerGone,
-  JSON.stringify(opened));
+check(
+  'shared link opens on its pin with actions in the header menu',
+  opened.title === 'Murple 24' &&
+    opened.pins === 1 &&
+    opened.card &&
+    opened.marker &&
+    opened.copyGone &&
+    opened.locateGone &&
+    opened.shareGone &&
+    opened.menuBtn &&
+    opened.footerGone,
+  JSON.stringify(opened),
+);
 
 /* Fitting the plan leaves the tool rail on the bottom edge. */
 await page.click('#zoomFit');
@@ -48,8 +60,11 @@ const fitted = await page.evaluate(() => {
     savedGap: Math.round(window.innerHeight - saved.bottom),
   };
 });
-check('fit view seats the rail on the bottom edge',
-  /scale\(1\)/.test(fitted.scale) && fitted.savedGap === 18, JSON.stringify(fitted));
+check(
+  'fit view seats the rail on the bottom edge',
+  /scale\(1\)/.test(fitted.scale) && fitted.savedGap === 18,
+  JSON.stringify(fitted),
+);
 
 /* An empty board uses the note-first composer and round-trips the result. */
 await page.evaluate(() => {
@@ -69,9 +84,11 @@ const noteFirst = await page.evaluate(() => ({
   colourHidden: document.getElementById('colourPicker').hidden,
   numberHidden: document.getElementById('numberEditor').hidden,
 }));
-check('the composer starts with the note and keeps details folded',
+check(
+  'the composer starts with the note and keeps details folded',
   noteFirst.first === 'caption' && noteFirst.colourHidden && noteFirst.numberHidden,
-  JSON.stringify(noteFirst));
+  JSON.stringify(noteFirst),
+);
 await page.type('#caption', 'Irn Bru 24 smoke crimp');
 await idle();
 const detected = await page.evaluate(() => ({
@@ -79,13 +96,19 @@ const detected = await page.evaluate(() => ({
   number: document.getElementById('numberChipText').textContent,
   selected: document.querySelector('.colour.is-selected')?.dataset.colour,
 }));
-check('the note fills the circuit and number chips',
+check(
+  'the note fills the circuit and number chips',
   detected.colour === 'Irn Bru' && detected.number === '24' && detected.selected === 'irn-bru',
-  JSON.stringify(detected));
+  JSON.stringify(detected),
+);
 await page.evaluate(() => {
   window.__copied = null;
   Object.defineProperty(navigator, 'clipboard', {
-    value: { writeText: async (text) => { window.__copied = text; } },
+    value: {
+      writeText: async (text) => {
+        window.__copied = text;
+      },
+    },
     configurable: true,
   });
 });
@@ -98,15 +121,24 @@ const savedPin = await page.evaluate(() => ({
   open: document.getElementById('composer').open,
   copied: window.__copied,
 }));
-await page.evaluate(() => { delete navigator.clipboard; });
-check('saving records the pin, closes the composer and does not copy the link',
-  !savedPin.open && savedPin.pins === 1 && savedPin.title === 'Irn Bru 24'
-    && /irn-bru,24/.test(savedPin.hash) && savedPin.copied === null,
-  JSON.stringify(savedPin));
+await page.evaluate(() => {
+  delete navigator.clipboard;
+});
+check(
+  'saving records the pin, closes the composer and does not copy the link',
+  !savedPin.open &&
+    savedPin.pins === 1 &&
+    savedPin.title === 'Irn Bru 24' &&
+    /irn-bru,24/.test(savedPin.hash) &&
+    savedPin.copied === null,
+  JSON.stringify(savedPin),
+);
 await page.goto(`${url}${savedPin.hash}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
-check('the saved link reopens with the pin intact',
-  await page.evaluate(() => document.getElementById('spotTitle').textContent === 'Irn Bru 24'));
+check(
+  'the saved link reopens with the pin intact',
+  await page.evaluate(() => document.getElementById('spotTitle').textContent === 'Irn Bru 24'),
+);
 
 /* Collections: name prompt, inline actions and one export. */
 await page.click('#savedBtn');
@@ -118,19 +150,25 @@ const prompt = await page.evaluate(() => ({
   focused: document.activeElement === document.getElementById('newCollectionName'),
   value: document.getElementById('newCollectionName').value,
 }));
-check('New collection asks for a name first',
-  prompt.shown && prompt.focused && prompt.value === 'New collection', JSON.stringify(prompt));
+check(
+  'New collection asks for a name first',
+  prompt.shown && prompt.focused && prompt.value === 'New collection',
+  JSON.stringify(prompt),
+);
 await page.click('#newCollectionName', { clickCount: 3 });
 await page.type('#newCollectionName', 'Smoke board');
 await page.keyboard.press('Enter');
 await idle();
 const created = await page.evaluate(() => {
   const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
-  const current = store && store.items.find((entry) => entry.id === store.current);
-  return { name: current && current.name, pins: document.querySelectorAll('.pin').length };
+  const current = store?.items.find((entry) => entry.id === store.current);
+  return { name: current?.name, pins: document.querySelectorAll('.pin').length };
 });
-check('the new collection gets its name and opens empty',
-  created.name === 'Smoke board' && created.pins === 0, JSON.stringify(created));
+check(
+  'the new collection gets its name and opens empty',
+  created.name === 'Smoke board' && created.pins === 0,
+  JSON.stringify(created),
+);
 
 await page.click('#savedBtn');
 await page.waitForSelector('#collections[open]');
@@ -147,12 +185,19 @@ const sheet = await page.evaluate(() => {
     savedAria: document.getElementById('savedBtn').getAttribute('aria-label'),
   };
 });
-check('the row shows Share, Rename and Delete when there is room',
-  sheet.inlineShown && sheet.actions.join('|') === 'Share|Rename|Delete', JSON.stringify(sheet));
-check('the sheet is Share & save with one full export and no Start again',
-  sheet.heading === 'Share & save' && /share or manage/i.test(sheet.savedAria)
-    && sheet.files.join('|') === 'Import…|Export everything' && sheet.startAgainGone,
-  JSON.stringify(sheet));
+check(
+  'the row shows Share, Rename and Delete when there is room',
+  sheet.inlineShown && sheet.actions.join('|') === 'Share|Rename|Delete',
+  JSON.stringify(sheet),
+);
+check(
+  'the sheet is Share & save with one full export and no Start again',
+  sheet.heading === 'Share & save' &&
+    /share or manage/i.test(sheet.savedAria) &&
+    sheet.files.join('|') === 'Import…|Export everything' &&
+    sheet.startAgainGone,
+  JSON.stringify(sheet),
+);
 
 await page.click('.collec.is-current .collec__inline .collec__rename-act');
 await idle();
@@ -161,7 +206,8 @@ await page.type('.collec__rename', 'Smoke renamed');
 await page.keyboard.press('Enter');
 await idle();
 const renamed = await page.evaluate(() =>
-  JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.map((entry) => entry.name));
+  JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null').items.map((entry) => entry.name),
+);
 check('inline rename keeps the new name', renamed.includes('Smoke renamed'), JSON.stringify(renamed));
 await page.keyboard.press('Escape');
 await idle();
@@ -182,12 +228,13 @@ const mobile = await page.evaluate(() => {
     innerW: window.innerWidth,
   };
 });
-check('mobile keeps the card docked and the tools on one line',
-  mobile.cardBottom >= mobile.viewportH - 12 && mobile.toolsHeight <= 44
-    && mobile.scrollW <= mobile.innerW + 1,
-  JSON.stringify(mobile));
+check(
+  'mobile keeps the card docked and the tools on one line',
+  mobile.cardBottom >= mobile.viewportH - 12 && mobile.toolsHeight <= 44 && mobile.scrollW <= mobile.innerW + 1,
+  JSON.stringify(mobile),
+);
 
 check('no external requests', nonFileRequests().length === 0, nonFileRequests().join(', '));
 check('no console errors', errors.length === 0, errors.join(' | '));
 
-process.exit(await h.finish() ? 1 : 0);
+process.exit((await h.finish()) ? 1 : 0);

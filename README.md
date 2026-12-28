@@ -176,8 +176,9 @@ rules and the UI/test pitfalls worth knowing before changing anything.
 
 ```bash
 index.html               the built, self-contained page (generated — don't edit)
-package.json             npm scripts, Node engine, pinned puppeteer-core
+package.json             npm scripts, Node engine, pinned dev dependencies
 package-lock.json        locked dependency tree (CI installs with npm ci)
+biome.json               formatter and linter settings
 src/index.template.html  source: the markup
 src/styles.css           source: the stylesheet
 src/app.js               source: the application script
@@ -207,6 +208,8 @@ docs/                    screenshots
 
 ```bash
 npm ci
+npm run lint           # Biome formatting and lint check
+npm run format         # rewrite files with the Biome formatter
 npm test               # 48 unit tests, no browser needed
 npm run build
 npm run check:quick    # 15 browser smoke checks, for iterating

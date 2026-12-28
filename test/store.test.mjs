@@ -1,22 +1,22 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 
 import {
+  addCollectionToStore,
   COLLECTIONS_KEY,
-  LEGACY_SAVED_KEY,
-  MAX_COLLECTIONS,
   cleanCollection,
   cleanStore,
+  LEGACY_SAVED_KEY,
+  MAX_COLLECTIONS,
+  mergeIntoStore,
+  readCollections,
+  removeFromStore,
+  renameInStore,
+  restoreToStore,
+  sameCollection,
+  savePinsInStore,
   uniqueName,
   writeCollections,
-  readCollections,
-  addCollectionToStore,
-  savePinsInStore,
-  renameInStore,
-  removeFromStore,
-  restoreToStore,
-  mergeIntoStore,
-  sameCollection,
 } from '../src/store.mjs';
 
 const pin = (x = 0.5, caption = '') => ({ x, y: 0.5, colour: 'blue', number: '1', caption });
@@ -26,9 +26,15 @@ function memoryStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
   return {
     data,
-    getItem(key) { return data.has(key) ? data.get(key) : null; },
-    setItem(key, value) { data.set(key, String(value)); },
-    removeItem(key) { data.delete(key); },
+    getItem(key) {
+      return data.has(key) ? data.get(key) : null;
+    },
+    setItem(key, value) {
+      data.set(key, String(value));
+    },
+    removeItem(key) {
+      data.delete(key);
+    },
   };
 }
 
@@ -38,7 +44,10 @@ test('cleanCollection keeps the valid fields and caps text and pins', () => {
     name: 'x'.repeat(60),
     savedAt: '123',
     createdAt: '456',
-    pins: [{ x: 2, y: -1, colour: 'nope', number: '12345', caption: 'y'.repeat(200) }, { x: 'bad', y: 1 }],
+    pins: [
+      { x: 2, y: -1, colour: 'nope', number: '12345', caption: 'y'.repeat(200) },
+      { x: 'bad', y: 1 },
+    ],
   });
   assert.deepEqual(cleaned, {
     id: '7',
@@ -94,19 +103,28 @@ test('a store round-trips through storage and survives broken JSON', () => {
 });
 
 test('a write that throws reports failure instead of claiming success', () => {
-  const storage = { setItem() { throw new Error('quota'); } };
+  const storage = {
+    setItem() {
+      throw new Error('quota');
+    },
+  };
   assert.equal(writeCollections({ current: null, items: [] }, storage), false);
   assert.equal(writeCollections({ current: null, items: [] }, null), false);
 });
 
 test('legacy saved sets migrate once the new value was written', () => {
   const storage = memoryStorage({ [LEGACY_SAVED_KEY]: JSON.stringify([collection('old', 'Old set')]) });
-  assert.deepEqual(readCollections(storage).items.map((entry) => entry.name), ['Old set']);
+  assert.deepEqual(
+    readCollections(storage).items.map((entry) => entry.name),
+    ['Old set'],
+  );
   assert.equal(storage.getItem(LEGACY_SAVED_KEY), null);
   assert.ok(storage.getItem(COLLECTIONS_KEY));
 
   const failing = memoryStorage({ [LEGACY_SAVED_KEY]: JSON.stringify([collection('old', 'Old set')]) });
-  failing.setItem = () => { throw new Error('quota'); };
+  failing.setItem = () => {
+    throw new Error('quota');
+  };
   assert.equal(readCollections(failing).items[0].name, 'Old set');
   assert.ok(failing.getItem(LEGACY_SAVED_KEY), 'the old copy stays when the new one could not be written');
 });
@@ -131,7 +149,10 @@ test('adding at the limit refuses instead of evicting the oldest', () => {
   assert.equal(result.ok, false);
   assert.equal(result.reason, 'full');
   assert.equal(result.store, store);
-  assert.deepEqual(result.store.items.map((entry) => entry.id), items.map((entry) => entry.id));
+  assert.deepEqual(
+    result.store.items.map((entry) => entry.id),
+    items.map((entry) => entry.id),
+  );
 });
 
 test('saving edits the named collection, not whatever is current', () => {
@@ -172,7 +193,10 @@ test('removing the current collection chooses its neighbour', () => {
   assert.equal(removed.entry.name, 'B');
   assert.equal(removed.index, 1);
   assert.equal(removed.store.current, 'c');
-  assert.deepEqual(removed.store.items.map((entry) => entry.id), ['a', 'c']);
+  assert.deepEqual(
+    removed.store.items.map((entry) => entry.id),
+    ['a', 'c'],
+  );
   assert.equal(removeFromStore(store, 'missing').entry, null);
 });
 
@@ -180,7 +204,10 @@ test('restoring a deleted collection puts it back at its old place', () => {
   const store = { current: 'a', items: [collection('a', 'A'), collection('c', 'C')] };
   const restored = restoreToStore(store, collection('b', 'B'), 1);
   assert.equal(restored.ok, true);
-  assert.deepEqual(restored.store.items.map((entry) => entry.id), ['a', 'b', 'c']);
+  assert.deepEqual(
+    restored.store.items.map((entry) => entry.id),
+    ['a', 'b', 'c'],
+  );
   assert.equal(restored.store.current, 'a');
 });
 
@@ -237,8 +264,11 @@ test('a changed version under a held id is kept as a copy, not skipped', () => {
   assert.equal(copy.importedFrom, 'a');
   assert.match(copy.importedVersion, /^[0-9a-f]{8}$/);
   assert.notEqual(copy.id, 'a');
-  assert.equal(merged.store.items.find((entry) => entry.id === 'a').pins[0].caption, 'Old',
-    'the version already held is untouched');
+  assert.equal(
+    merged.store.items.find((entry) => entry.id === 'a').pins[0].caption,
+    'Old',
+    'the version already held is untouched',
+  );
 });
 
 test('re-importing the changed file recognises its own copy', () => {
@@ -254,7 +284,10 @@ test('re-importing the changed file recognises its own copy', () => {
   const third = collection('a', 'Sunday', [pin(0.9, 'Newest')]);
   const more = mergeIntoStore(twice.store, [third]);
   assert.equal(more.copied, 1);
-  assert.deepEqual(more.store.items.map((entry) => entry.name), ['Sunday (imported) 2', 'Sunday (imported)', 'Sunday']);
+  assert.deepEqual(
+    more.store.items.map((entry) => entry.name),
+    ['Sunday (imported) 2', 'Sunday (imported)', 'Sunday'],
+  );
 });
 
 test('a name-only change under a held id is kept, not skipped', () => {
@@ -280,9 +313,9 @@ test('re-importing a source version still matches its copy after the copy is edi
   const once = mergeIntoStore({ current: 'a', items: [original] }, [updated]);
   const editedStore = {
     current: once.store.current,
-    items: once.store.items.map((entry) => (entry.id === 'a'
-      ? entry
-      : { ...entry, name: 'My Sunday', pins: [pin(0.9, 'Edited locally')] })),
+    items: once.store.items.map((entry) =>
+      entry.id === 'a' ? entry : { ...entry, name: 'My Sunday', pins: [pin(0.9, 'Edited locally')] },
+    ),
   };
   const again = mergeIntoStore(editedStore, [updated]);
   assert.equal(again.added, 0);
@@ -306,7 +339,10 @@ test('merging at the limit reports what did not fit and keeps every saved collec
   assert.equal(merged.added, 0);
   assert.equal(merged.skippedFull, 2);
   assert.equal(merged.store.items.length, MAX_COLLECTIONS);
-  assert.deepEqual(merged.store.items.map((entry) => entry.id), items.map((entry) => entry.id));
+  assert.deepEqual(
+    merged.store.items.map((entry) => entry.id),
+    items.map((entry) => entry.id),
+  );
 });
 
 test('a conflicting import at the limit is reported, not forced in', () => {

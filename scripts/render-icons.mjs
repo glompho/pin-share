@@ -2,7 +2,7 @@
    after editing the drawing; the PNGs are committed with the page. */
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { openBrowser, closeBrowser } from './chrome.mjs';
+import { closeBrowser, openBrowser } from './chrome.mjs';
 
 const svg = await readFile(new URL('../src/icon.svg', import.meta.url), 'utf8');
 const outDir = new URL('../icons/', import.meta.url);

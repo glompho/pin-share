@@ -37,8 +37,8 @@ async function launch() {
     return await puppeteer.launch(options);
   } catch (error) {
     throw new Error(
-      'Could not start Chrome. Install Chrome/Chromium, set CHROME_PATH to its binary, '
-      + `or start one with --remote-debugging-port=9222 (PIN_SHARE_CDP). ${error.message}`,
+      'Could not start Chrome. Install Chrome/Chromium, set CHROME_PATH to its binary, ' +
+        `or start one with --remote-debugging-port=9222 (PIN_SHARE_CDP). ${error.message}`,
     );
   }
 }

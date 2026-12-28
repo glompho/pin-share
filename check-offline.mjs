@@ -4,11 +4,12 @@
  * throwaway localhost server instead of the file:// page the other browser
  * suites use. Most of the app is still tested from disk by `npm run check`.
  */
-import { createServer } from 'node:http';
+
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openBrowser, closeBrowser } from './scripts/chrome.mjs';
+import { closeBrowser, openBrowser } from './scripts/chrome.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const MOUNT = '/pin-share/';
@@ -104,21 +105,24 @@ async function waitFor(read, label, timeout = 15000) {
 const errors = [];
 const requests = [];
 function watch(page) {
-  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('request', (request) => requests.push(request.url()));
 }
 
 const pngSize = (buffer) => ({ width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) });
-const cacheState = (page) => page.evaluate(async () => {
-  const names = (await caches.keys()).filter((name) => name.startsWith('pinboard-shell-'));
-  const entries = {};
-  for (const name of names) {
-    const cache = await caches.open(name);
-    entries[name] = (await cache.keys()).map((request) => new URL(request.url).pathname);
-  }
-  return { names, entries };
-});
+const cacheState = (page) =>
+  page.evaluate(async () => {
+    const names = (await caches.keys()).filter((name) => name.startsWith('pinboard-shell-'));
+    const entries = {};
+    for (const name of names) {
+      const cache = await caches.open(name);
+      entries[name] = (await cache.keys()).map((request) => new URL(request.url).pathname);
+    }
+    return { names, entries };
+  });
 
 let session;
 let context;
@@ -135,7 +139,7 @@ try {
   await page.waitForSelector('.pin');
 
   await waitFor(
-    () => page.evaluate(() => Boolean(navigator.serviceWorker && navigator.serviceWorker.controller)),
+    () => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)),
     'the service worker to control the page',
   );
   const shell = await waitFor(async () => {
@@ -152,13 +156,20 @@ try {
     `${MOUNT}icons/icon-maskable-512.png`,
     `${MOUNT}icons/apple-touch-icon.png`,
   ];
-  check('first visit registers the worker and caches the whole shell',
+  check(
+    'first visit registers the worker and caches the whole shell',
     expectedPaths.every((path) => cachedPaths.includes(path)),
-    JSON.stringify(cachedPaths));
-  check('hosted page links its manifest and touch icon', await page.evaluate((base) => (
-    document.querySelector('link[rel="manifest"]')?.href === `${base}manifest.webmanifest`
-    && document.querySelector('link[rel="apple-touch-icon"]')?.href === `${base}icons/apple-touch-icon.png`
-  ), appUrl));
+    JSON.stringify(cachedPaths),
+  );
+  check(
+    'hosted page links its manifest and touch icon',
+    await page.evaluate(
+      (base) =>
+        document.querySelector('link[rel="manifest"]')?.href === `${base}manifest.webmanifest` &&
+        document.querySelector('link[rel="apple-touch-icon"]')?.href === `${base}icons/apple-touch-icon.png`,
+      appUrl,
+    ),
+  );
 
   const manifestHref = await page.evaluate(() => document.querySelector('link[rel="manifest"]').href);
   const manifest = await (await fetch(manifestHref)).json();
@@ -169,8 +180,11 @@ try {
     start: new URL(manifest.start_url, manifestHref).href === appUrl,
     scope: new URL(manifest.scope, manifestHref).href === appUrl,
   };
-  check('manifest starts and scopes the board as an installed app',
-    Object.values(manifestShape).every(Boolean), JSON.stringify(manifestShape));
+  check(
+    'manifest starts and scopes the board as an installed app',
+    Object.values(manifestShape).every(Boolean),
+    JSON.stringify(manifestShape),
+  );
 
   const icons = [];
   for (const entry of manifest.icons || []) {
@@ -186,16 +200,27 @@ try {
   const any192 = icons.find((icon) => icon.purpose === 'any' && icon.sizes === '192x192');
   const any512 = icons.find((icon) => icon.purpose === 'any' && icon.sizes === '512x512');
   const mask512 = icons.find((icon) => icon.purpose === 'maskable' && icon.sizes === '512x512');
-  check('manifest icons exist at their declared sizes',
-    icons.length === 3
-      && any192?.width === 192 && any192?.height === 192 && any192.status === 200
-      && any512?.width === 512 && any512?.height === 512 && any512.status === 200
-      && mask512?.width === 512 && mask512?.height === 512 && mask512.status === 200,
-    JSON.stringify(icons));
+  check(
+    'manifest icons exist at their declared sizes',
+    icons.length === 3 &&
+      any192?.width === 192 &&
+      any192?.height === 192 &&
+      any192.status === 200 &&
+      any512?.width === 512 &&
+      any512?.height === 512 &&
+      any512.status === 200 &&
+      mask512?.width === 512 &&
+      mask512?.height === 512 &&
+      mask512.status === 200,
+    JSON.stringify(icons),
+  );
   const touch = await fetch(`${appUrl}icons/apple-touch-icon.png`);
   const touchSize = pngSize(Buffer.from(await touch.arrayBuffer()));
-  check('Apple touch icon is a 180px PNG', touch.status === 200 && touchSize.width === 180 && touchSize.height === 180,
-    JSON.stringify(touchSize));
+  check(
+    'Apple touch icon is a 180px PNG',
+    touch.status === 200 && touchSize.width === 180 && touchSize.height === 180,
+    JSON.stringify(touchSize),
+  );
 
   const cdp = await page.createCDPSession();
   const parsed = await cdp.send('Page.getAppManifest');
@@ -203,10 +228,12 @@ try {
   const installability = await cdp.send('Page.getInstallabilityErrors');
   /* A private testing context is itself the only blocker Chrome reports; every
      page, manifest and worker requirement has to pass. */
-  const otherInstallErrors = installability.installabilityErrors
-    .filter((error) => error.errorId !== 'in-incognito');
-  check('browser finds no installability problems beyond private browsing',
-    otherInstallErrors.length === 0, JSON.stringify(installability.installabilityErrors));
+  const otherInstallErrors = installability.installabilityErrors.filter((error) => error.errorId !== 'in-incognito');
+  check(
+    'browser finds no installability problems beyond private browsing',
+    otherInstallErrors.length === 0,
+    JSON.stringify(installability.installabilityErrors),
+  );
   await cdp.detach();
 
   const online = await page.evaluate(() => ({
@@ -214,8 +241,11 @@ try {
     title: document.getElementById('spotTitle').textContent,
     pins: document.querySelectorAll('.pin').length,
   }));
-  check('first online launch shows the current version and board',
-    online.version === 'A' && online.title === 'Murple 24' && online.pins === 2, JSON.stringify(online));
+  check(
+    'first online launch shows the current version and board',
+    online.version === 'A' && online.title === 'Murple 24' && online.pins === 2,
+    JSON.stringify(online),
+  );
 
   /* Offline launch: a new document at another shared-board link. Nothing about
      that hash was cached; the same shell reads it. */
@@ -231,12 +261,17 @@ try {
     title: document.getElementById('spotTitle').textContent,
     caption: document.getElementById('spotCaption').textContent,
     hash: location.hash,
-    controller: Boolean(navigator.serviceWorker && navigator.serviceWorker.controller),
+    controller: Boolean(navigator.serviceWorker?.controller),
   }));
-  check('offline launch opens a shared board from the cached shell',
-    fromCache.version === 'A' && fromCache.title === 'Blue 1' && fromCache.caption === 'Offline only'
-      && fromCache.hash === offlineHash && fromCache.controller,
-    JSON.stringify(fromCache));
+  check(
+    'offline launch opens a shared board from the cached shell',
+    fromCache.version === 'A' &&
+      fromCache.title === 'Blue 1' &&
+      fromCache.caption === 'Offline only' &&
+      fromCache.hash === offlineHash &&
+      fromCache.controller,
+    JSON.stringify(fromCache),
+  );
 
   /* Make a stale cache and mark the open document, then publish version B.
      The first launch after the deploy still gets A straight from cache; B is
@@ -258,28 +293,41 @@ try {
       pins: document.querySelectorAll('.pin').length,
     };
   });
-  check('first launch after a deploy still opens the cached version immediately',
-    firstLaunch.version === 'A' && firstLaunch.pins === 2, JSON.stringify(firstLaunch));
+  check(
+    'first launch after a deploy still opens the cached version immediately',
+    firstLaunch.version === 'A' && firstLaunch.pins === 2,
+    JSON.stringify(firstLaunch),
+  );
 
-  await waitFor(() => page.evaluate(async () => {
-    const names = await caches.keys();
-    if (names.includes('pinboard-shell-v0')) return false;
-    const cache = await caches.open('pinboard-shell-v2');
-    const response = await cache.match(new URL('./index.html', location.href).href);
-    if (!response) return false;
-    return (await response.text()).includes('name="shell-version" content="B"');
-  }), 'version B to download and the stale cache to clear');
+  await waitFor(
+    () =>
+      page.evaluate(async () => {
+        const names = await caches.keys();
+        if (names.includes('pinboard-shell-v0')) return false;
+        const cache = await caches.open('pinboard-shell-v2');
+        const response = await cache.match(new URL('./index.html', location.href).href);
+        if (!response) return false;
+        return (await response.text()).includes('name="shell-version" content="B"');
+      }),
+    'version B to download and the stale cache to clear',
+  );
 
   const silent = await page.evaluate(() => ({
     version: document.querySelector('meta[name="shell-version"]')?.content,
     stillHere: window.__stillHere,
     caches: document.title,
   }));
-  check('update downloads behind the open page without reloading it',
-    silent.version === 'A' && silent.stillHere === 'launch-one', JSON.stringify(silent));
+  check(
+    'update downloads behind the open page without reloading it',
+    silent.version === 'A' && silent.stillHere === 'launch-one',
+    JSON.stringify(silent),
+  );
   const afterUpdate = await cacheState(page);
-  check('old shell caches are cleared after the update',
-    afterUpdate.names.length === 1 && afterUpdate.names[0] === CACHE, JSON.stringify(afterUpdate.names));
+  check(
+    'old shell caches are cleared after the update',
+    afterUpdate.names.length === 1 && afterUpdate.names[0] === CACHE,
+    JSON.stringify(afterUpdate.names),
+  );
 
   const nextLaunch = await context.newPage();
   watch(nextLaunch);
@@ -297,20 +345,32 @@ try {
       collections: store.items.map((item) => ({ name: item.name, pins: item.pins.length })),
     };
   });
-  check('next launch, even offline, opens the new version',
-    rolled.version === 'B' && rolled.title === 'Murple 24' && rolled.pins === 2, JSON.stringify(rolled));
-  check('collections survive the update',
-    rolled.collections.length === savedBefore.items.length
-      && savedBefore.items.every((before) => {
+  check(
+    'next launch, even offline, opens the new version',
+    rolled.version === 'B' && rolled.title === 'Murple 24' && rolled.pins === 2,
+    JSON.stringify(rolled),
+  );
+  check(
+    'collections survive the update',
+    rolled.collections.length === savedBefore.items.length &&
+      savedBefore.items.every((before) => {
         const after = rolled.collections.find((item) => item.name === before.name);
         return after && after.pins === before.pins.length;
       }),
-    JSON.stringify({ before: savedBefore.items.map((item) => [item.name, item.pins.length]), after: rolled.collections }));
+    JSON.stringify({
+      before: savedBefore.items.map((item) => [item.name, item.pins.length]),
+      after: rolled.collections,
+    }),
+  );
 
   check('hosted pages log no errors', errors.length === 0, errors.join(' | '));
-  check('hosted pages request only the local shell and no external host',
+  check(
+    'hosted pages request only the local shell and no external host',
     requests.every((url) => url.startsWith(origin) || url.startsWith('data:') || url.startsWith('blob:')),
-    requests.filter((url) => !(url.startsWith(origin) || url.startsWith('data:') || url.startsWith('blob:'))).join(', '));
+    requests
+      .filter((url) => !(url.startsWith(origin) || url.startsWith('data:') || url.startsWith('blob:')))
+      .join(', '),
+  );
   await offline.close();
   await nextLaunch.close();
 } finally {

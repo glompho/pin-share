@@ -17,7 +17,11 @@ const escaped = await page.evaluate(() => ({
   bubble: Boolean(document.querySelector('.pin__bubble')),
 }));
 check('unicode caption round-trips', escaped.caption === tricky, escaped.caption);
-check('caption is rendered as text, not HTML', escaped.injected === 0 && escaped.captionHtml.includes('&lt;b&gt;'), escaped.captionHtml.slice(0, 60));
+check(
+  'caption is rendered as text, not HTML',
+  escaped.injected === 0 && escaped.captionHtml.includes('&lt;b&gt;'),
+  escaped.captionHtml.slice(0, 60),
+);
 check('area at the back cave', escaped.area === 'Back Cave', escaped.area);
 check('irn bru pin draws a marker', escaped.bubble, String(escaped.bubble));
 
@@ -26,7 +30,11 @@ const cardShareGone = await page.evaluate(() => ({
   share: Boolean(document.getElementById('shareBtn')),
   copy: Boolean(document.getElementById('copyBtn')),
 }));
-check('pin card has no share or copy button', !cardShareGone.share && !cardShareGone.copy, JSON.stringify(cardShareGone));
+check(
+  'pin card has no share or copy button',
+  !cardShareGone.share && !cardShareGone.copy,
+  JSON.stringify(cardShareGone),
+);
 
 /* unknown colour is ignored, coordinate is clamped */
 await page.goto(`${url}#pins=99999,-200,chartreuse`, { waitUntil: 'load' });
@@ -61,7 +69,12 @@ check('delete hides the card', cleared.card);
 check('empty board resets the title', cleared.title === 'Works Pins — The Climbing Works', cleared.title);
 
 /* a range of viewports keeps the pin on screen and the page unscrollable */
-for (const [w, h, name] of [[1920, 1080, '1920'], [1280, 720, '1280'], [1024, 800, '1024'], [820, 1180, 'tablet']]) {
+for (const [w, h, name] of [
+  [1920, 1080, '1920'],
+  [1280, 720, '1280'],
+  [1024, 800, '1024'],
+  [820, 1180, 'tablet'],
+]) {
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
   await page.goto(`${url}#pins=5109,4714,murple,,Nice+crimp`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
@@ -72,8 +85,18 @@ for (const [w, h, name] of [[1920, 1080, '1920'], [1280, 720, '1280'], [1024, 80
     const card = document.getElementById('card').getBoundingClientRect();
     const tools = document.querySelector('.map-tools').getBoundingClientRect();
     const viewport = document.getElementById('viewport').getBoundingClientRect();
-    const overlap = !(tools.left > dot.right || tools.right < dot.left || tools.top > dot.bottom || tools.bottom < dot.top);
-    const cardOverlap = !(card.left > dot.right || card.right < dot.left || card.top > dot.bottom || card.bottom < dot.top);
+    const overlap = !(
+      tools.left > dot.right ||
+      tools.right < dot.left ||
+      tools.top > dot.bottom ||
+      tools.bottom < dot.top
+    );
+    const cardOverlap = !(
+      card.left > dot.right ||
+      card.right < dot.left ||
+      card.top > dot.bottom ||
+      card.bottom < dot.top
+    );
     return {
       dotOnScreen: dot.left >= 0 && dot.top >= 0 && dot.right <= innerWidth && dot.bottom <= innerHeight,
       mapFills: Math.round(viewport.width) === innerWidth && Math.round(viewport.height) === innerHeight,
@@ -85,7 +108,11 @@ for (const [w, h, name] of [[1920, 1080, '1920'], [1280, 720, '1280'], [1024, 80
   check(`${name} → pin on screen`, fit.dotOnScreen, JSON.stringify(fit.scroll));
   check(`${name} → map fills the window`, fit.mapFills);
   check(`${name} → card does not cover the pin`, !fit.cardOverlap);
-  check(`${name} → nothing overflows`, fit.scroll[0] <= fit.scroll[2] && fit.scroll[1] <= fit.scroll[3], fit.scroll.join('×'));
+  check(
+    `${name} → nothing overflows`,
+    fit.scroll[0] <= fit.scroll[2] && fit.scroll[1] <= fit.scroll[3],
+    fit.scroll.join('×'),
+  );
   check(`${name} → tools do not cover the pin`, !fit.mapOverlap);
 }
 
@@ -111,11 +138,7 @@ await idle();
 await shot('composer.png');
 
 /* stepping between pins from the card, and undo after removing one */
-const navBoard = [
-  '5109,4714,murple,24,First',
-  '3100,6200,green,7,Second',
-  '7000,7000,wasp,,Third',
-].join(';');
+const navBoard = ['5109,4714,murple,24,First', '3100,6200,green,7,Second', '7000,7000,wasp,,Third'].join(';');
 await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await idle();
@@ -141,16 +164,19 @@ check('previous steps back', navPrev === '1 / 3', navPrev);
 
 /* Each marker remembers its spot: selecting a different pin, or adding one,
    must not shuffle the markers that are already settled. */
-const readSpots = () => page.evaluate(() => [...document.querySelectorAll('.pin')].map((pin) => {
-  const bubble = pin.querySelector('.pin__bubble');
-  const stem = pin.querySelector('.pin__stem');
-  return {
-    left: bubble.style.left,
-    top: bubble.style.top,
-    stemHeight: stem.style.height,
-    stemTransform: stem.style.transform,
-  };
-}));
+const readSpots = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.pin')].map((pin) => {
+      const bubble = pin.querySelector('.pin__bubble');
+      const stem = pin.querySelector('.pin__stem');
+      return {
+        left: bubble.style.left,
+        top: bubble.style.top,
+        stemHeight: stem.style.height,
+        stemTransform: stem.style.transform,
+      };
+    }),
+  );
 
 await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
@@ -160,12 +186,16 @@ await page.click('#nextPin');
 const spotsImmediately = await readSpots();
 await idle();
 const spotsAfter = await readSpots();
-check('selection reapplies the marker spots without a reset',
+check(
+  'selection reapplies the marker spots without a reset',
   JSON.stringify(spotsBefore) === JSON.stringify(spotsImmediately),
-  JSON.stringify(spotsBefore));
-check('selection leaves every marker in place',
+  JSON.stringify(spotsBefore),
+);
+check(
+  'selection leaves every marker in place',
   JSON.stringify(spotsBefore) === JSON.stringify(spotsAfter),
-  JSON.stringify(spotsAfter));
+  JSON.stringify(spotsAfter),
+);
 
 await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
@@ -182,29 +212,35 @@ await page.waitForSelector('#composer[open]');
 await page.type('#caption', 'A new spot');
 await page.click('#savePin');
 await settle();
-const afterAdd = await page.evaluate(() => [...document.querySelectorAll('.pin')].slice(0, 3).map((pin) => {
-  const bubble = pin.querySelector('.pin__bubble');
-  const stem = pin.querySelector('.pin__stem');
-  return {
-    left: bubble.style.left,
-    top: bubble.style.top,
-    stemHeight: stem.style.height,
-    stemTransform: stem.style.transform,
-  };
-}));
-check('adding a pin leaves the existing markers in place',
+const afterAdd = await page.evaluate(() =>
+  [...document.querySelectorAll('.pin')].slice(0, 3).map((pin) => {
+    const bubble = pin.querySelector('.pin__bubble');
+    const stem = pin.querySelector('.pin__stem');
+    return {
+      left: bubble.style.left,
+      top: bubble.style.top,
+      stemHeight: stem.style.height,
+      stemTransform: stem.style.transform,
+    };
+  }),
+);
+check(
+  'adding a pin leaves the existing markers in place',
   JSON.stringify(beforeAdd) === JSON.stringify(afterAdd),
-  JSON.stringify({ beforeAdd, afterAdd }));
-check('a fourth pin is placed', await page.evaluate(() => document.querySelectorAll('.pin').length) === 4);
+  JSON.stringify({ beforeAdd, afterAdd }),
+);
+check('a fourth pin is placed', (await page.evaluate(() => document.querySelectorAll('.pin').length)) === 4);
 check('multi-pin boards offer tidy', await page.evaluate(() => !document.getElementById('tidyBtn').hidden));
 
 /* markers are positioned before the first paint, not deferred */
 await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const atFirstPaint = await readSpots();
-check('markers are placed before the first paint',
+check(
+  'markers are placed before the first paint',
   atFirstPaint.length === 3 && atFirstPaint.every((spot) => spot.left && spot.top),
-  JSON.stringify(atFirstPaint));
+  JSON.stringify(atFirstPaint),
+);
 
 /* back to the three-pin board for the undo checks */
 await page.goto(`${url}#pins=${navBoard}`, { waitUntil: 'load' });
@@ -222,9 +258,12 @@ const afterUndo = await page.evaluate(() => ({
   toast: document.getElementById('toast').textContent,
 }));
 check('deleting a pin offers undo', afterRemove === 2, String(afterRemove));
-check('undo restores the deleted pin',
-  afterUndo.pins === 3 && /(undid|restored)/i.test(afterUndo.toast), JSON.stringify(afterUndo));
+check(
+  'undo restores the deleted pin',
+  afterUndo.pins === 3 && /(undid|restored)/i.test(afterUndo.toast),
+  JSON.stringify(afterUndo),
+);
 
 check('no errors in edge runs', errors.length === 0, errors.join(' | '));
 
-process.exit(await h.finish() ? 1 : 0);
+process.exit((await h.finish()) ? 1 : 0);
