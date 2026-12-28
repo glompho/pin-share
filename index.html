@@ -3400,6 +3400,23 @@ ${boardHash(entry.pins, 0)}`;
   // src/feedback.mjs
   var toastTimer = 0;
   var toastUndo = null;
+  function toastHost() {
+    return document.querySelector("dialog[open]") || document.body;
+  }
+  function placeToast() {
+    const host = toastHost();
+    if (els.toast.parentElement === host) return;
+    host.append(els.toast);
+    if (host instanceof HTMLDialogElement) {
+      host.addEventListener(
+        "close",
+        () => {
+          if (els.toast.parentElement === host) document.body.append(els.toast);
+        },
+        { once: true }
+      );
+    }
+  }
   function hideToast() {
     els.toast.classList.remove("is-on");
     els.toastAction.hidden = true;
@@ -3407,6 +3424,7 @@ ${boardHash(entry.pins, 0)}`;
     toastUndo = null;
   }
   function toast(message, undo2 = null) {
+    placeToast();
     const suffix = saveProblem && !/sav(?:e|ed|ing)/i.test(message) ? " \xB7 Not saved" : "";
     els.toastText.textContent = `${message}${suffix}`;
     toastUndo = undo2;

@@ -242,11 +242,35 @@ export async function run(h) {
   await page.type('#caption', 'My change');
 
   await editPinOn(other, 'Other tab wins');
-  const pendingToast = await page.evaluate(() => document.getElementById('toastText').textContent);
+  await page.waitForFunction(
+    () => {
+      const toast = document.getElementById('toast');
+      return toast.classList.contains('is-on') && Number(getComputedStyle(toast).opacity) > 0.99;
+    },
+    { timeout: 4000 },
+  );
+  const pendingToast = await page.evaluate(() => {
+    const toast = document.getElementById('toast');
+    const rect = toast.getBoundingClientRect();
+    return {
+      text: document.getElementById('toastText').textContent,
+      inDialog: toast.parentElement === document.getElementById('composer'),
+      inTopLayer: document.getElementById('composer').contains(toast),
+      top: Math.round(rect.top),
+      bottom: Math.round(rect.bottom),
+      vh: window.innerHeight,
+      insideViewport: rect.top >= 0 && rect.bottom <= window.innerHeight,
+    };
+  });
   check(
     'a change in the other tab is noticed while the composer is open',
-    /another tab/i.test(pendingToast),
-    pendingToast,
+    /another tab/i.test(pendingToast.text) && pendingToast.insideViewport,
+    JSON.stringify(pendingToast),
+  );
+  check(
+    'the toast mounts inside the open dialog so its top layer cannot hide it',
+    pendingToast.inDialog && pendingToast.inTopLayer,
+    JSON.stringify(pendingToast),
   );
 
   await page.bringToFront();
@@ -262,9 +286,15 @@ export async function run(h) {
       captions: store.items.map((entry) => entry.pins[0].caption),
       card: document.getElementById('spotCaption').textContent,
       toast: document.getElementById('toastText').textContent,
+      toastInBody: document.getElementById('toast').parentElement === document.body,
       warning: document.getElementById('savedBtn').classList.contains('has-warning'),
     };
   });
+  check(
+    'the toast returns to the page once the composer closes',
+    conflictSave.toastInBody,
+    JSON.stringify(conflictSave),
+  );
   check(
     'saving a composer after the other tab changed the collection keeps both versions',
     conflictSave.names.includes('Room') &&

@@ -221,6 +221,10 @@ Interaction rules that are easy to break:
 - Animations (`card-in`, `card-swap`, `card-menu-in`, `pin-ring-pulse`) all
   respect the global `prefers-reduced-motion` override. Browser checks run with
   reduced motion and assert state/classes, not timing.
+- Modal `<dialog>`s live in the browser's top layer, above any `z-index`.
+  `toast()` mounts the toast inside the open dialog while one is showing and
+  returns it to `document.body` on close, so notices are never hidden behind
+  the composer or Saved sheet.
 - Responsive breakpoints are `max-width: 920px`, `600px` and `380px`. Mobile
   tests are strict: card height ≤115px when open, map tools fit one row at
   360px, Details icon sits bottom-left, composer is a bottom sheet but Share &

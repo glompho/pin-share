@@ -10,6 +10,31 @@ export let toastTimer = 0;
 /** @type {ToastAction | null} */
 export let toastUndo = null;
 
+/**
+ * Modal dialogs live in the browser's top layer, above any z-index, so a toast
+ * shown while one is open must sit inside it to stay visible and clickable.
+ *
+ * @returns {Element}
+ */
+function toastHost() {
+  return document.querySelector('dialog[open]') || document.body;
+}
+
+function placeToast() {
+  const host = toastHost();
+  if (els.toast.parentElement === host) return;
+  host.append(els.toast);
+  if (host instanceof HTMLDialogElement) {
+    host.addEventListener(
+      'close',
+      () => {
+        if (els.toast.parentElement === host) document.body.append(els.toast);
+      },
+      { once: true },
+    );
+  }
+}
+
 export function hideToast() {
   els.toast.classList.remove('is-on');
   els.toastAction.hidden = true;
@@ -22,6 +47,7 @@ export function hideToast() {
  * @param {ToastAction | null} [undo]
  */
 export function toast(message, undo = null) {
+  placeToast();
   /* A failed save must not disappear under the next cheerful message. */
   const suffix = saveProblem && !/sav(?:e|ed|ing)/i.test(message) ? ' · Not saved' : '';
   els.toastText.textContent = `${message}${suffix}`;
