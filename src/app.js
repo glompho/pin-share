@@ -10,6 +10,7 @@ import {
   exportAll,
   fitCollectionRows,
   handleImportFile,
+  includeAllShareCircuits,
   newCollection,
   openCollections,
   resetShareCard,
@@ -361,6 +362,7 @@ export function bind() {
   els.shareGoBtn.addEventListener('click', () => {
     void runShareOption();
   });
+  els.shareCircuitsAll.addEventListener('click', includeAllShareCircuits);
   for (const button of document.querySelectorAll('[data-share-tab]')) {
     button.addEventListener('click', () => {
       setShareFormat(/** @type {'png'|'svg'|'link'} */ (button.getAttribute('data-share-tab')));

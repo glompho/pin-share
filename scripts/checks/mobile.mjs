@@ -686,12 +686,16 @@ export async function run(h) {
     const sheet = document.querySelector('#shareCard .sheet');
     const r = sheet.getBoundingClientRect();
     const targets = [
-      ...document.querySelectorAll('#shareCard .share-tab, #shareCard .share-notes__opt, #shareCard .share-go-btn'),
+      ...document.querySelectorAll(
+        '#shareCard .share-tab, #shareCard .share-notes__opt, #shareCard .share-circuit-chip, #shareCard .share-go-btn',
+      ),
     ].map((button) => {
       const hit = getComputedStyle(button, '::before');
+      const rect = button.getBoundingClientRect();
+      const pseudo = hit.content && hit.content !== 'none' ? parseFloat(hit.width) || 0 : 0;
       return {
-        w: Math.round(parseFloat(hit.width) || 0),
-        h: Math.round(parseFloat(hit.height) || 0),
+        w: Math.round(pseudo || rect.width),
+        h: Math.round(pseudo || rect.height),
       };
     });
     return {
@@ -714,7 +718,7 @@ export async function run(h) {
   );
   check(
     'mobile → the share card controls reach a 44px touch target',
-    sharePlace.targets.length === 6 && sharePlace.targets.every((target) => target.w >= 44 && target.h >= 44),
+    sharePlace.targets.length === 8 && sharePlace.targets.every((target) => target.w >= 44 && target.h >= 44),
     JSON.stringify(sharePlace.targets),
   );
   await page.click('#shareCard [data-share-close]');

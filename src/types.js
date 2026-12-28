@@ -158,6 +158,9 @@
  * @property {HTMLHeadingElement} shareCardTitle
  * @property {HTMLParagraphElement} shareCardStatus
  * @property {HTMLParagraphElement} shareCardHint
+ * @property {HTMLDivElement} shareCircuits
+ * @property {HTMLDivElement} shareCircuitChips
+ * @property {HTMLButtonElement} shareCircuitsAll
  * @property {HTMLDivElement} sharePreviewImage
  * @property {HTMLImageElement} sharePreviewImg
  * @property {HTMLDivElement} shareLinkPreview

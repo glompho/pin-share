@@ -41,11 +41,12 @@ function pinCountLabel(count) {
 
 /**
  * @param {Collection} entry
+ * @param {Pin[] | null} [pinsOverride]
  * @returns {{ title: string, meta: string, pins: Pin[], mapSvg: string }}
  */
-function posterInput(entry) {
+function posterInput(entry, pinsOverride = null) {
   const current = entry.id === state.collectionId;
-  const pins = (current ? state.pins : entry.pins).map((pin) => ({ ...pin }));
+  const pins = (pinsOverride ?? (current ? state.pins : entry.pins)).map((pin) => ({ ...pin }));
   const map = document.querySelector('#plan svg');
   if (!map) throw new Error('The plan is not ready');
   const date = entry.createdAt
@@ -127,10 +128,11 @@ async function shareFileOrDownload(blob, filename, mime, label, text) {
  * @param {Collection} entry
  * @param {boolean} withNotes
  * @param {string} link
+ * @param {Pin[] | null} pins
  * @returns {PosterBuild}
  */
-function posterFor(entry, withNotes, link = '') {
-  const input = posterInput(entry);
+function posterFor(entry, withNotes, link = '', pins = null) {
+  const input = posterInput(entry, pins);
   const poster = buildPoster({
     ...input,
     labels: state.labels,
@@ -148,11 +150,11 @@ function posterFor(entry, withNotes, link = '') {
  * line-art poster's PNG exports; the caller owns and revokes the URL.
  *
  * @param {Collection} entry
- * @param {{ withNotes?: boolean, link?: string }} [options]
+ * @param {{ withNotes?: boolean, link?: string, pins?: Pin[] | null }} [options]
  * @returns {PosterPreview}
  */
-export function posterPreview(entry, { withNotes = true, link = '' } = {}) {
-  const { poster } = posterFor(entry, withNotes, link);
+export function posterPreview(entry, { withNotes = true, link = '', pins = null } = {}) {
+  const { poster } = posterFor(entry, withNotes, link, pins);
   const blob = new Blob([poster.svg], { type: 'image/svg+xml;charset=utf-8' });
   return {
     url: URL.createObjectURL(blob),
@@ -167,11 +169,14 @@ export function posterPreview(entry, { withNotes = true, link = '' } = {}) {
  * Build and share (or download) one collection's poster.
  *
  * @param {Collection} entry
- * @param {{ format?: PosterFormat, withNotes?: boolean, shareText?: string, link?: string }} [options]
+ * @param {{ format?: PosterFormat, withNotes?: boolean, shareText?: string, link?: string, pins?: Pin[] | null }} [options]
  * @returns {Promise<string>} Status line for the share card, or '' if cancelled.
  */
-export async function exportPoster(entry, { format = 'png', withNotes = true, shareText = '', link = '' } = {}) {
-  const { poster, input } = posterFor(entry, withNotes, link);
+export async function exportPoster(
+  entry,
+  { format = 'png', withNotes = true, shareText = '', link = '', pins = null } = {},
+) {
+  const { poster, input } = posterFor(entry, withNotes, link, pins);
   const label = format === 'svg' ? 'SVG' : 'PNG';
   const filename = posterFileName(input.title, format, withNotes);
   let blob;

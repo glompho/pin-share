@@ -293,6 +293,14 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       <button type="button" class="share-notes__opt" data-share-notes="false" aria-pressed="false">Without notes</button>
     </div>
 
+    <div class="share-circuits" id="shareCircuits" hidden>
+      <div class="share-circuits__head">
+        <span class="share-circuits__label">Include circuits</span>
+        <button type="button" class="share-circuits__all" id="shareCircuitsAll" hidden>Include all</button>
+      </div>
+      <div class="share-circuits__chips" id="shareCircuitChips" role="group" aria-label="Include circuits"></div>
+    </div>
+
     <p class="share-card__hint" id="shareCardHint">Poster with the plan, pins, title, date and numbered notes.</p>
 
     <div class="share-preview" id="sharePreview">

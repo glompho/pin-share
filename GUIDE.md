@@ -326,9 +326,12 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   word is collection.
 - **Share card / poster:** keep `src/poster.mjs` and `src/qr.mjs` pure;
   browser work belongs in `src/poster-ui.mjs`. A collection's Share button opens
-  the card with **PNG / SVG / Link** tabs and a **With notes / Without notes**
-  toggle. Link previews its URL and a local QR code (notes stripped when off);
-  selecting PNG or SVG generates both previews once and shows the chosen one.
+  the card with **PNG / SVG / Link** tabs, a **With notes / Without notes**
+  toggle and (when several exist) **Include circuits** chips. Every preview,
+  link, QR and export uses only the included circuits; at least one stays on,
+  and Include all restores them. Link previews its URL and a local QR code
+  (notes stripped when off); selecting PNG or SVG generates both previews once
+  and shows the chosen one.
   With notes is the poster with a footer QR; without notes is the map and pins
   only, no header/footer/sidebar. The build guard rejects a literal paint URL in
   script sources, so gradient references are assembled without one. Browser

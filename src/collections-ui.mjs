@@ -7,8 +7,19 @@
  * @typedef {{ entry: Collection, index: number }} CollectionsUndo
  * @typedef {{ keepUndo?: boolean }} StatusOptions
  */
-import { boardHash, linkIsLong, linkLengthNotice } from './board.mjs';
-import { baseUrl, cap, clearEditingState, els, nearestArea, resetLoadedBoardState, state, writeHash } from './core.mjs';
+import { boardHash, colourFor, linkIsLong, linkLengthNotice } from './board.mjs';
+import {
+  baseUrl,
+  cap,
+  circuitKey,
+  clearEditingState,
+  els,
+  lookFor,
+  nearestArea,
+  resetLoadedBoardState,
+  state,
+  writeHash,
+} from './core.mjs';
 import { copyText, saveProblem, setSaveProblem, toast } from './feedback.mjs';
 import { describeImport, exportPayload, parseImportFile } from './files.mjs';
 import { clearHistory } from './history.mjs';
@@ -213,6 +224,9 @@ let shareWithNotes = true;
 /** @type {Map<boolean, import('./poster-ui.mjs').PosterPreview>} */
 const sharePreviews = new Map();
 
+/** @type {Set<string>} */
+let shareCircuits = new Set();
+
 /** Forget inline rename, open menu and armed delete when the sheet closes. */
 export function resetSheetEditors() {
   renameId = null;
@@ -313,7 +327,8 @@ function setShareCardBusy(on) {
   shareBusy = on;
   els.shareCard.setAttribute('aria-busy', String(on));
   els.shareGoBtn.disabled = on;
-  for (const button of els.shareCard.querySelectorAll('[data-share-tab], [data-share-notes]')) {
+  els.shareCircuitsAll.disabled = on;
+  for (const button of els.shareCard.querySelectorAll('[data-share-tab], [data-share-notes], [data-share-circuit]')) {
     if (button instanceof HTMLButtonElement) button.disabled = on;
   }
 }
@@ -326,11 +341,46 @@ function clearSharePreviews() {
 
 /**
  * @param {Collection} entry
+ * @returns {Pin[]}
+ */
+function sourcePinsFor(entry) {
+  return entry.id === state.collectionId ? state.pins : entry.pins;
+}
+
+/**
+ * @param {Collection} entry
+ * @returns {{ key: string, label: string, bg: string, count: number }[]}
+ */
+function shareCircuitOptions(entry) {
+  /** @type {Map<string, { key: string, label: string, bg: string, count: number }>} */
+  const chips = new Map();
+  for (const pin of sourcePinsFor(entry)) {
+    const key = circuitKey(pin.colour);
+    const existing = chips.get(key);
+    if (existing) existing.count += 1;
+    else {
+      const look = lookFor(colourFor(pin.colour));
+      chips.set(key, { key, label: look.label, bg: look.bg, count: 1 });
+    }
+  }
+  return [...chips.values()];
+}
+
+/**
+ * @param {Collection} entry
+ * @returns {Pin[]}
+ */
+function includedPinsFor(entry) {
+  return sourcePinsFor(entry).filter((pin) => shareCircuits.has(circuitKey(pin.colour)));
+}
+
+/**
+ * @param {Collection} entry
  * @param {boolean} withNotes
  * @returns {Pin[]}
  */
 function pinsForShare(entry, withNotes) {
-  const source = entry.id === state.collectionId ? state.pins : entry.pins;
+  const source = includedPinsFor(entry);
   return withNotes ? source : source.map((pin) => ({ ...pin, caption: '' }));
 }
 
@@ -353,7 +403,11 @@ function shareLinkFor(entry, withNotes) {
 function previewFor(entry, withNotes) {
   const cached = sharePreviews.get(withNotes);
   if (cached) return cached;
-  const preview = posterPreview(entry, { withNotes, link: shareLinkFor(entry, withNotes) });
+  const preview = posterPreview(entry, {
+    withNotes,
+    link: shareLinkFor(entry, withNotes),
+    pins: includedPinsFor(entry),
+  });
   sharePreviews.set(withNotes, preview);
   return preview;
 }
@@ -379,8 +433,75 @@ function shareHintText() {
     : 'Just the map and pins — no header, footer or sidebar.';
 }
 
+function renderShareCircuits() {
+  if (!shareEntry) return;
+  const options = shareCircuitOptions(shareEntry);
+  const multiple = options.length > 1;
+  els.shareCircuits.hidden = !multiple;
+  if (!multiple) {
+    els.shareCircuitChips.replaceChildren();
+    els.shareCircuitsAll.hidden = true;
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const option of options) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'share-circuit-chip';
+    button.dataset.shareCircuit = option.key;
+    const active = shareCircuits.has(option.key);
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute(
+      'aria-label',
+      active ? `Exclude ${option.label} pins (${option.count})` : `Include ${option.label} pins (${option.count})`,
+    );
+    const disc = document.createElement('span');
+    disc.className = 'share-circuit-chip__disc';
+    disc.setAttribute('aria-hidden', 'true');
+    disc.style.setProperty('--pin-bg', option.bg);
+    const text = document.createElement('span');
+    text.textContent = `${option.label} ${option.count}`;
+    button.append(disc, text);
+    button.addEventListener('click', () => toggleShareCircuit(option.key));
+    frag.append(button);
+  }
+  els.shareCircuitChips.replaceChildren(frag);
+  els.shareCircuitsAll.hidden = shareCircuits.size === options.length;
+}
+
+/**
+ * @param {string} key
+ * @returns {void}
+ */
+export function toggleShareCircuit(key) {
+  if (shareBusy || !shareEntry) return;
+  const options = shareCircuitOptions(shareEntry);
+  if (options.length <= 1) return;
+  if (shareCircuits.has(key)) {
+    if (shareCircuits.size === 1) {
+      els.shareCardStatus.textContent = 'Keep at least one circuit included.';
+      return;
+    }
+    shareCircuits.delete(key);
+  } else {
+    shareCircuits.add(key);
+  }
+  els.shareCardStatus.textContent = '';
+  clearSharePreviews();
+  renderShareCard();
+}
+
+export function includeAllShareCircuits() {
+  if (shareBusy || !shareEntry) return;
+  shareCircuits = new Set(shareCircuitOptions(shareEntry).map((option) => option.key));
+  els.shareCardStatus.textContent = '';
+  clearSharePreviews();
+  renderShareCard();
+}
+
 function renderShareCard() {
   if (!shareEntry) return;
+  renderShareCircuits();
   for (const button of els.shareCard.querySelectorAll('[data-share-tab]')) {
     const selected = button.getAttribute('data-share-tab') === shareFormat;
     button.classList.toggle('is-selected', selected);
@@ -450,6 +571,7 @@ export function openShareCard(entry) {
   shareEntry = entry;
   shareFormat = 'png';
   shareWithNotes = true;
+  shareCircuits = new Set(shareCircuitOptions(entry).map((option) => option.key));
   els.shareCardTitle.textContent = entry.name;
   els.shareCardStatus.textContent = '';
   setShareCardBusy(false);
@@ -499,6 +621,7 @@ export async function runShareOption(kind = shareFormat, withNotes = shareWithNo
       withNotes: notes,
       shareText: shareTextFor(pinsForShare(entry, notes)),
       link: shareLinkFor(entry, notes),
+      pins: includedPinsFor(entry),
     });
     els.shareCardStatus.textContent = status;
   } catch {

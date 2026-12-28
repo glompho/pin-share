@@ -78,8 +78,10 @@ it offline after the first visit.
   **SVG** or **Link**, then **With notes** or **Without notes**. Link previews the URL
   in the card with a scannable QR code — with notes or with the notes left out — and shares
   it without switching to that collection; where there is no share sheet it copies the link
-  and confirms it in a toast. The Link preview shows the link length and warns there if it is
-  over the 4000-character limit. PNG and SVG show a preview as soon as an image format is chosen:
+  and confirms it in a toast. With multiple circuits, **Include circuits** chips toggle which
+  circuits are included in the link and images; at least one stays included. The Link preview
+  shows the link length and warns there if it is over the 4000-character limit. PNG and SVG
+  show a preview as soon as an image format is chosen:
   with notes is a clean white poster with the plan, pins, numbers, collection name and date,
   a numbered list of every pin's circuit, number, area and note, and a small **Scan to open**
   QR in the footer; without notes is just the plan and pins, with no header, footer or

@@ -868,6 +868,17 @@ dialog::backdrop {
   .filter-chip {
     height: 44px;
   }
+  .share-circuit-chip {
+    height: 44px;
+  }
+  .share-circuits__all {
+    position: relative;
+  }
+  .share-circuits__all::before {
+    content: "";
+    position: absolute;
+    inset: -12px -8px;
+  }
   /* Share-card controls keep their compact look with a 44px tap area. */
   .share-tab,
   .share-notes__opt,

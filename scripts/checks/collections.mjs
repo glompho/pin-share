@@ -191,6 +191,14 @@ export async function run(h) {
         })),
         go: document.getElementById('shareGoBtn').textContent.trim(),
         hint: document.getElementById('shareCardHint').textContent,
+        status: document.getElementById('shareCardStatus').textContent,
+        circuitsShown: !document.getElementById('shareCircuits').hidden,
+        circuitChips: [...document.querySelectorAll('#shareCircuitChips [data-share-circuit]')].map((button) => ({
+          key: button.dataset.shareCircuit,
+          label: button.textContent.trim(),
+          pressed: button.getAttribute('aria-pressed'),
+        })),
+        includeAllHidden: document.getElementById('shareCircuitsAll').hidden,
         fileSize: document.getElementById('shareFileSize').textContent,
         imageShown: !document.getElementById('sharePreviewImage').hidden,
         linkShown: !link.hidden,
@@ -207,8 +215,8 @@ export async function run(h) {
         inside: rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight,
       };
     });
-  const shareCard = await readShareCard();
-  const shareCardSizes = sizesIn(shareCard.fileSize);
+  let shareCard = await readShareCard();
+  let shareCardSizes = sizesIn(shareCard.fileSize);
   check(
     'Share opens a card with PNG, SVG and Link tabs and a with/without notes toggle',
     shareCard.open &&
@@ -228,12 +236,91 @@ export async function run(h) {
       shareCardSizes.png > shareCardSizes.svg * 3 &&
       shareCard.collectionsOpen &&
       !shareCard.oldImageRow &&
+      shareCard.circuitsShown &&
+      shareCard.circuitChips.map((chip) => chip.label).join('|') === 'Murple 1|Green 1|Wasp 1' &&
+      shareCard.circuitChips.every((chip) => chip.pressed === 'true') &&
+      shareCard.includeAllHidden &&
       shareCard.focus === 'png' &&
       shareCard.width <= 400 &&
       shareCard.inside,
     JSON.stringify({ ...shareCard, sizes: shareCardSizes }),
   );
   await shot('share.png');
+
+  /* Circuit toggles only appear with multiple circuits, filter previews and exports. */
+  const initialFileSize = shareCard.fileSize;
+  const readPreviewText = (terms) =>
+    page.evaluate(async (list) => {
+      const image = document.getElementById('sharePreviewImg');
+      const text = await (await fetch(image.src)).text();
+      return Object.fromEntries(list.map((term) => [term, text.includes(term)]));
+    }, terms);
+  const previewTerms = ['Murple 24', 'Green 7', 'Wasp', 'First', 'Second', 'Third'];
+  const previewAll = await readPreviewText(previewTerms);
+  await page.click('#shareCircuitChips [data-share-circuit="green"]');
+  await page.waitForFunction(
+    (oldSrc) => {
+      const image = document.getElementById('sharePreviewImg');
+      return image.complete && image.naturalWidth > 0 && image.src !== oldSrc;
+    },
+    { timeout: 4000 },
+    shareCard.imageSrc,
+  );
+  await idle();
+  const filteredCard = await readShareCard();
+  const filteredSizes = sizesIn(filteredCard.fileSize);
+  const previewFiltered = await readPreviewText(previewTerms);
+  check(
+    'excluding a circuit updates the image preview and its file size',
+    Object.values(previewAll).every(Boolean) &&
+      filteredCard.circuitChips.map((chip) => chip.pressed).join('|') === 'true|false|true' &&
+      !filteredCard.includeAllHidden &&
+      filteredCard.imageSrc !== shareCard.imageSrc &&
+      previewFiltered['Murple 24'] &&
+      previewFiltered.Wasp &&
+      previewFiltered.First &&
+      previewFiltered.Third &&
+      !previewFiltered['Green 7'] &&
+      !previewFiltered.Second &&
+      filteredSizes.png < shareCardSizes.png &&
+      filteredSizes.svg < shareCardSizes.svg,
+    JSON.stringify({ previewAll, previewFiltered, filteredCard, filteredSizes }),
+  );
+
+  await page.click('#shareCircuitChips [data-share-circuit="wasp"]');
+  await idle();
+  await page.click('#shareCircuitChips [data-share-circuit="murple"]');
+  await idle();
+  const lastCircuitCard = await readShareCard();
+  check(
+    'the last included circuit cannot be switched off',
+    lastCircuitCard.circuitChips.map((chip) => chip.pressed).join('|') === 'true|false|false' &&
+      lastCircuitCard.status === 'Keep at least one circuit included.',
+    JSON.stringify({ chips: lastCircuitCard.circuitChips, status: lastCircuitCard.status }),
+  );
+
+  await page.click('#shareCircuitsAll');
+  await page.waitForFunction(
+    (oldSrc) => {
+      const image = document.getElementById('sharePreviewImg');
+      return image.complete && image.naturalWidth > 0 && image.src !== oldSrc;
+    },
+    { timeout: 4000 },
+    lastCircuitCard.imageSrc,
+  );
+  await idle();
+  shareCard = await readShareCard();
+  shareCardSizes = sizesIn(shareCard.fileSize);
+  const previewRestored = await readPreviewText(previewTerms);
+  check(
+    'Include all restores every circuit and its preview',
+    shareCard.circuitChips.every((chip) => chip.pressed === 'true') &&
+      shareCard.includeAllHidden &&
+      shareCard.fileSize === initialFileSize &&
+      Object.values(previewRestored).every(Boolean) &&
+      shareCard.status === '',
+    JSON.stringify({ chips: shareCard.circuitChips, restored: previewRestored }),
+  );
 
   await page.click('#shareCard [data-share-notes="false"]');
   await page.waitForFunction(
@@ -312,11 +399,43 @@ export async function run(h) {
       withNotesLength > 0 &&
       /#[a-z]=/.test(linkCard.linkText) &&
       linkCard.linkText.includes('#u=') &&
+      linkCard.linkText.includes('&g=') &&
       linkCard.linkText.includes('First') &&
+      linkCard.linkText.includes('Second') &&
       linkCard.linkText.includes('Third') &&
       linkCard.linkQr &&
       linkCard.linkQrLabel.includes('with notes'),
     JSON.stringify({ go: linkCard.go, hint: linkCard.hint, size: linkCard.fileSize, link: linkCard.linkText }),
+  );
+
+  await page.click('#shareCircuitChips [data-share-circuit="green"]');
+  await idle();
+  const linkFilteredCard = await readShareCard();
+  const linkFilteredLength = linkLengthIn(linkFilteredCard.fileSize);
+  check(
+    'excluding a circuit leaves it out of the link preview and QR link',
+    linkFilteredCard.linkText.includes('#u=') &&
+      linkFilteredCard.linkText.includes('&w=') &&
+      !linkFilteredCard.linkText.includes('&g=') &&
+      !linkFilteredCard.linkText.includes('Second') &&
+      linkFilteredCard.linkText.length < linkCard.linkText.length &&
+      linkFilteredLength > 0 &&
+      linkFilteredLength < withNotesLength &&
+      linkFilteredCard.circuitChips.map((chip) => chip.pressed).join('|') === 'true|false|true' &&
+      !linkFilteredCard.includeAllHidden &&
+      linkFilteredCard.linkQr,
+    JSON.stringify({ size: linkFilteredCard.fileSize, link: linkFilteredCard.linkText }),
+  );
+  await page.click('#shareCircuitsAll');
+  await idle();
+  const linkRestoredCard = await readShareCard();
+  check(
+    'Include all brings the excluded circuit back into the link preview',
+    linkRestoredCard.linkText === linkCard.linkText &&
+      linkRestoredCard.circuitChips.every((chip) => chip.pressed === 'true') &&
+      linkRestoredCard.includeAllHidden &&
+      linkRestoredCard.linkQr,
+    JSON.stringify({ chips: linkRestoredCard.circuitChips, link: linkRestoredCard.linkText }),
   );
   await page.click('#shareCard [data-share-notes="false"]');
   await idle();
