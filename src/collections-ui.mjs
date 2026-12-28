@@ -24,7 +24,7 @@ import {
   saveCurrentCollection,
   writeStore,
 } from './persistence.mjs';
-import { exportPoster } from './poster-ui.mjs';
+import { exportPoster, posterPreviewUrl } from './poster-ui.mjs';
 import {
   centreOn,
   closeCardMenu,
@@ -204,6 +204,14 @@ let shareEntry = null;
 
 let shareBusy = false;
 
+/** @type {'png'|'svg'|'link'} */
+let shareFormat = 'png';
+
+let shareWithNotes = true;
+
+/** @type {Map<boolean, string>} */
+const sharePreviewUrls = new Map();
+
 /** Forget inline rename, open menu and armed delete when the sheet closes. */
 export function resetSheetEditors() {
   renameId = null;
@@ -303,42 +311,159 @@ export function rowShareButton(entry) {
 function setShareCardBusy(on) {
   shareBusy = on;
   els.shareCard.setAttribute('aria-busy', String(on));
-  els.shareLinkBtn.disabled = on;
-  for (const button of els.shareCard.querySelectorAll('[data-share-format]')) {
+  els.shareGoBtn.disabled = on;
+  for (const button of els.shareCard.querySelectorAll('[data-share-tab], [data-share-notes]')) {
     if (button instanceof HTMLButtonElement) button.disabled = on;
   }
 }
 
+function clearSharePreviews() {
+  for (const url of sharePreviewUrls.values()) URL.revokeObjectURL(url);
+  sharePreviewUrls.clear();
+  els.sharePreviewImg.removeAttribute('src');
+}
+
+/**
+ * @param {Collection} entry
+ * @param {boolean} withNotes
+ * @returns {Pin[]}
+ */
+function pinsForShare(entry, withNotes) {
+  const source = entry.id === state.collectionId ? state.pins : entry.pins;
+  return withNotes ? source : source.map((pin) => ({ ...pin, caption: '' }));
+}
+
+/**
+ * @param {Collection} entry
+ * @param {boolean} withNotes
+ * @returns {string}
+ */
+function shareLinkFor(entry, withNotes) {
+  const pins = pinsForShare(entry, withNotes);
+  const current = entry.id === state.collectionId;
+  return current ? urlFor(pins) : `${baseUrl()}${boardHash(pins, null)}`;
+}
+
+/**
+ * @param {Collection} entry
+ * @param {boolean} withNotes
+ * @returns {string}
+ */
+function previewUrlFor(entry, withNotes) {
+  const cached = sharePreviewUrls.get(withNotes);
+  if (cached) return cached;
+  const url = posterPreviewUrl(entry, { withNotes });
+  sharePreviewUrls.set(withNotes, url);
+  return url;
+}
+
+/** @returns {string} */
+function shareHintText() {
+  if (shareFormat === 'link') {
+    return shareWithNotes
+      ? 'Link to this collection, with its notes.'
+      : 'Link to this collection, with the notes left out.';
+  }
+  return shareWithNotes
+    ? 'Poster with the plan, pins, title, date and numbered notes.'
+    : 'Just the map and pins — no header, footer or sidebar.';
+}
+
+function renderShareCard() {
+  if (!shareEntry) return;
+  for (const button of els.shareCard.querySelectorAll('[data-share-tab]')) {
+    const selected = button.getAttribute('data-share-tab') === shareFormat;
+    button.classList.toggle('is-selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+  for (const button of els.shareCard.querySelectorAll('[data-share-notes]')) {
+    const selected = (button.getAttribute('data-share-notes') === 'true') === shareWithNotes;
+    button.classList.toggle('is-selected', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+  els.shareCardHint.textContent = shareHintText();
+  els.shareGoBtn.textContent =
+    shareFormat === 'link' ? 'Share link' : shareFormat === 'svg' ? 'Share SVG' : 'Share PNG';
+  const isImage = shareFormat !== 'link';
+  els.sharePreviewImage.hidden = !isImage;
+  els.shareLinkPreview.hidden = isImage;
+  if (isImage) {
+    /* Generate both notes variants as soon as an image format is chosen, so
+       the preview is ready and switching notes is instant. */
+    const url = previewUrlFor(shareEntry, shareWithNotes);
+    previewUrlFor(shareEntry, !shareWithNotes);
+    els.sharePreviewImg.src = url;
+    els.sharePreviewImg.alt = `Preview of ${shareEntry.name} with${shareWithNotes ? '' : 'out'} notes`;
+  } else {
+    els.sharePreviewImg.removeAttribute('src');
+    els.sharePreviewImg.alt = '';
+    els.shareLinkPreview.textContent = shareLinkFor(shareEntry, shareWithNotes);
+  }
+}
+
+/** @param {'png'|'svg'|'link'} format */
+export function setShareFormat(format) {
+  if (shareBusy || !shareEntry) return;
+  if (format !== 'png' && format !== 'svg' && format !== 'link') return;
+  if (shareFormat === format) return;
+  shareFormat = format;
+  els.shareCardStatus.textContent = '';
+  renderShareCard();
+}
+
+/** @param {boolean} withNotes */
+export function setShareNotes(withNotes) {
+  if (shareBusy || !shareEntry) return;
+  const notes = Boolean(withNotes);
+  if (shareWithNotes === notes) return;
+  shareWithNotes = notes;
+  els.shareCardStatus.textContent = '';
+  renderShareCard();
+}
+
 /** @param {Collection} entry */
 export function openShareCard(entry) {
+  clearSharePreviews();
   shareEntry = entry;
+  shareFormat = 'png';
+  shareWithNotes = true;
   els.shareCardTitle.textContent = entry.name;
   els.shareCardStatus.textContent = '';
   setShareCardBusy(false);
+  renderShareCard();
   if (!els.shareCard.open) els.shareCard.showModal();
-  els.shareLinkBtn.focus({ preventScroll: true });
+  const tab = els.shareCard.querySelector('[data-share-tab="png"]');
+  if (tab instanceof HTMLElement) tab.focus({ preventScroll: true });
 }
 
 export function closeShareCard() {
   if (els.shareCard.open) els.shareCard.close();
+  clearSharePreviews();
+  shareEntry = null;
+}
+
+/** Clean up after the dialog closes (for Esc / native close events). */
+export function resetShareCard() {
+  if (els.shareCard.open) return;
+  clearSharePreviews();
   shareEntry = null;
 }
 
 /**
- * Run one option from the share card: the board link, or a PNG/SVG poster
- * with notes, or the map-only variant without notes.
+ * Run the chosen share card action: the board link, or a PNG/SVG poster with
+ * notes, or the map-only variant without notes.
  *
  * @param {'link'|'png'|'svg'} [kind]
  * @param {boolean} [withNotes]
  * @returns {Promise<void>}
  */
-export async function runShareOption(kind = 'link', withNotes = true) {
+export async function runShareOption(kind = shareFormat, withNotes = shareWithNotes) {
   if (shareBusy) return;
   const entry = shareEntry;
   if (!entry) return;
   if (kind === 'link') {
     closeShareCard();
-    await shareCollection(entry);
+    await shareCollection(entry, Boolean(withNotes));
     return;
   }
   const format = kind === 'svg' ? 'svg' : 'png';
@@ -346,11 +471,10 @@ export async function runShareOption(kind = 'link', withNotes = true) {
   setShareCardBusy(true);
   els.shareCardStatus.textContent = format === 'svg' ? 'Making SVG…' : 'Making PNG…';
   try {
-    const pins = entry.id === state.collectionId ? state.pins : entry.pins;
     const status = await exportPoster(entry, {
       format,
       withNotes: notes,
-      shareText: shareTextFor(pins),
+      shareText: shareTextFor(pinsForShare(entry, notes)),
     });
     els.shareCardStatus.textContent = status;
   } catch {
@@ -833,12 +957,12 @@ export function shareTextFor(pins) {
    collection uses the board on screen so an unsaved edit travels too. */
 /**
  * @param {Collection} entry
+ * @param {boolean} [withNotes]
  * @returns {Promise<void>}
  */
-export async function shareCollection(entry) {
-  const current = entry.id === state.collectionId;
-  const pins = current ? state.pins : entry.pins;
-  const url = current ? urlFor(pins) : `${baseUrl()}${boardHash(pins, null)}`;
+export async function shareCollection(entry, withNotes = true) {
+  const pins = pinsForShare(entry, withNotes);
+  const url = shareLinkFor(entry, withNotes);
   const text = shareTextFor(pins);
   if (navigator.share) {
     try {

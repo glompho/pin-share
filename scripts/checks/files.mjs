@@ -97,7 +97,11 @@ export async function run(h) {
       window.__exportBlobs = [];
       document.getElementById('shareCardStatus').textContent = '';
     });
-    await page.click(`#shareCard [data-share-format="${format}"][data-share-notes="${notes}"]`);
+    await page.click(`#shareCard [data-share-tab="${format}"]`);
+    await idle();
+    await page.click(`#shareCard [data-share-notes="${notes}"]`);
+    await idle();
+    await page.click('#shareGoBtn');
     await page.waitForFunction(
       (expected) => document.getElementById('shareCardStatus').textContent === expected,
       { timeout: 10000 },
@@ -116,7 +120,7 @@ export async function run(h) {
       text,
       cardOpen: document.getElementById('shareCard').open,
       status: document.getElementById('shareCardStatus').textContent,
-      disabled: document.querySelector('#shareCard [data-share-format="svg"]').disabled,
+      disabled: document.getElementById('shareGoBtn').disabled,
     };
   });
   check(

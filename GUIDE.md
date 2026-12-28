@@ -317,12 +317,15 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   `README.md` and check assertions for the old wording; remember the product
   word is collection.
 - **Share card / poster:** keep `src/poster.mjs` pure; browser work belongs in
-  `src/poster-ui.mjs`. A collection's Share button opens the card for link,
-  PNG and SVG; both image formats offer With notes (poster) and Without notes
-  (map and pins only, no header/footer/sidebar). The build guard rejects a
-  literal paint URL in script sources, so gradient references are assembled
-  without one. Browser checks in `files.mjs` cover all four image variants and
-  the native file-share path; `collections.mjs` covers the card itself.
+  `src/poster-ui.mjs`. A collection's Share button opens the card with **PNG / SVG
+  / Link** tabs and a **With notes / Without notes** toggle. Link previews its
+  URL (notes stripped when off); selecting PNG or SVG generates both previews
+  once and shows the chosen one. With notes is the poster; without notes is the
+  map and pins only, no header/footer/sidebar. The build guard rejects a literal
+  paint URL in script sources, so gradient references are assembled without
+  one. Browser checks in `files.mjs` cover all four image variants and the
+  native file-share path; `collections.mjs` covers the card, previews and link
+  notes toggle.
 
 ## What is intentionally current
 

@@ -157,61 +157,167 @@ export async function run(h) {
   });
   await rowAction(page, '.collec.is-current', 'collec__share');
   await page.waitForSelector('#shareCard[open]');
+  await page.waitForFunction(
+    () => {
+      const image = document.getElementById('sharePreviewImg');
+      return !document.getElementById('sharePreviewImage').hidden && image.complete && image.naturalWidth > 0;
+    },
+    { timeout: 4000 },
+  );
   await idle();
-  const shareCard = await page.evaluate(() => {
-    const dialog = document.getElementById('shareCard');
-    const sheet = dialog.querySelector('.sheet');
-    const rect = sheet.getBoundingClientRect();
-    return {
-      open: dialog.open,
-      title: document.getElementById('shareCardTitle').textContent,
-      link: document.getElementById('shareLinkBtn').textContent.trim(),
-      formats: [...dialog.querySelectorAll('.share-format')].map((format) => ({
-        label: format.querySelector('.share-format__label').textContent.trim(),
-        actions: [...format.querySelectorAll('button')].map((button) => button.textContent.trim()),
-      })),
-      collectionsOpen: document.getElementById('collections').open,
-      oldImageRow: Boolean(document.querySelector('.collections__image')),
-      focus: document.activeElement ? document.activeElement.id : '',
-      width: Math.round(rect.width),
-      inside: rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight,
-    };
-  });
+  const readShareCard = () =>
+    page.evaluate(() => {
+      const dialog = document.getElementById('shareCard');
+      const sheet = dialog.querySelector('.sheet');
+      const rect = sheet.getBoundingClientRect();
+      const image = document.getElementById('sharePreviewImg');
+      const link = document.getElementById('shareLinkPreview');
+      const active = document.activeElement;
+      return {
+        open: dialog.open,
+        title: document.getElementById('shareCardTitle').textContent,
+        tabs: [...dialog.querySelectorAll('[data-share-tab]')].map((button) => ({
+          label: button.textContent.trim(),
+          pressed: button.getAttribute('aria-pressed'),
+        })),
+        notes: [...dialog.querySelectorAll('[data-share-notes]')].map((button) => ({
+          label: button.textContent.trim(),
+          pressed: button.getAttribute('aria-pressed'),
+        })),
+        go: document.getElementById('shareGoBtn').textContent.trim(),
+        hint: document.getElementById('shareCardHint').textContent,
+        imageShown: !document.getElementById('sharePreviewImage').hidden,
+        linkShown: !link.hidden,
+        imageAlt: image.alt,
+        imageWidth: image.naturalWidth,
+        imageSrc: image.getAttribute('src') || '',
+        linkText: link.textContent,
+        collectionsOpen: document.getElementById('collections').open,
+        oldImageRow: Boolean(document.querySelector('.collections__image')),
+        focus: active ? active.getAttribute('data-share-tab') || active.id : '',
+        width: Math.round(rect.width),
+        inside: rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight,
+      };
+    });
+  const shareCard = await readShareCard();
   check(
-    'Share opens a card with the link, PNG and SVG options and notes toggles',
+    'Share opens a card with PNG, SVG and Link tabs and a with/without notes toggle',
     shareCard.open &&
       shareCard.title === 'Shared collection' &&
-      shareCard.link === 'Share as link' &&
-      shareCard.formats.length === 2 &&
-      shareCard.formats[0].label === 'Share as PNG' &&
-      shareCard.formats[0].actions.join('|') === 'With notes|Without notes' &&
-      shareCard.formats[1].label === 'Share as SVG' &&
-      shareCard.formats[1].actions.join('|') === 'With notes|Without notes' &&
+      shareCard.tabs.map((tab) => tab.label).join('|') === 'PNG|SVG|Link' &&
+      shareCard.tabs.map((tab) => tab.pressed).join('|') === 'true|false|false' &&
+      shareCard.notes.map((note) => note.label).join('|') === 'With notes|Without notes' &&
+      shareCard.notes.map((note) => note.pressed).join('|') === 'true|false' &&
+      shareCard.go === 'Share PNG' &&
+      /Poster with the plan/.test(shareCard.hint) &&
+      shareCard.imageShown &&
+      !shareCard.linkShown &&
+      shareCard.imageWidth === 1400 &&
+      shareCard.imageSrc.startsWith('blob:') &&
+      shareCard.imageAlt.includes('with notes') &&
       shareCard.collectionsOpen &&
       !shareCard.oldImageRow &&
-      shareCard.focus === 'shareLinkBtn' &&
+      shareCard.focus === 'png' &&
       shareCard.width <= 400 &&
       shareCard.inside,
     JSON.stringify(shareCard),
   );
   await shot('share.png');
-  await page.click('#shareLinkBtn');
+
+  await page.click('#shareCard [data-share-notes="false"]');
+  await page.waitForFunction(
+    () => {
+      const image = document.getElementById('sharePreviewImg');
+      return image.complete && image.naturalWidth > 0 && image.alt.includes('without notes');
+    },
+    { timeout: 4000 },
+  );
+  const shareCardNoNotes = await readShareCard();
+  check(
+    'choosing an image generates its notes and map-only previews',
+    shareCardNoNotes.imageShown &&
+      shareCardNoNotes.imageWidth > 900 &&
+      shareCardNoNotes.imageWidth < 1000 &&
+      shareCardNoNotes.imageSrc !== shareCard.imageSrc &&
+      shareCardNoNotes.imageAlt.includes('without notes') &&
+      /Just the map and pins/.test(shareCardNoNotes.hint) &&
+      shareCardNoNotes.go === 'Share PNG',
+    JSON.stringify({
+      before: { src: shareCard.imageSrc, width: shareCard.imageWidth },
+      after: { src: shareCardNoNotes.imageSrc, width: shareCardNoNotes.imageWidth, hint: shareCardNoNotes.hint },
+    }),
+  );
+  await page.click('#shareCard [data-share-notes="true"]');
+  await idle();
+  const shareCardBack = await readShareCard();
+  check(
+    'switching notes back reuses the generated preview',
+    shareCardBack.imageSrc === shareCard.imageSrc &&
+      shareCardBack.imageWidth === 1400 &&
+      shareCardBack.imageAlt.includes('with notes'),
+    JSON.stringify({ src: shareCardBack.imageSrc, width: shareCardBack.imageWidth }),
+  );
+
+  await page.click('#shareCard [data-share-tab="svg"]');
+  await idle();
+  const shareCardSvg = await readShareCard();
+  check(
+    'choosing SVG keeps the image preview and changes the action to Share SVG',
+    shareCardSvg.tabs.map((tab) => tab.pressed).join('|') === 'false|true|false' &&
+      shareCardSvg.go === 'Share SVG' &&
+      shareCardSvg.imageShown &&
+      !shareCardSvg.linkShown,
+    JSON.stringify({ tabs: shareCardSvg.tabs, go: shareCardSvg.go }),
+  );
+
+  await page.click('#shareCard [data-share-tab="link"]');
+  await idle();
+  const linkCard = await readShareCard();
+  check(
+    'choosing Link shows a preview of the link with notes',
+    linkCard.tabs.map((tab) => tab.pressed).join('|') === 'false|false|true' &&
+      linkCard.go === 'Share link' &&
+      !linkCard.imageShown &&
+      linkCard.linkShown &&
+      /Link to this collection, with its notes/.test(linkCard.hint) &&
+      linkCard.linkText.includes('#pins=') &&
+      linkCard.linkText.includes('First') &&
+      linkCard.linkText.includes('Third'),
+    JSON.stringify({ go: linkCard.go, hint: linkCard.hint, link: linkCard.linkText }),
+  );
+  await page.click('#shareCard [data-share-notes="false"]');
+  await idle();
+  const linkNoNotesCard = await readShareCard();
+  check(
+    'Link without notes previews the same pins with the notes left out',
+    linkNoNotesCard.linkShown &&
+      /left out/.test(linkNoNotesCard.hint) &&
+      linkNoNotesCard.linkText.includes('#pins=') &&
+      !linkNoNotesCard.linkText.includes('First') &&
+      !linkNoNotesCard.linkText.includes('Second') &&
+      !linkNoNotesCard.linkText.includes('Third') &&
+      linkNoNotesCard.linkText.length < linkCard.linkText.length,
+    JSON.stringify({ hint: linkNoNotesCard.hint, link: linkNoNotesCard.linkText }),
+  );
+  await page.click('#shareGoBtn');
   await page.waitForFunction(() => window.__shared !== null, { timeout: 4000 });
   const col_shared = await page.evaluate(() => {
     const data = window.__shared;
     const hash = data.url.split('#')[1] || '';
     return {
       pins: (hash.replace(/^pins=/, '').split('&')[0] || '').split(';').filter(Boolean).length,
+      hasNotes: /First|Second|Third/.test(hash),
       text: data.text,
       open: document.getElementById('collections').open,
       cardOpen: document.getElementById('shareCard').open,
     };
   });
   check(
-    'a saved row shares its board link from the card and returns to Share & save',
+    'sharing a link without notes returns to Share & save with the stripped link',
     col_shared.open &&
       !col_shared.cardOpen &&
       col_shared.pins === 3 &&
+      !col_shared.hasNotes &&
       col_shared.text === '3 pins on The Climbing Works plan',
     JSON.stringify(col_shared),
   );
@@ -408,7 +514,9 @@ export async function run(h) {
   await rowAction(page, '.collec:not(.is-current)', 'collec__share');
   await page.waitForSelector('#shareCard[open]');
   await idle();
-  await page.click('#shareLinkBtn');
+  await page.click('#shareCard [data-share-tab="link"]');
+  await idle();
+  await page.click('#shareGoBtn');
   await page.waitForFunction(() => window.__shared !== null, { timeout: 4000 });
   const col_otherShared = await page.evaluate(() => {
     const data = window.__shared;
@@ -429,7 +537,9 @@ export async function run(h) {
   await rowAction(page, '.collec:not(.is-current)', 'collec__share');
   await page.waitForSelector('#shareCard[open]');
   await idle();
-  await page.click('#shareLinkBtn');
+  await page.click('#shareCard [data-share-tab="link"]');
+  await idle();
+  await page.click('#shareGoBtn');
   await page.waitForFunction(
     () =>
       /Link copied/.test(document.getElementById('toastText').textContent) &&

@@ -864,16 +864,26 @@ dialog::backdrop {
     padding: 12px 0;
     margin: -12px 0;
   }
-  /* Share-card actions keep their compact look with a 44px tap area. */
-  .share-link-btn,
-  .share-card__action {
+  /* Share-card controls keep their compact look with a 44px tap area. */
+  .share-tab,
+  .share-notes__opt,
+  .share-go-btn {
     position: relative;
   }
-  .share-link-btn::before,
-  .share-card__action::before {
+  .share-tab::before {
     content: "";
     position: absolute;
-    inset: -7px -3px;
+    inset: -6px -3px;
+  }
+  .share-notes__opt::before {
+    content: "";
+    position: absolute;
+    inset: -8px -3px;
+  }
+  .share-go-btn::before {
+    content: "";
+    position: absolute;
+    inset: -4px -3px;
   }
 }
 

@@ -685,15 +685,15 @@ export async function run(h) {
   const sharePlace = await page.evaluate(() => {
     const sheet = document.querySelector('#shareCard .sheet');
     const r = sheet.getBoundingClientRect();
-    const targets = [...document.querySelectorAll('#shareCard .share-link-btn, #shareCard .share-card__action')].map(
-      (button) => {
-        const hit = getComputedStyle(button, '::before');
-        return {
-          w: Math.round(parseFloat(hit.width) || 0),
-          h: Math.round(parseFloat(hit.height) || 0),
-        };
-      },
-    );
+    const targets = [
+      ...document.querySelectorAll('#shareCard .share-tab, #shareCard .share-notes__opt, #shareCard .share-go-btn'),
+    ].map((button) => {
+      const hit = getComputedStyle(button, '::before');
+      return {
+        w: Math.round(parseFloat(hit.width) || 0),
+        h: Math.round(parseFloat(hit.height) || 0),
+      };
+    });
     return {
       top: Math.round(r.top),
       bottom: Math.round(r.bottom),
@@ -713,8 +713,8 @@ export async function run(h) {
     JSON.stringify(sharePlace),
   );
   check(
-    'mobile → the share card actions reach a 44px touch target',
-    sharePlace.targets.length === 5 && sharePlace.targets.every((target) => target.w >= 44 && target.h >= 44),
+    'mobile → the share card controls reach a 44px touch target',
+    sharePlace.targets.length === 6 && sharePlace.targets.every((target) => target.w >= 44 && target.h >= 44),
     JSON.stringify(sharePlace.targets),
   );
   await page.click('#shareCard [data-share-close]');

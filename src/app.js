@@ -12,8 +12,11 @@ import {
   handleImportFile,
   newCollection,
   openCollections,
+  resetShareCard,
   resetSheetEditors,
   runShareOption,
+  setShareFormat,
+  setShareNotes,
   syncFromOtherTab,
   undoDeleteCollection,
 } from './collections-ui.mjs';
@@ -354,15 +357,18 @@ export function bind() {
   els.shareCard.addEventListener('click', (event) => {
     if (event.target === els.shareCard) closeShareCard();
   });
-  els.shareLinkBtn.addEventListener('click', () => {
-    void runShareOption('link');
+  els.shareCard.addEventListener('close', () => resetShareCard());
+  els.shareGoBtn.addEventListener('click', () => {
+    void runShareOption();
   });
-  for (const button of document.querySelectorAll('[data-share-format]')) {
+  for (const button of document.querySelectorAll('[data-share-tab]')) {
     button.addEventListener('click', () => {
-      void runShareOption(
-        /** @type {'png'|'svg'} */ (button.getAttribute('data-share-format')),
-        button.getAttribute('data-share-notes') === 'true',
-      );
+      setShareFormat(/** @type {'png'|'svg'|'link'} */ (button.getAttribute('data-share-tab')));
+    });
+  }
+  for (const button of document.querySelectorAll('[data-share-notes]')) {
+    button.addEventListener('click', () => {
+      setShareNotes(button.getAttribute('data-share-notes') === 'true');
     });
   }
 

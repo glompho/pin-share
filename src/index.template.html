@@ -278,24 +278,30 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       </button>
     </div>
 
-    <p class="share-card__lead">With notes sends a poster and list; without notes sends just the map and pins.</p>
+    <p class="share-card__lead">Choose a format, then share this collection.</p>
 
-    <div class="share-options">
-      <button type="button" class="share-link-btn" id="shareLinkBtn">Share as link</button>
-      <div class="share-format">
-        <span class="share-format__label">Share as PNG</span>
-        <div class="share-format__actions">
-          <button type="button" class="share-card__action" data-share-format="png" data-share-notes="true">With notes</button>
-          <button type="button" class="share-card__action" data-share-format="png" data-share-notes="false">Without notes</button>
-        </div>
+    <div class="share-tabs" role="group" aria-label="Share format">
+      <button type="button" class="share-tab is-selected" data-share-tab="png" aria-pressed="true">PNG</button>
+      <button type="button" class="share-tab" data-share-tab="svg" aria-pressed="false">SVG</button>
+      <button type="button" class="share-tab" data-share-tab="link" aria-pressed="false">Link</button>
+    </div>
+
+    <div class="share-notes" role="group" aria-label="Notes">
+      <button type="button" class="share-notes__opt is-selected" data-share-notes="true" aria-pressed="true">With notes</button>
+      <button type="button" class="share-notes__opt" data-share-notes="false" aria-pressed="false">Without notes</button>
+    </div>
+
+    <p class="share-card__hint" id="shareCardHint">Poster with the plan, pins, title, date and numbered notes.</p>
+
+    <div class="share-preview" id="sharePreview">
+      <div class="share-preview__image" id="sharePreviewImage">
+        <img id="sharePreviewImg" alt="">
       </div>
-      <div class="share-format">
-        <span class="share-format__label">Share as SVG</span>
-        <div class="share-format__actions">
-          <button type="button" class="share-card__action" data-share-format="svg" data-share-notes="true">With notes</button>
-          <button type="button" class="share-card__action" data-share-format="svg" data-share-notes="false">Without notes</button>
-        </div>
-      </div>
+      <p class="share-link-preview" id="shareLinkPreview" hidden></p>
+    </div>
+
+    <div class="share-actions">
+      <button type="button" class="share-go-btn" id="shareGoBtn">Share PNG</button>
       <p class="share-card__status" id="shareCardStatus" role="status" aria-live="polite"></p>
     </div>
   </div>

@@ -154,7 +154,11 @@
  * @property {HTMLDialogElement} shareCard
  * @property {HTMLHeadingElement} shareCardTitle
  * @property {HTMLParagraphElement} shareCardStatus
- * @property {HTMLButtonElement} shareLinkBtn
+ * @property {HTMLParagraphElement} shareCardHint
+ * @property {HTMLDivElement} sharePreviewImage
+ * @property {HTMLImageElement} sharePreviewImg
+ * @property {HTMLParagraphElement} shareLinkPreview
+ * @property {HTMLButtonElement} shareGoBtn
  * @property {HTMLButtonElement} importBtn
  * @property {HTMLButtonElement} exportAllBtn
  * @property {HTMLInputElement} importFile

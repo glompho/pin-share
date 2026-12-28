@@ -71,17 +71,18 @@ it offline after the first visit.
   own **Undo** in the sheet.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
-- **Share & save** — **Share** on a saved collection opens its share card. **Share as link**
-  shares that collection's link without switching to it; where there is no share sheet it
-  copies the link and confirms it in a toast. **Share as PNG** and **Share as SVG** each offer
-  **With notes** or **Without notes**: with notes is a clean white poster with the plan, pins,
-  numbers, collection name and date, and a numbered list of every pin's circuit, number, area
-  and note; without notes is just the plan and pins, with no header, footer or sidebar. Files
-  go to the phone's share sheet when the browser can share files, otherwise they download.
-  The card follows the current Places and pin size choices. The **Saved** rail button carries
-  a share mark and is labelled “Saved collections — share or manage”; pressing it opens
-  **Share & save**. Dates from another year include the year, and hovering a date shows the
-  full date.
+- **Share & save** — **Share** on a saved collection opens its share card. Pick **PNG**,
+  **SVG** or **Link**, then **With notes** or **Without notes**. Link previews the URL
+  in the card — with notes or with the notes left out — and shares it without switching to
+  that collection; where there is no share sheet it copies the link and confirms it in a
+  toast. PNG and SVG show a preview as soon as an image format is chosen: with notes is a
+  clean white poster with the plan, pins, numbers, collection name and date, and a numbered
+  list of every pin's circuit, number, area and note; without notes is just the plan and
+  pins, with no header, footer or sidebar. Files go to the phone's share sheet when the
+  browser can share files, otherwise they download. The card follows the current Places and
+  pin size choices. The **Saved** rail button carries a share mark and is labelled “Saved
+  collections — share or manage”; pressing it opens **Share & save**. Dates from another
+  year include the year, and hovering a date shows the full date.
 - **Install and offline** — on the hosted site the page can be added to a home screen and
   opened like an app. After the first visit it opens without a connection, including a
   collection link that has never been seen before. A new version downloads quietly behind the

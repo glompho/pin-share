@@ -261,7 +261,9 @@ export async function run(h) {
   await rowAction(page, '.collec.is-current', 'collec__share');
   await page.waitForSelector('#shareCard[open]');
   await idle();
-  await page.click('#shareLinkBtn');
+  await page.click('#shareCard [data-share-tab="link"]');
+  await idle();
+  await page.click('#shareGoBtn');
   await page.waitForFunction(
     () =>
       /long/i.test(document.getElementById('toastText').textContent) &&

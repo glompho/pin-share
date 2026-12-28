@@ -1353,74 +1353,149 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 }
 
 /* --------------------------------------------------------- share options --- */
-.share-card__lead {
-  margin: -4px 0 0;
+.share-card__lead,
+.share-card__hint {
+  margin: 0;
   font-size: var(--text-meta);
   line-height: 1.45;
   color: var(--muted);
 }
+.share-card__lead {
+  margin-top: -4px;
+}
+.share-card__hint {
+  min-height: 30px;
+}
 
-.share-options {
+.share-tabs,
+.share-notes {
   display: flex;
-  flex-direction: column;
-  gap: 9px;
+  gap: 6px;
 }
 
-.share-link-btn,
-.share-card__action {
-  height: 32px;
-  padding: 0 11px;
-  border: 1px solid var(--ink);
+.share-tab,
+.share-notes__opt,
+.share-go-btn {
   border-radius: var(--radius);
-  background: var(--surface);
   font-family: var(--font-mono);
-  font-size: var(--text-micro);
-  font-weight: 600;
-  color: var(--ink-soft);
+  font-weight: 700;
+  cursor: pointer;
 }
-.share-link-btn {
-  width: 100%;
+
+.share-tab {
+  flex: 1;
   height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: var(--text-meta);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
-.share-link-btn:hover,
-.share-card__action:hover {
+.share-tab:hover {
   background: var(--paper-deep);
   color: var(--ink);
 }
-.share-link-btn:disabled,
-.share-card__action:disabled {
-  opacity: 0.45;
-  cursor: default;
-  background: var(--surface);
-  border-color: var(--line);
+.share-tab.is-selected {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-dark);
+}
+.share-tab.is-selected:hover {
+  background: var(--ink);
+  color: var(--on-dark);
 }
 
-.share-format {
+.share-notes__opt {
+  flex: 1;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-micro);
+  font-weight: 600;
+}
+.share-notes__opt:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.share-notes__opt.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.share-tab:disabled,
+.share-notes__opt:disabled,
+.share-go-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.share-preview {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  height: clamp(130px, 30dvh, 240px);
   padding: 10px;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--sunken);
 }
 
-.share-format__label {
-  font-family: var(--font-mono);
-  font-size: var(--text-micro);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--faint);
+.share-preview__image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.share-preview__image img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border: 1px solid var(--line);
+  background: #fff;
 }
 
-.share-format__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
+.share-link-preview {
+  align-self: flex-start;
+  width: 100%;
+  max-height: 100%;
+  margin: 0;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  user-select: all;
 }
-.share-format__actions button {
-  flex: 1 1 120px;
+
+.share-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.share-go-btn {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--accent-deep);
+  background: var(--accent);
+  color: #fff;
+  font-size: var(--text-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.share-go-btn:hover {
+  background: var(--accent-deep);
 }
 
 .share-card__status {
@@ -2458,16 +2533,26 @@ dialog::backdrop {
     padding: 12px 0;
     margin: -12px 0;
   }
-  /* Share-card actions keep their compact look with a 44px tap area. */
-  .share-link-btn,
-  .share-card__action {
+  /* Share-card controls keep their compact look with a 44px tap area. */
+  .share-tab,
+  .share-notes__opt,
+  .share-go-btn {
     position: relative;
   }
-  .share-link-btn::before,
-  .share-card__action::before {
+  .share-tab::before {
     content: "";
     position: absolute;
-    inset: -7px -3px;
+    inset: -6px -3px;
+  }
+  .share-notes__opt::before {
+    content: "";
+    position: absolute;
+    inset: -8px -3px;
+  }
+  .share-go-btn::before {
+    content: "";
+    position: absolute;
+    inset: -4px -3px;
   }
 }
 
@@ -2750,24 +2835,30 @@ dialog::backdrop {
       </button>
     </div>
 
-    <p class="share-card__lead">With notes sends a poster and list; without notes sends just the map and pins.</p>
+    <p class="share-card__lead">Choose a format, then share this collection.</p>
 
-    <div class="share-options">
-      <button type="button" class="share-link-btn" id="shareLinkBtn">Share as link</button>
-      <div class="share-format">
-        <span class="share-format__label">Share as PNG</span>
-        <div class="share-format__actions">
-          <button type="button" class="share-card__action" data-share-format="png" data-share-notes="true">With notes</button>
-          <button type="button" class="share-card__action" data-share-format="png" data-share-notes="false">Without notes</button>
-        </div>
+    <div class="share-tabs" role="group" aria-label="Share format">
+      <button type="button" class="share-tab is-selected" data-share-tab="png" aria-pressed="true">PNG</button>
+      <button type="button" class="share-tab" data-share-tab="svg" aria-pressed="false">SVG</button>
+      <button type="button" class="share-tab" data-share-tab="link" aria-pressed="false">Link</button>
+    </div>
+
+    <div class="share-notes" role="group" aria-label="Notes">
+      <button type="button" class="share-notes__opt is-selected" data-share-notes="true" aria-pressed="true">With notes</button>
+      <button type="button" class="share-notes__opt" data-share-notes="false" aria-pressed="false">Without notes</button>
+    </div>
+
+    <p class="share-card__hint" id="shareCardHint">Poster with the plan, pins, title, date and numbered notes.</p>
+
+    <div class="share-preview" id="sharePreview">
+      <div class="share-preview__image" id="sharePreviewImage">
+        <img id="sharePreviewImg" alt="">
       </div>
-      <div class="share-format">
-        <span class="share-format__label">Share as SVG</span>
-        <div class="share-format__actions">
-          <button type="button" class="share-card__action" data-share-format="svg" data-share-notes="true">With notes</button>
-          <button type="button" class="share-card__action" data-share-format="svg" data-share-notes="false">Without notes</button>
-        </div>
-      </div>
+      <p class="share-link-preview" id="shareLinkPreview" hidden></p>
+    </div>
+
+    <div class="share-actions">
+      <button type="button" class="share-go-btn" id="shareGoBtn">Share PNG</button>
       <p class="share-card__status" id="shareCardStatus" role="status" aria-live="polite"></p>
     </div>
   </div>
@@ -3236,7 +3327,14 @@ dialog::backdrop {
     shareCard: $("shareCard"),
     shareCardTitle: $("shareCardTitle"),
     shareCardStatus: $("shareCardStatus"),
-    shareLinkBtn: $("shareLinkBtn"),
+    shareCardHint: $("shareCardHint"),
+    sharePreviewImage: $("sharePreviewImage"),
+    sharePreviewImg: (
+      /** @type {HTMLImageElement} */
+      $("sharePreviewImg")
+    ),
+    shareLinkPreview: $("shareLinkPreview"),
+    shareGoBtn: $("shareGoBtn"),
     importBtn: $("importBtn"),
     exportAllBtn: $("exportAllBtn"),
     importFile: $("importFile"),
@@ -4977,7 +5075,7 @@ ${list.svg}
     downloadBlob(blob, filename);
     return `Saved ${label}.`;
   }
-  async function exportPoster(entry, { format = "png", withNotes = true, shareText = "" } = {}) {
+  function posterFor(entry, withNotes) {
     const input = posterInput(entry);
     const poster = buildPoster({
       ...input,
@@ -4986,6 +5084,14 @@ ${list.svg}
       wallGrid: world.wallGrid,
       withNotes
     });
+    return { poster, input };
+  }
+  function posterPreviewUrl(entry, { withNotes = true } = {}) {
+    const { poster } = posterFor(entry, withNotes);
+    return URL.createObjectURL(new Blob([poster.svg], { type: "image/svg+xml;charset=utf-8" }));
+  }
+  async function exportPoster(entry, { format = "png", withNotes = true, shareText = "" } = {}) {
+    const { poster, input } = posterFor(entry, withNotes);
     const label = format === "svg" ? "SVG" : "PNG";
     const filename = posterFileName(input.title, format, withNotes);
     let blob;
@@ -5107,6 +5213,9 @@ ${list.svg}
   var deleteArmTimer = 0;
   var shareEntry = null;
   var shareBusy = false;
+  var shareFormat = "png";
+  var shareWithNotes = true;
+  var sharePreviewUrls = /* @__PURE__ */ new Map();
   function resetSheetEditors() {
     renameId = null;
     openMenuId = null;
@@ -5180,30 +5289,112 @@ ${list.svg}
   function setShareCardBusy(on) {
     shareBusy = on;
     els.shareCard.setAttribute("aria-busy", String(on));
-    els.shareLinkBtn.disabled = on;
-    for (const button of els.shareCard.querySelectorAll("[data-share-format]")) {
+    els.shareGoBtn.disabled = on;
+    for (const button of els.shareCard.querySelectorAll("[data-share-tab], [data-share-notes]")) {
       if (button instanceof HTMLButtonElement) button.disabled = on;
     }
   }
+  function clearSharePreviews() {
+    for (const url of sharePreviewUrls.values()) URL.revokeObjectURL(url);
+    sharePreviewUrls.clear();
+    els.sharePreviewImg.removeAttribute("src");
+  }
+  function pinsForShare(entry, withNotes) {
+    const source = entry.id === state.collectionId ? state.pins : entry.pins;
+    return withNotes ? source : source.map((pin) => ({ ...pin, caption: "" }));
+  }
+  function shareLinkFor(entry, withNotes) {
+    const pins = pinsForShare(entry, withNotes);
+    const current = entry.id === state.collectionId;
+    return current ? urlFor(pins) : `${baseUrl()}${boardHash(pins, null)}`;
+  }
+  function previewUrlFor(entry, withNotes) {
+    const cached = sharePreviewUrls.get(withNotes);
+    if (cached) return cached;
+    const url = posterPreviewUrl(entry, { withNotes });
+    sharePreviewUrls.set(withNotes, url);
+    return url;
+  }
+  function shareHintText() {
+    if (shareFormat === "link") {
+      return shareWithNotes ? "Link to this collection, with its notes." : "Link to this collection, with the notes left out.";
+    }
+    return shareWithNotes ? "Poster with the plan, pins, title, date and numbered notes." : "Just the map and pins \u2014 no header, footer or sidebar.";
+  }
+  function renderShareCard() {
+    if (!shareEntry) return;
+    for (const button of els.shareCard.querySelectorAll("[data-share-tab]")) {
+      const selected = button.getAttribute("data-share-tab") === shareFormat;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
+    for (const button of els.shareCard.querySelectorAll("[data-share-notes]")) {
+      const selected = button.getAttribute("data-share-notes") === "true" === shareWithNotes;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
+    els.shareCardHint.textContent = shareHintText();
+    els.shareGoBtn.textContent = shareFormat === "link" ? "Share link" : shareFormat === "svg" ? "Share SVG" : "Share PNG";
+    const isImage = shareFormat !== "link";
+    els.sharePreviewImage.hidden = !isImage;
+    els.shareLinkPreview.hidden = isImage;
+    if (isImage) {
+      const url = previewUrlFor(shareEntry, shareWithNotes);
+      previewUrlFor(shareEntry, !shareWithNotes);
+      els.sharePreviewImg.src = url;
+      els.sharePreviewImg.alt = `Preview of ${shareEntry.name} with${shareWithNotes ? "" : "out"} notes`;
+    } else {
+      els.sharePreviewImg.removeAttribute("src");
+      els.sharePreviewImg.alt = "";
+      els.shareLinkPreview.textContent = shareLinkFor(shareEntry, shareWithNotes);
+    }
+  }
+  function setShareFormat(format) {
+    if (shareBusy || !shareEntry) return;
+    if (format !== "png" && format !== "svg" && format !== "link") return;
+    if (shareFormat === format) return;
+    shareFormat = format;
+    els.shareCardStatus.textContent = "";
+    renderShareCard();
+  }
+  function setShareNotes(withNotes) {
+    if (shareBusy || !shareEntry) return;
+    const notes = Boolean(withNotes);
+    if (shareWithNotes === notes) return;
+    shareWithNotes = notes;
+    els.shareCardStatus.textContent = "";
+    renderShareCard();
+  }
   function openShareCard(entry) {
+    clearSharePreviews();
     shareEntry = entry;
+    shareFormat = "png";
+    shareWithNotes = true;
     els.shareCardTitle.textContent = entry.name;
     els.shareCardStatus.textContent = "";
     setShareCardBusy(false);
+    renderShareCard();
     if (!els.shareCard.open) els.shareCard.showModal();
-    els.shareLinkBtn.focus({ preventScroll: true });
+    const tab = els.shareCard.querySelector('[data-share-tab="png"]');
+    if (tab instanceof HTMLElement) tab.focus({ preventScroll: true });
   }
   function closeShareCard() {
     if (els.shareCard.open) els.shareCard.close();
+    clearSharePreviews();
     shareEntry = null;
   }
-  async function runShareOption(kind = "link", withNotes = true) {
+  function resetShareCard() {
+    if (els.shareCard.open) return;
+    clearSharePreviews();
+    shareEntry = null;
+  }
+  async function runShareOption(kind = shareFormat, withNotes = shareWithNotes) {
     if (shareBusy) return;
     const entry = shareEntry;
     if (!entry) return;
     if (kind === "link") {
       closeShareCard();
-      await shareCollection(entry);
+      await shareCollection(entry, Boolean(withNotes));
       return;
     }
     const format = kind === "svg" ? "svg" : "png";
@@ -5211,11 +5402,10 @@ ${list.svg}
     setShareCardBusy(true);
     els.shareCardStatus.textContent = format === "svg" ? "Making SVG\u2026" : "Making PNG\u2026";
     try {
-      const pins = entry.id === state.collectionId ? state.pins : entry.pins;
       const status = await exportPoster(entry, {
         format,
         withNotes: notes,
-        shareText: shareTextFor(pins)
+        shareText: shareTextFor(pinsForShare(entry, notes))
       });
       els.shareCardStatus.textContent = status;
     } catch {
@@ -5598,10 +5788,9 @@ ${list.svg}
     const area = cap(nearestArea(pin.x, pin.y));
     return pin.caption ? `${pin.caption} - ${area}, The Climbing Works` : `${area} - The Climbing Works`;
   }
-  async function shareCollection(entry) {
-    const current = entry.id === state.collectionId;
-    const pins = current ? state.pins : entry.pins;
-    const url = current ? urlFor(pins) : `${baseUrl()}${boardHash(pins, null)}`;
+  async function shareCollection(entry, withNotes = true) {
+    const pins = pinsForShare(entry, withNotes);
+    const url = shareLinkFor(entry, withNotes);
     const text = shareTextFor(pins);
     if (navigator.share) {
       try {
@@ -6393,16 +6582,21 @@ ${list.svg}
     els.shareCard.addEventListener("click", (event) => {
       if (event.target === els.shareCard) closeShareCard();
     });
-    els.shareLinkBtn.addEventListener("click", () => {
-      void runShareOption("link");
+    els.shareCard.addEventListener("close", () => resetShareCard());
+    els.shareGoBtn.addEventListener("click", () => {
+      void runShareOption();
     });
-    for (const button of document.querySelectorAll("[data-share-format]")) {
+    for (const button of document.querySelectorAll("[data-share-tab]")) {
       button.addEventListener("click", () => {
-        void runShareOption(
-          /** @type {'png'|'svg'} */
-          button.getAttribute("data-share-format"),
-          button.getAttribute("data-share-notes") === "true"
+        setShareFormat(
+          /** @type {'png'|'svg'|'link'} */
+          button.getAttribute("data-share-tab")
         );
+      });
+    }
+    for (const button of document.querySelectorAll("[data-share-notes]")) {
+      button.addEventListener("click", () => {
+        setShareNotes(button.getAttribute("data-share-notes") === "true");
       });
     }
     els.newCollectionBtn.addEventListener("click", askNewCollection);
