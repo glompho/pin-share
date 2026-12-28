@@ -354,3 +354,165 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+/* --------------------------------------------------------------- chrome --- */
+.map-tools {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+/* The zoom column is out of the flow, so hiding it at fit no longer holds the
+   rest of the rail up above the bottom edge. While it is showing, the rail
+   leaves room below Saved for the three buttons and the usual gap. */
+body.is-zoomed .map-tools,
+body.is-zoom-peek .map-tools {
+  padding-bottom: calc(114px + 6px);
+}
+
+#pinSizeBtn[data-mode="dot"],
+#pinSizeBtn[data-mode="tiny"] {
+  color: var(--ink);
+}
+
+.map-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px 0 8px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.map-tool:hover {
+  background: var(--paper-deep);
+}
+.map-tool.has-warning {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.map-tool.has-warning:hover {
+  background: var(--accent-soft-hover);
+}
+.map-tool.has-warning::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: 1px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.map-tool svg {
+  width: 16px;
+  height: 16px;
+}
+.map-tool .eye-slash {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.map-tool[aria-pressed="false"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
+.map-tool[aria-pressed="false"]:hover {
+  background: var(--accent-soft-hover);
+}
+.map-tool[aria-pressed="false"] .eye-slash {
+  opacity: 1;
+}
+
+/* Undo and redo sit together as one small pair. With nothing to undo the
+   buttons stay in place but go quiet, so the tool row never jumps. */
+.hist {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.map-tool--icon {
+  padding: 0 8px 0 7px;
+}
+
+.map-tool:disabled {
+  opacity: 0.42;
+  cursor: default;
+  background: var(--surface);
+}
+
+.map-tool:disabled:hover {
+  background: var(--surface);
+}
+
+/* On a desktop the collapsed card floats bottom-left, clear of the tool stack;
+   on a phone it is just another tool (see the responsive section). */
+.map-tool.card-show {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  height: 40px;
+  padding: 0 14px 0 11px;
+  border-radius: var(--radius);
+  font-size: var(--text-label);
+  box-shadow: 3px 3px 0 rgba(var(--ink-rgb), 0.18);
+}
+
+.zoom {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+/* At fit the zoom column is pointless, so it is tucked away; a gesture that
+   starts zooming peeks it in, and zooming in keeps it on screen. */
+body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  transition: background 0.14s ease;
+}
+.zoom button:last-child {
+  border-bottom: 0;
+}
+.zoom button:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.zoom button svg {
+  width: 17px;
+  height: 17px;
+}

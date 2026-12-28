@@ -164,7 +164,7 @@ export function syncFromOtherTab() {
   writeHash(state.pins);
   render();
   relayout();
-  toast(`Updated "${entry.name}" from another tab`);
+  toast(`Updated “${entry.name}” from another tab`);
 }
 
 export function flushRemoteChange() {
