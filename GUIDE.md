@@ -225,7 +225,7 @@ Interaction rules that are easy to break:
   `toast()` mounts the toast inside the open dialog while one is showing and
   returns it to `document.body` on close, so notices are never hidden behind
   the composer or Saved sheet.
-- Responsive breakpoints are `max-width: 920px`, `600px` and `380px`. Mobile
+- Responsive breakpoints are `max-width: 1200px` (toast placement), `920px`, `600px` and `380px`. Mobile
   tests are strict: card height ≤115px when open, map tools fit one row at
   360px, Details icon sits bottom-left, composer is a bottom sheet but Share &
   save stays a centered card. `--chrome-h` is measured from the visible panel

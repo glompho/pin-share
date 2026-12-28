@@ -154,6 +154,54 @@ for (const [w, h, name] of [
   check(`${name} → tools do not cover the pin`, !fit.mapOverlap);
 }
 
+/* The toast moves clear of the desktop card on narrower windows, wraps long
+   messages, and only returns to the bottom when there is room beside the card. */
+const longToast =
+  'Pin updated — another tab changed “A collection name that runs long”, so this goes to “A collection name that runs long copy”';
+for (const [w, h, side] of [
+  [921, 800, 'top'],
+  [1024, 800, 'top'],
+  [1200, 800, 'top'],
+  [1280, 720, 'bottom'],
+]) {
+  await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+  await page.goto(`${url}#pins=5109,4714,murple,,Nice+crimp`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  const toastPlace = await page.evaluate((text) => {
+    const toast = document.getElementById('toast');
+    document.getElementById('toastText').textContent = text;
+    toast.classList.add('is-on');
+    const rect = toast.getBoundingClientRect();
+    const rectOf = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const overlap = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+    return {
+      top: Math.round(rect.top),
+      bottom: Math.round(rect.bottom),
+      left: Math.round(rect.left),
+      right: Math.round(rect.right),
+      width: Math.round(rect.width),
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      clearsCard: !overlap(rect, rectOf('#card')),
+      clearsTools: !overlap(rect, rectOf('.map-tools')),
+      clearsZoom: !overlap(rect, rectOf('.zoom')),
+    };
+  }, longToast);
+  const onTop = toastPlace.top < toastPlace.vh / 2;
+  check(
+    `toast at ${w}px sits at the ${side} and clears the chrome`,
+    (side === 'top' ? onTop : !onTop) &&
+      toastPlace.left >= 0 &&
+      toastPlace.right <= toastPlace.vw &&
+      toastPlace.width <= 520 &&
+      toastPlace.clearsCard &&
+      toastPlace.clearsTools &&
+      toastPlace.clearsZoom,
+    JSON.stringify(toastPlace),
+  );
+}
+
 /* desktop composer screenshot */
 await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
 /* A bare URL resumes the last collection, so clear it to get an empty board:

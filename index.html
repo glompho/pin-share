@@ -1957,6 +1957,7 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 10px;
+  max-width: min(calc(100vw - 24px), 520px);
   transform: translate(-50%, 12px);
   padding: 9px 14px;
   border: var(--rule) solid var(--ink);
@@ -1980,7 +1981,13 @@ dialog::backdrop {
   transform: translate(-50%, 0);
 }
 
+.toast__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .toast__action {
+  flex: none;
   padding: 0;
   border: 0;
   background: none;
@@ -1989,6 +1996,7 @@ dialog::backdrop {
   color: var(--accent-soft);
   text-decoration: underline;
   text-underline-offset: 2px;
+  white-space: nowrap;
   pointer-events: auto;
 }
 
@@ -1996,6 +2004,19 @@ dialog::backdrop {
   color: #fff;
 }
 /* -------------------------------------------------------------- responsive --- */
+/* Below about 1200px a bottom-centred toast can reach the desktop card in the
+   bottom-left corner, so it moves to the top until there is room beside it. */
+@media (max-width: 1200px) {
+  .toast {
+    top: calc(env(safe-area-inset-top) + 12px);
+    bottom: auto;
+    transform: translate(-50%, -12px);
+  }
+  .toast.is-on {
+    transform: translate(-50%, 0);
+  }
+}
+
 @media (max-width: 920px) {
   .card,
   .board-note,
@@ -2134,15 +2155,9 @@ dialog::backdrop {
   }
 
   /* On a phone the bottom belongs to the tools and the card, so the toast
-     moves to the top, below the zoom row, and wraps within the screen. */
+     sits at the top, below the zoom row. */
   .toast {
     top: calc(env(safe-area-inset-top) + 62px);
-    bottom: auto;
-    max-width: calc(100vw - 24px);
-    transform: translate(-50%, -12px);
-  }
-  .toast.is-on {
-    transform: translate(-50%, 0);
   }
 }
 
@@ -2501,7 +2516,7 @@ dialog::backdrop {
 </dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite">
-  <span id="toastText"></span>
+  <span class="toast__text" id="toastText"></span>
   <button class="toast__action" id="toastAction" type="button" hidden>Undo</button>
 </div>
 
