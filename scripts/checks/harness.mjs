@@ -8,6 +8,7 @@
  */
 import { fileURLToPath } from 'node:url';
 import { closeBrowser, openBrowser } from '../chrome.mjs';
+import { createReporter } from './report.mjs';
 
 const SCREENSHOTS = process.argv.includes('--screenshots');
 
@@ -39,11 +40,7 @@ export async function createHarness({
   const idleOn = (target) => target.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
   const idle = () => idleOn(page);
 
-  const results = [];
-  const check = (name, ok, detail = '') => {
-    results.push({ name, ok, detail });
-    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
-  };
+  const { results, check, summarise } = createReporter();
 
   /* Start a section with no saved collections, but leaving the display
      preferences alone: snapping, pin mode and labels are set by whoever is
@@ -151,13 +148,6 @@ export async function createHarness({
 
   const nonFileRequests = () =>
     requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:') && !u.startsWith('blob:'));
-
-  const summarise = () => {
-    const failed = results.filter((result) => !result.ok);
-    console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-    if (failed.length) console.log(failed.map((item) => `  ✗ ${item.name} (${item.detail})`).join('\n'));
-    return failed;
-  };
 
   const finish = async () => {
     const failed = summarise();

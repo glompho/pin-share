@@ -80,8 +80,44 @@ for (const [w, h, name] of [
   await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
   await page.goto(`${url}#pins=5109,4714,murple,,Nice+crimp`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
-  /* Let the window resize's 120ms relayout debounce run before measuring. */
-  await new Promise((r) => setTimeout(r, 300));
+  /* Wait for the resize relayout to fit the stage to the current viewport
+     before measuring. */
+  await page.waitForFunction(() => {
+    const stage = document.getElementById('stage');
+    const viewport = document.getElementById('viewport');
+    const svg = document.querySelector('#plan svg');
+    const box = svg
+      ?.getAttribute('viewBox')
+      ?.trim()
+      .split(/[\s,]+/)
+      .map(Number);
+    if (!box || box.length < 4) return false;
+    const [, , mapW, mapH] = box;
+    const mobile = window.matchMedia('(max-width: 920px)').matches;
+    const vw = viewport.clientWidth;
+    const vh = viewport.clientHeight;
+    let top = 24;
+    let right = 24;
+    let left = 24;
+    let bottom = 24;
+    if (mobile) {
+      top = 14;
+      right = 12;
+      left = 12;
+      const height = (id) => {
+        const el = document.getElementById(id);
+        return el && !el.hidden ? el.offsetHeight : 0;
+      };
+      const chip = height('cardShow');
+      const chrome = Math.max(height('card'), height('boardNote'), height('pickbar'), chip ? chip + 12 : 0);
+      bottom = chrome + 22;
+    }
+    const k = Math.min(Math.max(140, vw - left - right) / mapW, Math.max(160, vh - top - bottom) / mapH);
+    return (
+      Math.abs(Number.parseFloat(stage.style.width) - mapW * k) < 0.5 &&
+      Math.abs(Number.parseFloat(stage.style.height) - mapH * k) < 0.5
+    );
+  });
   const fit = await page.evaluate(() => {
     const dot = document.querySelector('.pin__dot').getBoundingClientRect();
     const card = document.getElementById('card').getBoundingClientRect();

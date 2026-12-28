@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createReporter } from './scripts/checks/report.mjs';
 import { closeBrowser, openBrowser } from './scripts/chrome.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
@@ -83,11 +84,7 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const appUrl = `${origin}${MOUNT}`;
 const settle = () => new Promise((resolveTick) => setTimeout(resolveTick, 0));
 
-const results = [];
-const check = (name, ok, detail = '') => {
-  results.push({ name, ok, detail });
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`);
-};
+const { check, summarise } = createReporter();
 
 async function waitFor(read, label, timeout = 15000) {
   const deadline = Date.now() + timeout;
@@ -381,7 +378,5 @@ try {
   await new Promise((resolveClose) => server.close(resolveClose));
 }
 
-const failed = results.filter((result) => !result.ok);
-console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-if (failed.length) console.log(failed.map((item) => `  ✗ ${item.name} (${item.detail})`).join('\n'));
+const failed = summarise();
 process.exit(failed.length ? 1 : 0);

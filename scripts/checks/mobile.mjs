@@ -497,7 +497,14 @@ export async function run(h) {
   });
   await page.touchscreen.tap(mbox.x + mbox.w * 0.5, mbox.y + mbox.h * 0.3);
   await page.waitForSelector('#composer[open]');
-  await new Promise((r) => setTimeout(r, 500));
+  /* Wait for the opened composer to be laid out as a bottom sheet before
+     asserting it stayed open and measuring it. */
+  await page.waitForFunction(() => {
+    const dialog = document.getElementById('composer');
+    if (!dialog.open) return false;
+    const sheet = dialog.querySelector('.sheet').getBoundingClientRect();
+    return Math.abs(sheet.bottom - window.innerHeight) <= 2 && Math.round(sheet.width) === window.innerWidth;
+  });
   const stillOpen = await page.evaluate(() => document.getElementById('composer').open);
   check('mobile tap → composer stays open', stillOpen);
   await shot('mobile-composer.png');
