@@ -2804,6 +2804,42 @@ dialog::backdrop {
     const angle = spot.angle * Math.PI / 180;
     return { x: dotX + Math.sin(angle) * r, y: dotY - Math.cos(angle) * r, dotX, dotY };
   }
+  function chooseBubbleSpot({ rect, w, h, bw, bh, view, dots, occupied, stage, wallGrid, mapWidth }) {
+    const dotX = w / 2;
+    const dotY = h - 6.5;
+    const radius = Math.max(0, dotY - bh / 2);
+    const minRadius = bw / 2 + DOT_CLEAR + 0.5;
+    const reach = bw / 2 + DOT_CLEAR;
+    let choice = null;
+    let bestKey = null;
+    for (const [order, candidate] of bubbleCandidates(dotX, dotY, radius, minRadius).entries()) {
+      const box = bubbleRect(rect, candidate.x, candidate.y, bw, bh);
+      if (!insideView(box, view)) continue;
+      const cx = rect.left + candidate.x;
+      const cy = rect.top + candidate.y;
+      let dotHits = 0;
+      for (const dot of dots) {
+        const dx = cx - dot.x;
+        const dy = cy - dot.y;
+        if (dx * dx + dy * dy < reach * reach) dotHits += 1;
+      }
+      let bubbleHits = 0;
+      for (const other of occupied) if (overlaps(box, other, 2)) bubbleHits += 1;
+      const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, bw / 2, stage, wallGrid, mapWidth));
+      const key = [bubbleHits, dotHits, wallScore, order];
+      if (!bestKey || lexLess(key, bestKey)) {
+        bestKey = key;
+        choice = { angle: candidate.angle, scale: candidate.scale, box };
+      }
+    }
+    if (choice) return choice;
+    const point = spotPoint({ angle: 0, scale: 1 }, w, h, bw, bh);
+    return {
+      angle: 0,
+      scale: 1,
+      box: bubbleRect(rect, point.x, point.y, bw, bh)
+    };
+  }
 
   // src/plan-data.mjs
   var MAP = { w: 467.05213068541156, h: 729.3004009097243 };
@@ -3493,7 +3529,7 @@ ${boardHash(entry.pins, 0)}`;
       setSaveProblem("write");
       return { ok: false, reason: "write", store: result.store, entry: result.entry };
     }
-    if (makeCurrent) {
+    if (makeCurrent && result.entry) {
       state.collectionId = result.entry.id;
       state.detached = null;
     }
@@ -4958,41 +4994,19 @@ ${boardHash(entry.pins, 0)}`;
     });
     let nextOrder = spotOrder;
     for (const item of queue) {
-      const dotX = item.w / 2;
-      const dotY = item.h - 6.5;
-      const radius = Math.max(0, dotY - item.bh / 2);
-      const minRadius = item.bw / 2 + DOT_CLEAR + 0.5;
-      const reach = item.bw / 2 + DOT_CLEAR;
-      let choice = null;
-      let bestKey = null;
-      for (const [order, candidate] of bubbleCandidates(dotX, dotY, radius, minRadius).entries()) {
-        const box = bubbleRect(item.rect, candidate.x, candidate.y, item.bw, item.bh);
-        if (!insideView(box, view)) continue;
-        const cx = item.rect.left + candidate.x;
-        const cy = item.rect.top + candidate.y;
-        let dotHits = 0;
-        for (const dot of dots) {
-          const dx = cx - dot.x;
-          const dy = cy - dot.y;
-          if (dx * dx + dy * dy < reach * reach) dotHits += 1;
-        }
-        let bubbleHits = 0;
-        for (const other of occupied) if (overlaps(box, other, 2)) bubbleHits += 1;
-        const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, item.bw / 2, stage, world.wallGrid, MAP.w));
-        const key = [bubbleHits, dotHits, wallScore, order];
-        if (!bestKey || lexLess(key, bestKey)) {
-          bestKey = key;
-          choice = { angle: candidate.angle, scale: candidate.scale, box };
-        }
-      }
-      if (!choice) {
-        const point = spotPoint({ angle: 0, scale: 1 }, item.w, item.h, item.bw, item.bh);
-        choice = {
-          angle: 0,
-          scale: 1,
-          box: bubbleRect(item.rect, point.x, point.y, item.bw, item.bh)
-        };
-      }
+      const choice = chooseBubbleSpot({
+        rect: item.rect,
+        w: item.w,
+        h: item.h,
+        bw: item.bw,
+        bh: item.bh,
+        view,
+        dots,
+        occupied,
+        stage,
+        wallGrid: world.wallGrid,
+        mapWidth: MAP.w
+      });
       const spot = { angle: choice.angle, scale: choice.scale, order: nextOrder };
       nextOrder += 1;
       bubbleSpots.set(item.pin, spot);

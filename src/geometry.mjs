@@ -10,6 +10,8 @@
  * @typedef {{ left: number, top: number, right: number, bottom: number }} Rect
  * @typedef {{ n: number, cells: Map<string, number[][]> }} WallGrid
  * @typedef {{ x: number, y: number }} Point
+ * @typedef {{ left: number, top: number, width: number, height: number }} Stage
+ * @typedef {{ angle: number, scale: number, box: Rect }} BubbleChoice
  */
 
 export const WALL_GAP = 24; // preferred clear px between a bubble's edge and the ink
@@ -143,7 +145,7 @@ export function segmentDistance(px, py, ax, ay, bx, by) {
  * @param {number} cx
  * @param {number} cy
  * @param {number} radius
- * @param {{ left: number, top: number, width: number, height: number }} stage
+ * @param {Stage} stage
  * @param {WallGrid|null} wallGrid
  * @param {number} mapWidth
  * @returns {number}
@@ -328,4 +330,67 @@ export function spotPoint(spot, w, h, bw, bh) {
   const r = Math.max(minRadius, radius * spot.scale);
   const angle = (spot.angle * Math.PI) / 180;
   return { x: dotX + Math.sin(angle) * r, y: dotY - Math.cos(angle) * r, dotX, dotY };
+}
+
+/* Pick the best bubble spot for one pin: clear of already-placed bubbles first,
+   then other pins' dots, then hand-drawn walls, with candidate order breaking
+   ties. Falls back to the default above-the-pin spot when no candidate fits. */
+/**
+ * @param {{
+ *   rect: Rect,
+ *   w: number,
+ *   h: number,
+ *   bw: number,
+ *   bh: number,
+ *   view: Rect,
+ *   dots: Point[],
+ *   occupied: Rect[],
+ *   stage: Stage,
+ *   wallGrid: WallGrid|null,
+ *   mapWidth: number,
+ * }} input
+ * @returns {BubbleChoice}
+ */
+export function chooseBubbleSpot({ rect, w, h, bw, bh, view, dots, occupied, stage, wallGrid, mapWidth }) {
+  const dotX = w / 2;
+  const dotY = h - 6.5;
+  const radius = Math.max(0, dotY - bh / 2);
+  const minRadius = bw / 2 + DOT_CLEAR + 0.5;
+  const reach = bw / 2 + DOT_CLEAR;
+  /** @type {BubbleChoice|null} */
+  let choice = null;
+  /** @type {number[]|null} */
+  let bestKey = null;
+
+  for (const [order, candidate] of bubbleCandidates(dotX, dotY, radius, minRadius).entries()) {
+    const box = bubbleRect(rect, candidate.x, candidate.y, bw, bh);
+    if (!insideView(box, view)) continue;
+
+    const cx = rect.left + candidate.x;
+    const cy = rect.top + candidate.y;
+    let dotHits = 0;
+    for (const dot of dots) {
+      const dx = cx - dot.x;
+      const dy = cy - dot.y;
+      if (dx * dx + dy * dy < reach * reach) dotHits += 1;
+    }
+    let bubbleHits = 0;
+    for (const other of occupied) if (overlaps(box, other, 2)) bubbleHits += 1;
+    const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, bw / 2, stage, wallGrid, mapWidth));
+
+    const key = [bubbleHits, dotHits, wallScore, order];
+    if (!bestKey || lexLess(key, bestKey)) {
+      bestKey = key;
+      choice = { angle: candidate.angle, scale: candidate.scale, box };
+    }
+  }
+
+  if (choice) return choice;
+
+  const point = spotPoint({ angle: 0, scale: 1 }, w, h, bw, bh);
+  return {
+    angle: 0,
+    scale: 1,
+    box: bubbleRect(rect, point.x, point.y, bw, bh),
+  };
 }

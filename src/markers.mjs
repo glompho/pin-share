@@ -2,18 +2,13 @@ import { colourFor } from './board.mjs';
 import { cap, els, lookFor, nearestArea, reduceMotion, state, world } from './core.mjs';
 import { toast } from './feedback.mjs';
 import {
-  bubbleCandidates,
   bubbleRect,
-  DOT_CLEAR,
-  insideView,
-  lexLess,
+  chooseBubbleSpot,
   numbersIn,
   overlaps,
   parseTransform,
   spotPoint,
   WALL_CELLS,
-  WALL_GAP,
-  wallDistance,
 } from './geometry.mjs';
 import { MAP } from './plan-data.mjs';
 import { selectPin } from './runtime.mjs';
@@ -363,47 +358,19 @@ export function placeBubbles() {
 
   let nextOrder = spotOrder;
   for (const item of queue) {
-    const dotX = item.w / 2;
-    const dotY = item.h - 6.5; // the dot's centre (bottom: 2, 9px tall)
-    const radius = Math.max(0, dotY - item.bh / 2);
-    const minRadius = item.bw / 2 + DOT_CLEAR + 0.5;
-    const reach = item.bw / 2 + DOT_CLEAR;
-    let choice = null;
-    let bestKey = null;
-
-    for (const [order, candidate] of bubbleCandidates(dotX, dotY, radius, minRadius).entries()) {
-      const box = bubbleRect(item.rect, candidate.x, candidate.y, item.bw, item.bh);
-      if (!insideView(box, view)) continue;
-
-      const cx = item.rect.left + candidate.x;
-      const cy = item.rect.top + candidate.y;
-      let dotHits = 0;
-      for (const dot of dots) {
-        const dx = cx - dot.x;
-        const dy = cy - dot.y;
-        if (dx * dx + dy * dy < reach * reach) dotHits += 1;
-      }
-      let bubbleHits = 0;
-      for (const other of occupied) if (overlaps(box, other, 2)) bubbleHits += 1;
-      const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, item.bw / 2, stage, world.wallGrid, MAP.w));
-
-      /* The overlap is what forced the move, so clear it first; then stay off
-         the pins' exact spots and the hand-drawn walls. */
-      const key = [bubbleHits, dotHits, wallScore, order];
-      if (!bestKey || lexLess(key, bestKey)) {
-        bestKey = key;
-        choice = { angle: candidate.angle, scale: candidate.scale, box };
-      }
-    }
-
-    if (!choice) {
-      const point = spotPoint({ angle: 0, scale: 1 }, item.w, item.h, item.bw, item.bh);
-      choice = {
-        angle: 0,
-        scale: 1,
-        box: bubbleRect(item.rect, point.x, point.y, item.bw, item.bh),
-      };
-    }
+    const choice = chooseBubbleSpot({
+      rect: item.rect,
+      w: item.w,
+      h: item.h,
+      bw: item.bw,
+      bh: item.bh,
+      view,
+      dots,
+      occupied,
+      stage,
+      wallGrid: world.wallGrid,
+      mapWidth: MAP.w,
+    });
 
     const spot = { angle: choice.angle, scale: choice.scale, order: nextOrder };
     nextOrder += 1;
