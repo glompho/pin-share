@@ -882,7 +882,8 @@ dialog::backdrop {
   /* Share-card controls keep their compact look with a 44px tap area. */
   .share-tab,
   .share-notes__opt,
-  .share-go-btn {
+  .share-go-btn,
+  .share-copy-btn {
     position: relative;
   }
   .share-tab::before {
@@ -895,7 +896,8 @@ dialog::backdrop {
     position: absolute;
     inset: -8px -3px;
   }
-  .share-go-btn::before {
+  .share-go-btn::before,
+  .share-copy-btn::before {
     content: "";
     position: absolute;
     inset: -4px -3px;

@@ -20,7 +20,7 @@ import { buildPoster, posterFileName } from './poster.mjs';
  * @param {string} filename
  * @returns {void}
  */
-function downloadBlob(blob, filename) {
+export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

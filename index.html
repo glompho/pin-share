@@ -1636,6 +1636,10 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #fff;
+  cursor: pointer;
+}
+.share-link-preview__qr:hover {
+  border-color: var(--ink);
 }
 .share-link-preview__qr svg {
   display: block;
@@ -1648,8 +1652,14 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   flex-direction: column;
   gap: 6px;
 }
+.share-actions__row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
 
 .share-go-btn {
+  flex: 1;
   height: 38px;
   padding: 0 12px;
   border: 1px solid var(--accent-deep);
@@ -1661,6 +1671,31 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 }
 .share-go-btn:hover {
   background: var(--accent-deep);
+}
+
+.share-copy-btn {
+  flex: none;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.share-copy-btn:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.share-copy-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background: var(--surface);
 }
 
 .share-card__status {
@@ -2716,7 +2751,8 @@ dialog::backdrop {
   /* Share-card controls keep their compact look with a 44px tap area. */
   .share-tab,
   .share-notes__opt,
-  .share-go-btn {
+  .share-go-btn,
+  .share-copy-btn {
     position: relative;
   }
   .share-tab::before {
@@ -2729,7 +2765,8 @@ dialog::backdrop {
     position: absolute;
     inset: -8px -3px;
   }
-  .share-go-btn::before {
+  .share-go-btn::before,
+  .share-copy-btn::before {
     content: "";
     position: absolute;
     inset: -4px -3px;
@@ -3046,13 +3083,16 @@ dialog::backdrop {
       </div>
       <div class="share-link-preview" id="shareLinkPreview" hidden>
         <p class="share-link-preview__url" id="shareLinkText"></p>
-        <div class="share-link-preview__qr" id="shareLinkQr"></div>
+        <button type="button" class="share-link-preview__qr" id="shareLinkQr" aria-label="Download QR code" title="Download QR code"></button>
       </div>
     </div>
     <p class="share-preview__size" id="shareFileSize" aria-live="polite"></p>
 
     <div class="share-actions">
-      <button type="button" class="share-go-btn" id="shareGoBtn">Share PNG</button>
+      <div class="share-actions__row">
+        <button type="button" class="share-go-btn" id="shareGoBtn">Share PNG</button>
+        <button type="button" class="share-copy-btn" id="shareCopyBtn" hidden>Copy link</button>
+      </div>
       <p class="share-card__status" id="shareCardStatus" role="status" aria-live="polite"></p>
     </div>
   </div>
@@ -3617,6 +3657,7 @@ dialog::backdrop {
     shareLinkQr: $("shareLinkQr"),
     shareFileSize: $("shareFileSize"),
     shareGoBtn: $("shareGoBtn"),
+    shareCopyBtn: $("shareCopyBtn"),
     importBtn: $("importBtn"),
     exportAllBtn: $("exportAllBtn"),
     importFile: $("importFile"),
@@ -4061,7 +4102,8 @@ ${boardHash(entry.pins, 0)}`;
   var toastTimer = 0;
   var toastUndo = null;
   function toastHost() {
-    return document.querySelector("dialog[open]") || document.body;
+    const open = document.querySelectorAll("dialog[open]");
+    return open[open.length - 1] || document.body;
   }
   function placeToast() {
     const host = toastHost();
@@ -7326,6 +7368,8 @@ ${qrMarkup}
     shareBusy = on;
     els.shareCard.setAttribute("aria-busy", String(on));
     els.shareGoBtn.disabled = on;
+    els.shareCopyBtn.disabled = on;
+    els.shareLinkQr.disabled = on;
     els.shareCircuitsAll.disabled = on;
     for (const button of els.shareCard.querySelectorAll("[data-share-tab], [data-share-notes], [data-share-circuit]")) {
       if (button instanceof HTMLButtonElement) button.disabled = on;
@@ -7469,6 +7513,7 @@ ${qrMarkup}
     }
     els.shareCardHint.textContent = shareHintText();
     els.shareGoBtn.textContent = shareFormat === "link" ? "Share link" : shareFormat === "svg" ? "Share SVG" : "Share PNG";
+    els.shareCopyBtn.hidden = shareFormat !== "link";
     const isImage = shareFormat !== "link";
     els.sharePreviewImage.hidden = !isImage;
     els.shareLinkPreview.hidden = isImage;
@@ -7486,11 +7531,12 @@ ${qrMarkup}
       els.sharePreviewImg.alt = "";
       const link = shareLinkFor(shareEntry, shareWithNotes);
       els.shareLinkText.textContent = link;
-      const qr = qrSvg(link, {
-        label: `QR code for ${shareEntry.name} with${shareWithNotes ? "" : "out"} notes`
-      });
+      const qrLabel = `QR code for ${shareEntry.name} with${shareWithNotes ? "" : "out"} notes`;
+      const qr = qrSvg(link, { label: qrLabel });
       els.shareLinkQr.innerHTML = qr;
       els.shareLinkQr.hidden = !qr;
+      els.shareLinkQr.setAttribute("aria-label", `Download ${qrLabel}`);
+      els.shareLinkQr.title = `Download ${qrLabel}`;
       const long = linkIsLong(link);
       els.shareFileSize.classList.toggle("is-warning", long);
       els.shareFileSize.textContent = linkLengthNotice(link);
@@ -7547,6 +7593,30 @@ ${qrMarkup}
     if (els.shareCard.open) return;
     clearSharePreviews();
     shareEntry = null;
+  }
+  async function copyShareLink() {
+    if (shareBusy || !shareEntry) return;
+    const url = shareLinkFor(shareEntry, shareWithNotes);
+    const ok = await copyText(url);
+    if (!ok) {
+      els.shareCardStatus.textContent = "Couldn\u2019t copy the link \u2014 select the address bar.";
+      return;
+    }
+    els.shareCardStatus.textContent = "";
+    toast(linkIsLong(url) ? "Link copied \u2014 it\u2019s long, some apps may truncate it." : "Link copied.");
+  }
+  function downloadShareQr() {
+    if (shareBusy || !shareEntry) return;
+    const link = shareLinkFor(shareEntry, shareWithNotes);
+    const label = `QR code for ${shareEntry.name} with${shareWithNotes ? "" : "out"} notes`;
+    const svg = qrSvg(link, { label });
+    if (!svg) {
+      els.shareCardStatus.textContent = "Link is too long for a QR code.";
+      return;
+    }
+    const filename = posterFileName(shareEntry.name, "svg").replace(/\.svg$/, "-qr.svg");
+    downloadBlob(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), filename);
+    els.shareCardStatus.textContent = "Saved QR code.";
   }
   async function runShareOption(kind = shareFormat, withNotes = shareWithNotes) {
     if (shareBusy) return;
@@ -8750,6 +8820,10 @@ ${qrMarkup}
     els.shareGoBtn.addEventListener("click", () => {
       void runShareOption();
     });
+    els.shareCopyBtn.addEventListener("click", () => {
+      void copyShareLink();
+    });
+    els.shareLinkQr.addEventListener("click", downloadShareQr);
     els.shareCircuitsAll.addEventListener("click", includeAllShareCircuits);
     for (const button of document.querySelectorAll("[data-share-tab]")) {
       button.addEventListener("click", () => {

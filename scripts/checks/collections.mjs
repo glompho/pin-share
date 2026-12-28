@@ -190,6 +190,7 @@ export async function run(h) {
           pressed: button.getAttribute('aria-pressed'),
         })),
         go: document.getElementById('shareGoBtn').textContent.trim(),
+        copyShown: !document.getElementById('shareCopyBtn').hidden,
         hint: document.getElementById('shareCardHint').textContent,
         status: document.getElementById('shareCardStatus').textContent,
         circuitsShown: !document.getElementById('shareCircuits').hidden,
@@ -205,7 +206,7 @@ export async function run(h) {
         imageAlt: image.alt,
         imageWidth: image.naturalWidth,
         imageSrc: image.getAttribute('src') || '',
-        linkText: link.textContent,
+        linkText: document.getElementById('shareLinkText').textContent,
         linkQr: Boolean(document.querySelector('#shareLinkQr svg')),
         linkQrLabel: document.querySelector('#shareLinkQr svg')?.getAttribute('aria-label') || '',
         collectionsOpen: document.getElementById('collections').open,
@@ -226,6 +227,7 @@ export async function run(h) {
       shareCard.notes.map((note) => note.label).join('|') === 'With notes|Without notes' &&
       shareCard.notes.map((note) => note.pressed).join('|') === 'true|false' &&
       shareCard.go === 'Share PNG' &&
+      !shareCard.copyShown &&
       /Poster with the plan/.test(shareCard.hint) &&
       shareCard.imageShown &&
       !shareCard.linkShown &&
@@ -392,6 +394,7 @@ export async function run(h) {
     'choosing Link shows a preview of the link with notes',
     linkCard.tabs.map((tab) => tab.pressed).join('|') === 'false|false|true' &&
       linkCard.go === 'Share link' &&
+      linkCard.copyShown &&
       !linkCard.imageShown &&
       linkCard.linkShown &&
       /Link to this collection, with its notes/.test(linkCard.hint) &&
@@ -434,9 +437,44 @@ export async function run(h) {
     linkRestoredCard.linkText === linkCard.linkText &&
       linkRestoredCard.circuitChips.every((chip) => chip.pressed === 'true') &&
       linkRestoredCard.includeAllHidden &&
+      linkRestoredCard.copyShown &&
       linkRestoredCard.linkQr,
     JSON.stringify({ chips: linkRestoredCard.circuitChips, link: linkRestoredCard.linkText }),
   );
+  await page.evaluate(() => {
+    window.__copiedLink = null;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text) => {
+          window.__copiedLink = text;
+        },
+      },
+      configurable: true,
+    });
+  });
+  await page.click('#shareCopyBtn');
+  await page.waitForFunction(() => window.__copiedLink !== null, { timeout: 4000 });
+  const copyLinkResult = await page.evaluate(() => {
+    const toast = document.getElementById('toast');
+    return {
+      link: window.__copiedLink,
+      text: document.getElementById('toastText').textContent,
+      on: toast.classList.contains('is-on'),
+      inShareCard: toast.parentElement?.id === 'shareCard',
+    };
+  });
+  check(
+    'Copy link copies the previewed URL and confirms with a toast over the share card',
+    copyLinkResult.link === linkCard.linkText &&
+      copyLinkResult.text === 'Link copied.' &&
+      copyLinkResult.on &&
+      copyLinkResult.inShareCard,
+    JSON.stringify(copyLinkResult),
+  );
+  await page.evaluate(() => {
+    delete navigator.clipboard;
+    document.getElementById('toast').classList.remove('is-on');
+  });
   await page.click('#shareCard [data-share-notes="false"]');
   await idle();
   const linkNoNotesCard = await readShareCard();

@@ -17,7 +17,8 @@ export let toastUndo = null;
  * @returns {Element}
  */
 function toastHost() {
-  return document.querySelector('dialog[open]') || document.body;
+  const open = document.querySelectorAll('dialog[open]');
+  return open[open.length - 1] || document.body;
 }
 
 function placeToast() {

@@ -6,6 +6,8 @@ import {
   clearRemotePending,
   closeNewCollection,
   closeShareCard,
+  copyShareLink,
+  downloadShareQr,
   duplicateCollection,
   exportAll,
   fitCollectionRows,
@@ -362,6 +364,10 @@ export function bind() {
   els.shareGoBtn.addEventListener('click', () => {
     void runShareOption();
   });
+  els.shareCopyBtn.addEventListener('click', () => {
+    void copyShareLink();
+  });
+  els.shareLinkQr.addEventListener('click', downloadShareQr);
   els.shareCircuitsAll.addEventListener('click', includeAllShareCircuits);
   for (const button of document.querySelectorAll('[data-share-tab]')) {
     button.addEventListener('click', () => {

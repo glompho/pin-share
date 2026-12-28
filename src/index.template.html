@@ -309,13 +309,16 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       </div>
       <div class="share-link-preview" id="shareLinkPreview" hidden>
         <p class="share-link-preview__url" id="shareLinkText"></p>
-        <div class="share-link-preview__qr" id="shareLinkQr"></div>
+        <button type="button" class="share-link-preview__qr" id="shareLinkQr" aria-label="Download QR code" title="Download QR code"></button>
       </div>
     </div>
     <p class="share-preview__size" id="shareFileSize" aria-live="polite"></p>
 
     <div class="share-actions">
-      <button type="button" class="share-go-btn" id="shareGoBtn">Share PNG</button>
+      <div class="share-actions__row">
+        <button type="button" class="share-go-btn" id="shareGoBtn">Share PNG</button>
+        <button type="button" class="share-copy-btn" id="shareCopyBtn" hidden>Copy link</button>
+      </div>
       <p class="share-card__status" id="shareCardStatus" role="status" aria-live="polite"></p>
     </div>
   </div>

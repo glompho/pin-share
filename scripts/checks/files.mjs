@@ -110,6 +110,45 @@ export async function run(h) {
     await idle();
   };
 
+  await page.click('#shareCard [data-share-tab="link"]');
+  await idle();
+  await page.evaluate(() => {
+    window.__downloads = [];
+    window.__exportBlobs = [];
+  });
+  const qrButton = await page.evaluate(() => {
+    const qr = document.getElementById('shareLinkQr');
+    return {
+      tag: qr.tagName,
+      hidden: qr.hidden,
+      label: qr.getAttribute('aria-label') || '',
+    };
+  });
+  await page.click('#shareLinkQr');
+  await page.waitForFunction(() => document.getElementById('shareCardStatus').textContent === 'Saved QR code.', {
+    timeout: 4000,
+  });
+  const qrDownload = await page.evaluate(async () => {
+    const blob = [...window.__exportBlobs].reverse().find((candidate) => candidate.type.includes('svg'));
+    return {
+      filename: window.__downloads[window.__downloads.length - 1] || '',
+      type: blob ? blob.type : '',
+      text: blob ? await blob.text() : '',
+    };
+  });
+  check(
+    'the Link preview QR button downloads its own SVG',
+    qrButton.tag === 'BUTTON' &&
+      !qrButton.hidden &&
+      qrButton.label.includes('Download QR code') &&
+      qrDownload.filename === 'works-pins-shared-collection-qr.svg' &&
+      qrDownload.type.includes('image/svg+xml') &&
+      qrDownload.text.includes('<svg') &&
+      qrDownload.text.includes('<path') &&
+      qrDownload.text.includes('aria-label="QR code for Shared collection with notes"'),
+    JSON.stringify({ qrButton, ...qrDownload, text: `${qrDownload.text.length} chars` }),
+  );
+
   await posterAction('svg', true, 'Saved SVG.');
   const posterSvg = await page.evaluate(async () => {
     const blob = [...window.__exportBlobs].reverse().find((candidate) => candidate.type.includes('svg'));

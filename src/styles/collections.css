@@ -595,6 +595,10 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #fff;
+  cursor: pointer;
+}
+.share-link-preview__qr:hover {
+  border-color: var(--ink);
 }
 .share-link-preview__qr svg {
   display: block;
@@ -607,8 +611,14 @@
   flex-direction: column;
   gap: 6px;
 }
+.share-actions__row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
 
 .share-go-btn {
+  flex: 1;
   height: 38px;
   padding: 0 12px;
   border: 1px solid var(--accent-deep);
@@ -620,6 +630,31 @@
 }
 .share-go-btn:hover {
   background: var(--accent-deep);
+}
+
+.share-copy-btn {
+  flex: none;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.share-copy-btn:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.share-copy-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background: var(--surface);
 }
 
 .share-card__status {

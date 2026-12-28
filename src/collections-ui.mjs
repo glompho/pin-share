@@ -35,7 +35,8 @@ import {
   saveCurrentCollection,
   writeStore,
 } from './persistence.mjs';
-import { exportPoster, posterPreview } from './poster-ui.mjs';
+import { posterFileName } from './poster.mjs';
+import { downloadBlob, exportPoster, posterPreview } from './poster-ui.mjs';
 import { qrSvg } from './qr.mjs';
 import {
   centreOn,
@@ -333,6 +334,8 @@ function setShareCardBusy(on) {
   shareBusy = on;
   els.shareCard.setAttribute('aria-busy', String(on));
   els.shareGoBtn.disabled = on;
+  els.shareCopyBtn.disabled = on;
+  els.shareLinkQr.disabled = on;
   els.shareCircuitsAll.disabled = on;
   for (const button of els.shareCard.querySelectorAll('[data-share-tab], [data-share-notes], [data-share-circuit]')) {
     if (button instanceof HTMLButtonElement) button.disabled = on;
@@ -532,6 +535,7 @@ function renderShareCard() {
   els.shareCardHint.textContent = shareHintText();
   els.shareGoBtn.textContent =
     shareFormat === 'link' ? 'Share link' : shareFormat === 'svg' ? 'Share SVG' : 'Share PNG';
+  els.shareCopyBtn.hidden = shareFormat !== 'link';
   const isImage = shareFormat !== 'link';
   els.sharePreviewImage.hidden = !isImage;
   els.shareLinkPreview.hidden = isImage;
@@ -551,11 +555,12 @@ function renderShareCard() {
     els.sharePreviewImg.alt = '';
     const link = shareLinkFor(shareEntry, shareWithNotes);
     els.shareLinkText.textContent = link;
-    const qr = qrSvg(link, {
-      label: `QR code for ${shareEntry.name} with${shareWithNotes ? '' : 'out'} notes`,
-    });
+    const qrLabel = `QR code for ${shareEntry.name} with${shareWithNotes ? '' : 'out'} notes`;
+    const qr = qrSvg(link, { label: qrLabel });
     els.shareLinkQr.innerHTML = qr;
     els.shareLinkQr.hidden = !qr;
+    els.shareLinkQr.setAttribute('aria-label', `Download ${qrLabel}`);
+    els.shareLinkQr.title = `Download ${qrLabel}`;
     const long = linkIsLong(link);
     els.shareFileSize.classList.toggle('is-warning', long);
     els.shareFileSize.textContent = linkLengthNotice(link);
@@ -621,6 +626,42 @@ export function resetShareCard() {
   if (els.shareCard.open) return;
   clearSharePreviews();
   shareEntry = null;
+}
+
+/**
+ * Copy the currently previewed link from the Link tab and confirm in a toast.
+ *
+ * @returns {Promise<void>}
+ */
+export async function copyShareLink() {
+  if (shareBusy || !shareEntry) return;
+  const url = shareLinkFor(shareEntry, shareWithNotes);
+  const ok = await copyText(url);
+  if (!ok) {
+    els.shareCardStatus.textContent = 'Couldn’t copy the link — select the address bar.';
+    return;
+  }
+  els.shareCardStatus.textContent = '';
+  toast(linkIsLong(url) ? 'Link copied — it’s long, some apps may truncate it.' : 'Link copied.');
+}
+
+/**
+ * Download the current Link tab QR code on its own as an SVG.
+ *
+ * @returns {void}
+ */
+export function downloadShareQr() {
+  if (shareBusy || !shareEntry) return;
+  const link = shareLinkFor(shareEntry, shareWithNotes);
+  const label = `QR code for ${shareEntry.name} with${shareWithNotes ? '' : 'out'} notes`;
+  const svg = qrSvg(link, { label });
+  if (!svg) {
+    els.shareCardStatus.textContent = 'Link is too long for a QR code.';
+    return;
+  }
+  const filename = posterFileName(shareEntry.name, 'svg').replace(/\.svg$/, '-qr.svg');
+  downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
+  els.shareCardStatus.textContent = 'Saved QR code.';
 }
 
 /**
