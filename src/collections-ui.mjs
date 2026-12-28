@@ -36,7 +36,7 @@ import {
   writeStore,
 } from './persistence.mjs';
 import { posterFileName } from './poster.mjs';
-import { downloadBlob, exportPoster, posterPreview } from './poster-ui.mjs';
+import { downloadBlob, exportPoster, posterPreview, printPoster } from './poster-ui.mjs';
 import { qrSvg } from './qr.mjs';
 import {
   centreOn,
@@ -335,6 +335,7 @@ function setShareCardBusy(on) {
   els.shareCard.setAttribute('aria-busy', String(on));
   els.shareGoBtn.disabled = on;
   els.shareCopyBtn.disabled = on;
+  els.sharePrintBtn.disabled = on;
   els.shareLinkQr.disabled = on;
   els.shareCircuitsAll.disabled = on;
   for (const button of els.shareCard.querySelectorAll('[data-share-tab], [data-share-notes], [data-share-circuit]')) {
@@ -662,6 +663,16 @@ export function downloadShareQr() {
   const filename = posterFileName(shareEntry.name, 'svg').replace(/\.svg$/, '-qr.svg');
   downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
   els.shareCardStatus.textContent = 'Saved QR code.';
+}
+
+/** Print the current poster selection, or open Save as PDF via the print dialog. */
+export function printShareCard() {
+  if (shareBusy || !shareEntry) return;
+  printPoster(shareEntry, {
+    withNotes: shareWithNotes,
+    link: shareLinkFor(shareEntry, shareWithNotes),
+    pins: includedPinsFor(shareEntry),
+  });
 }
 
 /**

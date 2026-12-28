@@ -78,6 +78,10 @@ body {
   display: none !important;
 }
 
+.print-sheet {
+  display: none;
+}
+
 button,
 input,
 textarea,

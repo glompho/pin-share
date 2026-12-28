@@ -4,7 +4,7 @@
  * snapshot the collection, build the pure SVG, rasterise when needed and hand
  * the file to the native share sheet or download it.
  */
-import { state, world } from './core.mjs';
+import { els, state, world } from './core.mjs';
 import { buildPoster, posterFileName } from './poster.mjs';
 
 /**
@@ -163,6 +163,26 @@ export function posterPreview(entry, { withNotes = true, link = '', pins = null 
     svgBytes: blob.size,
     pngEstimateBytes: Math.round(blob.size * 7.3),
   };
+}
+
+/**
+ * Put a ready-to-print A4 portrait poster in the hidden print sheet and open
+ * the browser print dialog, where it can also be saved as a PDF.
+ *
+ * @param {Collection} entry
+ * @param {{ withNotes?: boolean, link?: string, pins?: Pin[] | null }} [options]
+ * @returns {void}
+ */
+export function printPoster(entry, { withNotes = true, link = '', pins = null } = {}) {
+  const { poster } = posterFor(entry, withNotes, link, pins);
+  els.printSheet.innerHTML = poster.svg;
+  const previousTitle = document.title;
+  document.title = `${entry.name} — Works Pins`;
+  try {
+    window.print();
+  } finally {
+    document.title = previousTitle;
+  }
 }
 
 /**

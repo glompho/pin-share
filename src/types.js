@@ -169,6 +169,8 @@
  * @property {HTMLParagraphElement} shareFileSize
  * @property {HTMLButtonElement} shareGoBtn
  * @property {HTMLButtonElement} shareCopyBtn
+ * @property {HTMLButtonElement} sharePrintBtn
+ * @property {HTMLDivElement} printSheet
  * @property {HTMLButtonElement} importBtn
  * @property {HTMLButtonElement} exportAllBtn
  * @property {HTMLInputElement} importFile

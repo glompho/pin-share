@@ -104,6 +104,10 @@ body {
   display: none !important;
 }
 
+.print-sheet {
+  display: none;
+}
+
 button,
 input,
 textarea,
@@ -1673,7 +1677,8 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   background: var(--accent-deep);
 }
 
-.share-copy-btn {
+.share-copy-btn,
+.share-print-btn {
   flex: none;
   height: 38px;
   padding: 0 10px;
@@ -1688,11 +1693,13 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.share-copy-btn:hover {
+.share-copy-btn:hover,
+.share-print-btn:hover {
   background: var(--paper-deep);
   color: var(--ink);
 }
-.share-copy-btn:disabled {
+.share-copy-btn:disabled,
+.share-print-btn:disabled {
   opacity: 0.45;
   cursor: default;
   background: var(--surface);
@@ -2752,7 +2759,8 @@ dialog::backdrop {
   .share-tab,
   .share-notes__opt,
   .share-go-btn,
-  .share-copy-btn {
+  .share-copy-btn,
+  .share-print-btn {
     position: relative;
   }
   .share-tab::before {
@@ -2766,10 +2774,48 @@ dialog::backdrop {
     inset: -8px -3px;
   }
   .share-go-btn::before,
-  .share-copy-btn::before {
+  .share-copy-btn::before,
+  .share-print-btn::before {
     content: "";
     position: absolute;
     inset: -4px -3px;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body > *:not(.print-sheet),
+  dialog,
+  dialog::backdrop {
+    display: none !important;
+  }
+
+  .print-sheet {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 186mm;
+    height: 273mm;
+    margin: 0 auto;
+  }
+
+  .print-sheet svg {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 273mm;
   }
 }
 
@@ -3092,6 +3138,7 @@ dialog::backdrop {
       <div class="share-actions__row">
         <button type="button" class="share-go-btn" id="shareGoBtn">Share PNG</button>
         <button type="button" class="share-copy-btn" id="shareCopyBtn" hidden>Copy link</button>
+        <button type="button" class="share-print-btn" id="sharePrintBtn" title="Print the current poster or save it as a PDF">Print / PDF</button>
       </div>
       <p class="share-card__status" id="shareCardStatus" role="status" aria-live="polite"></p>
     </div>
@@ -3102,6 +3149,8 @@ dialog::backdrop {
   <span class="toast__text" id="toastText"></span>
   <button class="toast__action" id="toastAction" type="button" hidden>Undo</button>
 </div>
+
+<div class="print-sheet" id="printSheet" aria-hidden="true"></div>
 
 <noscript>
   <p style="position:fixed;inset:auto 0 0;margin:0;padding:14px;background:#1d1a15;color:#fff;text-align:center;font:13px system-ui">This page needs JavaScript to draw the plan and read the pin out of the link.</p>
@@ -3658,6 +3707,8 @@ dialog::backdrop {
     shareFileSize: $("shareFileSize"),
     shareGoBtn: $("shareGoBtn"),
     shareCopyBtn: $("shareCopyBtn"),
+    sharePrintBtn: $("sharePrintBtn"),
+    printSheet: $("printSheet"),
     importBtn: $("importBtn"),
     exportAllBtn: $("exportAllBtn"),
     importFile: $("importFile"),
@@ -7166,6 +7217,17 @@ ${qrMarkup}
       pngEstimateBytes: Math.round(blob.size * 7.3)
     };
   }
+  function printPoster(entry, { withNotes = true, link = "", pins = null } = {}) {
+    const { poster } = posterFor(entry, withNotes, link, pins);
+    els.printSheet.innerHTML = poster.svg;
+    const previousTitle = document.title;
+    document.title = `${entry.name} \u2014 Works Pins`;
+    try {
+      window.print();
+    } finally {
+      document.title = previousTitle;
+    }
+  }
   async function exportPoster(entry, { format = "png", withNotes = true, shareText = "", link = "", pins = null } = {}) {
     const { poster, input } = posterFor(entry, withNotes, link, pins);
     const label = format === "svg" ? "SVG" : "PNG";
@@ -7369,6 +7431,7 @@ ${qrMarkup}
     els.shareCard.setAttribute("aria-busy", String(on));
     els.shareGoBtn.disabled = on;
     els.shareCopyBtn.disabled = on;
+    els.sharePrintBtn.disabled = on;
     els.shareLinkQr.disabled = on;
     els.shareCircuitsAll.disabled = on;
     for (const button of els.shareCard.querySelectorAll("[data-share-tab], [data-share-notes], [data-share-circuit]")) {
@@ -7617,6 +7680,14 @@ ${qrMarkup}
     const filename = posterFileName(shareEntry.name, "svg").replace(/\.svg$/, "-qr.svg");
     downloadBlob(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), filename);
     els.shareCardStatus.textContent = "Saved QR code.";
+  }
+  function printShareCard() {
+    if (shareBusy || !shareEntry) return;
+    printPoster(shareEntry, {
+      withNotes: shareWithNotes,
+      link: shareLinkFor(shareEntry, shareWithNotes),
+      pins: includedPinsFor(shareEntry)
+    });
   }
   async function runShareOption(kind = shareFormat, withNotes = shareWithNotes) {
     if (shareBusy) return;
@@ -8824,6 +8895,7 @@ ${qrMarkup}
       void copyShareLink();
     });
     els.shareLinkQr.addEventListener("click", downloadShareQr);
+    els.sharePrintBtn.addEventListener("click", printShareCard);
     els.shareCircuitsAll.addEventListener("click", includeAllShareCircuits);
     for (const button of document.querySelectorAll("[data-share-tab]")) {
       button.addEventListener("click", () => {

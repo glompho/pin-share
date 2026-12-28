@@ -95,6 +95,8 @@ export const els = {
   shareFileSize: $('shareFileSize'),
   shareGoBtn: $('shareGoBtn'),
   shareCopyBtn: $('shareCopyBtn'),
+  sharePrintBtn: $('sharePrintBtn'),
+  printSheet: $('printSheet'),
   importBtn: $('importBtn'),
   exportAllBtn: $('exportAllBtn'),
   importFile: $('importFile'),

@@ -332,8 +332,10 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   and Include all restores them. The card remembers format, notes and circuit
   choices per collection for the current page session. Link previews its URL
   and a local QR code (notes stripped when off), with a dedicated **Copy link**
-  action and a clickable QR that downloads the code as an SVG; selecting PNG or
-  SVG generates both previews once and shows the chosen one.
+  action and a clickable QR that downloads the code as an SVG. **Print / PDF**
+  puts that poster (respecting notes and circuits) on a hidden A4 portrait
+  sheet and opens the print dialog; the print-only CSS lives in `shell.css`.
+  Selecting PNG or SVG generates both previews once and shows the chosen one.
   With notes is the poster with a footer QR; without notes is the map and pins
   only, no header/footer/sidebar. The build guard rejects a literal paint URL in
   script sources, so gradient references are assembled without one. Browser

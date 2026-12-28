@@ -149,6 +149,57 @@ export async function run(h) {
     JSON.stringify({ qrButton, ...qrDownload, text: `${qrDownload.text.length} chars` }),
   );
 
+  await page.evaluate(() => {
+    window.__printed = null;
+    Object.defineProperty(window, 'print', {
+      value: () => {
+        window.__printed = {
+          title: document.title,
+          html: document.getElementById('printSheet').innerHTML,
+        };
+      },
+      configurable: true,
+    });
+  });
+  await page.click('#sharePrintBtn');
+  const printPoster = await page.evaluate(() => {
+    const sheet = document.getElementById('printSheet');
+    return {
+      printed: window.__printed,
+      hiddenOnScreen: getComputedStyle(sheet).display === 'none',
+      titleAfter: document.title,
+    };
+  });
+  check(
+    'Print / PDF prepares the current A4 poster and opens the print dialog',
+    Boolean(printPoster.printed) &&
+      printPoster.printed.title === 'Shared collection — Works Pins' &&
+      printPoster.titleAfter === '2 pins — Works Pins' &&
+      printPoster.hiddenOnScreen &&
+      printPoster.printed.html.includes('PINNED PROBLEMS') &&
+      printPoster.printed.html.includes('SCAN TO OPEN') &&
+      printPoster.printed.html.includes('Green 7') &&
+      printPoster.printed.html.includes('Second note for the poster'),
+    JSON.stringify({
+      title: printPoster.printed?.title,
+      titleAfter: printPoster.titleAfter,
+      hiddenOnScreen: printPoster.hiddenOnScreen,
+      length: printPoster.printed?.html.length || 0,
+    }),
+  );
+  await page.emulateMediaType('print');
+  const printMedia = await page.evaluate(() => ({
+    sheet: getComputedStyle(document.getElementById('printSheet')).display,
+    map: getComputedStyle(document.querySelector('.map-area')).display,
+    dialog: getComputedStyle(document.getElementById('shareCard')).display,
+  }));
+  await page.emulateMediaType('screen');
+  check(
+    'print media shows only the poster sheet, not the app chrome',
+    printMedia.sheet === 'flex' && printMedia.map === 'none' && printMedia.dialog === 'none',
+    JSON.stringify(printMedia),
+  );
+
   await posterAction('svg', true, 'Saved SVG.');
   const posterSvg = await page.evaluate(async () => {
     const blob = [...window.__exportBlobs].reverse().find((candidate) => candidate.type.includes('svg'));
@@ -282,6 +333,20 @@ export async function run(h) {
       posterMapPng.corner.join(',') === '255,255,255,255' &&
       posterMapPng.ink > 100,
     JSON.stringify(posterMapPng),
+  );
+
+  await page.evaluate(() => {
+    window.__printed = null;
+  });
+  await page.click('#sharePrintBtn');
+  const printMapOnly = await page.evaluate(() => window.__printed?.html || '');
+  check(
+    'Print / PDF follows the current notes choice and leaves out a map-only footer',
+    printMapOnly.includes('<svg') &&
+      printMapOnly.includes('<path') &&
+      !printMapOnly.includes('PINNED PROBLEMS') &&
+      !printMapOnly.includes('SCAN TO OPEN'),
+    `${printMapOnly.length} chars`,
   );
 
   await page.evaluate(() => {

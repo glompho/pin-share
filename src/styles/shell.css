@@ -883,7 +883,8 @@ dialog::backdrop {
   .share-tab,
   .share-notes__opt,
   .share-go-btn,
-  .share-copy-btn {
+  .share-copy-btn,
+  .share-print-btn {
     position: relative;
   }
   .share-tab::before {
@@ -897,10 +898,48 @@ dialog::backdrop {
     inset: -8px -3px;
   }
   .share-go-btn::before,
-  .share-copy-btn::before {
+  .share-copy-btn::before,
+  .share-print-btn::before {
     content: "";
     position: absolute;
     inset: -4px -3px;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body > *:not(.print-sheet),
+  dialog,
+  dialog::backdrop {
+    display: none !important;
+  }
+
+  .print-sheet {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 186mm;
+    height: 273mm;
+    margin: 0 auto;
+  }
+
+  .print-sheet svg {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 273mm;
   }
 }
 

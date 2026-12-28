@@ -632,7 +632,8 @@
   background: var(--accent-deep);
 }
 
-.share-copy-btn {
+.share-copy-btn,
+.share-print-btn {
   flex: none;
   height: 38px;
   padding: 0 10px;
@@ -647,11 +648,13 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-.share-copy-btn:hover {
+.share-copy-btn:hover,
+.share-print-btn:hover {
   background: var(--paper-deep);
   color: var(--ink);
 }
-.share-copy-btn:disabled {
+.share-copy-btn:disabled,
+.share-print-btn:disabled {
   opacity: 0.45;
   cursor: default;
   background: var(--surface);

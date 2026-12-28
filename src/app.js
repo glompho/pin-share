@@ -15,6 +15,7 @@ import {
   includeAllShareCircuits,
   newCollection,
   openCollections,
+  printShareCard,
   resetShareCard,
   resetSheetEditors,
   runShareOption,
@@ -368,6 +369,7 @@ export function bind() {
     void copyShareLink();
   });
   els.shareLinkQr.addEventListener('click', downloadShareQr);
+  els.sharePrintBtn.addEventListener('click', printShareCard);
   els.shareCircuitsAll.addEventListener('click', includeAllShareCircuits);
   for (const button of document.querySelectorAll('[data-share-tab]')) {
     button.addEventListener('click', () => {
