@@ -713,8 +713,8 @@ dialog::backdrop {
     border-radius: var(--radius);
   }
   .zoom button {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-right: 1px solid var(--line);
     border-bottom: 0;
   }
@@ -825,10 +825,23 @@ dialog::backdrop {
   }
   .card__step::before,
   .card__hide::before,
-  .card__pos::before {
+  .card__pos::before,
+  .board-note__hide::before {
     content: "";
     position: absolute;
     inset: -9px;
+  }
+  .board-note__add {
+    position: relative;
+  }
+  .board-note__add::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 44px;
+    transform: translateY(-50%);
   }
   /* The toast action is a small word; give it a thumb-sized hit area without
      making the toast taller. */

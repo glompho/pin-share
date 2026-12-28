@@ -37,13 +37,47 @@ export const formatCreatedDate = (ts, now = Date.now()) => {
   );
 };
 
+/** @param {number} ts @returns {string} */
+export const formatFullDate = (ts) => {
+  if (!ts) return '';
+  return new Date(ts).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+};
+
 /** @param {Collection} entry @returns {string} */
 export const pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'}`;
+
+/**
+ * @param {string|null} id
+ * @param {unknown} value
+ * @returns {{ ok: boolean, reason?: string, entry: Collection|null, previous?: string }}
+ */
+export function renameStoredCollection(id, value) {
+  const name = String(value || '')
+    .trim()
+    .slice(0, MAX_NAME);
+  if (!name) return { ok: false, reason: 'empty', entry: null };
+  const store = readCollections();
+  const entry = id ? collectionById(store, id) : null;
+  if (!entry) return { ok: false, reason: 'missing', entry: null };
+  if (entry.name === name) return { ok: true, entry, previous: entry.name };
+  const renamed = renameInStore(store, entry.id, name);
+  if (!renamed.entry) return { ok: false, reason: 'missing', entry: null };
+  if (!writeStore(renamed.store)) return { ok: false, reason: 'write', entry: null };
+  return { ok: true, entry: renamed.entry, previous: entry.name };
+}
 
 /* Rename the collection on the board. An empty board with no collection yet
    gets one created under the typed name, so editing its title in place is the
    same as naming it in the Saved sheet. */
-/** @param {unknown} value @returns {{ ok: boolean, reason?: string, entry: Collection|null }} */
+/**
+ * @param {unknown} value
+ * @returns {{ ok: boolean, reason?: string, entry: Collection|null, previous?: string, created?: boolean }}
+ */
 export function renameCurrentCollection(value) {
   const name = String(value || '')
     .trim()
@@ -61,13 +95,11 @@ export function renameCurrentCollection(value) {
     state.pendingCollectionName = '';
     state.detached = null;
     setSaveProblem('');
-    return { ok: true, entry: added.entry };
+    return { ok: true, entry: added.entry, created: true };
   }
-  if (entry.name === name) return { ok: true, entry };
-  const renamed = renameInStore(readCollections(), entry.id, name);
-  if (!renamed.entry) return { ok: false, reason: 'missing', entry: null };
-  if (!writeStore(renamed.store)) return { ok: false, reason: 'write', entry: null };
-  return { ok: true, entry: renamed.entry };
+  const renamed = renameStoredCollection(entry.id, value);
+  if (!renamed.ok) return renamed;
+  return { ...renamed, created: false };
 }
 
 /* ---------------------------------------------------------- collections --- */

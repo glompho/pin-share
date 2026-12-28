@@ -297,6 +297,7 @@
 }
 
 .board-note__name {
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
   padding: 0;
@@ -305,12 +306,15 @@
   color: var(--ink);
   font-family: var(--font-hand);
   font-size: 23px;
-  line-height: 1;
+  line-height: 1.05;
   text-align: left;
   text-decoration: underline dotted transparent;
   text-underline-offset: 4px;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
 }
 .board-note__name:hover,
 .board-note__name:focus-visible {
@@ -349,6 +353,30 @@
   box-shadow: none;
 }
 .board-note__add svg {
+  width: 15px;
+  height: 15px;
+}
+
+.board-note__hide {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.board-note__hide:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.board-note__hide svg {
   width: 15px;
   height: 15px;
 }

@@ -45,8 +45,9 @@ it offline after the first visit.
 - **One margin note does the close work.** On a desktop the note at bottom-left changes with
   the job: with nothing selected it names the current collection, shows the date it was
   made and its pin count (or **Empty**), and offers **Drop a pin** or **Add pin**; click the
-  collection name to rename it in place. With a pin selected it shows that pin and its list;
-  while picking it carries
+  collection name to rename it in place (renames offer **Undo** in the toast), and on a
+  board with pins its chevron tucks it behind **Details**. With a pin selected it shows that
+  pin and its list; while picking it carries
   **Snap** and **Cancel**; while adding, it is the composer. Only one is shown at a
   time, and the plan stays visible behind the composer on a wash of paper.
 - **Delete** asks once, then deletes it. **Move** changes only where the pin sits, and
@@ -74,7 +75,7 @@ it offline after the first visit.
   without switching to it; where there is no share sheet it copies the link and says so in
   the sheet. The **Saved** rail button carries a share mark and is labelled “Saved collections —
   share or manage”; pressing it opens **Share & save**. Dates from another year include the
-  year.
+  year, and hovering a date shows the full date.
 - **Install and offline** — on the hosted site the page can be added to a home screen and
   opened like an app. After the first visit it opens without a connection, including a
   collection link that has never been seen before. A new version downloads quietly behind the

@@ -41,6 +41,7 @@ export const els = {
   boardNameInput: $('boardNameInput'),
   boardCreated: $('boardCreated'),
   boardAdd: $('boardAdd'),
+  boardHide: $('boardHide'),
   dropBtn: $('dropBtn'),
   addBtn: $('addBtn'),
   tidyBtn: $('tidyBtn'),

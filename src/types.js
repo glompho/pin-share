@@ -112,6 +112,7 @@
  * @property {HTMLButtonElement} boardName
  * @property {HTMLInputElement} boardNameInput
  * @property {HTMLSpanElement} boardCreated
+ * @property {HTMLButtonElement} boardHide
  * @property {HTMLButtonElement} boardAdd
  * @property {HTMLButtonElement} dropBtn
  * @property {HTMLButtonElement} addBtn

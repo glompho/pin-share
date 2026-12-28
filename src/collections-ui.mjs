@@ -17,7 +17,9 @@ import {
   addCollection,
   currentCollection,
   formatCreatedDate,
+  formatFullDate,
   pinCount,
+  renameStoredCollection,
   sameBoard,
   saveCurrentCollection,
   writeStore,
@@ -44,7 +46,6 @@ import {
   NEW_NAME,
   readCollections,
   removeFromStore,
-  renameInStore,
   restoreToStore,
 } from './store.mjs';
 export let remotePending = false;
@@ -389,9 +390,11 @@ export function renderCollections() {
     const name = document.createElement('span');
     name.className = 'collec__name';
     name.textContent = entry.name;
+    name.title = entry.name;
     const meta = document.createElement('span');
     meta.className = 'collec__meta';
     meta.textContent = `${pinCount(entry)} · ${formatCreatedDate(entry.createdAt)}`;
+    meta.title = formatFullDate(entry.createdAt);
     open.append(name, meta);
     open.addEventListener('click', () => switchCollection(entry));
 
@@ -444,24 +447,9 @@ export function renderCollections() {
  * @param {unknown} value
  */
 export function renameCollection(entry, value) {
-  const name = String(value || '')
-    .trim()
-    .slice(0, MAX_NAME);
-  if (!name) {
-    renderCollections();
-    return;
-  }
-  const renamed = renameInStore(readCollections(), entry.id, name);
-  if (!renamed.entry) {
-    renderCollections();
-    return;
-  }
-  if (!writeStore(renamed.store)) {
-    renderCollections();
-    return;
-  }
+  const renamed = renameStoredCollection(entry.id, value);
   renderCollections();
-  flashCollectionsStatus(`Renamed to “${renamed.entry.name}”.`);
+  if (renamed.ok && renamed.entry) flashCollectionsStatus(`Renamed to “${renamed.entry.name}”.`);
 }
 
 /** @param {Collection} entry */

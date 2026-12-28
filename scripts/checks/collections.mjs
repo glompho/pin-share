@@ -319,6 +319,35 @@ export async function run(h) {
       /Renamed to “Sunday project”/.test(boardRenamed.toast),
     JSON.stringify(boardRenamed),
   );
+  const renameUndoShown = await page.evaluate(() => ({
+    hidden: document.getElementById('toastAction').hidden,
+    label: document.getElementById('toastAction').textContent,
+  }));
+  check(
+    'the rename toast offers Undo',
+    !renameUndoShown.hidden && renameUndoShown.label === 'Undo',
+    JSON.stringify(renameUndoShown),
+  );
+  await page.click('#toastAction');
+  await idle();
+  const renameUndone = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const current = store.items.find((entry) => entry.id === store.current);
+    return {
+      storeName: current.name,
+      title: document.getElementById('boardName').textContent,
+      created: document.getElementById('boardCreated').textContent,
+      toast: document.getElementById('toastText').textContent,
+    };
+  });
+  check(
+    'Undo on the rename toast restores the previous collection name',
+    renameUndone.storeName === 'Project board' &&
+      renameUndone.title === 'Project board' &&
+      renameUndone.created === boardNoteMade.expected &&
+      /Renamed to “Project board”/.test(renameUndone.toast),
+    JSON.stringify(renameUndone),
+  );
 
   await page.click('#savedBtn');
   await page.waitForSelector('#collections[open]');
@@ -518,8 +547,15 @@ export async function run(h) {
     const store = JSON.parse(localStorage.getItem(key) || 'null');
     for (const entry of store.items) entry.createdAt = when;
     localStorage.setItem(key, JSON.stringify(store));
+    const full = new Date(when).toLocaleDateString('en-GB', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
     return {
       label: new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+      full,
     };
   });
   await page.evaluate(() => {
@@ -531,11 +567,20 @@ export async function run(h) {
     await page.waitForSelector('#collections[open]');
     await idle();
   }
-  const oldBoardMeta = await page.evaluate(() => document.getElementById('boardCreated').textContent);
-  const oldRowMeta = await page.evaluate(() => document.querySelector('.collec.is-current .collec__meta').textContent);
+  const oldBoard = await page.evaluate(() => {
+    const meta = document.getElementById('boardCreated');
+    return { text: meta.textContent, title: meta.title };
+  });
+  const oldRow = await page.evaluate(() => {
+    const meta = document.querySelector('.collec.is-current .collec__meta');
+    return { text: meta.textContent, title: meta.title };
+  });
   check(
     'dates from another year show the year on the board card and in Saved',
-    oldBoardMeta.includes(oldDate.label) && oldRowMeta.includes(oldDate.label),
-    JSON.stringify({ oldBoardMeta, oldRowMeta, label: oldDate.label }),
+    oldBoard.text.includes(oldDate.label) &&
+      oldRow.text.includes(oldDate.label) &&
+      oldBoard.title.includes(oldDate.full) &&
+      oldRow.title.includes(oldDate.full),
+    JSON.stringify({ oldBoard, oldRow, label: oldDate.label, full: oldDate.full }),
   );
 }

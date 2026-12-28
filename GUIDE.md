@@ -151,7 +151,10 @@ in the bottom-left (the old centered `.plan-hint` was removed intentionally).
 Its title is a button that renames the current collection in place (naming a
 fresh board creates its collection), and it shows the collection's creation
 date from the store plus its saved pin count or **Empty**. Rename fields share
-`wireInlineRename` from `src/inline-rename.mjs`.
+`wireInlineRename` from `src/inline-rename.mjs`. On a board with pins
+`#boardHide` tucks the note away through `setDetails(false)`; an empty board
+keeps the note because **Drop a pin** is the only way to start. Panel
+visibility is centralised in `panelStates()` in `src/runtime.mjs`.
 
 ### Collections and storage
 

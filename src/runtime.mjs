@@ -1,7 +1,14 @@
 import { colourFor } from './board.mjs';
 import { cap, clamp, els, lookFor, mobileQuery, nearestArea, reduceMotion, state, writeHash } from './core.mjs';
 import { toast } from './feedback.mjs';
-import { boardTitle, currentCollection, formatCreatedDate, pinCount, saveCurrentCollection } from './persistence.mjs';
+import {
+  boardTitle,
+  currentCollection,
+  formatCreatedDate,
+  formatFullDate,
+  pinCount,
+  saveCurrentCollection,
+} from './persistence.mjs';
 import { MAP } from './plan-data.mjs';
 
 /**
@@ -307,23 +314,32 @@ export function zoomFromCentre(factor) {
   animateTransform();
 }
 
+/* Which of the three annotation panels owns the margin note. One is shown at
+   a time: the pin card, the collection note, or picking/composing; the Details
+   button brings back whichever card state.details collapsed. */
+export function panelStates() {
+  const hasPins = state.pins.length > 0;
+  const hasSelection = hasPins && state.selected !== null;
+  const busy = state.picking || state.composing;
+  return {
+    hasPins,
+    hasSelection,
+    busy,
+    card: hasSelection && state.details && !busy,
+    cardShow: !busy && !state.details && (hasSelection || hasPins),
+    boardNote: !busy && !hasSelection && (!hasPins || state.details),
+  };
+}
+
 export function render() {
   /* Any redraw changes what the menu was opened over: close it first. */
   if (!els.cardMenu.hidden) closeCardMenu();
   hooks.renderMarkers?.();
   renderCard();
-  const hasPins = state.pins.length > 0;
-  const hasSelection = hasPins && state.selected !== null;
-  /* One annotation note at a time: details, picking, composing, or — when
-     nothing is selected — the current board and its add button. */
-  const busy = state.picking || state.composing;
-  els.card.hidden = !hasSelection || !state.details || busy;
-  /* One of the two is always there while a pin is selected: the card, or the
-     icon that brings it back. With nothing selected the same collapse choice
-     hides the collection note behind Details, except on an empty board where
-     its Drop a pin button is the only way forward. */
-  els.cardShow.hidden = busy || state.details || (!hasSelection && !hasPins);
-  els.boardNote.hidden = hasSelection || busy || (hasPins && !state.details);
+  const { hasPins, hasSelection, busy, card, cardShow, boardNote } = panelStates();
+  els.card.hidden = !card;
+  els.cardShow.hidden = !cardShow;
+  els.boardNote.hidden = !boardNote;
   const showCollection = !hasSelection;
   const showLabel = showCollection ? 'Show collection details' : 'Show pin details';
   els.cardShow.setAttribute('aria-label', showLabel);
@@ -335,6 +351,7 @@ export function render() {
   els.cardHide.title = 'Hide pin details';
   els.dropBtn.hidden = hasPins;
   els.boardAdd.hidden = !hasPins;
+  els.boardHide.hidden = !hasPins;
   els.addBtn.hidden = !hasPins;
   syncTidy();
   const canStep = hasSelection && state.pins.length > 1;
@@ -387,10 +404,12 @@ export function renderBoardNote() {
   const title = boardTitle();
   els.boardName.textContent = title;
   els.boardName.setAttribute('aria-label', `Rename collection: ${title}`);
+  els.boardName.title = `Rename collection: ${title}`;
   const current = currentCollection();
   els.boardCreated.textContent = current
     ? `Made ${formatCreatedDate(current.createdAt)} · ${current.pins.length ? pinCount(current) : 'Empty'}`
     : '';
+  els.boardCreated.title = current ? `Made ${formatFullDate(current.createdAt)}` : '';
   els.boardCreated.hidden = !current;
 }
 

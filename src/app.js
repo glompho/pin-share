@@ -60,7 +60,7 @@ import {
   scheduleBubbles,
   tidyMarkers,
 } from './markers.mjs';
-import { renameCurrentCollection } from './persistence.mjs';
+import { renameCurrentCollection, renameStoredCollection } from './persistence.mjs';
 import {
   apply,
   applyPinMode,
@@ -377,6 +377,7 @@ export function bind() {
     setDetails(false);
   });
   els.cardShow.addEventListener('click', () => setDetails(true));
+  els.boardHide.addEventListener('click', () => setDetails(false));
 
   const boardRename = wireInlineRename(els.boardNameInput, {
     onCommit: (value, reason) => {
@@ -385,7 +386,22 @@ export function bind() {
       els.boardName.hidden = false;
       const result = renameCurrentCollection(value);
       if (result.ok && result.entry && result.entry.name !== previous) {
-        toast(`Renamed to “${result.entry.name}”.`);
+        const renamed = result.entry;
+        const canUndo = !result.created && Boolean(result.previous);
+        toast(
+          `Renamed to “${renamed.name}”.`,
+          canUndo
+            ? {
+                label: 'Undo',
+                run: () => {
+                  const back = renameStoredCollection(renamed.id, result.previous);
+                  if (!back.ok || !back.entry) return;
+                  render();
+                  toast(`Renamed to “${back.entry.name}”.`);
+                },
+              }
+            : null,
+        );
       }
       render();
       if (reason === 'enter') els.boardName.focus({ preventScroll: true });

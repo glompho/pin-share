@@ -109,6 +109,17 @@ export async function run(h) {
     zoomPosition.bottom < zoomPosition.cardTop,
     JSON.stringify(zoomPosition),
   );
+  const zoomTargets = await page.evaluate(() =>
+    [...document.querySelectorAll('.zoom button')].map((button) => {
+      const rect = button.getBoundingClientRect();
+      return { w: Math.round(rect.width), h: Math.round(rect.height) };
+    }),
+  );
+  check(
+    'mobile → zoom buttons reach 44px touch targets',
+    zoomTargets.length === 3 && zoomTargets.every((target) => target.w >= 44 && target.h >= 44),
+    JSON.stringify(zoomTargets),
+  );
 
   await page.click('#addBtn');
   await idle();
@@ -1192,15 +1203,24 @@ export async function run(h) {
   await idle();
   const boardTitleHit = await page.evaluate(() => {
     const rect = document.getElementById('boardName').getBoundingClientRect();
+    const drop = document.getElementById('dropBtn');
+    const dropRect = drop.getBoundingClientRect();
+    const dropHit = getComputedStyle(drop, '::before');
     return {
       noteShown: !document.getElementById('boardNote').hidden,
       w: Math.round(rect.width),
       h: Math.round(rect.height),
+      dropW: Math.round(dropRect.width),
+      dropH: Math.round(parseFloat(dropHit.height) || 0),
     };
   });
   check(
-    'mobile → the collection title has a thumb-sized tap target',
-    boardTitleHit.noteShown && boardTitleHit.w >= 44 && boardTitleHit.h >= 44,
+    'mobile → the collection title and Drop a pin have thumb-sized tap targets',
+    boardTitleHit.noteShown &&
+      boardTitleHit.w >= 44 &&
+      boardTitleHit.h >= 44 &&
+      boardTitleHit.dropW >= 44 &&
+      boardTitleHit.dropH >= 44,
     JSON.stringify(boardTitleHit),
   );
 }

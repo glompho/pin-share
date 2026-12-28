@@ -192,6 +192,38 @@ export async function run(h) {
     letGo.note && /^Shared collection/.test(letGo.noteName) && /Made .* · 2 pins/.test(letGo.noteMeta) && letGo.noteAdd,
     JSON.stringify(letGo),
   );
+  const boardHideShown = await page.evaluate(() => !document.getElementById('boardHide').hidden);
+  await page.click('#boardHide');
+  await idle();
+  const noteTucked = await page.evaluate(() => ({
+    note: document.getElementById('boardNote').hidden,
+    card: document.getElementById('card').hidden,
+    show: !document.getElementById('cardShow').hidden,
+    label: document.getElementById('cardShow').getAttribute('aria-label'),
+    focus: document.activeElement.id,
+  }));
+  check(
+    'the collection card can be tucked away from its own chevron',
+    boardHideShown &&
+      noteTucked.note &&
+      noteTucked.card &&
+      noteTucked.show &&
+      noteTucked.label === 'Show collection details' &&
+      noteTucked.focus === 'cardShow',
+    JSON.stringify({ boardHideShown, noteTucked }),
+  );
+  await page.click('#cardShow');
+  await idle();
+  const noteReturned = await page.evaluate(() => ({
+    note: !document.getElementById('boardNote').hidden,
+    show: document.getElementById('cardShow').hidden,
+    hide: !document.getElementById('boardHide').hidden,
+  }));
+  check(
+    'Details brings the collection card back after its chevron tucked it away',
+    noteReturned.note && noteReturned.show && noteReturned.hide,
+    JSON.stringify(noteReturned),
+  );
 
   /* The collapse choice also covers the collection note: with the card tucked
      away, letting the pin go leaves Details in the note's place. */
@@ -269,10 +301,11 @@ export async function run(h) {
   const freshNote = await page.evaluate(() => ({
     name: document.getElementById('boardName').textContent,
     createdHidden: document.getElementById('boardCreated').hidden,
+    hideCollapse: document.getElementById('boardHide').hidden,
   }));
   check(
-    'a brand new board has no date until it is named',
-    freshNote.name === 'New collection' && freshNote.createdHidden,
+    'a brand new board has no date or collapse control until it is named',
+    freshNote.name === 'New collection' && freshNote.createdHidden && freshNote.hideCollapse,
     JSON.stringify(freshNote),
   );
   await page.click('#boardName');

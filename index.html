@@ -443,6 +443,7 @@ button:not(.pin):not(:disabled):active {
 }
 
 .board-note__name {
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
   padding: 0;
@@ -451,12 +452,15 @@ button:not(.pin):not(:disabled):active {
   color: var(--ink);
   font-family: var(--font-hand);
   font-size: 23px;
-  line-height: 1;
+  line-height: 1.05;
   text-align: left;
   text-decoration: underline dotted transparent;
   text-underline-offset: 4px;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
 }
 .board-note__name:hover,
 .board-note__name:focus-visible {
@@ -495,6 +499,30 @@ button:not(.pin):not(:disabled):active {
   box-shadow: none;
 }
 .board-note__add svg {
+  width: 15px;
+  height: 15px;
+}
+
+.board-note__hide {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.board-note__hide:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.board-note__hide svg {
   width: 15px;
   height: 15px;
 }
@@ -2198,8 +2226,8 @@ dialog::backdrop {
     border-radius: var(--radius);
   }
   .zoom button {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-right: 1px solid var(--line);
     border-bottom: 0;
   }
@@ -2310,10 +2338,23 @@ dialog::backdrop {
   }
   .card__step::before,
   .card__hide::before,
-  .card__pos::before {
+  .card__pos::before,
+  .board-note__hide::before {
     content: "";
     position: absolute;
     inset: -9px;
+  }
+  .board-note__add {
+    position: relative;
+  }
+  .board-note__add::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 44px;
+    transform: translateY(-50%);
   }
   /* The toast action is a small word; give it a thumb-sized hit area without
      making the toast taller. */
@@ -2461,6 +2502,9 @@ dialog::backdrop {
     <button class="btn btn--primary board-note__add" id="boardAdd" type="button" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       Add pin
+    </button>
+    <button class="board-note__hide" id="boardHide" type="button" aria-label="Hide collection details" title="Hide collection details" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
   </aside>
 
@@ -3029,6 +3073,7 @@ dialog::backdrop {
     boardNameInput: $("boardNameInput"),
     boardCreated: $("boardCreated"),
     boardAdd: $("boardAdd"),
+    boardHide: $("boardHide"),
     dropBtn: $("dropBtn"),
     addBtn: $("addBtn"),
     tidyBtn: $("tidyBtn"),
@@ -3664,7 +3709,28 @@ ${boardHash(entry.pins, 0)}`;
       sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }
     );
   };
+  var formatFullDate = (ts) => {
+    if (!ts) return "";
+    return new Date(ts).toLocaleDateString("en-GB", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+  };
   var pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? "pin" : "pins"}`;
+  function renameStoredCollection(id, value) {
+    const name = String(value || "").trim().slice(0, MAX_NAME);
+    if (!name) return { ok: false, reason: "empty", entry: null };
+    const store = readCollections();
+    const entry = id ? collectionById(store, id) : null;
+    if (!entry) return { ok: false, reason: "missing", entry: null };
+    if (entry.name === name) return { ok: true, entry, previous: entry.name };
+    const renamed = renameInStore(store, entry.id, name);
+    if (!renamed.entry) return { ok: false, reason: "missing", entry: null };
+    if (!writeStore(renamed.store)) return { ok: false, reason: "write", entry: null };
+    return { ok: true, entry: renamed.entry, previous: entry.name };
+  }
   function renameCurrentCollection(value) {
     const name = String(value || "").trim().slice(0, MAX_NAME);
     if (!name) return { ok: false, reason: "empty", entry: null };
@@ -3680,13 +3746,11 @@ ${boardHash(entry.pins, 0)}`;
       state.pendingCollectionName = "";
       state.detached = null;
       setSaveProblem("");
-      return { ok: true, entry: added.entry };
+      return { ok: true, entry: added.entry, created: true };
     }
-    if (entry.name === name) return { ok: true, entry };
-    const renamed = renameInStore(readCollections(), entry.id, name);
-    if (!renamed.entry) return { ok: false, reason: "missing", entry: null };
-    if (!writeStore(renamed.store)) return { ok: false, reason: "write", entry: null };
-    return { ok: true, entry: renamed.entry };
+    const renamed = renameStoredCollection(entry.id, value);
+    if (!renamed.ok) return renamed;
+    return { ...renamed, created: false };
   }
   function currentCollection(store = readCollections()) {
     return state.collectionId ? collectionById(store, state.collectionId) : null;
@@ -3947,16 +4011,27 @@ ${boardHash(entry.pins, 0)}`;
     clampPan();
     animateTransform();
   }
+  function panelStates() {
+    const hasPins = state.pins.length > 0;
+    const hasSelection = hasPins && state.selected !== null;
+    const busy = state.picking || state.composing;
+    return {
+      hasPins,
+      hasSelection,
+      busy,
+      card: hasSelection && state.details && !busy,
+      cardShow: !busy && !state.details && (hasSelection || hasPins),
+      boardNote: !busy && !hasSelection && (!hasPins || state.details)
+    };
+  }
   function render() {
     if (!els.cardMenu.hidden) closeCardMenu();
     hooks.renderMarkers?.();
     renderCard();
-    const hasPins = state.pins.length > 0;
-    const hasSelection = hasPins && state.selected !== null;
-    const busy = state.picking || state.composing;
-    els.card.hidden = !hasSelection || !state.details || busy;
-    els.cardShow.hidden = busy || state.details || !hasSelection && !hasPins;
-    els.boardNote.hidden = hasSelection || busy || hasPins && !state.details;
+    const { hasPins, hasSelection, busy, card, cardShow, boardNote } = panelStates();
+    els.card.hidden = !card;
+    els.cardShow.hidden = !cardShow;
+    els.boardNote.hidden = !boardNote;
     const showCollection = !hasSelection;
     const showLabel = showCollection ? "Show collection details" : "Show pin details";
     els.cardShow.setAttribute("aria-label", showLabel);
@@ -3967,6 +4042,7 @@ ${boardHash(entry.pins, 0)}`;
     els.cardHide.title = "Hide pin details";
     els.dropBtn.hidden = hasPins;
     els.boardAdd.hidden = !hasPins;
+    els.boardHide.hidden = !hasPins;
     els.addBtn.hidden = !hasPins;
     syncTidy();
     const canStep = hasSelection && state.pins.length > 1;
@@ -4013,8 +4089,10 @@ ${boardHash(entry.pins, 0)}`;
     const title = boardTitle();
     els.boardName.textContent = title;
     els.boardName.setAttribute("aria-label", `Rename collection: ${title}`);
+    els.boardName.title = `Rename collection: ${title}`;
     const current = currentCollection();
     els.boardCreated.textContent = current ? `Made ${formatCreatedDate(current.createdAt)} \xB7 ${current.pins.length ? pinCount(current) : "Empty"}` : "";
+    els.boardCreated.title = current ? `Made ${formatFullDate(current.createdAt)}` : "";
     els.boardCreated.hidden = !current;
   }
   function renderCard() {
@@ -4645,9 +4723,11 @@ ${boardHash(entry.pins, 0)}`;
       const name = document.createElement("span");
       name.className = "collec__name";
       name.textContent = entry.name;
+      name.title = entry.name;
       const meta = document.createElement("span");
       meta.className = "collec__meta";
       meta.textContent = `${pinCount(entry)} \xB7 ${formatCreatedDate(entry.createdAt)}`;
+      meta.title = formatFullDate(entry.createdAt);
       open.append(name, meta);
       open.addEventListener("click", () => switchCollection(entry));
       item.append(open);
@@ -4688,22 +4768,9 @@ ${boardHash(entry.pins, 0)}`;
     renderBoardNote();
   }
   function renameCollection(entry, value) {
-    const name = String(value || "").trim().slice(0, MAX_NAME);
-    if (!name) {
-      renderCollections();
-      return;
-    }
-    const renamed = renameInStore(readCollections(), entry.id, name);
-    if (!renamed.entry) {
-      renderCollections();
-      return;
-    }
-    if (!writeStore(renamed.store)) {
-      renderCollections();
-      return;
-    }
+    const renamed = renameStoredCollection(entry.id, value);
     renderCollections();
-    flashCollectionsStatus(`Renamed to \u201C${renamed.entry.name}\u201D.`);
+    if (renamed.ok && renamed.entry) flashCollectionsStatus(`Renamed to \u201C${renamed.entry.name}\u201D.`);
   }
   function requestDeleteCollection(entry) {
     if (deleteArmedId !== entry.id) {
@@ -5760,6 +5827,7 @@ ${boardHash(entry.pins, 0)}`;
       setDetails(false);
     });
     els.cardShow.addEventListener("click", () => setDetails(true));
+    els.boardHide.addEventListener("click", () => setDetails(false));
     const boardRename = wireInlineRename(els.boardNameInput, {
       onCommit: (value, reason) => {
         const previous = els.boardName.textContent || "";
@@ -5767,7 +5835,20 @@ ${boardHash(entry.pins, 0)}`;
         els.boardName.hidden = false;
         const result = renameCurrentCollection(value);
         if (result.ok && result.entry && result.entry.name !== previous) {
-          toast(`Renamed to \u201C${result.entry.name}\u201D.`);
+          const renamed = result.entry;
+          const canUndo = !result.created && Boolean(result.previous);
+          toast(
+            `Renamed to \u201C${renamed.name}\u201D.`,
+            canUndo ? {
+              label: "Undo",
+              run: () => {
+                const back = renameStoredCollection(renamed.id, result.previous);
+                if (!back.ok || !back.entry) return;
+                render();
+                toast(`Renamed to \u201C${back.entry.name}\u201D.`);
+              }
+            } : null
+          );
         }
         render();
         if (reason === "enter") els.boardName.focus({ preventScroll: true });
