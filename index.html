@@ -2065,9 +2065,9 @@ dialog::backdrop {
   }
 
   .map-tools {
+    left: calc(12px + env(safe-area-inset-left));
     right: calc(12px + env(safe-area-inset-right));
     bottom: calc(var(--chrome-h) + 22px + env(safe-area-inset-bottom));
-    max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
@@ -2124,9 +2124,12 @@ dialog::backdrop {
     line-height: 1.35;
   }
 
-  /* Put away, the card leaves Details as an icon in the tools row; if the row
-     runs out of room it wraps like the rest of the tools. */
+  /* Put away, the card leaves Details anchored to the left edge of the tools
+     row, with the rest of the tools kept on the right; if the row runs out of
+     room it wraps like the rest of the tools. */
   .map-tool.card-show {
+    order: -1;
+    margin-right: auto;
     position: relative;
     left: auto;
     bottom: auto;

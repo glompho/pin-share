@@ -311,7 +311,9 @@ export async function run(h) {
       inTools: Boolean(show.closest('.map-tools')),
       position: getComputedStyle(show).position,
       sameLine: Math.abs(rect.top - saved.top) <= 1 && Math.abs(rect.height - saved.height) <= 1,
-      right: Math.round(rect.right),
+      left: Math.round(rect.left),
+      toolsLeft: Math.round(tools.left),
+      savedRight: Math.round(saved.right),
       toolsRight: Math.round(tools.right),
       vw: window.innerWidth,
       size: { w: Math.round(rect.width), h: Math.round(rect.height) },
@@ -321,14 +323,16 @@ export async function run(h) {
     };
   });
   check(
-    'mobile → the tucked card leaves a Details icon at the right of the tools row',
+    'mobile → the tucked card leaves Details at the left of the tools row, others right',
     detailsTool.visible &&
       !detailsTool.labelShown &&
       detailsTool.inTools &&
       detailsTool.position === 'relative' &&
       detailsTool.sameLine &&
-      detailsTool.right === detailsTool.toolsRight &&
-      detailsTool.right <= detailsTool.vw &&
+      detailsTool.left === detailsTool.toolsLeft &&
+      detailsTool.savedRight === detailsTool.toolsRight &&
+      detailsTool.left >= 0 &&
+      detailsTool.toolsRight <= detailsTool.vw &&
       detailsTool.size.w === 38 &&
       detailsTool.size.h === 38,
     JSON.stringify(detailsTool),
@@ -409,7 +413,7 @@ export async function run(h) {
     const rect = document.querySelector('.map-tools').getBoundingClientRect();
     const rows = new Set(
       [...document.querySelectorAll('.map-tools > *')]
-        .filter((el) => !el.hidden && getComputedStyle(el).position === 'static')
+        .filter((el) => !el.hidden && !['absolute', 'fixed'].includes(getComputedStyle(el).position))
         .map((el) => Math.round(el.getBoundingClientRect().top)),
     );
     const chip = document.getElementById('cardShow');
@@ -434,9 +438,11 @@ export async function run(h) {
       vw: window.innerWidth,
       targets,
       chip: {
+        left: Math.round(chipRect.left),
         right: Math.round(chipRect.right),
         top: Math.round(chipRect.top),
         savedTop,
+        savedRight: Math.round(document.getElementById('savedBtn').getBoundingClientRect().right),
         size: Math.round(chipRect.width),
         label: getComputedStyle(span).display !== 'none',
         position: getComputedStyle(chip).position,
@@ -449,11 +455,12 @@ export async function run(h) {
     JSON.stringify(narrow),
   );
   check(
-    'mobile → the details icon shares the narrow row at the right',
+    'mobile → the details icon shares the narrow row at the left',
     narrow.chip.position === 'relative' &&
       narrow.chip.size === 36 &&
       narrow.chip.top === narrow.chip.savedTop &&
-      narrow.chip.right === narrow.right &&
+      narrow.chip.left === narrow.left &&
+      narrow.chip.savedRight === narrow.right &&
       !narrow.chip.label,
     JSON.stringify(narrow.chip),
   );
@@ -514,7 +521,7 @@ export async function run(h) {
       const ids = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'undoBtn', 'redoBtn', 'savedBtn'];
       const rows = new Set(
         [...tools.children]
-          .filter((el) => !el.hidden && getComputedStyle(el).position === 'static')
+          .filter((el) => !el.hidden && !['absolute', 'fixed'].includes(getComputedStyle(el).position))
           .map((el) => Math.round(el.getBoundingClientRect().top)),
       );
       return {

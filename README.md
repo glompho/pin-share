@@ -136,7 +136,8 @@ it offline after the first visit.
 
 On a phone the card opens whole at the bottom, the zoom buttons move to the top of the
 screen, and the other controls share one row above it. A card that has been tucked away
-leaves its Details icon in that row, wrapping only if the row runs out of space. Toasts sit
+leaves its Details icon at the left edge of that row while the other controls stay on the
+right, wrapping only if the row runs out of space. Toasts sit
 at the top so they never cover the
 controls, and stay above open sheets; on narrow desktop windows they also move to
 the top to clear the card, and long notices wrap. The fitted plan, panels, the composer
