@@ -12,19 +12,28 @@
  * The map's own <text> labels are read here to produce the AREAS table and the
  * MAP dimensions, so the drawing is the single source of truth for area names.
  *
- * Edit `src/index.template.html` (markup), `src/styles.css` and the modules
- * under `src/`. Never hand-edit `index.html` or the cache name in `sw.js`: both
- * are generated from those sources.
+ * Edit the sources under `src/`. Never hand-edit `index.html` or the cache name
+ * in `sw.js`: both are generated from those sources.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as esbuild } from 'esbuild';
 import { readAreaLabels } from './src/svg-plan.mjs';
 
-const here = new URL('.', import.meta.url);
-const templateUrl = new URL('src/index.template.html', here);
-const STYLE_FILES = [
+const DEFAULT_ROOT = fileURLToPath(new URL('.', import.meta.url));
+
+/* The hosted shell caches these files beside index.html. */
+export const SHELL_ASSETS = [
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png',
+];
+
+export const STYLE_FILES = [
   'src/styles/tokens.css',
   'src/styles/base.css',
   'src/styles/card.css',
@@ -37,162 +46,205 @@ const STYLE_FILES = [
   'src/styles/dialogs.css',
   'src/styles/responsive.css',
 ];
-const jsUrl = new URL('src/app.js', here);
-const planDataUrl = new URL('src/plan-data.mjs', here);
-const mapUrl = new URL('src/map.svg', here);
-const outUrl = new URL('index.html', here);
-const swUrl = new URL('sw.js', here);
 
-/* The hosted shell caches these files beside index.html. */
-const SHELL_ASSETS = [
-  'manifest.webmanifest',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png',
-];
-
-const template = readFileSync(templateUrl, 'utf8');
-const css = STYLE_FILES.map((file) => readFileSync(new URL(file, here), 'utf8')).join('');
-
-let svg = readFileSync(mapUrl, 'utf8')
-  .replace(/^<\?xml[\s\S]*?\?>\s*/, '')
-  .replace(/<!DOCTYPE[\s\S]*?>\s*/, '')
-  .trim();
-
-if (!svg.startsWith('<svg')) throw new Error('map.svg did not start with an <svg> element');
-svg = svg.replace(/^<svg\b/, '<svg aria-hidden="true" focusable="false"');
-
-/* The plan is drawn in ink, and the palette decides which ink: read it from the
-   stylesheet so the drawing and the controls around it cannot drift apart.
-   Excalidraw exports the same #1e1e1e for every stroke and label. */
-const inkMatch = /--ink:\s*(#[0-9a-fA-F]{3,8})/.exec(css);
-if (!inkMatch) throw new Error('src/styles/tokens.css has no --ink token to draw the plan in');
-const MAP_INK = inkMatch[1];
-svg = svg.replace(/#1e1e1e/gi, MAP_INK);
-
-/* ------------------------------------------------------- the plan's labels --- */
-
-const plan = readAreaLabels(svg);
-if (!plan.areas.length) throw new Error('map.svg contains no area labels');
-
-const mapDims = `{ w: ${plan.w}, h: ${plan.h} }`;
-const quoteName = (name) => `'${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
-/* The generated lines are the only ones this file writes, so they take their
-   newline from the template. Git hands out CRLF on a Windows checkout, and
-   hard-coding `\n` here left the page with mixed endings, which made
-   `--check` fail on exactly the checkouts it is meant to guard. */
-const EOL = template.includes('\r\n') ? '\r\n' : '\n';
-const areaTable = [
-  '[',
-  ...plan.areas.map((area) => `    { name: ${quoteName(area.name)}, x: ${area.x}, y: ${area.y} },`),
-  '  ]',
-].join(EOL);
-
-for (const marker of ['<!--MAP-->', '<!--STYLES-->', '<!--SCRIPT-->']) {
-  if (!template.includes(marker)) throw new Error(`template is missing the ${marker} placeholder`);
-}
-
-/* The plan dimensions and area table live in a real module so the browser
-   bundle and unit tests can import them; esbuild gets the generated copy. */
 const MAP_PLACEHOLDER = '/*MAP_DIMS*/ { w: 1, h: 1 }';
 const AREAS_PLACEHOLDER = '/*AREAS_TABLE*/ []';
-const planDataSource = readFileSync(planDataUrl, 'utf8');
-for (const token of [MAP_PLACEHOLDER, AREAS_PLACEHOLDER]) {
-  if (!planDataSource.includes(token)) throw new Error(`src/plan-data.mjs is missing the ${token} placeholder`);
-}
-const generatedPlanData = planDataSource
-  .replace(MAP_PLACEHOLDER, () => mapDims)
-  .replace(AREAS_PLACEHOLDER, () => areaTable);
+const CACHE_LINE = /^const CACHE = '[^']*';$/m;
 
-const planDataPlugin = {
-  name: 'plan-data',
-  setup(pluginBuild) {
-    pluginBuild.onLoad({ filter: /[\\/]plan-data\.mjs$/ }, () => ({ contents: generatedPlanData, loader: 'js' }));
-  },
-};
-
-const bundle = await esbuild({
-  entryPoints: [fileURLToPath(jsUrl)],
-  bundle: true,
-  write: false,
-  format: 'iife',
-  platform: 'browser',
-  target: ['es2022'],
-  plugins: [planDataPlugin],
-  legalComments: 'none',
-  logLevel: 'silent',
-});
-const rawScript = bundle.outputFiles[0]?.text;
-if (!rawScript) throw new Error('esbuild produced no script output');
-if (/<\/script/i.test(rawScript)) throw new Error('the bundled script contains a closing script tag');
-const script = EOL === '\r\n' ? rawScript.replace(/\r?\n/g, '\r\n') : rawScript.replace(/\r\n/g, '\n');
-
-const html = template
-  .replace('<!--MAP-->', () => svg)
-  .replace('<!--STYLES-->', () => css)
-  .replace('<!--SCRIPT-->', () => script);
-
-const external = /<script[^>]+src=|<link[^>]+href=["'](?!data:)|@import|url\((?!["']?data:)/;
-if (external.test(html.replace(/<!--[\s\S]*?-->/g, ''))) {
-  throw new Error('the built page still references an external asset');
-}
-
-/* `node build.mjs --check` verifies the committed page matches the sources
-   without writing anything — handy as a CI or pre-commit guard. Line endings
-   are not content: a checkout may hold CRLF or LF depending on the platform
-   and Git's settings, and either is the same page. */
+/**
+ * @param {string} text
+ * @returns {string}
+ */
 const withoutEol = (text) => text.replace(/\r\n/g, '\n');
 
-/* The service worker cache is named after the shell it holds, so changing the
-   page, manifest or icons gives the next deploy a fresh cache without anyone
-   remembering to bump a version string. */
-const shellHash = createHash('sha256').update(withoutEol(html));
-for (const file of SHELL_ASSETS) {
-  shellHash.update(`\0${file}\0`);
-  shellHash.update(readFileSync(new URL(file, here)));
+/**
+ * Read and assemble the site from a project root. Pure apart from reading the
+ * project files and running esbuild; writes nothing.
+ *
+ * @param {string} [root]
+ * @returns {Promise<{
+ *   html: string,
+ *   swExpected: string,
+ *   cacheName: string,
+ *   plan: { w: number, h: number, areas: { name: string, x: number, y: number }[] },
+ *   scriptBytes: number,
+ *   cssBytes: number,
+ *   indexPath: string,
+ *   swPath: string,
+ * }>}
+ */
+export async function generateSite(root = DEFAULT_ROOT) {
+  /**
+   * @param {string} relative
+   * @returns {string}
+   */
+  const pathOf = (relative) => join(root, relative);
+  const template = readFileSync(pathOf('src/index.template.html'), 'utf8');
+  const css = STYLE_FILES.map((file) => readFileSync(pathOf(file), 'utf8')).join('');
+
+  let svg = readFileSync(pathOf('src/map.svg'), 'utf8')
+    .replace(/^<\?xml[\s\S]*?\?>\s*/, '')
+    .replace(/<!DOCTYPE[\s\S]*?>\s*/, '')
+    .trim();
+
+  if (!svg.startsWith('<svg')) throw new Error('map.svg did not start with an <svg> element');
+  svg = svg.replace(/^<svg\b/, '<svg aria-hidden="true" focusable="false"');
+
+  /* The plan is drawn in ink, and the palette decides which ink: read it from the
+     stylesheet so the drawing and the controls around it cannot drift apart.
+     Excalidraw exports the same #1e1e1e for every stroke and label. */
+  const inkMatch = /--ink:\s*(#[0-9a-fA-F]{3,8})/.exec(css);
+  if (!inkMatch) throw new Error('src/styles/tokens.css has no --ink token to draw the plan in');
+  svg = svg.replace(/#1e1e1e/gi, inkMatch[1]);
+
+  /* ------------------------------------------------------- the plan's labels --- */
+
+  const plan = readAreaLabels(svg);
+  if (!plan.areas.length) throw new Error('map.svg contains no area labels');
+
+  const mapDims = `{ w: ${plan.w}, h: ${plan.h} }`;
+  /**
+   * @param {string} name
+   * @returns {string}
+   */
+  const quoteName = (name) => `'${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+  /* The generated lines are the only ones this file writes, so they take their
+     newline from the template. Git hands out CRLF on a Windows checkout, and
+     hard-coding `\n` here left the page with mixed endings, which made
+     `--check` fail on exactly the checkouts it is meant to guard. */
+  const EOL = template.includes('\r\n') ? '\r\n' : '\n';
+  const areaTable = [
+    '[',
+    ...plan.areas.map((area) => `    { name: ${quoteName(area.name)}, x: ${area.x}, y: ${area.y} },`),
+    '  ]',
+  ].join(EOL);
+
+  for (const marker of ['<!--MAP-->', '<!--STYLES-->', '<!--SCRIPT-->']) {
+    if (!template.includes(marker)) throw new Error(`template is missing the ${marker} placeholder`);
+  }
+
+  /* The plan dimensions and area table live in a real module so the browser
+     bundle and unit tests can import them; esbuild gets the generated copy. */
+  const planDataSource = readFileSync(pathOf('src/plan-data.mjs'), 'utf8');
+  for (const token of [MAP_PLACEHOLDER, AREAS_PLACEHOLDER]) {
+    if (!planDataSource.includes(token)) throw new Error(`src/plan-data.mjs is missing the ${token} placeholder`);
+  }
+  const generatedPlanData = planDataSource
+    .replace(MAP_PLACEHOLDER, () => mapDims)
+    .replace(AREAS_PLACEHOLDER, () => areaTable);
+
+  const planDataPlugin = {
+    name: 'plan-data',
+    /** @param {import('esbuild').PluginBuild} pluginBuild */
+    setup(pluginBuild) {
+      pluginBuild.onLoad({ filter: /[\\/]plan-data\.mjs$/ }, () => ({ contents: generatedPlanData, loader: 'js' }));
+    },
+  };
+
+  const bundle = await esbuild({
+    entryPoints: [pathOf('src/app.js')],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    platform: 'browser',
+    target: ['es2022'],
+    plugins: [planDataPlugin],
+    legalComments: 'none',
+    logLevel: 'silent',
+  });
+  const rawScript = bundle.outputFiles[0]?.text;
+  if (!rawScript) throw new Error('esbuild produced no script output');
+  if (/<\/script/i.test(rawScript)) throw new Error('the bundled script contains a closing script tag');
+  const script = EOL === '\r\n' ? rawScript.replace(/\r?\n/g, '\r\n') : rawScript.replace(/\r\n/g, '\n');
+
+  const html = template
+    .replace('<!--MAP-->', () => svg)
+    .replace('<!--STYLES-->', () => css)
+    .replace('<!--SCRIPT-->', () => script);
+
+  const external = /<script[^>]+src=|<link[^>]+href=["'](?!data:)|@import|url\((?!["']?data:)/;
+  if (external.test(html.replace(/<!--[\s\S]*?-->/g, ''))) {
+    throw new Error('the built page still references an external asset');
+  }
+
+  /* The service worker cache is named after the shell it holds, so changing the
+     page, manifest or icons gives the next deploy a fresh cache without anyone
+     remembering to bump a version string. */
+  const shellHash = createHash('sha256').update(withoutEol(html));
+  for (const file of SHELL_ASSETS) {
+    shellHash.update(`\0${file}\0`);
+    shellHash.update(readFileSync(pathOf(file)));
+  }
+  const cacheName = `pinboard-shell-${shellHash.digest('hex').slice(0, 10)}`;
+  const swSource = readFileSync(pathOf('sw.js'), 'utf8');
+  if (!CACHE_LINE.test(swSource)) throw new Error('sw.js is missing its `const CACHE = ...` line');
+  const swExpected = swSource.replace(CACHE_LINE, () => `const CACHE = '${cacheName}';`);
+
+  return {
+    html,
+    swExpected,
+    cacheName,
+    plan,
+    scriptBytes: Buffer.byteLength(script),
+    cssBytes: STYLE_FILES.reduce((sum, file) => sum + statSync(pathOf(file)).size, 0),
+    indexPath: pathOf('index.html'),
+    swPath: pathOf('sw.js'),
+  };
 }
-const cacheName = `pinboard-shell-${shellHash.digest('hex').slice(0, 10)}`;
-const CACHE_LINE = /^const CACHE = '[^']*';$/m;
-const swSource = readFileSync(swUrl, 'utf8');
-if (!CACHE_LINE.test(swSource)) throw new Error('sw.js is missing its `const CACHE = ...` line');
-const swExpected = swSource.replace(CACHE_LINE, () => `const CACHE = '${cacheName}';`);
 
-if (process.argv.includes('--check')) {
-  let existing = '';
+/**
+ * @param {string} path
+ * @returns {string}
+ */
+function readIfExists(path) {
   try {
-    existing = readFileSync(outUrl, 'utf8');
+    return readFileSync(path, 'utf8');
   } catch {
-    /* a missing index.html is out of date too */
+    return '';
   }
-  let existingSw = '';
-  try {
-    existingSw = readFileSync(swUrl, 'utf8');
-  } catch {
-    /* a missing sw.js is out of date too */
-  }
-  let stale = false;
-  if (withoutEol(existing) !== withoutEol(html)) {
-    console.error('index.html is out of date — run `node build.mjs`.');
-    stale = true;
-  }
-  if (withoutEol(existingSw) !== withoutEol(swExpected)) {
-    console.error('sw.js cache name is out of date — run `node build.mjs`.');
-    stale = true;
-  }
-  if (stale) process.exit(1);
-  console.log('index.html and sw.js match the sources');
-  process.exit(0);
 }
 
-writeFileSync(outUrl, html);
-if (swSource !== swExpected) writeFileSync(swUrl, swExpected);
+async function main() {
+  const site = await generateSite();
 
-const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
-console.log(`map.svg      ${kb(statSync(mapUrl).size)}`);
-console.log(`areas        ${plan.areas.length} labels from map.svg`);
-const cssBytes = STYLE_FILES.reduce((sum, file) => sum + statSync(new URL(file, here)).size, 0);
-console.log(`styles       ${kb(cssBytes)} from ${STYLE_FILES.length} files`);
-console.log(`script       ${kb(Buffer.byteLength(script))} from src/app.js + modules`);
-console.log(`index.html   ${kb(statSync(outUrl).size)} · one file, no requests`);
-console.log(`sw.js        ${cacheName}`);
+  if (process.argv.includes('--check')) {
+    let stale = false;
+    if (withoutEol(readIfExists(site.indexPath)) !== withoutEol(site.html)) {
+      console.error('index.html is out of date — run `node build.mjs`.');
+      stale = true;
+    }
+    if (withoutEol(readIfExists(site.swPath)) !== withoutEol(site.swExpected)) {
+      console.error('sw.js cache name is out of date — run `node build.mjs`.');
+      stale = true;
+    }
+    if (stale) {
+      process.exitCode = 1;
+      return;
+    }
+    console.log('index.html and sw.js match the sources');
+    return;
+  }
+
+  writeFileSync(site.indexPath, site.html);
+  if (readFileSync(site.swPath, 'utf8') !== site.swExpected) writeFileSync(site.swPath, site.swExpected);
+
+  /**
+   * @param {number} n
+   * @returns {string}
+   */
+  const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
+  console.log(`map.svg      ${kb(statSync(join(DEFAULT_ROOT, 'src/map.svg')).size)}`);
+  console.log(`areas        ${site.plan.areas.length} labels from map.svg`);
+  console.log(`styles       ${kb(site.cssBytes)} from ${STYLE_FILES.length} files`);
+  console.log(`script       ${kb(site.scriptBytes)} from src/app.js + modules`);
+  console.log(`index.html   ${kb(statSync(site.indexPath).size)} · one file, no requests`);
+  console.log(`sw.js        ${site.cacheName}`);
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}

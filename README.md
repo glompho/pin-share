@@ -209,6 +209,7 @@ test/files.test.mjs      unit tests for src/files.mjs
 test/store-fuzz.test.mjs seeded property tests for store merging and migration
 test/contracts.test.mjs  cross-file guards for DOM ids, CSS tokens, storage keys and limits
 test/docs.test.mjs       verifies README/GUIDE links, scripts and repo paths
+test/build.test.mjs      unit tests for build.mjs guards and failure paths
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts, and the shell cache hash
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 scripts/render-icons.mjs renders icons/ from src/icon.svg
