@@ -348,10 +348,34 @@ dialog::backdrop {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#numberChip .meta-chip__value {
+.meta-chip--number {
+  cursor: text;
+}
+.meta-chip--number:focus-within {
+  border-color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.meta-chip__input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
   font-family: var(--font-mono);
   font-size: var(--text-body);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
+}
+.meta-chip__input::placeholder {
+  color: var(--faint);
+  opacity: 1;
+}
+.meta-chip__input:focus {
+  outline: none;
 }
 
 .meta-chip__disc {
@@ -369,12 +393,6 @@ dialog::backdrop {
   border: var(--rule) solid var(--ink);
   border-radius: var(--radius);
   background: var(--surface);
-}
-
-.meta-pop--number {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
 }
 
 .field__hint {
@@ -398,25 +416,6 @@ dialog::backdrop {
   outline-offset: 1px;
   border-color: var(--accent);
   background: var(--surface);
-}
-
-.numrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.numrow input {
-  width: 84px;
-  padding: 9px 12px;
-  font-size: 14px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.numrow .field__hint {
-  margin: 0;
 }
 
 /* colours */

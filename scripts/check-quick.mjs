@@ -84,18 +84,19 @@ await page.waitForSelector('#composer[open]');
 const noteFirst = await page.evaluate(() => ({
   first: document.getElementById('pinForm').querySelector('textarea, input')?.id,
   colourHidden: document.getElementById('colourPicker').hidden,
-  numberHidden: document.getElementById('numberEditor').hidden,
+  numberInline: Boolean(document.getElementById('number')?.closest('#numberChip')),
+  numberBox: Boolean(document.querySelector('.meta-pop--number')),
 }));
 check(
-  'the composer starts with the note and keeps details folded',
-  noteFirst.first === 'caption' && noteFirst.colourHidden && noteFirst.numberHidden,
+  'the composer starts with the note and an inline number field',
+  noteFirst.first === 'caption' && noteFirst.colourHidden && noteFirst.numberInline && !noteFirst.numberBox,
   JSON.stringify(noteFirst),
 );
 await page.type('#caption', 'Irn Bru 24 smoke crimp');
 await idle();
 const detected = await page.evaluate(() => ({
   colour: document.getElementById('colourChipText').textContent,
-  number: document.getElementById('numberChipText').textContent,
+  number: document.getElementById('number').value,
   selected: document.querySelector('.colour.is-selected')?.dataset.colour,
 }));
 check(

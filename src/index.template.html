@@ -192,23 +192,15 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
           <span id="colourChipText">Off-piste</span>
         </span>
       </button>
-      <button type="button" class="meta-chip" id="numberChip" aria-haspopup="true" aria-expanded="false" aria-controls="numberEditor" aria-label="Number: none">
+      <label class="meta-chip meta-chip--number" id="numberChip" for="number">
         <span class="meta-chip__key">Number</span>
-        <span class="meta-chip__value" id="numberChipText">None</span>
-      </button>
+        <input class="meta-chip__input" id="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="None" autocomplete="off" aria-label="Number: none">
+      </label>
     </div>
 
     <div class="meta-pop" id="colourPicker" hidden>
       <div class="colours" id="colours" role="radiogroup" aria-label="Circuit colour"></div>
       <p class="colour-hint" id="colourHint" hidden></p>
-    </div>
-
-    <div class="meta-pop meta-pop--number" id="numberEditor" hidden>
-      <label class="field__label" for="number">Number</label>
-      <div class="numrow">
-        <input id="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="24" autocomplete="off">
-        <span class="field__hint" id="numberHint" hidden>Picked up from your note.</span>
-      </div>
     </div>
 
     <p class="sheet__hint">

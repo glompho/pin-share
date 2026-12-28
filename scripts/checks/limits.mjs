@@ -192,7 +192,7 @@ export async function run(h) {
     page.evaluate(() => ({
       colour: document.querySelector('.colour.is-selected')?.dataset.colour,
       number: document.getElementById('number').value,
-      hint: !document.getElementById('numberHint').hidden,
+      detected: document.getElementById('numberChip').classList.contains('is-detected'),
     }));
 
   await page.goto(`${url}#pins=5109,4714,murple,24,First`, { waitUntil: 'load' });
@@ -201,7 +201,7 @@ export async function run(h) {
   const inherited = await draftValues();
   check('new pin inherits the last colour', inherited.colour === 'murple', inherited.colour);
   check('new pin counts the number up', inherited.number === '25', inherited.number);
-  check('inherited values are not flagged as detected', !inherited.hint);
+  check('inherited values are not flagged as detected', !inherited.detected);
   await page.click('#savePin');
   await idle();
   const chained = await page.evaluate(() => location.hash);

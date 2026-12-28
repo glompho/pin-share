@@ -20,8 +20,8 @@ it offline after the first visit.
 
 1. Tap a spot on the plan to drop a pin (or press **Drop a pin** / **Add pin**).
 2. Optionally add a note. Circuit and number sit under it as chips: a circuit named in the
-   note or its first number fills them and marks them **note**. Tap a chip to pick another
-   colour or type a number yourself.
+   note or its first number fills them and marks them **note**. Open the Circuit chip to pick
+   another colour, or type a number straight into the Number chip.
 3. **Add Pin** records it and puts it in the collection's link - including which pin is
    selected. Copy the URL when you want to send it. **Edit** (in the card's **⋯** menu)
    then offers **Update Pin** instead.
@@ -34,8 +34,9 @@ it offline after the first visit.
   (purple + mint) and Yellow — or **Off-piste**.
 - The area (“Barrel”, “Room of Doom”) is guessed from the nearest label and never stored.
 - **Notes lead, details follow.** The note is the first field. The circuit and number found
-  in it appear as chips marked **note**; open **Circuit** to choose a different colour or
-  **Number** to type one yourself. A choice you make is never overwritten by the note.
+  in it fill their chips and mark them **note**; open **Circuit** to choose a different
+  colour, or type in the inline **Number** field. A choice you make is never overwritten by
+  the note.
 - **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
   followed by Murple 25 — while a colour or number typed in the note still wins.
 - **The page is a drafting sheet.** The plan sits on a dotted survey grid in graphite ink;

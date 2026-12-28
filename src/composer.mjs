@@ -72,31 +72,22 @@ export function populateColours() {
   els.colours.append(frag);
 }
 
-/* Circuit and number are chips under the note. Each opens its own small
-   editor only when the note did not already supply the value. */
+/* Circuit opens a palette; number is an input right inside its chip, so it
+   never adds a second field box under the note. */
 /** @param {{ focus?: HTMLElement | null }} [options] */
-export function closeMetaPopover({ focus = null } = {}) {
+export function closeColourPicker({ focus = null } = {}) {
   els.colourPicker.hidden = true;
-  els.numberEditor.hidden = true;
   els.colourChip.setAttribute('aria-expanded', 'false');
-  els.numberChip.setAttribute('aria-expanded', 'false');
   if (focus) focus.focus({ preventScroll: true });
 }
 
-/** @param {'colour' | 'number'} which */
-export function toggleMetaPopover(which) {
+export function toggleColourPicker() {
   if (!state.draft) return;
-  const picker = which === 'colour' ? els.colourPicker : els.numberEditor;
-  const chip = which === 'colour' ? els.colourChip : els.numberChip;
-  const opening = picker.hidden;
-  closeMetaPopover();
+  const opening = els.colourPicker.hidden;
+  closeColourPicker();
   if (!opening) return;
-  picker.hidden = false;
-  chip.setAttribute('aria-expanded', 'true');
-  if (which === 'number') {
-    els.number.focus({ preventScroll: true });
-    els.number.select();
-  }
+  els.colourPicker.hidden = false;
+  els.colourChip.setAttribute('aria-expanded', 'true');
 }
 
 /**
@@ -111,7 +102,7 @@ export function selectColour(id, { picked = true } = {}) {
     state.draft.colourDetected = false;
   }
   syncColours();
-  if (picked) closeMetaPopover({ focus: els.colourChip });
+  if (picked) closeColourPicker({ focus: els.colourChip });
 }
 
 /**
@@ -126,20 +117,15 @@ export function setNumber(value, { picked = true } = {}) {
     state.draft.numberDetected = false;
   }
   els.number.value = state.draft.number;
-  updateNumberHint();
+  updateNumberField();
   renderMarkers();
 }
 
-export function updateNumberHint() {
+export function updateNumberField() {
   const guessed = Boolean(state.draft && !state.draft.numberPicked && state.draft.numberDetected && state.draft.number);
-  els.numberHint.hidden = !guessed;
   els.numberChip.classList.toggle('is-detected', guessed);
   const number = state.draft?.number ? state.draft.number : '';
-  els.numberChipText.textContent = number || 'None';
-  els.numberChip.setAttribute(
-    'aria-label',
-    `Number: ${number || 'none'}${guessed ? ', picked up from your note' : ''}`,
-  );
+  els.number.setAttribute('aria-label', `Number: ${number || 'none'}${guessed ? ', picked up from your note' : ''}`);
 }
 
 export function syncColours() {
@@ -177,7 +163,7 @@ export function syncColours() {
  */
 export function openComposer(x, y, source, snapped = false) {
   closeCardMenu();
-  closeMetaPopover();
+  closeColourPicker();
   const last = state.pins[state.pins.length - 1];
   const inherit = !source && last && last.colour && last.number ? last : null;
   const colourBase = source ? source.colour : inherit ? inherit.colour : null;
@@ -219,7 +205,7 @@ export function openComposer(x, y, source, snapped = false) {
     els.number.value = state.draft.number;
   }
   syncColours();
-  updateNumberHint();
+  updateNumberField();
   state.composing = true;
   render();
   openedAt = performance.now();
@@ -236,7 +222,7 @@ export function closeComposer() {
 export function resetComposer() {
   clearEditingState();
   state.composing = false;
-  closeMetaPopover();
+  closeColourPicker();
   stopPicking();
   render();
   flushRemoteChange();

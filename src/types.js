@@ -162,12 +162,9 @@
  * @property {HTMLSpanElement} colourChipText
  * @property {HTMLDivElement} colourPicker
  * @property {HTMLParagraphElement} colourHint
- * @property {HTMLButtonElement} numberChip
- * @property {HTMLSpanElement} numberChipText
- * @property {HTMLDivElement} numberEditor
+ * @property {HTMLLabelElement} numberChip
  * @property {HTMLTextAreaElement} caption
  * @property {HTMLInputElement} number
- * @property {HTMLSpanElement} numberHint
  * @property {HTMLButtonElement} savePin
  * @property {HTMLDivElement} toast
  * @property {HTMLSpanElement} toastText

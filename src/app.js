@@ -16,8 +16,8 @@ import {
   undoDeleteCollection,
 } from './collections-ui.mjs';
 import {
+  closeColourPicker,
   closeComposer,
-  closeMetaPopover,
   moveSelectedPin,
   openComposer,
   openedAt,
@@ -28,8 +28,8 @@ import {
   stopPicking,
   submitPin,
   syncColours,
-  toggleMetaPopover,
-  updateNumberHint,
+  toggleColourPicker,
+  updateNumberField,
 } from './composer.mjs';
 import {
   $,
@@ -398,14 +398,12 @@ export function bind() {
   els.viewport.addEventListener('dblclick', (event) => event.preventDefault());
 
   els.pinForm.addEventListener('submit', submitPin);
-  els.colourChip.addEventListener('click', () => toggleMetaPopover('colour'));
-  els.numberChip.addEventListener('click', () => toggleMetaPopover('number'));
-  els.caption.addEventListener('focus', () => closeMetaPopover());
+  els.colourChip.addEventListener('click', toggleColourPicker);
+  els.caption.addEventListener('focus', () => closeColourPicker());
   els.composer.addEventListener('cancel', (event) => {
-    if (els.colourPicker.hidden && els.numberEditor.hidden) return;
+    if (els.colourPicker.hidden) return;
     event.preventDefault();
-    const chip = els.colourPicker.hidden ? els.numberChip : els.colourChip;
-    closeMetaPopover({ focus: /** @type {any} */ (chip) });
+    closeColourPicker({ focus: els.colourChip });
   });
   els.caption.addEventListener('input', () => {
     if (!state.draft) return;
@@ -420,7 +418,7 @@ export function bind() {
       state.draft.number = found || state.draft.numberBase;
       state.draft.numberDetected = Boolean(found);
       els.number.value = state.draft.number;
-      updateNumberHint();
+      updateNumberField();
       renderMarkers();
     }
   });

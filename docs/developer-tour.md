@@ -47,7 +47,7 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
   the last pin's circuit and number + 1 when the note does not say otherwise.
 - **Caption / note** — the free-text note (max 140 characters), called
   `caption` in data and "note" in the UI. Circuit and number can be detected
-  from it; explicit chip choices always win.
+  from it; explicit colour or number choices always win.
 - **Link / hash** — the shareable URL after `#`, shaped
   `#pins=x,y,colour,number,note;...&sel=N`. Never sent to a server.
 - **Board note** — the bottom-left margin panel shown when nothing is selected;
