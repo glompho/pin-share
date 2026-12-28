@@ -849,6 +849,13 @@ dialog::backdrop {
     position: absolute;
     inset: -9px 0;
   }
+  /* The collection title is an edit target; keep its text size but give it a
+     thumb-sized box. */
+  .board-note__name {
+    min-width: 44px;
+    padding: 12px 0;
+    margin: -12px 0;
+  }
 }
 
 /* The icon tools share one row on a phone; extend each tap target into the

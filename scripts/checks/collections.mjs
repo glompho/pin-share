@@ -254,12 +254,12 @@ export async function run(h) {
       aria: document.getElementById('boardName').getAttribute('aria-label'),
       created: document.getElementById('boardCreated').textContent,
       createdHidden: document.getElementById('boardCreated').hidden,
-      expected: `Made ${new Date(current.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`,
+      expected: `Made ${new Date(current.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · Empty`,
       createdAt: current.createdAt,
     };
   });
   check(
-    'the current collection card shows when the collection was made',
+    'the current collection card shows when the collection was made and its pin count',
     boardNoteMade.noteShown &&
       boardNoteMade.name === 'Project board' &&
       boardNoteMade.tag === 'BUTTON' &&
@@ -304,6 +304,7 @@ export async function run(h) {
       inputHidden: document.getElementById('boardNameInput').hidden,
       created: document.getElementById('boardCreated').textContent,
       focus: document.activeElement.id,
+      toast: document.getElementById('toastText').textContent,
     };
   });
   check(
@@ -314,7 +315,8 @@ export async function run(h) {
       !boardRenamed.titleHidden &&
       boardRenamed.inputHidden &&
       boardRenamed.created === boardNoteMade.expected &&
-      boardRenamed.focus === 'boardName',
+      boardRenamed.focus === 'boardName' &&
+      /Renamed to “Sunday project”/.test(boardRenamed.toast),
     JSON.stringify(boardRenamed),
   );
 
@@ -507,5 +509,33 @@ export async function run(h) {
     'undo restores the deleted collection',
     col_undeleted.rows === 3 && /Restored/.test(col_undeleted.status),
     JSON.stringify(col_undeleted),
+  );
+
+  /* Older collections include the year so dates are not ambiguous. */
+  const oldDate = await page.evaluate(() => {
+    const when = new Date(2020, 5, 15, 12).getTime();
+    const key = 'pinboard.collections.v1';
+    const store = JSON.parse(localStorage.getItem(key) || 'null');
+    for (const entry of store.items) entry.createdAt = when;
+    localStorage.setItem(key, JSON.stringify(store));
+    return {
+      label: new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
+    };
+  });
+  await page.evaluate(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'pinboard.collections.v1' }));
+  });
+  await idle();
+  if (!(await page.evaluate(() => document.getElementById('collections').open))) {
+    await page.click('#savedBtn');
+    await page.waitForSelector('#collections[open]');
+    await idle();
+  }
+  const oldBoardMeta = await page.evaluate(() => document.getElementById('boardCreated').textContent);
+  const oldRowMeta = await page.evaluate(() => document.querySelector('.collec.is-current .collec__meta').textContent);
+  check(
+    'dates from another year show the year on the board card and in Saved',
+    oldBoardMeta.includes(oldDate.label) && oldRowMeta.includes(oldDate.label),
+    JSON.stringify({ oldBoardMeta, oldRowMeta, label: oldDate.label }),
   );
 }

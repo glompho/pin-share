@@ -12,10 +12,12 @@ import { baseUrl, cap, clearEditingState, els, nearestArea, resetLoadedBoardStat
 import { copyText, saveProblem, setSaveProblem, toast } from './feedback.mjs';
 import { describeImport, exportPayload, parseImportFile } from './files.mjs';
 import { clearHistory } from './history.mjs';
+import { wireInlineRename } from './inline-rename.mjs';
 import {
   addCollection,
   currentCollection,
   formatCreatedDate,
+  pinCount,
   sameBoard,
   saveCurrentCollection,
   writeStore,
@@ -271,9 +273,6 @@ export function undoDeleteCollection() {
   flashCollectionsStatus(`Restored “${entry.name}”.`);
 }
 
-/** @param {Collection} entry @returns {string} */
-export const pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'}`;
-
 /** @param {Collection} entry @returns {HTMLButtonElement} */
 export function rowShareButton(entry) {
   const share = document.createElement('button');
@@ -361,26 +360,19 @@ export function renderCollections() {
       input.type = 'text';
       input.maxLength = MAX_NAME;
       input.value = entry.name;
+      input.autocomplete = 'off';
+      input.setAttribute('enterkeyhint', 'done');
       input.setAttribute('aria-label', `Name for ${entry.name}`);
-      let settled = false;
-      /** @param {boolean} commitName */
-      const finish = (commitName) => {
-        if (settled) return;
-        settled = true;
-        renameId = null;
-        if (commitName) renameCollection(entry, input.value);
-        else renderCollections();
-      };
-      input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          finish(true);
-        } else if (event.key === 'Escape') {
-          event.preventDefault();
-          finish(false);
-        }
+      wireInlineRename(input, {
+        onCommit: (value) => {
+          renameId = null;
+          renameCollection(entry, value);
+        },
+        onCancel: () => {
+          renameId = null;
+          renderCollections();
+        },
       });
-      input.addEventListener('blur', () => finish(true));
       item.append(input);
       frag.append(item);
       queueMicrotask(() => {

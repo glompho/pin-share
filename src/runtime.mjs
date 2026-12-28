@@ -1,7 +1,7 @@
 import { colourFor } from './board.mjs';
 import { cap, clamp, els, lookFor, mobileQuery, nearestArea, reduceMotion, state, writeHash } from './core.mjs';
 import { toast } from './feedback.mjs';
-import { boardTitle, currentCollection, formatCreatedDate, saveCurrentCollection } from './persistence.mjs';
+import { boardTitle, currentCollection, formatCreatedDate, pinCount, saveCurrentCollection } from './persistence.mjs';
 import { MAP } from './plan-data.mjs';
 
 /**
@@ -388,7 +388,9 @@ export function renderBoardNote() {
   els.boardName.textContent = title;
   els.boardName.setAttribute('aria-label', `Rename collection: ${title}`);
   const current = currentCollection();
-  els.boardCreated.textContent = current ? `Made ${formatCreatedDate(current.createdAt)}` : '';
+  els.boardCreated.textContent = current
+    ? `Made ${formatCreatedDate(current.createdAt)} · ${current.pins.length ? pinCount(current) : 'Empty'}`
+    : '';
   els.boardCreated.hidden = !current;
 }
 

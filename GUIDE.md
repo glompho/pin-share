@@ -20,6 +20,8 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 - `src/core.mjs` — shared state, DOM refs (`$`/`els`), media queries, plan
   helpers/hash I/O, pointer/cursor state and aim preview. Imports only pure
   modules; every UI module may depend on it.
+- `src/inline-rename.mjs` — shared Enter/Escape/blur wiring for inline rename
+  fields (board note title and Saved row rename).
 - `src/feedback.mjs` — toasts, clipboard copy and the saved-state warning.
 - `src/persistence.mjs` — current collection lookup, title and store-saving
   helpers shared by history, collections and render.
@@ -148,7 +150,8 @@ intermediate peek state). The empty board shows one prompt only: the board note
 in the bottom-left (the old centered `.plan-hint` was removed intentionally).
 Its title is a button that renames the current collection in place (naming a
 fresh board creates its collection), and it shows the collection's creation
-date from the store.
+date from the store plus its saved pin count or **Empty**. Rename fields share
+`wireInlineRename` from `src/inline-rename.mjs`.
 
 ### Collections and storage
 

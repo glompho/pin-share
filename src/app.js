@@ -49,8 +49,9 @@ import {
   world,
   writeHash,
 } from './core.mjs';
-import { hideToast, toastUndo } from './feedback.mjs';
+import { hideToast, toast, toastUndo } from './feedback.mjs';
 import { clearHistory, commit, redo, refreshUndoControls, restoring, undo } from './history.mjs';
+import { wireInlineRename } from './inline-rename.mjs';
 import {
   buildWalls,
   placeBubbles,
@@ -377,40 +378,34 @@ export function bind() {
   });
   els.cardShow.addEventListener('click', () => setDetails(true));
 
-  let namingBoard = false;
-  /** @param {boolean} commit @param {boolean} [refocus] */
-  const finishBoardRename = (commit, refocus = false) => {
-    if (!namingBoard) return;
-    namingBoard = false;
-    const value = els.boardNameInput.value;
-    els.boardNameInput.hidden = true;
-    els.boardName.hidden = false;
-    if (commit) renameCurrentCollection(value);
-    render();
-    if (refocus) els.boardName.focus({ preventScroll: true });
-  };
-  const startBoardRename = () => {
-    if (namingBoard || els.boardNote.hidden) return;
-    namingBoard = true;
+  const boardRename = wireInlineRename(els.boardNameInput, {
+    onCommit: (value, reason) => {
+      const previous = els.boardName.textContent || '';
+      els.boardNameInput.hidden = true;
+      els.boardName.hidden = false;
+      const result = renameCurrentCollection(value);
+      if (result.ok && result.entry && result.entry.name !== previous) {
+        toast(`Renamed to “${result.entry.name}”.`);
+      }
+      render();
+      if (reason === 'enter') els.boardName.focus({ preventScroll: true });
+    },
+    onCancel: () => {
+      els.boardNameInput.hidden = true;
+      els.boardName.hidden = false;
+      render();
+      els.boardName.focus({ preventScroll: true });
+    },
+  });
+  els.boardName.addEventListener('click', () => {
+    if (els.boardNote.hidden || !els.boardNameInput.hidden) return;
+    boardRename.reset();
     els.boardNameInput.value = els.boardName.textContent || '';
     els.boardName.hidden = true;
     els.boardNameInput.hidden = false;
     els.boardNameInput.focus({ preventScroll: true });
     els.boardNameInput.select();
-  };
-  els.boardName.addEventListener('click', startBoardRename);
-  els.boardNameInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      event.stopPropagation();
-      finishBoardRename(true, true);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      finishBoardRename(false, true);
-    }
   });
-  els.boardNameInput.addEventListener('blur', () => finishBoardRename(true, false));
 
   els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
   els.pinSizeBtn.addEventListener('click', cyclePinMode);

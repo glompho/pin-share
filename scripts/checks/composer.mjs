@@ -179,6 +179,7 @@ export async function run(h) {
     sel: /sel=/.test(location.hash),
     note: !document.getElementById('boardNote').hidden,
     noteName: document.getElementById('boardName').textContent,
+    noteMeta: document.getElementById('boardCreated').textContent,
     noteAdd: !document.getElementById('boardAdd').hidden,
   }));
   check(
@@ -188,7 +189,7 @@ export async function run(h) {
   );
   check(
     'with nothing selected the margin note names the board and offers Add pin',
-    letGo.note && /^Shared collection/.test(letGo.noteName) && letGo.noteAdd,
+    letGo.note && /^Shared collection/.test(letGo.noteName) && /Made .* · 2 pins/.test(letGo.noteMeta) && letGo.noteAdd,
     JSON.stringify(letGo),
   );
 
@@ -296,7 +297,7 @@ export async function run(h) {
       freshNamed.createdAt > 0 &&
       freshNamed.title === 'Solo board' &&
       !freshNamed.createdHidden &&
-      /^Made /i.test(freshNamed.created),
+      /^Made .* · Empty$/.test(freshNamed.created),
     JSON.stringify(freshNamed),
   );
 

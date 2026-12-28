@@ -1184,4 +1184,23 @@ export async function run(h) {
   await idle();
   await setSafeArea({ top: 0, left: 0, right: 0, bottom: 0 });
   await cdp.detach();
+
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await resetBoard();
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForSelector('#dropBtn');
+  await idle();
+  const boardTitleHit = await page.evaluate(() => {
+    const rect = document.getElementById('boardName').getBoundingClientRect();
+    return {
+      noteShown: !document.getElementById('boardNote').hidden,
+      w: Math.round(rect.width),
+      h: Math.round(rect.height),
+    };
+  });
+  check(
+    'mobile → the collection title has a thumb-sized tap target',
+    boardTitleHit.noteShown && boardTitleHit.w >= 44 && boardTitleHit.h >= 44,
+    JSON.stringify(boardTitleHit),
+  );
 }

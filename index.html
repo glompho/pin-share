@@ -2334,6 +2334,13 @@ dialog::backdrop {
     position: absolute;
     inset: -9px 0;
   }
+  /* The collection title is an edit target; keep its text size but give it a
+     thumb-sized box. */
+  .board-note__name {
+    min-width: 44px;
+    padding: 12px 0;
+    margin: -12px 0;
+  }
 }
 
 /* The icon tools share one row on a phone; extend each tap target into the
@@ -2444,7 +2451,7 @@ dialog::backdrop {
     <div class="board-note__title">
       <span class="board-note__eyebrow">Current collection</span>
       <button type="button" class="board-note__name" id="boardName" title="Rename collection">New collection</button>
-      <input class="board-note__rename" id="boardNameInput" type="text" maxlength="40" aria-label="Collection name" autocomplete="off" hidden>
+      <input class="board-note__rename" id="boardNameInput" type="text" maxlength="40" enterkeyhint="done" aria-label="Collection name" autocomplete="off" hidden>
       <span class="board-note__meta" id="boardCreated" hidden></span>
     </div>
     <button class="btn btn--primary board-note__add" id="dropBtn" type="button">
@@ -3649,10 +3656,15 @@ ${boardHash(entry.pins, 0)}`;
     if (entry) return entry.name;
     return state.pins.length ? "Unsaved collection" : "New collection";
   }
-  var formatCreatedDate = (ts) => {
+  var formatCreatedDate = (ts, now = Date.now()) => {
     if (!ts) return "";
-    return new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    const sameYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
+    return new Date(ts).toLocaleDateString(
+      "en-GB",
+      sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }
+    );
   };
+  var pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? "pin" : "pins"}`;
   function renameCurrentCollection(value) {
     const name = String(value || "").trim().slice(0, MAX_NAME);
     if (!name) return { ok: false, reason: "empty", entry: null };
@@ -4002,7 +4014,7 @@ ${boardHash(entry.pins, 0)}`;
     els.boardName.textContent = title;
     els.boardName.setAttribute("aria-label", `Rename collection: ${title}`);
     const current = currentCollection();
-    els.boardCreated.textContent = current ? `Made ${formatCreatedDate(current.createdAt)}` : "";
+    els.boardCreated.textContent = current ? `Made ${formatCreatedDate(current.createdAt)} \xB7 ${current.pins.length ? pinCount(current) : "Empty"}` : "";
     els.boardCreated.hidden = !current;
   }
   function renderCard() {
@@ -4341,6 +4353,35 @@ ${boardHash(entry.pins, 0)}`;
     else delete els.undoBtn.dataset.count;
   }
 
+  // src/inline-rename.mjs
+  function wireInlineRename(input, { onCommit, onCancel }) {
+    let settled = false;
+    const finish = (save, reason) => {
+      if (settled) return;
+      settled = true;
+      if (save) onCommit(input.value, reason);
+      else onCancel(reason);
+    };
+    input.addEventListener("keydown", (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        finish(true, "enter");
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        finish(false, "escape");
+      }
+    });
+    input.addEventListener("blur", () => finish(true, "blur"));
+    return {
+      reset() {
+        settled = false;
+      }
+    };
+  }
+
   // src/collections-ui.mjs
   var remotePending = false;
   function clearRemotePending() {
@@ -4501,7 +4542,6 @@ ${boardHash(entry.pins, 0)}`;
     renderCollections();
     flashCollectionsStatus(`Restored \u201C${entry.name}\u201D.`);
   }
-  var pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? "pin" : "pins"}`;
   function rowShareButton(entry) {
     const share = document.createElement("button");
     share.type = "button";
@@ -4577,25 +4617,19 @@ ${boardHash(entry.pins, 0)}`;
         input.type = "text";
         input.maxLength = MAX_NAME;
         input.value = entry.name;
+        input.autocomplete = "off";
+        input.setAttribute("enterkeyhint", "done");
         input.setAttribute("aria-label", `Name for ${entry.name}`);
-        let settled = false;
-        const finish = (commitName) => {
-          if (settled) return;
-          settled = true;
-          renameId = null;
-          if (commitName) renameCollection(entry, input.value);
-          else renderCollections();
-        };
-        input.addEventListener("keydown", (event) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            finish(true);
-          } else if (event.key === "Escape") {
-            event.preventDefault();
-            finish(false);
+        wireInlineRename(input, {
+          onCommit: (value) => {
+            renameId = null;
+            renameCollection(entry, value);
+          },
+          onCancel: () => {
+            renameId = null;
+            renderCollections();
           }
         });
-        input.addEventListener("blur", () => finish(true));
         item.append(input);
         frag.append(item);
         queueMicrotask(() => {
@@ -5726,39 +5760,34 @@ ${boardHash(entry.pins, 0)}`;
       setDetails(false);
     });
     els.cardShow.addEventListener("click", () => setDetails(true));
-    let namingBoard = false;
-    const finishBoardRename = (commit2, refocus = false) => {
-      if (!namingBoard) return;
-      namingBoard = false;
-      const value = els.boardNameInput.value;
-      els.boardNameInput.hidden = true;
-      els.boardName.hidden = false;
-      if (commit2) renameCurrentCollection(value);
-      render();
-      if (refocus) els.boardName.focus({ preventScroll: true });
-    };
-    const startBoardRename = () => {
-      if (namingBoard || els.boardNote.hidden) return;
-      namingBoard = true;
+    const boardRename = wireInlineRename(els.boardNameInput, {
+      onCommit: (value, reason) => {
+        const previous = els.boardName.textContent || "";
+        els.boardNameInput.hidden = true;
+        els.boardName.hidden = false;
+        const result = renameCurrentCollection(value);
+        if (result.ok && result.entry && result.entry.name !== previous) {
+          toast(`Renamed to \u201C${result.entry.name}\u201D.`);
+        }
+        render();
+        if (reason === "enter") els.boardName.focus({ preventScroll: true });
+      },
+      onCancel: () => {
+        els.boardNameInput.hidden = true;
+        els.boardName.hidden = false;
+        render();
+        els.boardName.focus({ preventScroll: true });
+      }
+    });
+    els.boardName.addEventListener("click", () => {
+      if (els.boardNote.hidden || !els.boardNameInput.hidden) return;
+      boardRename.reset();
       els.boardNameInput.value = els.boardName.textContent || "";
       els.boardName.hidden = true;
       els.boardNameInput.hidden = false;
       els.boardNameInput.focus({ preventScroll: true });
       els.boardNameInput.select();
-    };
-    els.boardName.addEventListener("click", startBoardRename);
-    els.boardNameInput.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        event.stopPropagation();
-        finishBoardRename(true, true);
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        finishBoardRename(false, true);
-      }
     });
-    els.boardNameInput.addEventListener("blur", () => finishBoardRename(true, false));
     els.labelsBtn.addEventListener("click", () => setLabels(!state.labels));
     els.pinSizeBtn.addEventListener("click", cyclePinMode);
     $("zoomIn").addEventListener("click", () => zoomFromCentre(1.5));

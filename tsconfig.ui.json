@@ -13,6 +13,7 @@
     "src/files.mjs",
     "src/core.mjs",
     "src/feedback.mjs",
+    "src/inline-rename.mjs",
     "src/persistence.mjs",
     "src/runtime.mjs",
     "src/app.js",

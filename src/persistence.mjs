@@ -27,11 +27,18 @@ export function boardTitle() {
   return state.pins.length ? 'Unsaved collection' : 'New collection';
 }
 
-/** @param {number} ts @returns {string} */
-export const formatCreatedDate = (ts) => {
+/** @param {number} ts @param {number} [now] @returns {string} */
+export const formatCreatedDate = (ts, now = Date.now()) => {
   if (!ts) return '';
-  return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const sameYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
+  return new Date(ts).toLocaleDateString(
+    'en-GB',
+    sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' },
+  );
 };
+
+/** @param {Collection} entry @returns {string} */
+export const pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'}`;
 
 /* Rename the collection on the board. An empty board with no collection yet
    gets one created under the typed name, so editing its title in place is the

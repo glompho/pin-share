@@ -107,7 +107,7 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
     <div class="board-note__title">
       <span class="board-note__eyebrow">Current collection</span>
       <button type="button" class="board-note__name" id="boardName" title="Rename collection">New collection</button>
-      <input class="board-note__rename" id="boardNameInput" type="text" maxlength="40" aria-label="Collection name" autocomplete="off" hidden>
+      <input class="board-note__rename" id="boardNameInput" type="text" maxlength="40" enterkeyhint="done" aria-label="Collection name" autocomplete="off" hidden>
       <span class="board-note__meta" id="boardCreated" hidden></span>
     </div>
     <button class="btn btn--primary board-note__add" id="dropBtn" type="button">
