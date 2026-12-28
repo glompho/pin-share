@@ -13,9 +13,11 @@ import { closeBrowser, openBrowser } from './scripts/chrome.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const MOUNT = '/pin-share/';
-const CACHE = 'pinboard-shell-v2';
 const indexSource = await readFile(resolve(ROOT, 'index.html'), 'utf8');
 const swSource = await readFile(resolve(ROOT, 'sw.js'), 'utf8');
+const cacheMatch = /^const CACHE = '([^']+)';$/m.exec(swSource);
+if (!cacheMatch) throw new Error('sw.js has no `const CACHE = ...` line');
+const CACHE = cacheMatch[1];
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -301,14 +303,14 @@ try {
 
   await waitFor(
     () =>
-      page.evaluate(async () => {
+      page.evaluate(async (cacheName) => {
         const names = await caches.keys();
         if (names.includes('pinboard-shell-v0')) return false;
-        const cache = await caches.open('pinboard-shell-v2');
+        const cache = await caches.open(cacheName);
         const response = await cache.match(new URL('./index.html', location.href).href);
         if (!response) return false;
         return (await response.text()).includes('name="shell-version" content="B"');
-      }),
+      }, CACHE),
     'version B to download and the stale cache to clear',
   );
 

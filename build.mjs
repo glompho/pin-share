@@ -15,6 +15,7 @@
  * Edit src/index.template.html (markup), src/styles.css and src/app.js.
  * Never hand-edit index.html: it is generated from those three.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { readAreaLabels } from './src/svg-plan.mjs';
 
@@ -24,6 +25,16 @@ const cssUrl = new URL('src/styles.css', here);
 const jsUrl = new URL('src/app.js', here);
 const mapUrl = new URL('src/map.svg', here);
 const outUrl = new URL('index.html', here);
+const swUrl = new URL('sw.js', here);
+
+/* The hosted shell caches these files beside index.html. */
+const SHELL_ASSETS = [
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-maskable-512.png',
+  'icons/apple-touch-icon.png',
+];
 
 const template = readFileSync(templateUrl, 'utf8');
 const css = readFileSync(cssUrl, 'utf8');
@@ -148,6 +159,20 @@ if (external.test(html.replace(/<!--[\s\S]*?-->/g, ''))) {
    and Git's settings, and either is the same page. */
 const withoutEol = (text) => text.replace(/\r\n/g, '\n');
 
+/* The service worker cache is named after the shell it holds, so changing the
+   page, manifest or icons gives the next deploy a fresh cache without anyone
+   remembering to bump a version string. */
+const shellHash = createHash('sha256').update(withoutEol(html));
+for (const file of SHELL_ASSETS) {
+  shellHash.update(`\0${file}\0`);
+  shellHash.update(readFileSync(new URL(file, here)));
+}
+const cacheName = `pinboard-shell-${shellHash.digest('hex').slice(0, 10)}`;
+const CACHE_LINE = /^const CACHE = '[^']*';$/m;
+const swSource = readFileSync(swUrl, 'utf8');
+if (!CACHE_LINE.test(swSource)) throw new Error('sw.js is missing its `const CACHE = ...` line');
+const swExpected = swSource.replace(CACHE_LINE, () => `const CACHE = '${cacheName}';`);
+
 if (process.argv.includes('--check')) {
   let existing = '';
   try {
@@ -155,15 +180,28 @@ if (process.argv.includes('--check')) {
   } catch {
     /* a missing index.html is out of date too */
   }
+  let existingSw = '';
+  try {
+    existingSw = readFileSync(swUrl, 'utf8');
+  } catch {
+    /* a missing sw.js is out of date too */
+  }
+  let stale = false;
   if (withoutEol(existing) !== withoutEol(html)) {
     console.error('index.html is out of date — run `node build.mjs`.');
-    process.exit(1);
+    stale = true;
   }
-  console.log('index.html matches the sources');
+  if (withoutEol(existingSw) !== withoutEol(swExpected)) {
+    console.error('sw.js cache name is out of date — run `node build.mjs`.');
+    stale = true;
+  }
+  if (stale) process.exit(1);
+  console.log('index.html and sw.js match the sources');
   process.exit(0);
 }
 
 writeFileSync(outUrl, html);
+if (swSource !== swExpected) writeFileSync(swUrl, swExpected);
 
 const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
 console.log(`map.svg      ${kb(statSync(mapUrl).size)}`);
@@ -172,3 +210,4 @@ console.log(`styles.css   ${kb(statSync(cssUrl).size)}`);
 for (const item of MODULES) console.log(`${item.label.padEnd(18)} ${kb(statSync(new URL(item.path, here)).size)}`);
 console.log(`app.js       ${kb(statSync(jsUrl).size)}`);
 console.log(`index.html   ${kb(statSync(outUrl).size)} · one file, no requests`);
+console.log(`sw.js        ${cacheName}`);

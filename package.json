@@ -11,7 +11,7 @@
     "lint": "biome check .",
     "format": "biome format --write .",
     "check:types": "tsc --noEmit",
-    "test": "node test/board.test.mjs && node test/store.test.mjs && node test/geometry.test.mjs && node test/svg-plan.test.mjs && node test/build-eol.test.mjs",
+    "test": "node test/board.test.mjs && node test/store.test.mjs && node test/geometry.test.mjs && node test/svg-plan.test.mjs && node test/contracts.test.mjs && node test/build-eol.test.mjs",
     "check": "node check.mjs",
     "check:quick": "node check-quick.mjs",
     "check:edge": "node check-edge.mjs",

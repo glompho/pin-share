@@ -1,0 +1,113 @@
+/**
+ * Contract tests across the source files: DOM ids the JS looks up must exist
+ * in the template, CSS custom properties must be defined (in CSS or by JS at
+ * runtime), and every storage key must be documented in GUIDE.md.
+ */
+
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { COLLECTIONS_KEY, LEGACY_SAVED_KEY } from '../src/store.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+/** @param {string} relativePath @returns {string} */
+function readSource(relativePath) {
+  return readFileSync(join(root, relativePath), 'utf8');
+}
+
+/** @returns {string[]} */
+function sourceScripts() {
+  return readdirSync(join(root, 'src')).filter((name) => name.endsWith('.js') || name.endsWith('.mjs'));
+}
+
+/** @param {string} text @param {RegExp} pattern @returns {string[]} */
+function allMatches(text, pattern) {
+  return [...text.matchAll(pattern)].map((match) => match[1]);
+}
+
+test('every static id looked up in JS exists in index.template.html', () => {
+  const template = readSource('src/index.template.html');
+  const templateIds = new Set(allMatches(template, /\bid="([^"]+)"/g));
+  const lookupFiles = [
+    'src/app.js',
+    'src/markers.mjs',
+    'src/history.mjs',
+    'src/collections-ui.mjs',
+    'src/composer.mjs',
+  ];
+
+  /** @type {string[]} */
+  const missing = [];
+  /** @type {string[]} */
+  const referenced = [];
+  for (const file of lookupFiles) {
+    const source = readSource(file);
+    const ids = [
+      ...[...source.matchAll(/(?<![A-Za-z0-9_$])\$\(\s*(['"])([^'"]+)\1\s*\)/g)].map((match) => match[2]),
+      ...[...source.matchAll(/getElementById\(\s*(['"])([^'"]+)\1\s*\)/g)].map((match) => match[2]),
+    ];
+    for (const id of ids) {
+      referenced.push(id);
+      if (!templateIds.has(id)) missing.push(`${file}: ${id}`);
+    }
+  }
+
+  assert.ok(referenced.length > 0, 'expected at least one literal id lookup');
+  assert.deepEqual(missing, [], `ids looked up in JS but missing from the template: ${missing.join(', ')}`);
+});
+
+test('index.template.html has no duplicate static ids', () => {
+  const template = readSource('src/index.template.html');
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const match of template.matchAll(/\bid="([^"]+)"/g)) {
+    const id = match[1];
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  const duplicates = [...counts].filter(([, count]) => count > 1).map(([id]) => id);
+  assert.deepEqual(duplicates, [], `duplicate ids in template: ${duplicates.join(', ')}`);
+});
+
+test('every CSS custom property referenced by styles.css is defined in CSS or by JS', () => {
+  const css = readSource('src/styles.css');
+  const referenced = new Set(allMatches(css, /var\(\s*(--[A-Za-z0-9_-]+)/g));
+  const declared = new Set(allMatches(css, /(--[A-Za-z0-9_-]+)\s*:/g));
+  const setByJs = new Set();
+  for (const file of sourceScripts()) {
+    const source = readSource(join('src', file));
+    for (const match of source.matchAll(/\.setProperty\(\s*(['"])(--[A-Za-z0-9_-]+)\1/g)) {
+      setByJs.add(match[2]);
+    }
+  }
+
+  const undefinedVars = [...referenced].filter((name) => !declared.has(name) && !setByJs.has(name));
+  assert.deepEqual(undefinedVars, [], `CSS custom properties used but never defined: ${undefinedVars.join(', ')}`);
+});
+
+test('every literal pinboard.* storage key is documented in GUIDE.md', () => {
+  const guide = readSource('GUIDE.md');
+  /** @type {Map<string, string[]>} */
+  const keys = new Map();
+  for (const file of sourceScripts()) {
+    const source = readSource(join('src', file));
+    for (const match of source.matchAll(/(['"])(pinboard\.[A-Za-z0-9._-]+)\1/g)) {
+      const key = match[2];
+      const files = keys.get(key) ?? [];
+      if (!files.includes(file)) files.push(file);
+      keys.set(key, files);
+    }
+  }
+
+  assert.ok(keys.size > 0, 'expected at least one literal pinboard.* key in src');
+  const undocumented = [...keys.keys()].filter((key) => !guide.includes(key));
+  assert.deepEqual(undocumented, [], `storage keys missing from GUIDE.md: ${undocumented.join(', ')}`);
+});
+
+test('store.mjs storage key exports are documented in GUIDE.md', () => {
+  const guide = readSource('GUIDE.md');
+  assert.ok(guide.includes(COLLECTIONS_KEY), `GUIDE.md does not mention ${COLLECTIONS_KEY}`);
+  assert.ok(guide.includes(LEGACY_SAVED_KEY), `GUIDE.md does not mention ${LEGACY_SAVED_KEY}`);
+});

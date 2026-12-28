@@ -21,7 +21,7 @@ const warnings = [];
    produce. It writes nothing, so this is safe to run at any moment. */
 const build = spawnSync(process.execPath, ['build.mjs', '--check'], { stdio: 'ignore' });
 if (build.status !== 0) {
-  problems.push('index.html does not match the sources — run `node build.mjs`.');
+  problems.push('the built page or shell cache is stale — run `node build.mjs`.');
 }
 
 /* git writes to a file rather than stdout: capturing a pipe is refused by some

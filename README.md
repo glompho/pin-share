@@ -195,14 +195,15 @@ src/svg-plan.mjs         reads area labels and map size from map.svg for the bui
 src/types.js             shared JSDoc shapes (type checking only)
 src/map.svg              the hand-drawn plan
 src/icon.svg             source drawing for the home-screen icons
-sw.js                    cached app shell: offline launches and silent next-launch updates
+sw.js                    cached app shell (cache name generated from shell contents by build)
 manifest.webmanifest     installable app details for the hosted page
 icons/                   rendered home-screen PNGs beside the page
 test/board.test.mjs      unit tests for src/board.mjs (21)
 test/store.test.mjs      unit tests for src/store.mjs (24)
 test/geometry.test.mjs   unit tests for src/geometry.mjs
 test/svg-plan.test.mjs   unit tests for src/svg-plan.mjs
-test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
+test/contracts.test.mjs  cross-file guards for DOM ids, CSS tokens and storage keys
+test/build-eol.test.mjs  the build guard across CRLF and LF checkouts, and the shell cache hash
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 scripts/render-icons.mjs renders icons/ from src/icon.svg
 scripts/checks/          browser harness + named suites (links, composer, markers, collections, mobile)
@@ -228,7 +229,7 @@ npm run check:quick    # 15 browser smoke checks, for iterating
 npm run check          # 290 browser checks
 npm run check:edge     # 44 edge cases
 npm run check:offline  # 16 hosted-shell checks on localhost
-npm run check:build    # fails if index.html is stale
+npm run check:build    # fails if index.html or the sw.js cache name is stale
 npm run icons          # re-render the home-screen PNGs from src/icon.svg
 npm run verify:quick   # unit + build guard + browser smoke
 npm run check:commit   # the committing habits below

@@ -13,8 +13,8 @@ split would leave a commit that fails its own tests, keep the pieces together.
 
 A commit is ready when:
 
-- `npm run build` has been rerun — `index.html` is generated, and `npm run
-  check:build` proves it is in step with the sources.
+- `npm run build` has been rerun — `index.html` and `sw.js`'s cache name are
+  generated, and `npm run check:build` proves they are in step with the sources.
 - Its tests pass: `npm test` always. While iterating, `npm run verify:quick`
   (unit + build guard + browser smoke) gives fast feedback; before pushing a
   page change, run the full `npm run verify` (or `npm run check` and `npm run

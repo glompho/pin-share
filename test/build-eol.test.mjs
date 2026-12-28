@@ -58,6 +58,9 @@ function makeProject() {
   const dir = mkdtempSync(join(tmpdir(), 'pin-share-eol-'));
   cpSync(join(root, 'build.mjs'), join(dir, 'build.mjs'));
   cpSync(join(root, 'src'), join(dir, 'src'), { recursive: true });
+  cpSync(join(root, 'sw.js'), join(dir, 'sw.js'));
+  cpSync(join(root, 'manifest.webmanifest'), join(dir, 'manifest.webmanifest'));
+  cpSync(join(root, 'icons'), join(dir, 'icons'), { recursive: true });
   return dir;
 }
 
@@ -145,5 +148,27 @@ test('--check ignores line endings but not content', () => {
     const stale = runBuild(dir, '--check');
     assert.notEqual(stale.status, 0, 'a changed page is still out of date');
     assert.match(stale.output, /out of date/);
+  });
+});
+
+test('the shell cache name follows the shell contents', () => {
+  withProject((dir) => {
+    assert.equal(runBuild(dir).status, 0);
+    const swPath = join(dir, 'sw.js');
+    /** @param {string} file @returns {string} */
+    const cacheOf = (file) => /const CACHE = '([^']+)';/.exec(readFileSync(file, 'utf8'))?.[1] ?? '';
+    const first = cacheOf(swPath);
+    assert.match(first, /^pinboard-shell-[0-9a-f]{10}$/);
+    assert.equal(runBuild(dir, '--check').status, 0);
+
+    const manifestPath = join(dir, 'manifest.webmanifest');
+    writeFileSync(manifestPath, readFileSync(manifestPath, 'utf8').replace('Works Pins', 'Works Pins '));
+    const stale = runBuild(dir, '--check');
+    assert.notEqual(stale.status, 0, 'a changed manifest outdates the cache name');
+    assert.match(stale.output, /sw\.js cache name is out of date/);
+
+    assert.equal(runBuild(dir).status, 0);
+    assert.notEqual(cacheOf(swPath), first, 'the rebuilt cache gets a new name');
+    assert.equal(runBuild(dir, '--check').status, 0);
   });
 });
