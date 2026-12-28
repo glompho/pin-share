@@ -10,27 +10,25 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { closeSync, cpSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { closeSync, cpSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-const SOURCES = [
-  'src/index.template.html',
-  'src/styles.css',
-  'src/app.js',
-  'src/board.mjs',
-  'src/store.mjs',
-  'src/geometry.mjs',
-  'src/markers.mjs',
-  'src/history.mjs',
-  'src/collections-ui.mjs',
-  'src/composer.mjs',
-  'src/map.svg',
-];
+/**
+ * @param {string} [relative]
+ * @returns {string[]}
+ */
+function sourceFiles(relative = 'src') {
+  return readdirSync(join(root, relative), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${relative}/${entry.name}`;
+    return entry.isDirectory() ? sourceFiles(path) : [path];
+  });
+}
+
+const SOURCES = sourceFiles();
 
 /* Build output goes to a log file rather than a pipe, so this works even where
    spawning a child with piped stdio is not allowed. */
@@ -55,8 +53,11 @@ function runBuild(dir, ...args) {
 
 /** @returns {string} */
 function makeProject() {
-  const dir = mkdtempSync(join(tmpdir(), 'pin-share-eol-'));
+  /* The temp project lives under the repo so build.mjs can resolve esbuild and
+     the repo's package.json; `.tmp-*` is ignored by git and check:commit. */
+  const dir = mkdtempSync(join(root, '.tmp-pin-share-eol-'));
   cpSync(join(root, 'build.mjs'), join(dir, 'build.mjs'));
+  cpSync(join(root, 'package.json'), join(dir, 'package.json'));
   cpSync(join(root, 'src'), join(dir, 'src'), { recursive: true });
   cpSync(join(root, 'sw.js'), join(dir, 'sw.js'));
   cpSync(join(root, 'manifest.webmanifest'), join(dir, 'manifest.webmanifest'));

@@ -183,16 +183,16 @@ tsconfig.json            type checking for the pure modules and their tests
 src/types.js             JSDoc shapes shared by the pure modules and tests
 src/index.template.html  source: the markup
 src/styles.css           source: the stylesheet
-src/app.js               app shell: state, camera, gestures, render, settings, boot
-src/markers.mjs          marker rendering, wall grid and bubble placement (inlined)
-src/history.mjs          undo and redo snapshots (inlined)
-src/collections-ui.mjs   Share & save, collections list, files and sharing (inlined)
-src/composer.mjs         composer, picking mode and pin actions (inlined)
+src/app.js               app shell and module entry: state, camera, render, boot
+src/markers.mjs          marker rendering, wall grid and bubble placement
+src/history.mjs          undo and redo snapshots
+src/collections-ui.mjs   Share & save, collections list, files and sharing
+src/composer.mjs         composer, picking mode and pin actions
 src/board.mjs            pure link and collection logic: codec, colours, note parsing
 src/store.mjs            pure collection store: cleaning, limits, migration, merges
 src/geometry.mjs         pure plan geometry: SVG transforms, snapping, bubble layout
+src/plan-data.mjs        plan size and area table placeholders filled by build.mjs
 src/svg-plan.mjs         reads area labels and map size from map.svg for the build
-src/types.js             shared JSDoc shapes (type checking only)
 src/map.svg              the hand-drawn plan
 src/icon.svg             source drawing for the home-screen icons
 sw.js                    cached app shell (cache name generated from shell contents by build)
@@ -202,12 +202,14 @@ test/board.test.mjs      unit tests for src/board.mjs
 test/store.test.mjs      unit tests for src/store.mjs
 test/geometry.test.mjs   unit tests for src/geometry.mjs
 test/svg-plan.test.mjs   unit tests for src/svg-plan.mjs
+test/store-fuzz.test.mjs seeded property tests for store merging and migration
 test/contracts.test.mjs  cross-file guards for DOM ids, CSS tokens, storage keys and limits
+test/docs.test.mjs       verifies README/GUIDE links, scripts and repo paths
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts, and the shell cache hash
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 scripts/render-icons.mjs renders icons/ from src/icon.svg
-scripts/checks/          browser harness + named suites (links, composer, markers, collections, mobile)
-build.mjs                inlines the sources; derives labels + map size from map.svg
+scripts/checks/          browser harness, result reporter + named suites (links, composer, markers, collections, mobile)
+build.mjs                bundles the modules with esbuild; inlines the page; derives labels and shell cache
 check.mjs                runs the suites in scripts/checks/ (or names passed as arguments)
 check-quick.mjs          browser smoke for the inner loop
 check-edge.mjs           edge cases
@@ -270,14 +272,13 @@ and 22 on Ubuntu and Windows: lint, types, unit tests, build guard and commit
 hygiene) alongside the full `npm run verify` browser suite on Ubuntu with Node
 22, on every push and pull request.
 
-`src/board.mjs`, `src/store.mjs`, `src/geometry.mjs` and the app modules
-(`src/markers.mjs`, `src/history.mjs`, `src/collections-ui.mjs`,
-`src/composer.mjs`) are inlined into the page at build time at their markers in
-`src/app.js` (with their imports and `export` keywords stripped). The pure
-modules are also imported directly by the unit tests, so the page and the tests
-exercise the same code. Tests use Node's built-in runner: `npm test` discovers
-every `test/*.test.mjs` automatically, and `npm run test:coverage` adds
-coverage.
+`src/app.js` imports the feature modules (`markers`, `history`,
+`collections-ui`, `composer`) and the pure modules (`board`, `store`,
+`geometry`, `plan-data`). `build.mjs` bundles that module graph with esbuild
+into one IIFE and inlines it into the page, while unit tests import the pure
+modules directly, so the page and the tests exercise the same code. Tests use
+Node's built-in runner: `npm test` discovers every `test/*.test.mjs`
+automatically, and `npm run test:coverage` adds coverage.
 
 The area names, the map dimensions and the label anchors are generated from
 `src/map.svg` at build time, so the drawing is the source of truth: move a

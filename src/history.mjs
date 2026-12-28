@@ -1,9 +1,8 @@
-/*
+/**
  * Undo and redo snapshots for the board.
- *
- * build.mjs strips the export keywords and inlines this file into app.js at
- * its matching marker; the declarations share the app IIFE's scope.
  */
+import { centreOn, els, endZoomPeek, focusPin, relayout, render, state, toast, writeHash } from './app.js';
+import { saveCurrentCollection } from './collections-ui.mjs';
 
 /* ------------------------------------------------------------ undo / redo --- */
 

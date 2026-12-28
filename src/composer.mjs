@@ -1,9 +1,38 @@
-/*
+/**
  * The composer, picking mode and the pin actions that use them.
- *
- * build.mjs strips the export keywords and inlines this file into app.js at
- * its matching marker; the declarations share the app IIFE's scope.
  */
+import {
+  cap,
+  centreOn,
+  closeCardMenu,
+  cursorState,
+  els,
+  hideAim,
+  lookFor,
+  nearestArea,
+  normalisedAt,
+  pointers,
+  relayout,
+  render,
+  screenCentre,
+  showAim,
+  state,
+  toast,
+} from './app.js';
+import {
+  COLOURS,
+  cleanNumber,
+  colourFor,
+  detectColour,
+  detectNumber,
+  MAX_NOTE,
+  MAX_PINS,
+  nextNumber,
+  OFF_PISTE,
+} from './board.mjs';
+import { flushRemoteChange, remoteCopyContext, saveBoardEdit } from './collections-ui.mjs';
+import { commit } from './history.mjs';
+import { renderMarkers } from './markers.mjs';
 
 /* --------------------------------------------------------------- composer --- */
 

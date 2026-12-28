@@ -1,6 +1,6 @@
 /**
- * Builds the single-file page: index.html = template + styles + script + the
- * hand-drawn plan.
+ * Builds the single-file page: index.html = template + styles + bundled script +
+ * the hand-drawn plan.
  *
  *   node build.mjs
  *
@@ -12,17 +12,21 @@
  * The map's own <text> labels are read here to produce the AREAS table and the
  * MAP dimensions, so the drawing is the single source of truth for area names.
  *
- * Edit src/index.template.html (markup), src/styles.css and src/app.js.
- * Never hand-edit index.html: it is generated from those three.
+ * Edit `src/index.template.html` (markup), `src/styles.css` and the modules
+ * under `src/`. Never hand-edit `index.html` or the cache name in `sw.js`: both
+ * are generated from those sources.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { build as esbuild } from 'esbuild';
 import { readAreaLabels } from './src/svg-plan.mjs';
 
 const here = new URL('.', import.meta.url);
 const templateUrl = new URL('src/index.template.html', here);
 const cssUrl = new URL('src/styles.css', here);
 const jsUrl = new URL('src/app.js', here);
+const planDataUrl = new URL('src/plan-data.mjs', here);
 const mapUrl = new URL('src/map.svg', here);
 const outUrl = new URL('index.html', here);
 const swUrl = new URL('sw.js', here);
@@ -38,7 +42,6 @@ const SHELL_ASSETS = [
 
 const template = readFileSync(templateUrl, 'utf8');
 const css = readFileSync(cssUrl, 'utf8');
-const js = readFileSync(jsUrl, 'utf8');
 
 let svg = readFileSync(mapUrl, 'utf8')
   .replace(/^<\?xml[\s\S]*?\?>\s*/, '')
@@ -77,71 +80,41 @@ const areaTable = [
 for (const marker of ['<!--MAP-->', '<!--STYLES-->', '<!--SCRIPT-->']) {
   if (!template.includes(marker)) throw new Error(`template is missing the ${marker} placeholder`);
 }
+
+/* The plan dimensions and area table live in a real module so the browser
+   bundle and unit tests can import them; esbuild gets the generated copy. */
 const MAP_PLACEHOLDER = '/*MAP_DIMS*/ { w: 1, h: 1 }';
 const AREAS_PLACEHOLDER = '/*AREAS_TABLE*/ []';
+const planDataSource = readFileSync(planDataUrl, 'utf8');
 for (const token of [MAP_PLACEHOLDER, AREAS_PLACEHOLDER]) {
-  if (!js.includes(token)) throw new Error(`app.js is missing the ${token} placeholder`);
+  if (!planDataSource.includes(token)) throw new Error(`src/plan-data.mjs is missing the ${token} placeholder`);
 }
+const generatedPlanData = planDataSource
+  .replace(MAP_PLACEHOLDER, () => mapDims)
+  .replace(AREAS_PLACEHOLDER, () => areaTable);
 
-/* The page is a classic script, so strip the ES modules' imports and `export`
-   keywords and inline them inside the app IIFE. Node imports the same files
-   with both intact. Order matters: store and the app modules rely on the
-   bindings already in scope from earlier entries. */
-const MODULES = [
-  { marker: '/*BOARD*/', path: 'src/board.mjs', label: 'board.mjs', expected: ['readBoard', 'COLOURS'] },
-  { marker: '/*STORE*/', path: 'src/store.mjs', label: 'store.mjs', expected: ['readCollections', 'mergeIntoStore'] },
-  {
-    marker: '/*GEOMETRY*/',
-    path: 'src/geometry.mjs',
-    label: 'geometry.mjs',
-    expected: ['parseTransform', 'nearestWallPoint', 'bubbleCandidates'],
+const planDataPlugin = {
+  name: 'plan-data',
+  setup(pluginBuild) {
+    pluginBuild.onLoad({ filter: /[\\/]plan-data\.mjs$/ }, () => ({ contents: generatedPlanData, loader: 'js' }));
   },
-  {
-    marker: '/*MARKERS*/',
-    path: 'src/markers.mjs',
-    label: 'markers.mjs',
-    expected: ['renderMarkers', 'placeBubbles', 'buildWalls'],
-  },
-  {
-    marker: '/*HISTORY*/',
-    path: 'src/history.mjs',
-    label: 'history.mjs',
-    expected: ['commit', 'applySnapshot', 'refreshUndoControls'],
-  },
-  {
-    marker: '/*COLLECTIONS*/',
-    path: 'src/collections-ui.mjs',
-    label: 'collections-ui.mjs',
-    expected: ['renderCollections', 'applyImport', 'shareCollection'],
-  },
-  {
-    marker: '/*COMPOSER*/',
-    path: 'src/composer.mjs',
-    label: 'composer.mjs',
-    expected: ['openComposer', 'submitPin', 'startPicking'],
-  },
-];
-const asInlineModule = (source) =>
-  source
-    .replace(/^import[^\r\n]*;[ \t]*\r?\n?/gm, '')
-    .replace(/^export\s+(?=(?:const|let|var|function|class|async)\b)/gm, '');
-for (const item of MODULES) {
-  if (!js.includes(item.marker)) throw new Error(`app.js is missing the ${item.marker} placeholder`);
-  item.source = readFileSync(new URL(item.path, here), 'utf8');
-  item.inlined = asInlineModule(item.source);
-  if (/^\s*(?:import|export)\b/m.test(item.inlined)) {
-    throw new Error(`${item.path} did not inline cleanly`);
-  }
-  for (const token of item.expected) {
-    if (!item.inlined.includes(token)) throw new Error(`${item.path} is missing ${token}`);
-  }
-}
+};
 
-/* Pass each replacement as a function: a raw string would let `$&`, `$'`
-   and friends inside the inlined source be read as replacement patterns. */
-let script = js;
-for (const item of MODULES) script = script.replace(item.marker, () => item.inlined);
-script = script.replace(MAP_PLACEHOLDER, () => mapDims).replace(AREAS_PLACEHOLDER, () => areaTable);
+const bundle = await esbuild({
+  entryPoints: [fileURLToPath(jsUrl)],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  platform: 'browser',
+  target: ['es2022'],
+  plugins: [planDataPlugin],
+  legalComments: 'none',
+  logLevel: 'silent',
+});
+const rawScript = bundle.outputFiles[0]?.text;
+if (!rawScript) throw new Error('esbuild produced no script output');
+if (/<\/script/i.test(rawScript)) throw new Error('the bundled script contains a closing script tag');
+const script = EOL === '\r\n' ? rawScript.replace(/\r?\n/g, '\r\n') : rawScript.replace(/\r\n/g, '\n');
 
 const html = template
   .replace('<!--MAP-->', () => svg)
@@ -207,7 +180,6 @@ const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
 console.log(`map.svg      ${kb(statSync(mapUrl).size)}`);
 console.log(`areas        ${plan.areas.length} labels from map.svg`);
 console.log(`styles.css   ${kb(statSync(cssUrl).size)}`);
-for (const item of MODULES) console.log(`${item.label.padEnd(18)} ${kb(statSync(new URL(item.path, here)).size)}`);
-console.log(`app.js       ${kb(statSync(jsUrl).size)}`);
+console.log(`script       ${kb(Buffer.byteLength(script))} from src/app.js + modules`);
 console.log(`index.html   ${kb(statSync(outUrl).size)} · one file, no requests`);
 console.log(`sw.js        ${cacheName}`);

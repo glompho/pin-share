@@ -1,9 +1,23 @@
-/*
+/**
  * Marker rendering, wall-aware bubble placement and the wall grid.
- *
- * build.mjs strips the export keywords and inlines this file into app.js at
- * its matching marker; the declarations share the app IIFE's scope.
  */
+import { cap, els, lookFor, nearestArea, pulsedPin, reduceMotion, selectPin, state, toast, wallGrid } from './app.js';
+import { colourFor } from './board.mjs';
+import {
+  bubbleCandidates,
+  bubbleRect,
+  DOT_CLEAR,
+  insideView,
+  lexLess,
+  numbersIn,
+  overlaps,
+  parseTransform,
+  spotPoint,
+  WALL_CELLS,
+  WALL_GAP,
+  wallDistance,
+} from './geometry.mjs';
+import { MAP } from './plan-data.mjs';
 
 export const TAG_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
@@ -110,7 +124,6 @@ export function buildPin(pin, { draft, index }) {
    outline, every <text> is an area label. So the walls are exactly the paths,
    and their centre lines can be lifted once at boot to keep the floating
    marker bubbles clear of the ink. */
-export let wallGrid; // { n, cells: Map<"i,j", [[ax,ay,bx,by], …]> }
 export let bubblesTimer = 0;
 /* A chosen marker spot is remembered per pin as an angle and leader scale,
    so a re-render or a selection change can reapply it exactly — and so a

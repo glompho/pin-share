@@ -1,9 +1,43 @@
-/*
+/**
  * Collections, Save & share, file import/export and sharing.
- *
- * build.mjs strips the export keywords and inlines this file into app.js at
- * its matching marker; the declarations share the app IIFE's scope.
  */
+import {
+  baseUrl,
+  boardTitle,
+  cap,
+  centreOn,
+  closeCardMenu,
+  els,
+  endZoomPeek,
+  fitBase,
+  focusBoard,
+  nearestArea,
+  relayout,
+  render,
+  setLabels,
+  setPinMode,
+  state,
+  toast,
+  writeHash,
+} from './app.js';
+import { boardHash, cleanPins, linkIsLong } from './board.mjs';
+import { clearHistory } from './history.mjs';
+import {
+  addCollectionToStore,
+  collectionById,
+  IMPORTED_COLLECTION_NAME,
+  LINK_NAME,
+  MAX_COLLECTIONS,
+  MAX_NAME,
+  mergeIntoStore,
+  NEW_NAME,
+  readCollections,
+  removeFromStore,
+  renameInStore,
+  restoreToStore,
+  savePinsInStore,
+  writeCollections,
+} from './store.mjs';
 
 /* ---------------------------------------------------------- collections --- */
 
@@ -21,6 +55,11 @@ export function currentCollection(store = readCollections()) {
    so on the Saved button and in its sheet, and toast once per new problem. */
 export let saveProblem = '';
 export let remotePending = false;
+
+/** Drop a queued refresh for another tab's change; called when a new link opens. */
+export function clearRemotePending() {
+  remotePending = false;
+}
 
 export function setSaveProblem(kind) {
   const next = kind || '';
@@ -237,6 +276,13 @@ export let renameId = null;
 export let openMenuId = null;
 export let deleteArmedId = null;
 export let deleteArmTimer = 0;
+
+/** Forget inline rename, open menu and armed delete when the sheet closes. */
+export function resetSheetEditors() {
+  renameId = null;
+  openMenuId = null;
+  deleteArmedId = null;
+}
 
 export function clearCollectionsUndo() {
   collectionsUndo = null;

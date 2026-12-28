@@ -14,34 +14,35 @@ the traps that have already cost time.
 - `src/index.template.html` — markup. Built placeholders are `<!--MAP-->`,
   `<!--STYLES-->` and `<!--SCRIPT-->`.
 - `src/styles.css` — all styles, tokens, responsive rules and animations.
-- `src/app.js` — the app shell: state, DOM refs, camera/view, gestures, render
-  orchestration, card/selection, display prefs, toasts and boot/bind. The
-  modules marked `/*BOARD*/`, `/*STORE*/`, `/*GEOMETRY*/`, `/*MARKERS*/`,
-  `/*HISTORY*/`, `/*COLLECTIONS*/` and `/*COMPOSER*/` are inlined into it at
-  build time.
+- `src/app.js` — the app shell and module graph entry: state, DOM refs,
+  camera/view, gestures, render orchestration, card/selection, display prefs,
+  toasts and boot/bind. It imports the feature modules below.
 - `src/markers.mjs` — marker DOM (`buildPin`, `renderMarkers`), wall grid,
-  bubble placement and Tidy. Inlined into `app.js`; reads `state`/`els`.
-- `src/history.mjs` — undo/redo snapshots and stack controls. Inlined.
+  bubble placement and Tidy. Reads `state`/`els` from `app.js`.
+- `src/history.mjs` — undo/redo snapshots and stack controls.
 - `src/collections-ui.mjs` — collection saving, the Share & save sheet,
-  cross-tab sync, import/export, sharing and copying. Inlined.
+  cross-tab sync, import/export, sharing and copying.
 - `src/composer.mjs` — the composer editor, picking flow, pin move/edit/delete
-  actions and cursor preview. Inlined.
+  actions and cursor preview.
 - `src/board.mjs` — pure pin/link logic: circuit catalogue, note parsing,
   `readBoard`, `boardHash`, limits. Unit-tested directly.
 - `src/store.mjs` — pure collection store: cleaning, limits, migration,
   merging and import conflicts. Unit-tested directly.
 - `src/geometry.mjs` — pure plan geometry shared by `build.mjs`, the app and
   the unit tests: SVG transforms, wall snapping, bubble placement and marker
-  spots. Inlined into the app like `board.mjs` and `store.mjs`.
+  spots.
+- `src/plan-data.mjs` — plan dimensions and area anchors. Its two placeholder
+  expressions are replaced by `build.mjs` with values generated from `map.svg`.
 - `src/svg-plan.mjs` — reads `map.svg`'s viewBox and area-label anchors for
   the build; unit-tested with small fixture SVGs.
 - `src/map.svg` — source of the plan. `build.mjs` reads its text labels to
   generate the area-name table and map dimensions, and uses `--ink` from the
   stylesheet so the drawing and chrome stay in step.
-- `build.mjs` — inlines the module sources through their markers in `app.js`
-  (see the `MODULES` list) into `index.html`. **Never edit `index.html` by
-  hand.** Run `npm run build` after source changes; never commit a source change
-  without the rebuilt page.
+- `build.mjs` — bundles `src/app.js` and its module imports with esbuild into
+  one IIFE, inlines that with the template, styles and map into `index.html`,
+  and derives the `sw.js` cache name. **Never edit `index.html` by hand.** Run
+  `npm run build` after source changes; never commit a source change without the
+  rebuilt page.
 - `index.html` — generated single-file page (the only file a recipient needs).
 - `sw.js`, `manifest.webmanifest`, `icons/` — hosted install/offline shell.
   `build.mjs` rewrites `sw.js`'s `CACHE` name from the shell contents.
@@ -123,8 +124,8 @@ in the bottom-left (the old centered `.plan-hint` was removed intentionally).
 
 ### Collections and storage
 
-`src/store.mjs` is pure and is inlined into `app.js`; keep its functions pure
-and tested in `test/store.test.mjs`. Main keys in `localStorage`:
+`src/store.mjs` is pure and imported by `app.js`; keep its functions pure and
+tested in `test/store.test.mjs`. Main keys in `localStorage`:
 
 - `pinboard.collections.v1` — `{ current: id|null, items: entry[] }`.
 - `pinboard.saved.v1` — legacy old-saved key, migrated once.
