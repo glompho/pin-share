@@ -7,10 +7,11 @@
  */
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { suites } from './checks/suites.mjs';
 
 const CHECK = fileURLToPath(new URL('./check.mjs', import.meta.url));
 
-const SUITES = ['links', 'composer', 'markers', 'collections', 'mobile'];
+const SUITES = Object.keys(suites);
 const args = process.argv.slice(2);
 const jobsArg = args.find((arg) => arg.startsWith('--jobs='));
 const jobs = Math.max(1, Number(jobsArg?.slice('--jobs='.length)) || 3);

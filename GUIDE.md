@@ -50,9 +50,10 @@ the traps that have already cost time.
 - `index.html` — generated single-file page (the only file a recipient needs).
 - `sw.js`, `manifest.webmanifest`, `icons/` — hosted install/offline shell.
   `scripts/build.mjs` rewrites `sw.js`'s `CACHE` name from the shell contents.
-- `scripts/checks/` — browser suites in order: `links`, `composer`, `markers`,
-  `collections`, `mobile`; `harness.mjs` owns the shared browser/page, waits,
-  screenshots and `cardAction`/`rowAction` helpers.
+- `scripts/checks/` — browser suites registered in `suites.mjs` (`links`,
+  `composer`, `markers`, `collections`, `files`, `sync`, `limits`, `mobile`);
+  `harness.mjs` owns the shared browser/page, waits, screenshots and
+  `cardAction`/`rowAction` helpers; `report.mjs` owns PASS/FAIL output.
 - `scripts/check.mjs` — runs those suites sequentially; `scripts/check-parallel.mjs` runs them
   in isolated child Chrome processes (`PIN_SHARE_FRESH=1` skips shared CDP, so
   localStorage cannot leak between workers). `scripts/check-quick.mjs` — fast smoke
@@ -246,7 +247,9 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
 - When changing UI text/behavior, update the assertions in the owning suite:
   menu labels/order (`links.mjs`), Move/Edit flows (`composer.mjs`),
   Delete/marker checks (`markers.mjs`), mobile layout/touch (`mobile.mjs`),
-  collections/storage (`collections.mjs`), and edge (`scripts/check-edge.mjs`).
+  collection sheet (`collections.mjs`), files (`files.mjs`), cross-tab
+  (`sync.mjs`), limits/inheritance (`limits.mjs`), and edge
+  (`scripts/check-edge.mjs`).
 - `npm run check:commit` checks for a stale page, shell cache, scratch files
   and untracked files. Commit and push policy lives in README → Committing.
 

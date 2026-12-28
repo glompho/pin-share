@@ -212,7 +212,7 @@ test/build.test.mjs      unit tests for scripts/build.mjs guards and failure pat
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts, and the shell cache hash
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 scripts/render-icons.mjs renders icons/ from src/icon.svg
-scripts/checks/          browser harness, result reporter + named suites (links, composer, markers, collections, mobile)
+scripts/checks/          browser harness, result reporter, suites.mjs registry + focused suites
 scripts/build.mjs         bundles the modules with esbuild; inlines the page; derives labels and shell cache
 scripts/check.mjs         runs the suites in scripts/checks/ (or names passed as arguments)
 scripts/check-parallel.mjs runs named suites in parallel isolated Chrome processes
@@ -254,8 +254,9 @@ has its own localhost suite, `npm run check:offline`. That suite only checks the
 manifest, cache, offline launch and update; every app feature still runs from
 disk.
 
-The full suite is split into named modules under `scripts/checks/` (links, composer,
-markers, collections, mobile) that share one browser through
+The full suite is split into named modules under `scripts/checks/` (links,
+composer, markers, collections, files, sync, limits, mobile), registered once in
+`scripts/checks/suites.mjs`. They share one browser through
 `scripts/checks/harness.mjs`. Each suite resets its own storage, preferences,
 viewport and page via `h.begin()`, so any suite can run alone with
 `node scripts/check.mjs links` (or several names at once) as well as in the full run.
