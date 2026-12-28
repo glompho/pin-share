@@ -71,6 +71,9 @@ and `docs/data-formats.md` documents links, storage and export shapes.
   localStorage cannot leak between workers). `scripts/check-quick.mjs` — fast smoke
   loop. `scripts/check-edge.mjs` — edge cases. `scripts/check-offline.mjs` — localhost shell
   checks. `scripts/check-commits.mjs` — stale page/scratch-file check.
+- `scripts/serve.mjs` — `npm run dev`: LAN server for phone testing; watches
+  `src/`, rebuilds on change, sends `no-store`, and serves a dev `sw.js` stub
+  that clears shell caches and unregisters.
 - `test/` — Node unit tests for `board.mjs`, `store.mjs`, `geometry.mjs`,
   `svg-plan.mjs`, `files.mjs`, store fuzzing, build failure paths, cross-file
   contracts (ids, CSS tokens, storage keys), docs references and the

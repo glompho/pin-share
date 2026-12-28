@@ -34,6 +34,7 @@ npm test
 | `npm run format` | Rewrite files with the Biome formatter |
 | `npm run check:types` | Strict JSDoc type checks for pure modules, UI modules and tests |
 | `npm run build` | Rebuild `index.html` and refresh the shell cache name in `sw.js` |
+| `npm run dev` | Serve on your LAN for a phone: builds, watches `src/`, disables caching and the service worker |
 | `npm run check:build` | Fail if `index.html` or the `sw.js` cache name is stale |
 | `npm run check:quick` | Fast browser smoke loop (shared flows from `file://`) |
 | `npm run check` | Full browser suites in parallel isolated Chrome processes |

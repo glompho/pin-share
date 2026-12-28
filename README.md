@@ -188,8 +188,14 @@ npm ci
 npm test               # serverless Node unit tests
 npm run check:quick    # fast browser smoke from file://
 npm run build          # update index.html and the sw.js cache name
+npm run dev            # serve on your LAN for testing on a phone
 npm run verify         # full local gate
 ```
+
+To test local changes on a phone before deploying, run `npm run dev` and open the printed
+`http://<LAN-IP>:4173/` address on a phone on the same Wi-Fi. It rebuilds when files
+under `src/` change; refresh the phone to see the new page. Caching and the service
+worker are disabled there so the phone never serves a stale version.
 
 ## Committing
 
