@@ -183,8 +183,7 @@ tsconfig.json            strict type checking for the pure modules and their tes
 tsconfig.ui.json         DOM-aware type checking for the app modules
 src/types.js             shared JSDoc shapes: data, state and DOM element types
 src/index.template.html  source: the markup
-src/styles/              stylesheet partials: tokens, base, card, panels, map, card-list,
-                         collections, chrome, picking, dialogs, responsive (concatenated in order)
+src/styles/              stylesheet partials: base, card, map, collections, shell (concatenated in order)
 src/app.js               app shell and module entry: state, camera, render, boot
 src/markers.mjs          marker rendering, wall grid and bubble placement
 src/history.mjs          undo and redo snapshots

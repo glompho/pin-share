@@ -13,9 +13,8 @@ the traps that have already cost time.
 
 - `src/index.template.html` — markup. Built placeholders are `<!--MAP-->`,
   `<!--STYLES-->` and `<!--SCRIPT-->`.
-- `src/styles/` — stylesheet partials concatenated in build order: `tokens`,
-  `base`, `card`, `panels`, `map`, `card-list`, `collections`, `chrome`,
-  `picking`, `dialogs`, `responsive`.
+- `src/styles/` — five stylesheet partials concatenated in build order:
+  `base` (tokens/reset), `card`, `map`, `collections`, `shell`.
 - `src/app.js` — the app shell and module graph entry: state, DOM refs,
   camera/view, gestures, render orchestration, card/selection, display prefs,
   toasts and boot/bind. It imports the feature modules below.

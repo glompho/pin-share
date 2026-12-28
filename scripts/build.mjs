@@ -34,17 +34,11 @@ export const SHELL_ASSETS = [
 ];
 
 export const STYLE_FILES = [
-  'src/styles/tokens.css',
   'src/styles/base.css',
   'src/styles/card.css',
-  'src/styles/panels.css',
   'src/styles/map.css',
-  'src/styles/card-list.css',
   'src/styles/collections.css',
-  'src/styles/chrome.css',
-  'src/styles/picking.css',
-  'src/styles/dialogs.css',
-  'src/styles/responsive.css',
+  'src/styles/shell.css',
 ];
 
 const MAP_PLACEHOLDER = '/*MAP_DIMS*/ { w: 1, h: 1 }';
@@ -94,7 +88,7 @@ export async function generateSite(root = DEFAULT_ROOT) {
      stylesheet so the drawing and the controls around it cannot drift apart.
      Excalidraw exports the same #1e1e1e for every stroke and label. */
   const inkMatch = /--ink:\s*(#[0-9a-fA-F]{3,8})/.exec(css);
-  if (!inkMatch) throw new Error('src/styles/tokens.css has no --ink token to draw the plan in');
+  if (!inkMatch) throw new Error('src/styles/base.css has no --ink token to draw the plan in');
   svg = svg.replace(/#1e1e1e/gi, inkMatch[1]);
 
   /* ------------------------------------------------------- the plan's labels --- */

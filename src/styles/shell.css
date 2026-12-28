@@ -1,0 +1,832 @@
+/* --------------------------------------------------------------- chrome --- */
+.map-tools {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+/* The zoom column is out of the flow, so hiding it at fit no longer holds the
+   rest of the rail up above the bottom edge. While it is showing, the rail
+   leaves room below Saved for the three buttons and the usual gap. */
+body.is-zoomed .map-tools,
+body.is-zoom-peek .map-tools {
+  padding-bottom: calc(114px + 6px);
+}
+
+#pinSizeBtn[data-mode="dot"],
+#pinSizeBtn[data-mode="tiny"] {
+  color: var(--ink);
+}
+
+.map-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px 0 8px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.map-tool:hover {
+  background: var(--paper-deep);
+}
+.map-tool.has-warning {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.map-tool.has-warning:hover {
+  background: var(--accent-soft-hover);
+}
+.map-tool.has-warning::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: 1px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.map-tool svg {
+  width: 16px;
+  height: 16px;
+}
+.map-tool .eye-slash {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.map-tool[aria-pressed="false"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
+.map-tool[aria-pressed="false"]:hover {
+  background: var(--accent-soft-hover);
+}
+.map-tool[aria-pressed="false"] .eye-slash {
+  opacity: 1;
+}
+
+/* Undo and redo sit together as one small pair. With nothing to undo the
+   buttons stay in place but go quiet, so the tool row never jumps. */
+.hist {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.map-tool--icon {
+  padding: 0 8px 0 7px;
+}
+
+.map-tool:disabled {
+  opacity: 0.42;
+  cursor: default;
+  background: var(--surface);
+}
+
+.map-tool:disabled:hover {
+  background: var(--surface);
+}
+
+/* On a desktop the collapsed card floats bottom-left, clear of the tool stack;
+   on a phone it is just another tool (see the responsive section). */
+.map-tool.card-show {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  height: 40px;
+  padding: 0 14px 0 11px;
+  border-radius: var(--radius);
+  font-size: var(--text-label);
+  box-shadow: 3px 3px 0 rgba(var(--ink-rgb), 0.18);
+}
+
+.zoom {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+/* At fit the zoom column is pointless, so it is tucked away; a gesture that
+   starts zooming peeks it in, and zooming in keeps it on screen. */
+body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
+  opacity: 0;
+  transform: scale(0.94);
+  pointer-events: none;
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  transition: background 0.14s ease;
+}
+.zoom button:last-child {
+  border-bottom: 0;
+}
+.zoom button:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.zoom button svg {
+  width: 17px;
+  height: 17px;
+}
+/* ---------------------------------------------------------------- dialog --- */
+dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  max-width: none;
+  max-height: none;
+}
+
+dialog::backdrop {
+  background: rgba(20, 21, 23, 0.35);
+}
+
+/* On a desktop the composer is the same margin note as the card, in the same
+   place: the plan stays visible behind a sheet of tracing-paper wash. */
+#composer[open] {
+  inset: auto auto 18px 18px;
+  width: min(356px, calc(100vw - 36px));
+  margin: 0;
+}
+
+#composer::backdrop {
+  background: rgba(242, 243, 239, 0.52);
+}
+
+#composer .sheet {
+  width: 100%;
+  max-height: calc(100dvh - 36px);
+  box-shadow: 5px 5px 0 rgba(var(--ink-rgb), 0.2);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(430px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px 22px 18px;
+  overflow-y: auto;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 8px 8px 0 rgba(var(--ink-rgb), 0.2);
+}
+
+.sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+}
+
+.sheet__head h2 {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 0.95;
+}
+
+.sheet__where {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 9px 0 0;
+  padding: 3px 8px 3px 6px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--muted);
+}
+.sheet__where svg {
+  width: 12px;
+  height: 12px;
+}
+.sheet__where.is-snapped {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field__label .optional {
+  font-size: var(--text-micro);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--faint);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: var(--rule) solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.field textarea {
+  min-height: 62px;
+  resize: vertical;
+}
+
+/* The note is the one thing to fill in. Everything else is a token below it,
+   opened only when the note did not already say it. */
+.field--note textarea {
+  min-height: 88px;
+  padding: 11px 12px;
+  border-color: var(--ink);
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meta-chip {
+  display: flex;
+  flex: 1 1 132px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 11px 9px;
+  border: var(--rule) solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+.meta-chip:hover {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+.meta-chip[aria-expanded="true"] {
+  border-color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.meta-chip__key {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.meta-chip.is-detected .meta-chip__key {
+  color: var(--accent-deep);
+}
+.meta-chip.is-detected .meta-chip__key::after {
+  content: " · note";
+}
+
+.meta-chip__value {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-body);
+  font-weight: 650;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#numberChip .meta-chip__value {
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-chip__disc {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--chip-bg, var(--ink-soft));
+  background-origin: border-box;
+}
+
+.meta-pop {
+  padding: 10px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.meta-pop--number {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field__hint {
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  color: var(--accent-deep);
+}
+
+#composer .sheet {
+  gap: 14px;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--placeholder);
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.numrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.numrow input {
+  width: 84px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.numrow .field__hint {
+  margin: 0;
+}
+
+/* colours */
+.colours {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.colour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 1px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+.colour:hover {
+  background: var(--paper-deep);
+}
+.colour.is-selected {
+  border-color: var(--ink);
+  background: var(--sunken);
+}
+
+.colour__disc {
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--swatch-bg, var(--paper-deep));
+  background-origin: border-box;
+  box-shadow: inset 0 0 0 1px rgba(60, 45, 20, 0.14);
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.colour:hover .colour__disc {
+  transform: translateY(-1px);
+}
+.colour.is-selected .colour__disc {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(var(--surface-rgb), 0.6);
+}
+
+.colour--none .colour__disc {
+  border: 2px solid var(--line-strong);
+  background: repeating-linear-gradient(135deg, var(--hatch-a) 0 5px, var(--hatch-b) 5px 10px);
+}
+
+.colour__label {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--muted);
+  text-align: center;
+}
+.colour.is-selected .colour__label {
+  color: var(--ink);
+}
+
+.colour-hint {
+  margin: 7px 2px 0;
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  color: var(--accent-deep);
+}
+
+.sheet__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: -4px 0 0;
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--faint);
+}
+.sheet__hint svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+}
+
+.sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+/* ----------------------------------------------------------------- toast --- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translate(-50%, 12px);
+  padding: 9px 14px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--on-dark-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast__action {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent-soft);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  pointer-events: auto;
+}
+
+.toast__action:hover {
+  color: #fff;
+}
+/* -------------------------------------------------------------- responsive --- */
+@media (max-width: 920px) {
+  .card,
+  .board-note,
+  .pickbar {
+    padding: var(--panel-padding-phone);
+    box-shadow: var(--panel-shadow-phone);
+  }
+
+  .card {
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+
+  .board-note {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+  }
+  .board-note__name {
+    font-size: 20px;
+  }
+  .board-note__add {
+    height: 36px;
+  }
+
+  .map-tools {
+    right: 12px;
+    bottom: calc(var(--chrome-h) + 22px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  body.is-zoomed .map-tools,
+  body.is-zoom-peek .map-tools {
+    padding-bottom: 0;
+  }
+
+  .map-tool {
+    height: 38px;
+    padding: 0 11px 0 9px;
+    font-size: var(--text-label);
+  }
+  .map-tool span {
+    display: none;
+  }
+
+  /* With its label hidden, an icon-only tool squares up like the other icons. */
+  .map-tool--icon {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  /* On a phone the card competes with the plan for the screen, so it carries
+     two rows and the note: smaller type, tighter gaps, and the note's box
+     trimmed rather than dropped — the words still need to be readable. */
+  .card__head {
+    gap: 0 8px;
+  }
+  .card__disc {
+    width: 22px;
+    height: 22px;
+  }
+  .card__area {
+    margin-top: 2px;
+  }
+
+  .card__pos {
+    padding: 0 3px;
+  }
+
+  .card__note {
+    margin: 7px 0 0;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  /* Put away, the card leaves a stand-in where the card sits — bottom-left,
+     quiet, and still carrying its word — rather than joining the tools, where
+     it read as a peer of Add pin. */
+  .map-tool.card-show {
+    left: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    border-radius: var(--radius);
+    box-shadow: 3px 3px 0 rgba(var(--ink-rgb), 0.16);
+    background: var(--surface);
+    border-color: var(--ink);
+    color: var(--ink-soft);
+  }
+
+  /* The icon is the label on a phone: the card's own glyph, with the words left
+     to the tooltip and the accessible name. */
+  .map-tool.card-show span {
+    display: none;
+  }
+
+  /* On a phone the zoom buttons move to the top right, out of the card's way;
+     the rest of the tools stay docked above the card. */
+  .zoom {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 12px);
+    right: calc(env(safe-area-inset-right) + 12px);
+    bottom: auto;
+    flex-direction: row;
+    border-radius: var(--radius);
+  }
+  .zoom button {
+    width: 40px;
+    height: 40px;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  .zoom button:last-child {
+    border-right: 0;
+  }
+
+  .pickbar {
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
+    transform: translateX(-50%);
+  }
+
+  .toast {
+    bottom: calc(var(--chrome-h) + 24px);
+  }
+}
+
+/* The narrowest phones get a tighter row so the labelled Details button still
+   shares the line with the other five controls instead of wrapping onto two. */
+@media (max-width: 380px) {
+  .map-tools {
+    gap: 4px;
+  }
+  .map-tool {
+    height: 36px;
+    padding: 0 9px 0 7px;
+  }
+  .map-tool--icon {
+    width: 36px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Only the composer is a bottom sheet, because it sits above the keyboard.
+     The collections dialog is a list to read and choose from, so it stays a
+     centred card like it is on a desktop — docking it to the bottom edge left
+     it looking pushed off-centre, with squared lower corners. */
+  #composer[open] {
+    inset: auto 0 0 0;
+    width: 100%;
+    margin: 0;
+    max-width: none;
+  }
+
+  #composer .sheet {
+    width: 100%;
+    max-height: 92dvh;
+    padding: 18px 18px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 6px 6px 0 0;
+    border-bottom: 0;
+    box-shadow: 0 -4px 0 rgba(var(--ink-rgb), 0.12);
+  }
+
+  .sheet__head h2 {
+    font-size: 31px;
+  }
+
+  .sheet--collections {
+    max-height: 84dvh;
+  }
+  .collections {
+    max-height: 34dvh;
+  }
+  .problem-list {
+    max-height: 32dvh;
+  }
+
+  .pin {
+    width: 56px;
+    height: 76px;
+  }
+  .pin__bubble {
+    width: calc(50px * var(--head-scale, 1));
+    height: calc(50px * var(--head-scale, 1));
+    margin-left: calc(-25px * var(--head-scale, 1));
+  }
+  .pin__bubble svg {
+    width: calc(23px * var(--head-scale, 1));
+    height: calc(23px * var(--head-scale, 1));
+  }
+  .pin__stem {
+    top: 51px;
+    height: 18px;
+  }
+}
+
+@media (pointer: coarse) {
+  /* Keep the visual buttons the same size, but let each one answer a tap
+     within a 44px target. The spacing leaves room for them to meet cleanly. */
+  .card__headnav {
+    gap: 10px;
+  }
+  .card__menu::after {
+    right: 47px;
+  }
+  .card__step::before,
+  .card__hide::before,
+  .card__pos::before {
+    content: "";
+    position: absolute;
+    inset: -9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

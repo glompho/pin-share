@@ -1,3 +1,58 @@
+/* ------------------------------------------------------------------ tokens --- */
+:root {
+  /* A drafting sheet: crisp white paper on a faint survey grid, graphite ink,
+     and one safety-orange mark for the thing to act on. No warm cream, no soft
+     floating cards — panels are square-cornered notes with hard offset edges. */
+  --paper: #f2f3ef;
+  --paper-deep: #e3e5df;
+  --surface: #ffffff;
+  --ink: #141517;
+  --ink-soft: #292b2e;
+  --muted: #4e5357;
+  --faint: #60666a;
+  --sunken: #f5f6f2;
+  --line: #c9cdc6;
+  --line-strong: #7e8587;
+  --accent: #c45500;
+  --accent-deep: #9c3b00;
+  --accent-soft: #fdf0e2;
+  --accent-soft-hover: #f8e1c9;
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-hand: "Excalifont", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  /* One small type scale for interface labels and controls. */
+  --text-micro: 9px;
+  --text-label: 9.5px;
+  --text-meta: 10.5px;
+  --text-body: 12.5px;
+  --radius: 2px;
+  --rule: 1.5px;
+  --chrome-h: 0px;
+
+  /* One panel language for the floating notes on the plan. */
+  --panel-border: var(--rule) solid var(--ink);
+  --panel-padding: 10px 12px;
+  --panel-padding-phone: 9px 11px;
+  --panel-shadow: 5px 5px 0 rgba(var(--ink-rgb), 0.14);
+  --panel-shadow-phone: 3px 3px 0 rgba(var(--ink-rgb), 0.14);
+
+  /* Fixed roles that the scheme fills in: text and controls that sit on ink,
+     hairlines around accent-tinted controls, placeholders, the hatched
+     "no circuit" disc, and the shadow tints. */
+  --accent-line: #edc8a2;
+  --on-dark: #fafafa;
+  --on-dark-soft: #f5f5f5;
+  --on-dark-raised: #2b2d30;
+  --on-dark-hover: #3a3d41;
+  --placeholder: #8b9295;
+  --hatch-a: #e2e5df;
+  --hatch-b: #f5f6f2;
+  --shadow-rgb: 20, 21, 23;
+  --accent-rgb: 196, 85, 0;
+  --ink-rgb: 20, 21, 23;
+  --surface-rgb: 255, 255, 255;
+}
 *,
 *::before,
 *::after {

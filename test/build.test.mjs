@@ -28,7 +28,7 @@ function makeFixture() {
   };
   write('package.json', '{"type":"module"}');
   write('src/index.template.html', template);
-  write('src/styles/tokens.css', ':root { --ink: #112233; }\n');
+  write(STYLE_FILES[0], ':root { --ink: #112233; }\n');
   for (const file of STYLE_FILES.slice(1)) write(file, '');
   write('src/plan-data.mjs', planData);
   write('src/map.svg', mapSvg);
@@ -73,7 +73,7 @@ test('generateSite rejects missing plan-data placeholders', async (t) => {
 
 test('generateSite rejects styles without an ink token', async (t) => {
   const root = fixture(t);
-  writeFileSync(join(root, 'src/styles/tokens.css'), ':root { --paper: #fff; }\n');
+  writeFileSync(join(root, STYLE_FILES[0]), ':root { --paper: #fff; }\n');
   await assert.rejects(generateSite(root), /no --ink token/);
 });
 
@@ -87,7 +87,7 @@ test('generateSite rejects map SVGs without a viewBox or area labels', async (t)
 
 test('generateSite rejects external assets in the styles', async (t) => {
   const root = fixture(t);
-  writeFileSync(join(root, 'src/styles/base.css'), '@import url("https://example.com/x.css");\n');
+  writeFileSync(join(root, STYLE_FILES[1]), '@import url("https://example.com/x.css");\n');
   await assert.rejects(generateSite(root), /external asset/);
 });
 
