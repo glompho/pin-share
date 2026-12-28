@@ -1,24 +1,3 @@
-/**
- * The composer, picking mode and the pin actions that use them.
- */
-import {
-  cap,
-  centreOn,
-  closeCardMenu,
-  cursorState,
-  els,
-  hideAim,
-  lookFor,
-  nearestArea,
-  normalisedAt,
-  pointers,
-  relayout,
-  render,
-  screenCentre,
-  showAim,
-  state,
-  toast,
-} from './app.js';
 import {
   COLOURS,
   cleanNumber,
@@ -31,8 +10,25 @@ import {
   OFF_PISTE,
 } from './board.mjs';
 import { flushRemoteChange, remoteCopyContext, saveBoardEdit } from './collections-ui.mjs';
+import {
+  cap,
+  cursorState,
+  els,
+  hideAim,
+  lookFor,
+  nearestArea,
+  normalisedAt,
+  pointers,
+  showAim,
+  state,
+} from './core.mjs';
+import { toast } from './feedback.mjs';
 import { commit } from './history.mjs';
 import { renderMarkers } from './markers.mjs';
+import { centreOn, closeCardMenu, pickMessage, relayout, render, screenCentre } from './runtime.mjs';
+/**
+ * The composer, picking mode and the pin actions that use them.
+ */
 
 /* --------------------------------------------------------------- composer --- */
 
@@ -295,13 +291,6 @@ export function moveSelectedPin(spot) {
   centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
   const area = cap(nearestArea(pin.x, pin.y));
   toast(`Moved to ${area}${copyWhere}`);
-}
-
-/* The picking prompt names the snap state, so flipping Snap mid-pick reads
-   correctly straight away. `message` overrides it for a caller with a reason. */
-export function pickMessage(moving) {
-  if (moving) return 'Tap the new spot for this pin';
-  return state.snap ? 'Tap a wall — the pin settles onto it' : 'Tap the plan to place a pin';
 }
 
 export function startPicking({ moving = false, message = '' } = {}) {

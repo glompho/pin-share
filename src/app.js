@@ -1,11 +1,10 @@
-import { boardHash, colourFor, detectColour, detectNumber, OFF_PISTE, readBoard, readSelected } from './board.mjs';
+import { boardHash, detectColour, detectNumber, readBoard, readSelected } from './board.mjs';
 import {
   adoptHashBoard,
   askNewCollection,
   clearCollectionsUndo,
   clearRemotePending,
   closeNewCollection,
-  currentCollection,
   duplicateCollection,
   exportAll,
   fitCollectionRows,
@@ -13,8 +12,6 @@ import {
   newCollection,
   openCollections,
   resetSheetEditors,
-  saveCurrentCollection,
-  saveProblem,
   syncFromOtherTab,
   undoDeleteCollection,
 } from './collections-ui.mjs';
@@ -24,7 +21,6 @@ import {
   moveSelectedPin,
   openComposer,
   openedAt,
-  pickMessage,
   populateColours,
   resetComposer,
   setNumber,
@@ -35,7 +31,24 @@ import {
   toggleMetaPopover,
   updateNumberHint,
 } from './composer.mjs';
-import { nearestWallPoint } from './geometry.mjs';
+import {
+  $,
+  aimState,
+  clamp,
+  cursorState,
+  DRAG_SLOP,
+  els,
+  hideAim,
+  mobileQuery,
+  normalisedAt,
+  pointers,
+  showAim,
+  snappedPoint,
+  state,
+  world,
+  writeHash,
+} from './core.mjs';
+import { hideToast, toastUndo } from './feedback.mjs';
 import { clearHistory, commit, redo, refreshUndoControls, restoring, undo } from './history.mjs';
 import {
   buildWalls,
@@ -45,420 +58,50 @@ import {
   scheduleBubbles,
   tidyMarkers,
 } from './markers.mjs';
-import { AREAS, MAP } from './plan-data.mjs';
+import {
+  apply,
+  applyPinMode,
+  centreOn,
+  clampPan,
+  closeCardMenu,
+  closeProblems,
+  cyclePinMode,
+  deleteSelected,
+  endZoomPeek,
+  fitBase,
+  focusBoard,
+  installHooks,
+  loadDetails,
+  loadLabels,
+  loadPinMode,
+  loadSnap,
+  MAX_ZOOM,
+  nudgeZoomControls,
+  relayout,
+  render,
+  screenCentre,
+  setDetails,
+  setLabels,
+  setSnap,
+  stepPin,
+  toggleCardMenu,
+  toggleProblems,
+  updateChromeVar,
+  zoomAt,
+  zoomFromCentre,
+} from './runtime.mjs';
 import { COLLECTIONS_KEY, collectionById, readCollections } from './store.mjs';
-/* ------------------------------------------------------------- constants --- */
-
-export const MAX_ZOOM = 6;
-/* Lifted from the plan SVG at boot; markers read it, snappedPoint uses it. */
-export let wallGrid;
-export const LABELS_KEY = 'pinboard.labels.v1';
-export const SNAP_KEY = 'pinboard.snap.v1';
-export const CARD_KEY = 'pinboard.card.v1';
-
-/* ------------------------------------------------------------------ dom --- */
-
 /**
- * @template {HTMLElement} [T=HTMLElement]
- * @param {string} id
- * @returns {T}
+ * App entry: pointer/tap gestures, event binding and boot. Owns the top-level
+ * imports and wires the feature modules into the runtime hooks.
  */
-export const $ = (id) => /** @type {T} */ (/** @type {unknown} */ (document.getElementById(id)));
-
-/** @type {import('./types.js').Elements} */
-export const els = {
-  viewport: /** @type {HTMLDivElement} */ ($('viewport')),
-  stage: $('stage'),
-  markers: $('markers'),
-  aim: $('aim'),
-  aimRaw: $('aimRaw'),
-  card: $('card'),
-  cardHide: $('cardHide'),
-  cardShow: $('cardShow'),
-  cardDisc: $('spotDisc'),
-  cardNames: /** @type {HTMLElement} */ (document.querySelector('.card__names')),
-  cardTitle: $('spotTitle'),
-  cardArea: $('spotArea'),
-  cardNote: $('spotCaption'),
-  cardMenu: $('cardMenu'),
-  cardMenuBtn: $('cardMenuBtn'),
-  boardNote: $('boardNote'),
-  boardName: $('boardName'),
-  boardAdd: $('boardAdd'),
-  dropBtn: $('dropBtn'),
-  addBtn: $('addBtn'),
-  tidyBtn: $('tidyBtn'),
-  editBtn: $('editBtn'),
-  moveBtn: $('moveBtn'),
-  deleteBtn: $('deleteBtn'),
-  problemsBtn: $('problemsBtn'),
-  cardDetails: $('cardDetails'),
-  cardList: $('cardList'),
-  pinPos: $('pinPos'),
-  prevPin: $('prevPin'),
-  nextPin: $('nextPin'),
-  labelsBtn: $('labelsBtn'),
-  labelsText: $('labelsText'),
-  pinSizeBtn: $('pinSizeBtn'),
-  pinSizeText: $('pinSizeText'),
-  snapBtn: $('snapBtn'),
-  snapText: $('snapText'),
-  undoBtn: $('undoBtn'),
-  redoBtn: $('redoBtn'),
-  savedBtn: $('savedBtn'),
-  pickbar: $('pickbar'),
-  pickText: $('pickText'),
-  pickCancel: $('pickCancel'),
-  pickSnap: $('snapBtn'),
-  problemList: $('problemList'),
-  collections: $('collections'),
-  collectionList: $('collectionList'),
-  collectionsEmpty: $('collectionsEmpty'),
-  collectionsStatusText: $('collectionsStatusText'),
-  collectionsUndo: $('collectionsUndo'),
-  collectionsWarning: $('collectionsWarning'),
-  newCollectionBtn: $('newCollectionBtn'),
-  newCollectionForm: $('newCollectionForm'),
-  newCollectionName: $('newCollectionName'),
-  newCollectionCancel: $('newCollectionCancel'),
-  duplicateBtn: $('duplicateBtn'),
-  importBtn: $('importBtn'),
-  exportAllBtn: $('exportAllBtn'),
-  importFile: $('importFile'),
-  composer: $('composer'),
-  pinForm: $('pinForm'),
-  composerEyebrow: $('composerEyebrow'),
-  composerTitle: $('composerTitle'),
-  composerWhere: $('composerWhere'),
-  colours: $('colours'),
-  colourChip: $('colourChip'),
-  colourChipDisc: $('colourChipDisc'),
-  colourChipText: $('colourChipText'),
-  colourPicker: $('colourPicker'),
-  colourHint: $('colourHint'),
-  numberChip: $('numberChip'),
-  numberChipText: $('numberChipText'),
-  numberEditor: $('numberEditor'),
-  caption: $('caption'),
-  number: $('number'),
-  numberHint: $('numberHint'),
-  savePin: $('savePin'),
-  toast: $('toast'),
-  toastText: $('toastText'),
-  toastAction: $('toastAction'),
-};
-
-export const mobileQuery = window.matchMedia('(max-width: 920px)');
-/* Reduced motion cuts the map's travel and the marker settle wait, not just
-   the CSS transitions. */
-export const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-/** @type {import('./types.js').AppState} */
-export const state = {
-  pins: [], // [{ x, y, colour, number, caption }]
-  selected: null, // index into pins
-  collectionId: null, // the saved collection this tab is editing
-  pendingCollectionName: '', // name to use if a full list stopped a link being saved
-  detached: null, // { id, print } for a collection another tab deleted
-  draft: null, // { x, y, colour, picked } while the composer is open
-  composing: false, // the annotation panel is showing the composer
-  picking: false,
-  zoom: 1,
-  tx: 0,
-  ty: 0,
-  baseW: 0,
-  baseH: 0,
-  labels: true,
-  details: true,
-  snap: true,
-  cardView: 'details',
-  pinMode: 'pin',
-  moving: false,
-  editingIndex: null,
-};
-
-export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-export const SMALL_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on']);
-export const cap = (s) =>
-  s
-    .split(' ')
-    .map((word, index) => (index > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
-    .join(' ');
-
-/* --------------------------------------------------------------- helpers --- */
-
-export function lookFor(colour) {
-  if (!colour) return { bg: 'var(--ink-soft)', ink: 'var(--surface)', label: OFF_PISTE };
-  return {
-    bg:
-      colour.colours.length > 1
-        ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
-        : colour.colours[0],
-    ink: colour.ink,
-    label: colour.label,
-  };
-}
-
-export function nearestArea(x, y) {
-  let best = AREAS[0];
-  let bestDistance = Infinity;
-  for (const area of AREAS) {
-    const dx = (x - area.x) * MAP.w;
-    const dy = (y - area.y) * MAP.h;
-    const distance = dx * dx + dy * dy;
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = area;
-    }
-  }
-  return best.name;
-}
-
-/* -------------------------------------------------------------- hash i/o --- */
-
-export function baseUrl() {
-  return location.href.split('#')[0];
-}
-
-export function writeHash(pins) {
-  if (!pins.length) {
-    clearHash();
-    return;
-  }
-  const hash = boardHash(pins, state.selected);
-  if (location.hash === hash) return;
-  try {
-    history.replaceState(null, '', hash);
-  } catch {
-    location.hash = hash.slice(1);
-  }
-}
-
-export function clearHash() {
-  if (!location.hash) return;
-  try {
-    history.replaceState(null, '', baseUrl());
-  } catch {
-    location.hash = '';
-  }
-}
-
-/* ------------------------------------------------------------------ view --- */
-
-export function chromeHeight() {
-  const card = els.card.hidden ? 0 : els.card.offsetHeight;
-  const note = els.boardNote.hidden ? 0 : els.boardNote.offsetHeight;
-  const pick = els.pickbar.hidden ? 0 : els.pickbar.offsetHeight;
-  /* Put away, the card leaves its chip on the map's edge; the tools keep
-     clear of that the same way they keep clear of the card. */
-  const chip = els.cardShow.hidden ? 0 : els.cardShow.offsetHeight + 12;
-  return Math.max(card, note, pick, chip);
-}
-
-export function insets() {
-  const vw = els.viewport.clientWidth;
-  const vh = els.viewport.clientHeight;
-  if (mobileQuery.matches) {
-    return { top: 14, right: 12, bottom: chromeHeight() + 22, left: 12, vw, vh };
-  }
-  return { top: 24, right: 24, bottom: 24, left: 24, vw, vh };
-}
-
-export function fitBase() {
-  const i = insets();
-  const availW = Math.max(140, i.vw - i.left - i.right);
-  const availH = Math.max(160, i.vh - i.top - i.bottom);
-  const k = Math.min(availW / MAP.w, availH / MAP.h);
-  state.baseW = MAP.w * k;
-  state.baseH = MAP.h * k;
-  els.stage.style.width = `${state.baseW}px`;
-  els.stage.style.height = `${state.baseH}px`;
-}
-
-export function screenCentre() {
-  const i = insets();
-  return {
-    x: i.left + Math.max(0, i.vw - i.left - i.right) / 2,
-    y: i.top + Math.max(0, i.vh - i.top - i.bottom) / 2,
-  };
-}
-
-export function apply() {
-  els.stage.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.zoom})`;
-  els.stage.style.setProperty('--pin-scale', String(1 / state.zoom));
-  /* While the plan sits at fit, zooming is a no-op beyond fit — so the
-     zoom controls stay out of the way until the view is actually zoomed in. */
-  document.body.classList.toggle('is-zoomed', state.zoom > 1.001);
-  if (!els.stage.classList.contains('is-animating')) scheduleBubbles(120);
-}
-
-export function clampPan() {
-  const i = insets();
-  const w = state.baseW * state.zoom;
-  const h = state.baseH * state.zoom;
-  const availW = i.vw - i.left - i.right;
-  const availH = i.vh - i.top - i.bottom;
-
-  if (w <= availW) state.tx = i.left + (availW - w) / 2;
-  else state.tx = clamp(state.tx, i.vw - i.right - w, i.left);
-
-  if (h <= availH) state.ty = i.top + (availH - h) / 2;
-  else state.ty = clamp(state.ty, i.vh - i.bottom - h, i.top);
-}
-
-export function centreOn(cx, cy, zoom, animate) {
-  state.zoom = clamp(zoom, 1, MAX_ZOOM);
-  fitBase();
-  const centre = screenCentre();
-  state.tx = centre.x - cx * state.baseW * state.zoom;
-  state.ty = centre.y - cy * state.baseH * state.zoom;
-  clampPan();
-  if (animate) animateTransform();
-  else apply();
-}
-
-export let animTimer = 0;
-
-export function animateTransform() {
-  clearTimeout(animTimer);
-  if (reduceMotion.matches) {
-    els.stage.classList.remove('is-animating');
-    apply();
-    scheduleBubbles();
-    return;
-  }
-  els.stage.classList.add('is-animating');
-  apply();
-  animTimer = setTimeout(() => {
-    els.stage.classList.remove('is-animating');
-    scheduleBubbles();
-  }, 640);
-}
-
-export function focusPin(pin, zoom, animate) {
-  centreOn(pin.x, pin.y, zoom, animate);
-  renderMarkers();
-}
-
-/* Open on the whole board: one pin zooms in, several fit their bounds. */
-export function focusBoard(animate) {
-  if (!state.pins.length) return;
-  if (state.pins.length === 1) {
-    focusPin(state.pins[0], 1.45, animate);
-    return;
-  }
-  fitBase();
-  const xs = state.pins.map((pin) => pin.x);
-  const ys = state.pins.map((pin) => pin.y);
-  const pad = 0.06;
-  const minX = Math.max(0, Math.min(...xs) - pad);
-  const maxX = Math.min(1, Math.max(...xs) + pad);
-  const minY = Math.max(0, Math.min(...ys) - pad);
-  const maxY = Math.min(1, Math.max(...ys) + pad);
-  const i = insets();
-  const availW = Math.max(80, i.vw - i.left - i.right);
-  const availH = Math.max(80, i.vh - i.top - i.bottom);
-  const zoom = clamp(
-    Math.min(availW / Math.max(1, (maxX - minX) * state.baseW), availH / Math.max(1, (maxY - minY) * state.baseH)),
-    1,
-    1.6,
-  );
-  centreOn((minX + maxX) / 2, (minY + maxY) / 2, zoom, animate);
-}
-
-export function relayout() {
-  const centre = screenCentre();
-  const cx = state.baseW ? (centre.x - state.tx) / (state.baseW * state.zoom) : 0.5;
-  const cy = state.baseH ? (centre.y - state.ty) / (state.baseH * state.zoom) : 0.5;
-  fitBase();
-  const next = screenCentre();
-  state.tx = next.x - cx * state.baseW * state.zoom;
-  state.ty = next.y - cy * state.baseH * state.zoom;
-  clampPan();
-  apply();
-}
-
-export function zoomAt(px, py, factor) {
-  const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
-  if (Math.abs(next - state.zoom) < 0.0005) return;
-  /* A wheel or pinch that is already at fit zooms in, which brings the zoom
-     controls back; reveal them a beat later so the gesture feels untouched. */
-  if (state.zoom <= 1.001 && next > state.zoom) nudgeZoomControls();
-  const k = next / state.zoom;
-  state.tx = px - (px - state.tx) * k;
-  state.ty = py - (py - state.ty) * k;
-  state.zoom = next;
-  clampPan();
-  apply();
-}
-
-/* ------------------------------------------------------------ zoom reveal --- */
-
-/* The zoom controls are hidden while the plan sits at fit. A pinch, wheel or
-   key that starts to zoom from there peeks them in for a moment, after which
-   the zoomed-in state itself keeps them on screen. */
-export let zoomPeekTimer = 0;
-
-export function scheduleZoomPeekEnd() {
-  clearTimeout(zoomPeekTimer);
-  zoomPeekTimer = setTimeout(
-    () => {
-      clearTimeout(zoomPeekTimer);
-      zoomPeekTimer = 0;
-      document.body.classList.remove('is-zoom-peek');
-    },
-    reduceMotion.matches ? 0 : 2200,
-  );
-}
-
-export function nudgeZoomControls() {
-  document.body.classList.add('is-zoom-peek');
-  scheduleZoomPeekEnd();
-}
-
-export function endZoomPeek() {
-  if (!zoomPeekTimer) return;
-  clearTimeout(zoomPeekTimer);
-  zoomPeekTimer = 0;
-  document.body.classList.remove('is-zoom-peek');
-}
-
-export function zoomFromCentre(factor) {
-  const rect = els.viewport.getBoundingClientRect();
-  const i = insets();
-  const px = i.left + (rect.width - i.left - i.right) / 2;
-  const py = i.top + (rect.height - i.top - i.bottom) / 2;
-  const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
-  if (next <= 1 && state.zoom <= 1) nudgeZoomControls();
-  const k = next / state.zoom;
-  state.tx = px - (px - state.tx) * k;
-  state.ty = py - (py - state.ty) * k;
-  state.zoom = next;
-  clampPan();
-  animateTransform();
-}
-
-/* -------------------------------------------------------------- gestures --- */
-
-export const pointers = new Map();
 export let panStart = null;
+
 export let moved = false;
+
 export let pinch = null;
+
 export let multi = false;
-export const cursorState = {
-  /* A pointer with a cursor (a mouse, a pen) knows where it is before it presses,
-     so picking can preview straight away. A finger does not, so it waits for
-     the press. Decided by input capability rather than screen width, because a
-     tablet with a mouse should still get the hover preview. */
-  coarse: window.matchMedia('(hover: none), (pointer: coarse)'),
-  /* Where the cursor was last seen over the viewport, in client coords, so
-     picking can preview at once on a device that has a cursor. */
-  last: /** @type {{ x: number, y: number } | null} */ (null),
-  /* True once a real mouse or pen event has been seen. A media query alone is
-     not reliable — headless and remote browsers report a coarse pointer while
-     still delivering mouse moves — so the preview trusts the events. */
-  sawMouse: false,
-};
 
 /* With a mouse or pen there is no press to wait for: as soon as picking starts
    and whenever the cursor moves over the plan, preview the spot under it. A
@@ -523,12 +166,12 @@ export function onPointerMove(event) {
          spot that is scrolling away under it, so it steps aside. Small
          corrections inside DRAG_SLOP still preview, so a held finger can be
          aimed before it lifts. */
-      if (!aimVisible || Math.hypot(dx, dy) > DRAG_SLOP) hideAim();
+      if (!aimState.visible || Math.hypot(dx, dy) > DRAG_SLOP) hideAim();
       state.tx = panStart.tx + dx;
       state.ty = panStart.ty + dy;
       clampPan();
       apply();
-      if (state.picking && aimVisible && Math.hypot(dx, dy) <= DRAG_SLOP) {
+      if (state.picking && aimState.visible && Math.hypot(dx, dy) <= DRAG_SLOP) {
         const point = normalisedAt(event.clientX, event.clientY);
         if (point) showAim(point);
       }
@@ -578,66 +221,6 @@ export function onPointerUp(event) {
   }
 }
 
-export function normalisedAt(clientX, clientY) {
-  const rect = els.stage.getBoundingClientRect();
-  if (!rect.width || !rect.height) return null;
-  const x = (clientX - rect.left) / rect.width;
-  const y = (clientY - rect.top) / rect.height;
-  if (x < 0 || x > 1 || y < 0 || y > 1) return null;
-  return { x, y };
-}
-
-/* A tap lands inside a pin's touch box or on the ink between walls; when
-   snapping is on, nudge the point onto the nearest wall line so the pin
-   records the wall the climber meant, not a pixel beside it. Off, or when no
-   wall is within reach, the tap is used as it landed. */
-export function snappedPoint(point) {
-  if (!state.snap) return { ...point, snapped: false };
-  const wall = nearestWallPoint(point.x, point.y, wallGrid);
-  return wall ? { ...wall, snapped: true } : { ...point, snapped: false };
-}
-
-/* While picking, a held pointer keeps previewing its landing spot until it
-   travels further than DRAG_SLOP, at which point it is clearly panning and
-   the preview steps aside. */
-export const DRAG_SLOP = 24;
-export let aimVisible = false;
-
-/* While a finger or mouse is held down over the plan, show where the pin will
-   land — the snapped point as a solid dot, and, when snapping actually moved
-   it, the spot pressed as a faint ring joined to the dot. It is positioned
-   directly rather than through renderMarkers(), so a drag costs one style
-   write per move instead of rebuilding every marker. */
-export function showAim(point) {
-  const spot = snappedPoint(point);
-  aimVisible = true;
-  els.aim.hidden = false;
-  els.aim.style.left = `${spot.x * 100}%`;
-  els.aim.style.top = `${spot.y * 100}%`;
-  els.aim.classList.toggle('is-snapped', spot.snapped);
-  els.aimRaw.hidden = !spot.snapped;
-  if (spot.snapped) {
-    /* Screen-space offset back to the pressed spot, un-scaled by the zoom so
-       the leader is a constant thickness however far the plan is zoomed. */
-    const k = state.zoom || 1;
-    const rawX = ((point.x - spot.x) * els.stage.clientWidth) / k;
-    const rawY = ((point.y - spot.y) * els.stage.clientHeight) / k;
-    const len = Math.hypot(rawX, rawY);
-    const angle = (Math.atan2(rawY, rawX) * 180) / Math.PI;
-    els.aim.style.setProperty('--aim-lead-len', `${len}px`);
-    els.aim.style.setProperty('--aim-lead-angle', `${angle}deg`);
-    els.aim.style.setProperty('--aim-raw-x', `${rawX}px`);
-    els.aim.style.setProperty('--aim-raw-y', `${rawY}px`);
-  }
-}
-
-export function hideAim() {
-  aimVisible = false;
-  if (els.aim.hidden) return;
-  els.aim.hidden = true;
-  els.aim.classList.remove('is-snapped');
-}
-
 export function handleTap(event) {
   if (event.target.closest('button, a, .pickbar, .zoom, .map-tool')) return;
   const point = normalisedAt(event.clientX, event.clientY);
@@ -663,232 +246,6 @@ export function onWheel(event) {
   zoomAt(event.clientX - rect.left, event.clientY - rect.top, factor);
 }
 
-/* ----------------------------------------------------------------- render --- */
-
-export function boardTitle() {
-  const entry = currentCollection();
-  if (entry) return entry.name;
-  return state.pins.length ? 'Unsaved collection' : 'New collection';
-}
-
-export function render() {
-  /* Any redraw changes what the menu was opened over: close it first. */
-  if (!els.cardMenu.hidden) closeCardMenu();
-  renderMarkers();
-  renderCard();
-  const hasPins = state.pins.length > 0;
-  const hasSelection = hasPins && state.selected !== null;
-  /* One annotation note at a time: details, picking, composing, or — when
-     nothing is selected — the current board and its add button. */
-  const busy = state.picking || state.composing;
-  els.card.hidden = !hasSelection || !state.details || busy;
-  /* One of the two is always there while a pin is selected: the card, or the
-     icon that brings it back. */
-  els.cardShow.hidden = !hasSelection || state.details || busy;
-  els.boardNote.hidden = hasSelection || busy;
-  els.boardName.textContent = boardTitle();
-  /* The chevron puts the whole card away; the icon brings it back whole. */
-  els.cardHide.setAttribute('aria-label', 'Hide pin details');
-  els.cardHide.title = 'Hide pin details';
-  els.dropBtn.hidden = hasPins;
-  els.boardAdd.hidden = !hasPins;
-  els.addBtn.hidden = !hasPins;
-  syncTidy();
-  const canStep = hasSelection && state.pins.length > 1;
-  els.prevPin.hidden = !canStep;
-  els.nextPin.hidden = !canStep;
-  els.problemsBtn.hidden = state.pins.length < 2;
-  if (canStep) els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
-  els.cardDetails.hidden = state.cardView !== 'details';
-  els.cardList.hidden = state.cardView !== 'list';
-  const listing = state.cardView === 'list';
-  els.problemsBtn.setAttribute('aria-pressed', String(listing));
-  els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
-  els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
-  /* Move and Delete act on a spot: they drop out while picking or editing. */
-  const menuAllowed = hasSelection && state.details && !listing && !busy;
-  els.cardMenuBtn.hidden = !menuAllowed;
-  els.editBtn.hidden = listing;
-  els.moveBtn.hidden = listing;
-  els.deleteBtn.hidden = listing;
-  document.body.classList.toggle('is-picking', state.picking);
-  els.pickbar.hidden = !state.picking || state.composing;
-
-  if (state.cardView === 'list') renderProblems();
-  els.markers.classList.toggle('markers--dense', state.pins.length > 8);
-
-  if (state.pins.length > 1) {
-    document.title = `${state.pins.length} pins — Works Pins`;
-  } else if (hasSelection) {
-    const pin = state.pins[state.selected];
-    const area = cap(nearestArea(pin.x, pin.y));
-    document.title = pin.caption ? `${pin.caption} — Works Pins` : `${area} — Works Pins`;
-  } else {
-    document.title = 'Works Pins — The Climbing Works';
-  }
-
-  updateChromeVar();
-}
-
-export function replayClass(el, name) {
-  el.classList.remove(name);
-  void el.offsetWidth;
-  el.classList.add(name);
-}
-
-export function renderCard() {
-  if (state.selected === null) return;
-  const pin = state.pins[state.selected];
-  if (!pin) return;
-
-  const colour = colourFor(pin.colour);
-  const look = lookFor(colour);
-  const area = cap(nearestArea(pin.x, pin.y));
-  const list = state.cardView === 'list';
-  const title = list ? boardTitle() : pin.number ? `${look.label} ${pin.number}` : look.label;
-  const where = list ? `${state.pins.length} pins in this collection` : area;
-  const caption = pin.caption || '';
-  const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
-  const noted = els.cardNote.textContent !== caption;
-
-  els.cardDisc.style.setProperty('--pin-bg', look.bg);
-  els.cardTitle.textContent = title;
-  els.cardArea.textContent = where;
-  els.cardNote.textContent = caption;
-  els.cardNote.hidden = !caption;
-  if (swapped) replayClass(els.cardNames, 'is-swapping');
-  if (noted && caption) replayClass(els.cardNote, 'is-swapping');
-  resetDelete();
-}
-
-/* -------------------------------------------------------------- selection --- */
-
-/* The pin the user just picked: it keeps its pulse through the redraws that
-   finish a selection step, then settles back on later renders. */
-export let pulsedPin = null;
-
-/* Selecting a pin does not bring the card back: once it has been collapsed it
-   stays out of the way, and only the Details button reopens it. The selection
-   ring and the counter still follow the tap, so the board answers on its own. */
-export function selectPin(index, { focus = false } = {}) {
-  if (!state.pins[index]) return;
-  if (state.selected !== index) {
-    const pulsed = state.pins[index];
-    pulsedPin = pulsed;
-    queueMicrotask(() => {
-      if (pulsedPin === pulsed) pulsedPin = null;
-    });
-  }
-  state.selected = index;
-  state.cardView = 'details';
-  writeHash(state.pins);
-  render();
-  if (focus) focusPin(state.pins[index], Math.max(state.zoom, 1.9), true);
-}
-
-/* Walk the board from the card without opening the Problems list. */
-export function stepPin(delta) {
-  if (state.pins.length < 2 || state.selected === null) return;
-  const next = (state.selected + delta + state.pins.length) % state.pins.length;
-  selectPin(next);
-  focusPin(state.pins[next], Math.max(state.zoom, 1.2), true);
-}
-
-/* The card's header menu holds the occasional pin actions (Delete, Move,
-   Edit) so they no longer need a permanent footer row. */
-export function closeCardMenu({ focus = false } = {}) {
-  const wasOpen = !els.cardMenu.hidden;
-  els.cardMenu.hidden = true;
-  els.cardMenuBtn.setAttribute('aria-expanded', 'false');
-  if (wasOpen) resetDelete();
-  if (focus && wasOpen) els.cardMenuBtn.focus({ preventScroll: true });
-}
-
-export function toggleCardMenu() {
-  const opening = els.cardMenu.hidden;
-  closeCardMenu();
-  if (!opening) return;
-  els.cardMenu.hidden = false;
-  els.cardMenuBtn.setAttribute('aria-expanded', 'true');
-}
-
-export let deleteArmed = false;
-export let deleteTimer = 0;
-
-export function resetDelete() {
-  deleteArmed = false;
-  clearTimeout(deleteTimer);
-  els.deleteBtn.textContent = 'Delete';
-  els.deleteBtn.classList.remove('is-armed');
-}
-
-export function deleteSelected() {
-  if (state.selected === null) return;
-  if (!deleteArmed) {
-    deleteArmed = true;
-    els.deleteBtn.textContent = 'Delete?';
-    els.deleteBtn.classList.add('is-armed');
-    deleteTimer = setTimeout(resetDelete, 4000);
-    return;
-  }
-  resetDelete();
-  closeCardMenu();
-  const index = state.selected;
-  const removed = state.pins[index];
-  if (!removed) return;
-  commit(`delete of ${lookFor(colourFor(removed.colour)).label}${removed.number ? ` ${removed.number}` : ''}`);
-  state.pins.splice(index, 1);
-  state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
-  writeHash(state.pins);
-  saveCurrentCollection();
-  render();
-  relayout();
-  if (!state.pins.length) {
-    endZoomPeek();
-    centreOn(0.5, 0.5, 1, true);
-    els.dropBtn.focus({ preventScroll: true });
-  }
-  toast('Pin deleted — Undo (or Ctrl+Z) brings it back', {
-    label: 'Undo',
-    run: () => {
-      undo();
-    },
-  });
-}
-
-export function renderProblems() {
-  const frag = document.createDocumentFragment();
-  state.pins.forEach((pin, index) => {
-    const look = lookFor(colourFor(pin.colour));
-    const area = cap(nearestArea(pin.x, pin.y));
-    const item = document.createElement('li');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `problem${index === state.selected ? ' is-selected' : ''}`;
-
-    const disc = document.createElement('span');
-    disc.className = 'problem__disc';
-    disc.style.setProperty('--pin-bg', look.bg);
-
-    const body = document.createElement('span');
-    body.className = 'problem__body';
-    const title = document.createElement('span');
-    title.className = 'problem__title';
-    title.textContent = pin.number ? `${look.label} ${pin.number}` : look.label;
-    const areaEl = document.createElement('span');
-    areaEl.className = 'problem__area';
-    areaEl.textContent = area;
-    body.append(title, areaEl);
-
-    button.append(disc, body);
-
-    button.addEventListener('click', () => selectPin(index, { focus: true }));
-    item.append(button);
-    frag.append(item);
-  });
-  els.problemList.replaceChildren(frag);
-}
-
 /* Let go of the selected pin: the ring goes, the link forgets the selection,
    and a card that was open goes with it. */
 export function clearSelection() {
@@ -899,189 +256,6 @@ export function clearSelection() {
   writeHash(state.pins);
   render();
   if (state.zoom < 1.001) relayout();
-}
-
-export function openProblems() {
-  if (state.pins.length < 2) return;
-  state.cardView = 'list';
-  state.details = true;
-  render();
-  els.problemsBtn.focus({ preventScroll: true });
-}
-
-export function closeProblems() {
-  if (state.cardView !== 'list') return;
-  state.cardView = 'details';
-  render();
-  els.problemsBtn.focus({ preventScroll: true });
-}
-
-/* The pin counter doubles as the problems-list toggle. */
-export function toggleProblems() {
-  if (state.pins.length < 2) return;
-  if (state.cardView === 'list') closeProblems();
-  else openProblems();
-}
-
-/* The card has just two modes on a phone - whole, or tucked away behind its
-   bottom-left icon - so there is no intermediate summary that looks almost
-   the same as the open card. */
-export function setDetails(visible) {
-  state.details = Boolean(visible);
-  if (state.details) state.cardView = 'details';
-  saveDetails();
-  render();
-  // At fit, let the plan reclaim the space; when zoomed in, leave the view alone.
-  if (state.zoom < 1.001) relayout();
-  const next = state.details ? els.cardHide : els.cardShow;
-  next.focus({ preventScroll: true });
-}
-
-export function setLabels(visible) {
-  state.labels = Boolean(visible);
-  els.stage.classList.toggle('labels-off', !state.labels);
-  /* The button names the action, so its label flips with the state. */
-  const label = state.labels ? 'Hide Places' : 'Show Places';
-  els.labelsBtn.setAttribute('aria-pressed', String(state.labels));
-  els.labelsBtn.setAttribute('aria-label', label);
-  els.labelsBtn.title = label;
-  els.labelsText.textContent = label;
-  try {
-    localStorage.setItem(LABELS_KEY, state.labels ? '1' : '0');
-  } catch {
-    /* storage may be unavailable */
-  }
-}
-
-/* Snapping pulls a picked spot onto the nearest wall. It is on by default —
-   the plan is all walls, and most spots belong on one — but a pin can also
-   mark open floor, so it turns off and the choice is remembered. */
-export function setSnap(on) {
-  state.snap = Boolean(on);
-  const label = state.snap ? 'Snap to walls: on' : 'Snap to walls: off';
-  els.snapBtn.setAttribute('aria-pressed', String(state.snap));
-  els.snapBtn.setAttribute('aria-label', label);
-  els.snapBtn.title = label;
-  els.snapText.textContent = state.snap ? 'Snap on' : 'Snap off';
-  if (state.picking) els.pickText.textContent = pickMessage(state.moving);
-  try {
-    localStorage.setItem(SNAP_KEY, state.snap ? '1' : '0');
-  } catch {
-    /* storage may be unavailable */
-  }
-}
-
-/* Whether the user left the card open survives a reload: someone who works on
-   a clean map should not have to put it away again on every visit. */
-export function loadDetails() {
-  try {
-    return localStorage.getItem(CARD_KEY) !== '0';
-  } catch {
-    return true;
-  }
-}
-
-export function saveDetails() {
-  try {
-    localStorage.setItem(CARD_KEY, state.details ? '1' : '0');
-  } catch {
-    /* storage may be unavailable */
-  }
-}
-
-export function loadSnap() {
-  try {
-    return localStorage.getItem(SNAP_KEY) !== '0';
-  } catch {
-    return true;
-  }
-}
-
-/* Pin display: full pins, dots, or tiny numbered dots — one button cycles
-   through them, naming the mode it is on. */
-export const MODE_KEY = 'pinboard.pins.v1';
-export const PIN_MODES = ['pin', 'dot', 'tiny'];
-export const PIN_MODE_ICONS = {
-  pin: '<path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/>',
-  dot: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
-  tiny: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
-};
-export const PIN_MODE_LABELS = { pin: 'Full pins', dot: 'Dots', tiny: 'Tiny pins' };
-
-export function loadPinMode() {
-  try {
-    const mode = localStorage.getItem(MODE_KEY);
-    return mode === 'dot' || mode === 'tiny' ? mode : 'pin';
-  } catch {
-    return 'pin';
-  }
-}
-
-/* Tidy only makes sense while markers show their full arrows; it sits first in
-   the rail so showing or hiding it grows away from the anchored tools. */
-export function syncTidy() {
-  els.tidyBtn.hidden = state.pins.length < 2 || state.pinMode !== 'pin';
-}
-
-export function applyPinMode() {
-  els.markers.classList.toggle('markers--dots', state.pinMode === 'dot');
-  els.markers.classList.toggle('markers--tiny', state.pinMode === 'tiny');
-  syncTidy();
-  const label = `Pin size: ${PIN_MODE_LABELS[state.pinMode]}`;
-  els.pinSizeBtn.setAttribute('aria-label', label);
-  els.pinSizeBtn.title = label;
-  els.pinSizeBtn.dataset.mode = state.pinMode;
-  els.pinSizeText.textContent = PIN_MODE_LABELS[state.pinMode];
-  const icon = els.pinSizeBtn.querySelector('svg');
-  if (icon) icon.innerHTML = PIN_MODE_ICONS[state.pinMode];
-}
-
-export function setPinMode(mode) {
-  if (!PIN_MODES.includes(mode) || mode === state.pinMode) return;
-  state.pinMode = mode;
-  applyPinMode();
-  if (mode === 'pin') placeBubbles();
-  else resetBubbleStyles();
-  try {
-    localStorage.setItem(MODE_KEY, mode);
-  } catch {
-    /* storage may be unavailable */
-  }
-}
-
-export function cyclePinMode() {
-  const next = PIN_MODES[(PIN_MODES.indexOf(state.pinMode) + 1) % PIN_MODES.length];
-  setPinMode(next);
-}
-
-export function loadLabels() {
-  try {
-    return localStorage.getItem(LABELS_KEY) !== '0';
-  } catch {
-    return true;
-  }
-}
-
-export let toastTimer = 0;
-export let toastUndo = null;
-
-export function hideToast() {
-  els.toast.classList.remove('is-on');
-  els.toastAction.hidden = true;
-  els.toastAction.textContent = '';
-  toastUndo = null;
-}
-
-export function toast(message, undo = null) {
-  /* A failed save must not disappear under the next cheerful message. */
-  const suffix = saveProblem && !/sav(?:e|ed|ing)/i.test(message) ? ' · Not saved' : '';
-  els.toastText.textContent = `${message}${suffix}`;
-  toastUndo = undo;
-  els.toastAction.hidden = !undo;
-  els.toastAction.textContent = undo ? undo.label : '';
-  els.toast.classList.add('is-on');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, undo ? 6000 : 2800);
 }
 
 /* ------------------------------------------------------------------ boot --- */
@@ -1389,12 +563,8 @@ export function bind() {
   });
 }
 
-export function updateChromeVar() {
-  const height = mobileQuery.matches ? chromeHeight() : 0;
-  document.documentElement.style.setProperty('--chrome-h', `${height}px`);
-}
-
 export function boot() {
+  installHooks({ renderMarkers, scheduleBubbles, placeBubbles, resetBubbleStyles, commit, undo });
   populateColours();
   setLabels(loadLabels());
   setSnap(loadSnap());
@@ -1402,7 +572,7 @@ export function boot() {
   state.pinMode = loadPinMode();
   bind();
   applyPinMode();
-  wallGrid = buildWalls();
+  world.wallGrid = buildWalls();
   refreshUndoControls();
 
   /* The board comes from the link when there is one, and from the collection

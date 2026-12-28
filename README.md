@@ -184,7 +184,11 @@ tsconfig.ui.json         DOM-aware type checking for the app modules
 src/types.js             shared JSDoc shapes: data, state and DOM element types
 src/index.template.html  source: the markup
 src/styles/              stylesheet partials: base, card, map, collections, shell (concatenated in order)
-src/app.js               app shell and module entry: state, camera, render, boot
+src/core.mjs             shared state, DOM refs, plan helpers and aim preview
+src/feedback.mjs         toasts, clipboard copy and saved-state warning
+src/persistence.mjs      current collection lookup, naming and saving helpers
+src/runtime.mjs          view/camera, render, selection, settings, card/delete actions
+src/app.js               gesture handlers, event binding and boot (entry)
 src/markers.mjs          marker rendering, wall grid and bubble placement
 src/history.mjs          undo and redo snapshots
 src/collections-ui.mjs   Share & save, collections list, files and sharing

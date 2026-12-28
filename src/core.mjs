@@ -1,0 +1,280 @@
+import { boardHash, OFF_PISTE } from './board.mjs';
+import { nearestWallPoint } from './geometry.mjs';
+import { AREAS, MAP } from './plan-data.mjs';
+/**
+ * Shared low-level state, DOM references, plan helpers and aim preview used by
+ * every UI module. Imports only pure modules, never feature modules.
+ */
+export const world = /** @type {{ wallGrid: any }} */ ({ wallGrid: null });
+
+/* ------------------------------------------------------------------ dom --- */
+
+/**
+ * @template {HTMLElement} [T=HTMLElement]
+ * @param {string} id
+ * @returns {T}
+ */
+export const $ = (id) => /** @type {T} */ (/** @type {unknown} */ (document.getElementById(id)));
+
+/** @type {import('./types.js').Elements} */
+export const els = {
+  viewport: /** @type {HTMLDivElement} */ ($('viewport')),
+  stage: $('stage'),
+  markers: $('markers'),
+  aim: $('aim'),
+  aimRaw: $('aimRaw'),
+  card: $('card'),
+  cardHide: $('cardHide'),
+  cardShow: $('cardShow'),
+  cardDisc: $('spotDisc'),
+  cardNames: /** @type {HTMLElement} */ (document.querySelector('.card__names')),
+  cardTitle: $('spotTitle'),
+  cardArea: $('spotArea'),
+  cardNote: $('spotCaption'),
+  cardMenu: $('cardMenu'),
+  cardMenuBtn: $('cardMenuBtn'),
+  boardNote: $('boardNote'),
+  boardName: $('boardName'),
+  boardAdd: $('boardAdd'),
+  dropBtn: $('dropBtn'),
+  addBtn: $('addBtn'),
+  tidyBtn: $('tidyBtn'),
+  editBtn: $('editBtn'),
+  moveBtn: $('moveBtn'),
+  deleteBtn: $('deleteBtn'),
+  problemsBtn: $('problemsBtn'),
+  cardDetails: $('cardDetails'),
+  cardList: $('cardList'),
+  pinPos: $('pinPos'),
+  prevPin: $('prevPin'),
+  nextPin: $('nextPin'),
+  labelsBtn: $('labelsBtn'),
+  labelsText: $('labelsText'),
+  pinSizeBtn: $('pinSizeBtn'),
+  pinSizeText: $('pinSizeText'),
+  snapBtn: $('snapBtn'),
+  snapText: $('snapText'),
+  undoBtn: $('undoBtn'),
+  redoBtn: $('redoBtn'),
+  savedBtn: $('savedBtn'),
+  pickbar: $('pickbar'),
+  pickText: $('pickText'),
+  pickCancel: $('pickCancel'),
+  pickSnap: $('snapBtn'),
+  problemList: $('problemList'),
+  collections: $('collections'),
+  collectionList: $('collectionList'),
+  collectionsEmpty: $('collectionsEmpty'),
+  collectionsStatusText: $('collectionsStatusText'),
+  collectionsUndo: $('collectionsUndo'),
+  collectionsWarning: $('collectionsWarning'),
+  newCollectionBtn: $('newCollectionBtn'),
+  newCollectionForm: $('newCollectionForm'),
+  newCollectionName: $('newCollectionName'),
+  newCollectionCancel: $('newCollectionCancel'),
+  duplicateBtn: $('duplicateBtn'),
+  importBtn: $('importBtn'),
+  exportAllBtn: $('exportAllBtn'),
+  importFile: $('importFile'),
+  composer: $('composer'),
+  pinForm: $('pinForm'),
+  composerEyebrow: $('composerEyebrow'),
+  composerTitle: $('composerTitle'),
+  composerWhere: $('composerWhere'),
+  colours: $('colours'),
+  colourChip: $('colourChip'),
+  colourChipDisc: $('colourChipDisc'),
+  colourChipText: $('colourChipText'),
+  colourPicker: $('colourPicker'),
+  colourHint: $('colourHint'),
+  numberChip: $('numberChip'),
+  numberChipText: $('numberChipText'),
+  numberEditor: $('numberEditor'),
+  caption: $('caption'),
+  number: $('number'),
+  numberHint: $('numberHint'),
+  savePin: $('savePin'),
+  toast: $('toast'),
+  toastText: $('toastText'),
+  toastAction: $('toastAction'),
+};
+
+export const mobileQuery = window.matchMedia('(max-width: 920px)');
+
+/* Reduced motion cuts the map's travel and the marker settle wait, not just
+   the CSS transitions. */
+export const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/** @type {import('./types.js').AppState} */
+export const state = {
+  pins: [], // [{ x, y, colour, number, caption }]
+  selected: null, // index into pins
+  pulsedPin: null,
+  collectionId: null, // the saved collection this tab is editing
+  pendingCollectionName: '', // name to use if a full list stopped a link being saved
+  detached: null, // { id, print } for a collection another tab deleted
+  draft: null, // { x, y, colour, picked } while the composer is open
+  composing: false, // the annotation panel is showing the composer
+  picking: false,
+  zoom: 1,
+  tx: 0,
+  ty: 0,
+  baseW: 0,
+  baseH: 0,
+  labels: true,
+  details: true,
+  snap: true,
+  cardView: 'details',
+  pinMode: 'pin',
+  moving: false,
+  editingIndex: null,
+};
+
+export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+export const SMALL_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on']);
+
+export const cap = (s) =>
+  s
+    .split(' ')
+    .map((word, index) => (index > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
+    .join(' ');
+
+/* --------------------------------------------------------------- helpers --- */
+
+export function lookFor(colour) {
+  if (!colour) return { bg: 'var(--ink-soft)', ink: 'var(--surface)', label: OFF_PISTE };
+  return {
+    bg:
+      colour.colours.length > 1
+        ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
+        : colour.colours[0],
+    ink: colour.ink,
+    label: colour.label,
+  };
+}
+
+export function nearestArea(x, y) {
+  let best = AREAS[0];
+  let bestDistance = Infinity;
+  for (const area of AREAS) {
+    const dx = (x - area.x) * MAP.w;
+    const dy = (y - area.y) * MAP.h;
+    const distance = dx * dx + dy * dy;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = area;
+    }
+  }
+  return best.name;
+}
+
+/* -------------------------------------------------------------- hash i/o --- */
+
+export function baseUrl() {
+  return location.href.split('#')[0];
+}
+
+export function writeHash(pins) {
+  if (!pins.length) {
+    clearHash();
+    return;
+  }
+  const hash = boardHash(pins, state.selected);
+  if (location.hash === hash) return;
+  try {
+    history.replaceState(null, '', hash);
+  } catch {
+    location.hash = hash.slice(1);
+  }
+}
+
+export function clearHash() {
+  if (!location.hash) return;
+  try {
+    history.replaceState(null, '', baseUrl());
+  } catch {
+    location.hash = '';
+  }
+}
+
+/* -------------------------------------------------------------- gestures --- */
+
+export const pointers = new Map();
+
+export const cursorState = {
+  /* A pointer with a cursor (a mouse, a pen) knows where it is before it presses,
+     so picking can preview straight away. A finger does not, so it waits for
+     the press. Decided by input capability rather than screen width, because a
+     tablet with a mouse should still get the hover preview. */
+  coarse: window.matchMedia('(hover: none), (pointer: coarse)'),
+  /* Where the cursor was last seen over the viewport, in client coords, so
+     picking can preview at once on a device that has a cursor. */
+  last: /** @type {{ x: number, y: number } | null} */ (null),
+  /* True once a real mouse or pen event has been seen. A media query alone is
+     not reliable — headless and remote browsers report a coarse pointer while
+     still delivering mouse moves — so the preview trusts the events. */
+  sawMouse: false,
+};
+
+export function normalisedAt(clientX, clientY) {
+  const rect = els.stage.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const x = (clientX - rect.left) / rect.width;
+  const y = (clientY - rect.top) / rect.height;
+  if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+  return { x, y };
+}
+
+/* A tap lands inside a pin's touch box or on the ink between walls; when
+   snapping is on, nudge the point onto the nearest wall line so the pin
+   records the wall the climber meant, not a pixel beside it. Off, or when no
+   wall is within reach, the tap is used as it landed. */
+export function snappedPoint(point) {
+  if (!state.snap) return { ...point, snapped: false };
+  const wall = nearestWallPoint(point.x, point.y, world.wallGrid);
+  return wall ? { ...wall, snapped: true } : { ...point, snapped: false };
+}
+
+/* While picking, a held pointer keeps previewing its landing spot until it
+   travels further than DRAG_SLOP, at which point it is clearly panning and
+   the preview steps aside. */
+export const DRAG_SLOP = 24;
+
+/** @type {{ visible: boolean }} */
+export const aimState = { visible: false };
+
+/* While a finger or mouse is held down over the plan, show where the pin will
+   land — the snapped point as a solid dot, and, when snapping actually moved
+   it, the spot pressed as a faint ring joined to the dot. It is positioned
+   directly rather than through renderMarkers(), so a drag costs one style
+   write per move instead of rebuilding every marker. */
+export function showAim(point) {
+  const spot = snappedPoint(point);
+  aimState.visible = true;
+  els.aim.hidden = false;
+  els.aim.style.left = `${spot.x * 100}%`;
+  els.aim.style.top = `${spot.y * 100}%`;
+  els.aim.classList.toggle('is-snapped', spot.snapped);
+  els.aimRaw.hidden = !spot.snapped;
+  if (spot.snapped) {
+    /* Screen-space offset back to the pressed spot, un-scaled by the zoom so
+       the leader is a constant thickness however far the plan is zoomed. */
+    const k = state.zoom || 1;
+    const rawX = ((point.x - spot.x) * els.stage.clientWidth) / k;
+    const rawY = ((point.y - spot.y) * els.stage.clientHeight) / k;
+    const len = Math.hypot(rawX, rawY);
+    const angle = (Math.atan2(rawY, rawX) * 180) / Math.PI;
+    els.aim.style.setProperty('--aim-lead-len', `${len}px`);
+    els.aim.style.setProperty('--aim-lead-angle', `${angle}deg`);
+    els.aim.style.setProperty('--aim-raw-x', `${rawX}px`);
+    els.aim.style.setProperty('--aim-raw-y', `${rawY}px`);
+  }
+}
+
+export function hideAim() {
+  aimState.visible = false;
+  if (els.aim.hidden) return;
+  els.aim.hidden = true;
+  els.aim.classList.remove('is-snapped');
+}

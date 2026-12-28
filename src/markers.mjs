@@ -1,8 +1,6 @@
-/**
- * Marker rendering, wall-aware bubble placement and the wall grid.
- */
-import { cap, els, lookFor, nearestArea, pulsedPin, reduceMotion, selectPin, state, toast, wallGrid } from './app.js';
 import { colourFor } from './board.mjs';
+import { cap, els, lookFor, nearestArea, reduceMotion, state, world } from './core.mjs';
+import { toast } from './feedback.mjs';
 import {
   bubbleCandidates,
   bubbleRect,
@@ -18,6 +16,10 @@ import {
   wallDistance,
 } from './geometry.mjs';
 import { MAP } from './plan-data.mjs';
+import { selectPin } from './runtime.mjs';
+/**
+ * Marker rendering, wall-aware bubble placement and the wall grid.
+ */
 
 /**
  * @typedef {import('./types.js').Pin} Pin
@@ -50,7 +52,12 @@ export function renderMarkers() {
     );
     frag.append(draftEl);
   }
-  if (pulsedPin && state.selected !== null && built[state.selected] && built[state.selected].__pin === pulsedPin) {
+  if (
+    state.pulsedPin &&
+    state.selected !== null &&
+    built[state.selected] &&
+    built[state.selected].__pin === state.pulsedPin
+  ) {
     built[state.selected].classList.add('is-pulsed');
   }
   els.markers.replaceChildren(frag);
@@ -378,7 +385,7 @@ export function placeBubbles() {
       }
       let bubbleHits = 0;
       for (const other of occupied) if (overlaps(box, other, 2)) bubbleHits += 1;
-      const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, item.bw / 2, stage, wallGrid, MAP.w));
+      const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, item.bw / 2, stage, world.wallGrid, MAP.w));
 
       /* The overlap is what forced the move, so clear it first; then stay off
          the pins' exact spots and the hand-drawn walls. */

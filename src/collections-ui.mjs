@@ -1,30 +1,28 @@
-/**
- * Collections, Save & share, file import/export and sharing.
- */
+import { boardHash, linkIsLong } from './board.mjs';
+import { baseUrl, cap, els, nearestArea, state, writeHash } from './core.mjs';
+import { copyText, saveProblem, setSaveProblem, toast } from './feedback.mjs';
+import { describeImport, exportPayload, parseImportFile } from './files.mjs';
+import { clearHistory } from './history.mjs';
 import {
-  baseUrl,
+  addCollection,
   boardTitle,
-  cap,
+  currentCollection,
+  sameBoard,
+  saveCurrentCollection,
+  writeStore,
+} from './persistence.mjs';
+import {
   centreOn,
   closeCardMenu,
-  els,
   endZoomPeek,
   fitBase,
   focusBoard,
-  nearestArea,
   relayout,
   render,
   setLabels,
   setPinMode,
-  state,
-  toast,
-  writeHash,
-} from './app.js';
-import { boardHash, linkIsLong } from './board.mjs';
-import { describeImport, exportPayload, parseImportFile } from './files.mjs';
-import { clearHistory } from './history.mjs';
+} from './runtime.mjs';
 import {
-  addCollectionToStore,
   collectionById,
   IMPORTED_COLLECTION_NAME,
   LINK_NAME,
@@ -36,120 +34,13 @@ import {
   removeFromStore,
   renameInStore,
   restoreToStore,
-  savePinsInStore,
-  writeCollections,
 } from './store.mjs';
-
-/* ---------------------------------------------------------- collections --- */
-
-/* A collection is a named set of pins kept in this browser — and the board you
-   are looking at is always one of them. It saves as you edit, so there is no
-   separate "save a copy" step to explain: naming something is renaming the
-   board you are on. Opening a link makes a collection rather than overwriting
-   the current one, because a link is somebody else's board arriving in yours. */
-export function currentCollection(store = readCollections()) {
-  return state.collectionId ? collectionById(store, state.collectionId) : null;
-}
-
-/* Saving can fail because the browser refused the write (quota, private mode)
-   or because the collection list is full and a board arrived from a link. Say
-   so on the Saved button and in its sheet, and toast once per new problem. */
-export let saveProblem = '';
 export let remotePending = false;
 
 /** Drop a queued refresh for another tab's change; called when a new link opens. */
 export function clearRemotePending() {
   remotePending = false;
 }
-
-export function setSaveProblem(kind) {
-  const next = kind || '';
-  const changed = Boolean(next) && saveProblem !== next;
-  saveProblem = next;
-  const full = next === 'full';
-  const write = next === 'write';
-  const removed = next === 'removed';
-  els.collectionsWarning.textContent = full
-    ? `This collection isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`
-    : write
-      ? 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.'
-      : removed
-        ? 'This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection.'
-        : '';
-  els.collectionsWarning.hidden = !next;
-  els.savedBtn.classList.toggle('has-warning', Boolean(next));
-  const label = next ? 'Saved — changes are not being saved' : 'Saved collections — share or manage';
-  els.savedBtn.setAttribute('aria-label', label);
-  els.savedBtn.title = label;
-  if (!changed) return;
-  toast(
-    full
-      ? 'Not saved — the collection list is full'
-      : write
-        ? 'Couldn’t save in this browser — export a copy'
-        : 'Collection removed in another tab — its pins are still here',
-  );
-}
-
-export function writeStore(store) {
-  if (writeCollections(store)) return true;
-  setSaveProblem('write');
-  return false;
-}
-
-/* Make a collection and adopt it. `pins` may be empty — a new collection starts
-   with nothing on the board. Nothing already saved is ever evicted to fit it. */
-export function addCollection(name, pins, { makeCurrent = true } = {}) {
-  const result = addCollectionToStore(readCollections(), name, pins, { makeCurrent });
-  if (!result.ok) return result;
-  if (!writeCollections(result.store)) {
-    setSaveProblem('write');
-    return { ok: false, reason: 'write', store: result.store, entry: result.entry };
-  }
-  if (makeCurrent) {
-    state.collectionId = result.entry.id;
-    state.detached = null;
-  }
-  return result;
-}
-
-/* Keep the active collection in step with the board. Called after every edit
-   instead of asking the user to save one. Returns false when the edit is only
-   in the page and the link, not in Saved. */
-export function saveCurrentCollection() {
-  if (state.collectionId === null) {
-    if (!state.pins.length) {
-      setSaveProblem('');
-      return true;
-    }
-    const added = addCollection(state.pendingCollectionName || NEW_NAME, state.pins);
-    if (!added.ok) {
-      setSaveProblem(added.reason);
-      return false;
-    }
-    state.pendingCollectionName = '';
-    setSaveProblem('');
-    return true;
-  }
-
-  const saved = savePinsInStore(readCollections(), state.collectionId, state.pins);
-  if (!saved.entry) {
-    /* The collection vanished underneath this board. Keep the board on screen
-       and try to save it as a new collection rather than writing it into a
-       different one that happens to be current in storage. */
-    state.collectionId = null;
-    state.pendingCollectionName = NEW_NAME;
-    return saveCurrentCollection();
-  }
-  if (!writeCollections(saved.store)) {
-    setSaveProblem('write');
-    return false;
-  }
-  setSaveProblem('');
-  return true;
-}
-
-export const sameBoard = (a, b) => a.length === b.length && boardHash(a, 0) === boardHash(b, 0);
 
 /* Adopt the board the URL describes. A link for a board we already hold opens
    that collection rather than making a duplicate, so reloading and following
@@ -271,11 +162,17 @@ export function flushRemoteChange() {
 }
 
 export let collectionsUndo = null;
+
 export let collectionsUndoTimer = 0;
+
 export let collectionsStatusTimer = 0;
+
 export let renameId = null;
+
 export let openMenuId = null;
+
 export let deleteArmedId = null;
+
 export let deleteArmTimer = 0;
 
 /** Forget inline rename, open menu and armed delete when the sheet closes. */
@@ -852,28 +749,4 @@ export async function shareCollection(entry) {
 
 export function urlFor(pins) {
   return `${baseUrl()}${boardHash(pins, state.selected)}`;
-}
-
-export async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    /* fall through to the ancient way */
-  }
-  try {
-    const field = document.createElement('textarea');
-    field.value = text;
-    field.setAttribute('readonly', '');
-    field.style.position = 'fixed';
-    field.style.top = '0';
-    field.style.left = '-9999px';
-    document.body.append(field);
-    field.select();
-    const ok = document.execCommand('copy');
-    field.remove();
-    return ok;
-  } catch {
-    return false;
-  }
 }

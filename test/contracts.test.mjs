@@ -32,13 +32,7 @@ function allMatches(text, pattern) {
 test('every static id looked up in JS exists in index.template.html', () => {
   const template = readSource('src/index.template.html');
   const templateIds = new Set(allMatches(template, /\bid="([^"]+)"/g));
-  const lookupFiles = [
-    'src/app.js',
-    'src/markers.mjs',
-    'src/history.mjs',
-    'src/collections-ui.mjs',
-    'src/composer.mjs',
-  ];
+  const lookupFiles = sourceScripts().map((name) => `src/${name}`);
 
   /** @type {string[]} */
   const missing = [];

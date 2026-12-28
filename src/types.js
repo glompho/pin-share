@@ -67,6 +67,7 @@
 /**
  * @typedef {Object} AppState
  * @property {Pin[]} pins
+ * @property {Pin|null} pulsedPin
  * @property {number|null} selected
  * @property {string|null} collectionId
  * @property {string} pendingCollectionName

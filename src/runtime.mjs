@@ -1,0 +1,625 @@
+import { colourFor } from './board.mjs';
+import { cap, clamp, els, lookFor, mobileQuery, nearestArea, reduceMotion, state, writeHash } from './core.mjs';
+import { toast } from './feedback.mjs';
+import { boardTitle, saveCurrentCollection } from './persistence.mjs';
+import { MAP } from './plan-data.mjs';
+
+/**
+ * View/camera, render orchestration, selection, settings and card/delete
+ * actions. Feature callbacks (markers, history) are installed by app.js so this
+ * module never imports feature modules.
+ */
+/**
+ * @typedef {{
+ *   renderMarkers?: () => void,
+ *   scheduleBubbles?: (delay?: number) => void,
+ *   placeBubbles?: () => void,
+ *   resetBubbleStyles?: () => void,
+ *   commit?: (label: string) => void,
+ *   undo?: () => void,
+ * }} Hooks
+ */
+/** @type {Hooks} */
+const hooks = {};
+
+/**
+ * @param {Hooks} next
+ * @returns {void}
+ */
+export function installHooks(next) {
+  Object.assign(hooks, next);
+}
+
+/* ------------------------------------------------------------- constants --- */
+
+export const MAX_ZOOM = 6;
+
+export const LABELS_KEY = 'pinboard.labels.v1';
+
+export const SNAP_KEY = 'pinboard.snap.v1';
+
+export const CARD_KEY = 'pinboard.card.v1';
+
+/* ------------------------------------------------------------------ view --- */
+
+export function chromeHeight() {
+  const card = els.card.hidden ? 0 : els.card.offsetHeight;
+  const note = els.boardNote.hidden ? 0 : els.boardNote.offsetHeight;
+  const pick = els.pickbar.hidden ? 0 : els.pickbar.offsetHeight;
+  /* Put away, the card leaves its chip on the map's edge; the tools keep
+     clear of that the same way they keep clear of the card. */
+  const chip = els.cardShow.hidden ? 0 : els.cardShow.offsetHeight + 12;
+  return Math.max(card, note, pick, chip);
+}
+
+export function insets() {
+  const vw = els.viewport.clientWidth;
+  const vh = els.viewport.clientHeight;
+  if (mobileQuery.matches) {
+    return { top: 14, right: 12, bottom: chromeHeight() + 22, left: 12, vw, vh };
+  }
+  return { top: 24, right: 24, bottom: 24, left: 24, vw, vh };
+}
+
+export function fitBase() {
+  const i = insets();
+  const availW = Math.max(140, i.vw - i.left - i.right);
+  const availH = Math.max(160, i.vh - i.top - i.bottom);
+  const k = Math.min(availW / MAP.w, availH / MAP.h);
+  state.baseW = MAP.w * k;
+  state.baseH = MAP.h * k;
+  els.stage.style.width = `${state.baseW}px`;
+  els.stage.style.height = `${state.baseH}px`;
+}
+
+export function screenCentre() {
+  const i = insets();
+  return {
+    x: i.left + Math.max(0, i.vw - i.left - i.right) / 2,
+    y: i.top + Math.max(0, i.vh - i.top - i.bottom) / 2,
+  };
+}
+
+export function apply() {
+  els.stage.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.zoom})`;
+  els.stage.style.setProperty('--pin-scale', String(1 / state.zoom));
+  /* While the plan sits at fit, zooming is a no-op beyond fit — so the
+     zoom controls stay out of the way until the view is actually zoomed in. */
+  document.body.classList.toggle('is-zoomed', state.zoom > 1.001);
+  if (!els.stage.classList.contains('is-animating')) hooks.scheduleBubbles?.(120);
+}
+
+export function clampPan() {
+  const i = insets();
+  const w = state.baseW * state.zoom;
+  const h = state.baseH * state.zoom;
+  const availW = i.vw - i.left - i.right;
+  const availH = i.vh - i.top - i.bottom;
+
+  if (w <= availW) state.tx = i.left + (availW - w) / 2;
+  else state.tx = clamp(state.tx, i.vw - i.right - w, i.left);
+
+  if (h <= availH) state.ty = i.top + (availH - h) / 2;
+  else state.ty = clamp(state.ty, i.vh - i.bottom - h, i.top);
+}
+
+export function centreOn(cx, cy, zoom, animate) {
+  state.zoom = clamp(zoom, 1, MAX_ZOOM);
+  fitBase();
+  const centre = screenCentre();
+  state.tx = centre.x - cx * state.baseW * state.zoom;
+  state.ty = centre.y - cy * state.baseH * state.zoom;
+  clampPan();
+  if (animate) animateTransform();
+  else apply();
+}
+
+export let animTimer = 0;
+
+export function animateTransform() {
+  clearTimeout(animTimer);
+  if (reduceMotion.matches) {
+    els.stage.classList.remove('is-animating');
+    apply();
+    hooks.scheduleBubbles?.();
+    return;
+  }
+  els.stage.classList.add('is-animating');
+  apply();
+  animTimer = setTimeout(() => {
+    els.stage.classList.remove('is-animating');
+    hooks.scheduleBubbles?.();
+  }, 640);
+}
+
+export function focusPin(pin, zoom, animate) {
+  centreOn(pin.x, pin.y, zoom, animate);
+  hooks.renderMarkers?.();
+}
+
+/* Open on the whole board: one pin zooms in, several fit their bounds. */
+export function focusBoard(animate) {
+  if (!state.pins.length) return;
+  if (state.pins.length === 1) {
+    focusPin(state.pins[0], 1.45, animate);
+    return;
+  }
+  fitBase();
+  const xs = state.pins.map((pin) => pin.x);
+  const ys = state.pins.map((pin) => pin.y);
+  const pad = 0.06;
+  const minX = Math.max(0, Math.min(...xs) - pad);
+  const maxX = Math.min(1, Math.max(...xs) + pad);
+  const minY = Math.max(0, Math.min(...ys) - pad);
+  const maxY = Math.min(1, Math.max(...ys) + pad);
+  const i = insets();
+  const availW = Math.max(80, i.vw - i.left - i.right);
+  const availH = Math.max(80, i.vh - i.top - i.bottom);
+  const zoom = clamp(
+    Math.min(availW / Math.max(1, (maxX - minX) * state.baseW), availH / Math.max(1, (maxY - minY) * state.baseH)),
+    1,
+    1.6,
+  );
+  centreOn((minX + maxX) / 2, (minY + maxY) / 2, zoom, animate);
+}
+
+export function relayout() {
+  const centre = screenCentre();
+  const cx = state.baseW ? (centre.x - state.tx) / (state.baseW * state.zoom) : 0.5;
+  const cy = state.baseH ? (centre.y - state.ty) / (state.baseH * state.zoom) : 0.5;
+  fitBase();
+  const next = screenCentre();
+  state.tx = next.x - cx * state.baseW * state.zoom;
+  state.ty = next.y - cy * state.baseH * state.zoom;
+  clampPan();
+  apply();
+}
+
+export function zoomAt(px, py, factor) {
+  const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
+  if (Math.abs(next - state.zoom) < 0.0005) return;
+  /* A wheel or pinch that is already at fit zooms in, which brings the zoom
+     controls back; reveal them a beat later so the gesture feels untouched. */
+  if (state.zoom <= 1.001 && next > state.zoom) nudgeZoomControls();
+  const k = next / state.zoom;
+  state.tx = px - (px - state.tx) * k;
+  state.ty = py - (py - state.ty) * k;
+  state.zoom = next;
+  clampPan();
+  apply();
+}
+
+/* ------------------------------------------------------------ zoom reveal --- */
+
+/* The zoom controls are hidden while the plan sits at fit. A pinch, wheel or
+   key that starts to zoom from there peeks them in for a moment, after which
+   the zoomed-in state itself keeps them on screen. */
+export let zoomPeekTimer = 0;
+
+export function scheduleZoomPeekEnd() {
+  clearTimeout(zoomPeekTimer);
+  zoomPeekTimer = setTimeout(
+    () => {
+      clearTimeout(zoomPeekTimer);
+      zoomPeekTimer = 0;
+      document.body.classList.remove('is-zoom-peek');
+    },
+    reduceMotion.matches ? 0 : 2200,
+  );
+}
+
+export function nudgeZoomControls() {
+  document.body.classList.add('is-zoom-peek');
+  scheduleZoomPeekEnd();
+}
+
+export function endZoomPeek() {
+  if (!zoomPeekTimer) return;
+  clearTimeout(zoomPeekTimer);
+  zoomPeekTimer = 0;
+  document.body.classList.remove('is-zoom-peek');
+}
+
+export function zoomFromCentre(factor) {
+  const rect = els.viewport.getBoundingClientRect();
+  const i = insets();
+  const px = i.left + (rect.width - i.left - i.right) / 2;
+  const py = i.top + (rect.height - i.top - i.bottom) / 2;
+  const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
+  if (next <= 1 && state.zoom <= 1) nudgeZoomControls();
+  const k = next / state.zoom;
+  state.tx = px - (px - state.tx) * k;
+  state.ty = py - (py - state.ty) * k;
+  state.zoom = next;
+  clampPan();
+  animateTransform();
+}
+
+export function render() {
+  /* Any redraw changes what the menu was opened over: close it first. */
+  if (!els.cardMenu.hidden) closeCardMenu();
+  hooks.renderMarkers?.();
+  renderCard();
+  const hasPins = state.pins.length > 0;
+  const hasSelection = hasPins && state.selected !== null;
+  /* One annotation note at a time: details, picking, composing, or — when
+     nothing is selected — the current board and its add button. */
+  const busy = state.picking || state.composing;
+  els.card.hidden = !hasSelection || !state.details || busy;
+  /* One of the two is always there while a pin is selected: the card, or the
+     icon that brings it back. */
+  els.cardShow.hidden = !hasSelection || state.details || busy;
+  els.boardNote.hidden = hasSelection || busy;
+  els.boardName.textContent = boardTitle();
+  /* The chevron puts the whole card away; the icon brings it back whole. */
+  els.cardHide.setAttribute('aria-label', 'Hide pin details');
+  els.cardHide.title = 'Hide pin details';
+  els.dropBtn.hidden = hasPins;
+  els.boardAdd.hidden = !hasPins;
+  els.addBtn.hidden = !hasPins;
+  syncTidy();
+  const canStep = hasSelection && state.pins.length > 1;
+  els.prevPin.hidden = !canStep;
+  els.nextPin.hidden = !canStep;
+  els.problemsBtn.hidden = state.pins.length < 2;
+  if (canStep) els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
+  els.cardDetails.hidden = state.cardView !== 'details';
+  els.cardList.hidden = state.cardView !== 'list';
+  const listing = state.cardView === 'list';
+  els.problemsBtn.setAttribute('aria-pressed', String(listing));
+  els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
+  els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
+  /* Move and Delete act on a spot: they drop out while picking or editing. */
+  const menuAllowed = hasSelection && state.details && !listing && !busy;
+  els.cardMenuBtn.hidden = !menuAllowed;
+  els.editBtn.hidden = listing;
+  els.moveBtn.hidden = listing;
+  els.deleteBtn.hidden = listing;
+  document.body.classList.toggle('is-picking', state.picking);
+  els.pickbar.hidden = !state.picking || state.composing;
+
+  if (state.cardView === 'list') renderProblems();
+  els.markers.classList.toggle('markers--dense', state.pins.length > 8);
+
+  if (state.pins.length > 1) {
+    document.title = `${state.pins.length} pins — Works Pins`;
+  } else if (hasSelection) {
+    const pin = state.pins[state.selected];
+    const area = cap(nearestArea(pin.x, pin.y));
+    document.title = pin.caption ? `${pin.caption} — Works Pins` : `${area} — Works Pins`;
+  } else {
+    document.title = 'Works Pins — The Climbing Works';
+  }
+
+  updateChromeVar();
+}
+
+export function replayClass(el, name) {
+  el.classList.remove(name);
+  void el.offsetWidth;
+  el.classList.add(name);
+}
+
+export function renderCard() {
+  if (state.selected === null) return;
+  const pin = state.pins[state.selected];
+  if (!pin) return;
+
+  const colour = colourFor(pin.colour);
+  const look = lookFor(colour);
+  const area = cap(nearestArea(pin.x, pin.y));
+  const list = state.cardView === 'list';
+  const title = list ? boardTitle() : pin.number ? `${look.label} ${pin.number}` : look.label;
+  const where = list ? `${state.pins.length} pins in this collection` : area;
+  const caption = pin.caption || '';
+  const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
+  const noted = els.cardNote.textContent !== caption;
+
+  els.cardDisc.style.setProperty('--pin-bg', look.bg);
+  els.cardTitle.textContent = title;
+  els.cardArea.textContent = where;
+  els.cardNote.textContent = caption;
+  els.cardNote.hidden = !caption;
+  if (swapped) replayClass(els.cardNames, 'is-swapping');
+  if (noted && caption) replayClass(els.cardNote, 'is-swapping');
+  resetDelete();
+}
+
+/* Selecting a pin does not bring the card back: once it has been collapsed it
+   stays out of the way, and only the Details button reopens it. The selection
+   ring and the counter still follow the tap, so the board answers on its own. */
+export function selectPin(index, { focus = false } = {}) {
+  if (!state.pins[index]) return;
+  if (state.selected !== index) {
+    const pulsed = state.pins[index];
+    state.pulsedPin = pulsed;
+    queueMicrotask(() => {
+      if (state.pulsedPin === pulsed) state.pulsedPin = null;
+    });
+  }
+  state.selected = index;
+  state.cardView = 'details';
+  writeHash(state.pins);
+  render();
+  if (focus) focusPin(state.pins[index], Math.max(state.zoom, 1.9), true);
+}
+
+/* Walk the board from the card without opening the Problems list. */
+export function stepPin(delta) {
+  if (state.pins.length < 2 || state.selected === null) return;
+  const next = (state.selected + delta + state.pins.length) % state.pins.length;
+  selectPin(next);
+  focusPin(state.pins[next], Math.max(state.zoom, 1.2), true);
+}
+
+/* The card's header menu holds the occasional pin actions (Delete, Move,
+   Edit) so they no longer need a permanent footer row. */
+export function closeCardMenu({ focus = false } = {}) {
+  const wasOpen = !els.cardMenu.hidden;
+  els.cardMenu.hidden = true;
+  els.cardMenuBtn.setAttribute('aria-expanded', 'false');
+  if (wasOpen) resetDelete();
+  if (focus && wasOpen) els.cardMenuBtn.focus({ preventScroll: true });
+}
+
+export function toggleCardMenu() {
+  const opening = els.cardMenu.hidden;
+  closeCardMenu();
+  if (!opening) return;
+  els.cardMenu.hidden = false;
+  els.cardMenuBtn.setAttribute('aria-expanded', 'true');
+}
+
+export let deleteArmed = false;
+
+export let deleteTimer = 0;
+
+export function resetDelete() {
+  deleteArmed = false;
+  clearTimeout(deleteTimer);
+  els.deleteBtn.textContent = 'Delete';
+  els.deleteBtn.classList.remove('is-armed');
+}
+
+export function deleteSelected() {
+  if (state.selected === null) return;
+  if (!deleteArmed) {
+    deleteArmed = true;
+    els.deleteBtn.textContent = 'Delete?';
+    els.deleteBtn.classList.add('is-armed');
+    deleteTimer = setTimeout(resetDelete, 4000);
+    return;
+  }
+  resetDelete();
+  closeCardMenu();
+  const index = state.selected;
+  const removed = state.pins[index];
+  if (!removed) return;
+  hooks.commit?.(`delete of ${lookFor(colourFor(removed.colour)).label}${removed.number ? ` ${removed.number}` : ''}`);
+  state.pins.splice(index, 1);
+  state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
+  writeHash(state.pins);
+  saveCurrentCollection();
+  render();
+  relayout();
+  if (!state.pins.length) {
+    endZoomPeek();
+    centreOn(0.5, 0.5, 1, true);
+    els.dropBtn.focus({ preventScroll: true });
+  }
+  toast('Pin deleted — Undo (or Ctrl+Z) brings it back', {
+    label: 'Undo',
+    run: () => {
+      hooks.undo?.();
+    },
+  });
+}
+
+export function renderProblems() {
+  const frag = document.createDocumentFragment();
+  state.pins.forEach((pin, index) => {
+    const look = lookFor(colourFor(pin.colour));
+    const area = cap(nearestArea(pin.x, pin.y));
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `problem${index === state.selected ? ' is-selected' : ''}`;
+
+    const disc = document.createElement('span');
+    disc.className = 'problem__disc';
+    disc.style.setProperty('--pin-bg', look.bg);
+
+    const body = document.createElement('span');
+    body.className = 'problem__body';
+    const title = document.createElement('span');
+    title.className = 'problem__title';
+    title.textContent = pin.number ? `${look.label} ${pin.number}` : look.label;
+    const areaEl = document.createElement('span');
+    areaEl.className = 'problem__area';
+    areaEl.textContent = area;
+    body.append(title, areaEl);
+
+    button.append(disc, body);
+
+    button.addEventListener('click', () => selectPin(index, { focus: true }));
+    item.append(button);
+    frag.append(item);
+  });
+  els.problemList.replaceChildren(frag);
+}
+
+export function openProblems() {
+  if (state.pins.length < 2) return;
+  state.cardView = 'list';
+  state.details = true;
+  render();
+  els.problemsBtn.focus({ preventScroll: true });
+}
+
+export function closeProblems() {
+  if (state.cardView !== 'list') return;
+  state.cardView = 'details';
+  render();
+  els.problemsBtn.focus({ preventScroll: true });
+}
+
+/* The pin counter doubles as the problems-list toggle. */
+export function toggleProblems() {
+  if (state.pins.length < 2) return;
+  if (state.cardView === 'list') closeProblems();
+  else openProblems();
+}
+
+/* The card has just two modes on a phone - whole, or tucked away behind its
+   bottom-left icon - so there is no intermediate summary that looks almost
+   the same as the open card. */
+export function setDetails(visible) {
+  state.details = Boolean(visible);
+  if (state.details) state.cardView = 'details';
+  saveDetails();
+  render();
+  // At fit, let the plan reclaim the space; when zoomed in, leave the view alone.
+  if (state.zoom < 1.001) relayout();
+  const next = state.details ? els.cardHide : els.cardShow;
+  next.focus({ preventScroll: true });
+}
+
+export function setLabels(visible) {
+  state.labels = Boolean(visible);
+  els.stage.classList.toggle('labels-off', !state.labels);
+  /* The button names the action, so its label flips with the state. */
+  const label = state.labels ? 'Hide Places' : 'Show Places';
+  els.labelsBtn.setAttribute('aria-pressed', String(state.labels));
+  els.labelsBtn.setAttribute('aria-label', label);
+  els.labelsBtn.title = label;
+  els.labelsText.textContent = label;
+  try {
+    localStorage.setItem(LABELS_KEY, state.labels ? '1' : '0');
+  } catch {
+    /* storage may be unavailable */
+  }
+}
+
+/* Snapping pulls a picked spot onto the nearest wall. It is on by default —
+   the plan is all walls, and most spots belong on one — but a pin can also
+   mark open floor, so it turns off and the choice is remembered. */
+/* The picking prompt names the snap state, so flipping Snap mid-pick reads
+   correctly straight away. `message` overrides it for a caller with a reason. */
+export function pickMessage(moving) {
+  if (moving) return 'Tap the new spot for this pin';
+  return state.snap ? 'Tap a wall — the pin settles onto it' : 'Tap the plan to place a pin';
+}
+
+export function setSnap(on) {
+  state.snap = Boolean(on);
+  const label = state.snap ? 'Snap to walls: on' : 'Snap to walls: off';
+  els.snapBtn.setAttribute('aria-pressed', String(state.snap));
+  els.snapBtn.setAttribute('aria-label', label);
+  els.snapBtn.title = label;
+  els.snapText.textContent = state.snap ? 'Snap on' : 'Snap off';
+  if (state.picking) els.pickText.textContent = pickMessage(state.moving);
+  try {
+    localStorage.setItem(SNAP_KEY, state.snap ? '1' : '0');
+  } catch {
+    /* storage may be unavailable */
+  }
+}
+
+/* Whether the user left the card open survives a reload: someone who works on
+   a clean map should not have to put it away again on every visit. */
+export function loadDetails() {
+  try {
+    return localStorage.getItem(CARD_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function saveDetails() {
+  try {
+    localStorage.setItem(CARD_KEY, state.details ? '1' : '0');
+  } catch {
+    /* storage may be unavailable */
+  }
+}
+
+export function loadSnap() {
+  try {
+    return localStorage.getItem(SNAP_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+/* Pin display: full pins, dots, or tiny numbered dots — one button cycles
+   through them, naming the mode it is on. */
+export const MODE_KEY = 'pinboard.pins.v1';
+
+export const PIN_MODES = ['pin', 'dot', 'tiny'];
+
+export const PIN_MODE_ICONS = {
+  pin: '<path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/>',
+  dot: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+  tiny: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
+};
+
+export const PIN_MODE_LABELS = { pin: 'Full pins', dot: 'Dots', tiny: 'Tiny pins' };
+
+export function loadPinMode() {
+  try {
+    const mode = localStorage.getItem(MODE_KEY);
+    return mode === 'dot' || mode === 'tiny' ? mode : 'pin';
+  } catch {
+    return 'pin';
+  }
+}
+
+/* Tidy only makes sense while markers show their full arrows; it sits first in
+   the rail so showing or hiding it grows away from the anchored tools. */
+export function syncTidy() {
+  els.tidyBtn.hidden = state.pins.length < 2 || state.pinMode !== 'pin';
+}
+
+export function applyPinMode() {
+  els.markers.classList.toggle('markers--dots', state.pinMode === 'dot');
+  els.markers.classList.toggle('markers--tiny', state.pinMode === 'tiny');
+  syncTidy();
+  const label = `Pin size: ${PIN_MODE_LABELS[state.pinMode]}`;
+  els.pinSizeBtn.setAttribute('aria-label', label);
+  els.pinSizeBtn.title = label;
+  els.pinSizeBtn.dataset.mode = state.pinMode;
+  els.pinSizeText.textContent = PIN_MODE_LABELS[state.pinMode];
+  const icon = els.pinSizeBtn.querySelector('svg');
+  if (icon) icon.innerHTML = PIN_MODE_ICONS[state.pinMode];
+}
+
+export function setPinMode(mode) {
+  if (!PIN_MODES.includes(mode) || mode === state.pinMode) return;
+  state.pinMode = mode;
+  applyPinMode();
+  if (mode === 'pin') hooks.placeBubbles?.();
+  else hooks.resetBubbleStyles?.();
+  try {
+    localStorage.setItem(MODE_KEY, mode);
+  } catch {
+    /* storage may be unavailable */
+  }
+}
+
+export function cyclePinMode() {
+  const next = PIN_MODES[(PIN_MODES.indexOf(state.pinMode) + 1) % PIN_MODES.length];
+  setPinMode(next);
+}
+
+export function loadLabels() {
+  try {
+    return localStorage.getItem(LABELS_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+
+export function updateChromeVar() {
+  const height = mobileQuery.matches ? chromeHeight() : 0;
+  document.documentElement.style.setProperty('--chrome-h', `${height}px`);
+}

@@ -1,8 +1,10 @@
+import { els, state, writeHash } from './core.mjs';
+import { toast } from './feedback.mjs';
+import { saveCurrentCollection } from './persistence.mjs';
+import { centreOn, endZoomPeek, focusPin, relayout, render } from './runtime.mjs';
 /**
  * Undo and redo snapshots for the board.
  */
-import { centreOn, els, endZoomPeek, focusPin, relayout, render, state, toast, writeHash } from './app.js';
-import { saveCurrentCollection } from './collections-ui.mjs';
 
 /* ------------------------------------------------------------ undo / redo --- */
 

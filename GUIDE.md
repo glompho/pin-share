@@ -15,13 +15,23 @@ the traps that have already cost time.
   `<!--STYLES-->` and `<!--SCRIPT-->`.
 - `src/styles/` — five stylesheet partials concatenated in build order:
   `base` (tokens/reset), `card`, `map`, `collections`, `shell`.
-- `src/app.js` — the app shell and module graph entry: state, DOM refs,
-  camera/view, gestures, render orchestration, card/selection, display prefs,
-  toasts and boot/bind. It imports the feature modules below.
+- `src/core.mjs` — shared state, DOM refs (`$`/`els`), media queries, plan
+  helpers/hash I/O, pointer/cursor state and aim preview. Imports only pure
+  modules; every UI module may depend on it.
+- `src/feedback.mjs` — toasts, clipboard copy and the saved-state warning.
+- `src/persistence.mjs` — current collection lookup, title and store-saving
+  helpers shared by history, collections and render.
+- `src/runtime.mjs` — view/camera, render orchestration, selection, problems
+  list, display settings and card/delete actions. Feature callbacks (markers,
+  history undo) are injected through `installHooks()` by `src/app.js`, so this
+  module never imports feature modules.
+- `src/app.js` — the entry: pointer/tap gesture handlers, event binding, hook
+  installation and boot. It imports the feature modules and wires them to the
+  runtime; no module imports `src/app.js`.
 - `src/markers.mjs` — marker DOM (`buildPin`, `renderMarkers`), wall grid,
-  bubble placement and Tidy. Reads `state`/`els` from `app.js`.
+  bubble placement and Tidy.
 - `src/history.mjs` — undo/redo snapshots and stack controls.
-- `src/collections-ui.mjs` — collection saving, the Share & save sheet,
+- `src/collections-ui.mjs` — the Share & save sheet, collection switching,
   cross-tab sync, import/export, sharing and copying.
 - `src/composer.mjs` — the composer editor, picking flow, pin move/edit/delete
   actions and cursor preview.
@@ -67,7 +77,7 @@ the traps that have already cost time.
 
 ## Runtime model
 
-State lives in one `state` object in `src/app.js`:
+State lives in one `state` object in `src/core.mjs`:
 
 - `pins` — `{ x, y, colour, number, caption }[]`, with `x`/`y` normalized
   0–1 on the plan.
@@ -82,7 +92,7 @@ State lives in one `state` object in `src/app.js`:
 - `pinMode` — `'pin'` (full), `'dot'` or `'tiny'`.
 - `labels`, `snap`, `zoom`, `tx`, `ty` — view preferences and camera.
 
-`render()` in `app.js` is the central redraw. It closes an open card menu,
+`render()` in `src/runtime.mjs` is the central redraw. It closes an open card menu,
 redraws markers and the card, decides which single bottom-left panel is showing
 (card, board note or picking bar), refreshes buttons/titles, and updates the
 mobile chrome height. Not every change goes through `render()`: `setPinMode`,
@@ -132,7 +142,7 @@ in the bottom-left (the old centered `.plan-hint` was removed intentionally).
 
 ### Collections and storage
 
-`src/store.mjs` is pure and imported by `app.js`; keep its functions pure and
+`src/store.mjs` is pure and imported by the UI modules; keep its functions pure and
 tested in `test/store.test.mjs`. Main keys in `localStorage`:
 
 - `pinboard.collections.v1` — `{ current: id|null, items: entry[] }`.
