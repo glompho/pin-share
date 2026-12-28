@@ -51,7 +51,8 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
   `caption` in data and "note" in the UI. Circuit and number can be detected
   from it; explicit colour or number choices always win.
 - **Link / hash** — the shareable URL after `#`, shaped
-  `#pins=x,y,colour,number,note;...&sel=N`. Never sent to a server.
+  `#u=x,y,number,note&g=…&sel=N`: one section per circuit code (`b`,`g`,`p`,`r`,
+  `i`,`m`,`w`,`u`,`y`, and `o` for off-piste). Never sent to a server.
 - **Board note** — the bottom-left margin panel shown when nothing is selected;
   it names the current collection and offers **Drop a pin** / **Add pin**.
 - **Pin card** — the card for the selected pin: details, or the list of all
@@ -109,7 +110,7 @@ bundles this graph with esbuild into the single-file `index.html`.
 3. **Save** — `submitPin()` calls `commit(label)` from `history.mjs` (snapshot
    for undo), pushes the cleaned pin into `state.pins`, selects it, and calls
    `saveBoardEdit()`.
-4. **Hash and storage** — `writeHash()` rewrites `#pins=...` with
+4. **Hash and storage** — `writeHash()` rewrites the compact `#u=…&g=…` link with
    `history.replaceState`; `saveCurrentCollection()` updates the active
    collection in `localStorage` via the pure helpers in `store.mjs` (or adds a
    new collection for a link-only board). A failed write is surfaced by

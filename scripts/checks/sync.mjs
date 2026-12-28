@@ -130,7 +130,9 @@ export async function run(h) {
   }));
   check(
     'an edit in the other tab refreshes this board and its link',
-    refreshed.caption === 'From other tab' && refreshed.pins === 1 && /purple,4,From\+other\+tab/.test(refreshed.hash),
+    refreshed.caption === 'From other tab' &&
+      refreshed.pins === 1 &&
+      /^#p=5000,5000,4,From\+other\+tab(?:&|$)/.test(refreshed.hash),
     JSON.stringify(refreshed),
   );
   check(

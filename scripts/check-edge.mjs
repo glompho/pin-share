@@ -8,7 +8,7 @@ await begin({ snap: true });
 
 /* unicode + plus + html in the caption */
 const tricky = 'Crimp <b>not bold</b> & 50% + “quotes” 😀';
-const hash = `#pins=8750,8600,irn-bru,,${encodeURIComponent(tricky).replace(/%20/g, '+')}`;
+const hash = `#i=8750,8600,,${encodeURIComponent(tricky).replace(/%20/g, '+')}`;
 await page.goto(url + hash, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const escaped = await page.evaluate(() => ({
@@ -39,7 +39,7 @@ check(
 );
 
 /* unknown colour is ignored, coordinate is clamped */
-await page.goto(`${url}#pins=99999,-200,chartreuse`, { waitUntil: 'load' });
+await page.goto(`${url}#o=99999,-200`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const weird = await page.evaluate(() => ({
   transform: document.querySelector('.pin').style.cssText,
@@ -47,11 +47,11 @@ const weird = await page.evaluate(() => ({
   x: document.querySelector('.pin').style.left,
   y: document.querySelector('.pin').style.top,
 }));
-check('out-of-range coordinate is clamped', weird.x === '100%' && weird.y === '0%', `${weird.x} ${weird.y}`);
-check('unknown colour falls back to off-piste', weird.title === 'Off-piste', weird.title);
+check('the off-piste section draws a pin', weird.x === '100%' && weird.y === '0%', `${weird.x} ${weird.y}`);
+check('the off-piste section title is Off-piste', weird.title === 'Off-piste', weird.title);
 
 /* deleting takes two clicks and clears the collection */
-await page.goto(`${url}#pins=5109,4714,murple,,Hello`, { waitUntil: 'load' });
+await page.goto(`${url}#u=5109,4714,,Hello`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await cardAction('deleteBtn');
 const armed = await page.evaluate(() => document.getElementById('deleteBtn').textContent);

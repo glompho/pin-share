@@ -16,6 +16,7 @@ import {
   MAX_PINS,
   nextNumber,
   OFF_PISTE,
+  OFF_PISTE_CODE,
   readBoard,
   readSelected,
   SCALE,
@@ -24,10 +25,16 @@ import {
 test('the circuit catalogue is complete', () => {
   assert.equal(SCALE, 10000);
   assert.equal(OFF_PISTE, 'Off-piste');
+  assert.equal(OFF_PISTE_CODE, 'o');
   assert.equal(COLOURS.length, 9);
   assert.deepEqual(
     COLOURS.map((colour) => colour.id),
     ['blue', 'green', 'purple', 'red', 'irn-bru', 'mint', 'wasp', 'murple', 'yellow'],
+  );
+  assert.equal(
+    COLOURS.map((colour) => colour.code).join(''),
+    'bgprimwuy',
+    'one unique single-letter section code per circuit',
   );
   for (const colour of COLOURS) {
     assert.ok(colour.label, `${colour.id} has a label`);
@@ -91,7 +98,21 @@ test('caption fields round-trip through encode/decode', () => {
   assert.equal(decodeField('%E0%A4%A'), '', 'malformed escape decodes to empty');
 });
 
-test('readBoard decodes a shared link', () => {
+test('readBoard decodes the compact per-circuit link', () => {
+  assert.deepEqual(readBoard('#u=5109,4714,24,Nice+crimp;4500,5000,25&g=3100,6200,,The+good+crimp&o=1,2,3&sel=1'), [
+    { x: 0.5109, y: 0.4714, colour: 'murple', number: '24', caption: 'Nice crimp' },
+    { x: 0.45, y: 0.5, colour: 'murple', number: '25', caption: '' },
+    { x: 0.31, y: 0.62, colour: 'green', number: '', caption: 'The good crimp' },
+    { x: 0.0001, y: 0.0002, colour: null, number: '3', caption: '' },
+  ]);
+  assert.equal(readBoard('u=5109,4714,24,Nice+crimp').length, 1, 'a hash without # still reads');
+  assert.deepEqual(readBoard('#x=5109,4714,24,Nope'), [], 'unknown section codes are ignored');
+  assert.deepEqual(readBoard('#u=5109,4714&g=abc,def'), [
+    { x: 0.5109, y: 0.4714, colour: 'murple', number: '', caption: '' },
+  ]);
+});
+
+test('readBoard still reads a legacy #pins= link', () => {
   assert.deepEqual(readBoard('#pins=5109,4714,murple,24,Nice+crimp'), [
     { x: 0.5109, y: 0.4714, colour: 'murple', number: '24', caption: 'Nice crimp' },
   ]);
@@ -144,8 +165,31 @@ test('readSelected reads the optional selection', () => {
 
 test('boardHash omits the selection for the first pin', () => {
   const pin = { x: 0.5109, y: 0.4714, colour: 'murple', number: '24', caption: 'Nice crimp' };
-  assert.equal(boardHash([pin], 0), '#pins=5109,4714,murple,24,Nice+crimp');
-  assert.equal(boardHash([pin], 1), '#pins=5109,4714,murple,24,Nice+crimp', 'a single pin has no sel');
+  assert.equal(boardHash([pin], 0), '#u=5109,4714,24,Nice+crimp');
+  assert.equal(boardHash([pin], 1), '#u=5109,4714,24,Nice+crimp', 'a single pin has no sel');
+});
+
+test('boardHash groups pins into circuit sections and maps the selection', () => {
+  const pins = [
+    { x: 0.1, y: 0.2, colour: 'blue', number: '1', caption: '' },
+    { x: 0.3, y: 0.4, colour: 'green', number: '', caption: 'note' },
+    { x: 0.5, y: 0.6, colour: 'blue', number: '2', caption: 'second' },
+    { x: 0.7, y: 0.8, colour: null, number: '', caption: '' },
+  ];
+  const hash = boardHash(pins, 2);
+  assert.equal(hash, '#b=1000,2000,1;5000,6000,2,second&g=3000,4000,,note&o=7000,8000&sel=1');
+  const decoded = readBoard(hash);
+  assert.deepEqual(
+    decoded.map((pin) => [pin.colour, pin.number, pin.caption]),
+    [
+      ['blue', '1', ''],
+      ['blue', '2', 'second'],
+      ['green', '', 'note'],
+      [null, '', ''],
+    ],
+  );
+  assert.equal(readSelected(hash, decoded.length), 1);
+  assert.deepEqual(decoded[1], pins[2], 'selected pin is the same pin after grouping');
 });
 
 test('a board round-trips through boardHash and readBoard', () => {
@@ -154,8 +198,10 @@ test('a board round-trips through boardHash and readBoard', () => {
     { x: 0, y: 1, colour: null, number: '', caption: '' },
   ];
   const hash = boardHash(pins, 1);
-  assert.match(hash, /;0,10000,,,&sel=1$/);
-  assert.match(hash, /&sel=1$/);
+  assert.match(
+    hash,
+    /#i=1234,5678,009,Crimp\+%26\+50%25\+%2B\+%E2%80%9Cquotes%E2%80%9D\+%F0%9F%98%80&o=0,10000&sel=1$/,
+  );
   assert.deepEqual(readBoard(hash), pins);
   assert.equal(readSelected(hash, 2), 1);
 });
@@ -235,9 +281,20 @@ test('random boards round-trip through boardHash and readBoard', () => {
     const selected = Math.floor(random() * count);
     const hash = boardHash(pins, selected);
     const decoded = readBoard(hash);
-    assert.deepEqual(decoded, pins, `round ${round}: ${hash}`);
-    assert.equal(readSelected(hash, decoded.length), selected, `selection round ${round}`);
-    assert.equal(boardHash(decoded, selected), hash, `hash is stable round ${round}`);
+    /** @type {Map<string|null, typeof pins>} */
+    const groups = new Map();
+    for (const pin of pins) {
+      const key = pin.colour;
+      const group = groups.get(key);
+      if (group) group.push(pin);
+      else groups.set(key, [pin]);
+    }
+    const expected = [...groups.values()].flat();
+    assert.deepEqual(decoded, expected, `round ${round}: ${hash}`);
+    const decodedSelected = readSelected(hash, decoded.length);
+    assert.ok(decodedSelected !== null);
+    assert.deepEqual(decoded[decodedSelected], pins[selected], `selection round ${round}`);
+    assert.equal(boardHash(decoded, decodedSelected), hash, `hash is stable round ${round}`);
     assert.deepEqual(cleanPins(pins), pins, `saved copy matches round ${round}`);
   }
 });
@@ -245,11 +302,13 @@ test('random boards round-trip through boardHash and readBoard', () => {
 test('random link text parses to stable, in-range pins', () => {
   const random = seeded(0xbad1eaf);
   const chars = '0123456789,-;,&=%+#?é😀<>abcXYZ _';
+  const keys = ['b', 'g', 'p', 'r', 'i', 'm', 'w', 'u', 'y', 'o', 'x', 'pins'];
   for (let round = 0; round < 250; round += 1) {
     let text = '';
     const length = Math.floor(random() * 80);
     for (let i = 0; i < length; i += 1) text += chars[Math.floor(random() * chars.length)];
-    const hash = `#pins=${text}${random() < 0.4 ? `&sel=${Math.floor(random() * 50)}` : ''}`;
+    const key = keys[Math.floor(random() * keys.length)];
+    const hash = `#${key}=${text}${random() < 0.4 ? `&sel=${Math.floor(random() * 50)}` : ''}`;
     const pins = readBoard(hash);
     assert.ok(pins.length <= MAX_PINS);
     for (const pin of pins) {

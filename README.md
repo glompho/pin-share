@@ -166,27 +166,34 @@ and the sheets keep clear of notches and the home bar. The composer becomes a sh
 ## The link
 
 ```
-https://glompho.github.io/pin-share/#pins=5109,4714,murple,24,Nice+crimp;3100,6200,green,,The+good+crimp&sel=1
+https://glompho.github.io/pin-share/#u=5109,4714,24,Nice+crimp&g=3100,6200,,The+good+crimp&sel=1
 ```
 
-Pins are semicolon-separated tuples of `x,y,colour,number,note`:
+The link keeps one section per circuit, so the colour is written once per circuit. Section
+keys are a single letter: `b` blue, `g` green, `p` purple, `r` red, `i` Irn Bru, `m` mint,
+`w` wasp, `u` murple, `y` yellow, and `o` off-piste. Sections appear in the order each
+circuit first appears, and pins keep their order inside their section.
+
+Inside a section, each pin is `x,y,number,note`:
 
 | field | value |
 | --- | --- |
 | `x,y` | **required.** Integers 0–10000 across/down the plan. |
-| `colour` | One of the ids above, or empty for off-piste. |
 | `number` | 1–4 digits, or empty. |
-| `note` | Percent-encoded (spaces as `+`), up to 140 characters. |
+| `note` | Percent-encoded (spaces as `+`), up to 140 characters, or empty. |
 
-The optional `&sel=N` (0-based) records which pin is selected. It is omitted when the first
-pin is selected, so older links still open on the first pin.
+Trailing empty fields are omitted, so `5109,4714` is a bare pin, `5109,4714,24` has a
+number only, and `3100,6200,,The+good+crimp` has a note but no number. The optional
+`&sel=N` (0-based, in the section-ordered list) records which pin is selected. It is
+omitted when the first pin is selected, so older selections open on the first pin.
 
 The full reference for the link, localStorage and export JSON lives in [docs/data-formats.md](docs/data-formats.md).
 
 Everything after `#` stays in the browser — it is never sent to a server, so it works from
-`file://` too. Up to 40 pins; unknown colours and malformed tuples are ignored, coordinates
-are clamped, and text is always treated as text. Links in the old `#p=…` shape no longer
-load.
+`file://` too. Up to 40 pins; unknown sections and malformed tuples are ignored, coordinates
+are clamped, and text is always treated as text. Legacy `#pins=x,y,colour,number,note;…`
+links are still read while the app is in development; every new link uses the shorter
+per-circuit format. Links in the old `#p=…` shape no longer load.
 
 ## Hosting
 

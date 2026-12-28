@@ -17,20 +17,23 @@ export const MAX_HASH = 4000;
 
 /* No circuit: a problem that is not on one of the colour-coded sets. */
 export const OFF_PISTE = 'Off-piste';
+/* Off-piste gets its own link section just like a circuit. */
+export const OFF_PISTE_CODE = 'o';
 
 /* The colour-coded circuits at The Climbing Works, in the order they appear in
-   the picker. The id is what travels in the URL. */
+   the picker. The id is what saved files carry; `code` is the one-letter heading
+   for the circuit's section in a shared link. */
 /** @type {Colour[]} */
 export const COLOURS = [
-  { id: 'blue', label: 'Blue', colours: ['#2f6fa8'], ink: '#ffffff' },
-  { id: 'green', label: 'Green', colours: ['#2f7a5c'], ink: '#ffffff' },
-  { id: 'purple', label: 'Purple', colours: ['#7a4fa3'], ink: '#ffffff' },
-  { id: 'red', label: 'Red', colours: ['#c0392b'], ink: '#ffffff' },
-  { id: 'irn-bru', label: 'Irn Bru', colours: ['#e2661f', '#2f6f9e'], ink: '#ffffff' },
-  { id: 'mint', label: 'Mint', colours: ['#57b79a'], ink: '#1d1a15' },
-  { id: 'wasp', label: 'Wasp', colours: ['#e8b62a', '#26221d'], ink: '#ffffff' },
-  { id: 'murple', label: 'Murple', colours: ['#7a4fa3', '#57b79a'], ink: '#1d1a15' },
-  { id: 'yellow', label: 'Yellow', colours: ['#d9a520'], ink: '#1d1a15' },
+  { id: 'blue', code: 'b', label: 'Blue', colours: ['#2f6fa8'], ink: '#ffffff' },
+  { id: 'green', code: 'g', label: 'Green', colours: ['#2f7a5c'], ink: '#ffffff' },
+  { id: 'purple', code: 'p', label: 'Purple', colours: ['#7a4fa3'], ink: '#ffffff' },
+  { id: 'red', code: 'r', label: 'Red', colours: ['#c0392b'], ink: '#ffffff' },
+  { id: 'irn-bru', code: 'i', label: 'Irn Bru', colours: ['#e2661f', '#2f6f9e'], ink: '#ffffff' },
+  { id: 'mint', code: 'm', label: 'Mint', colours: ['#57b79a'], ink: '#1d1a15' },
+  { id: 'wasp', code: 'w', label: 'Wasp', colours: ['#e8b62a', '#26221d'], ink: '#ffffff' },
+  { id: 'murple', code: 'u', label: 'Murple', colours: ['#7a4fa3', '#57b79a'], ink: '#1d1a15' },
+  { id: 'yellow', code: 'y', label: 'Yellow', colours: ['#d9a520'], ink: '#1d1a15' },
 ];
 
 /**
@@ -122,8 +125,61 @@ export function decodeField(value) {
   }
 }
 
-/* The board codec: #pins=x,y,colour,number,note;x,y,…;… */
+/* The board codec: one section per circuit, e.g.
+   #u=5109,4714,24,Nice+crimp&g=3100,6200,,The+good+crimp&sel=1
+   The section key is the circuit's one-letter code; inside a section each pin
+   is x,y,number,note. Off-piste has its own `o` section. */
 const INTEGER = /^-?\d+$/;
+const COLOUR_BY_CODE = new Map(COLOURS.map((colour) => [colour.code, colour.id]));
+
+/**
+ * @param {Pin[]} pins
+ * @param {string[]} fields
+ * @param {string|null} colour
+ * @param {string|undefined} numberField
+ * @param {string|undefined} noteField
+ * @returns {void}
+ */
+function pushPin(pins, fields, colour, numberField, noteField) {
+  if (fields.length < 2) return;
+  /* Number('') and Number('0x10') both produce a number, but neither is a
+     coordinate the link format describes. Reject them before clamping. */
+  if (!INTEGER.test(fields[0]) || !INTEGER.test(fields[1])) return;
+  const x = Number(fields[0]);
+  const y = Number(fields[1]);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  pins.push({
+    x: clamp01(x / SCALE),
+    y: clamp01(y / SCALE),
+    colour,
+    number: cleanNumber(numberField || ''),
+    caption: decodeField(noteField || '')
+      .trim()
+      .slice(0, MAX_NOTE),
+  });
+}
+
+/* Older `#pins=x,y,colour,number,note;…` links are still accepted while the
+   app is in development; new links are written in the shorter section format. */
+/**
+ * @param {string} raw
+ * @returns {Pin[]}
+ */
+function readLegacyBoard(raw) {
+  const match = /(?:^|&)pins=([^&]*)/.exec(raw);
+  if (!match) return [];
+  /** @type {Pin[]} */
+  const pins = [];
+  for (const tuple of match[1].split(';')) {
+    if (!tuple) continue;
+    const fields = tuple.split(',');
+    if (fields.length < 2) continue;
+    const colour = colourFor(fields[2] || '');
+    pushPin(pins, fields, colour ? colour.id : null, fields[3], fields[4]);
+    if (pins.length >= MAX_PINS) break;
+  }
+  return pins;
+}
 
 /**
  * @param {unknown} hash
@@ -131,32 +187,26 @@ const INTEGER = /^-?\d+$/;
  */
 export function readBoard(hash) {
   const raw = String(hash || '').replace(/^#/, '');
-  const match = /(?:^|&)pins=([^&]*)/.exec(raw);
-  if (!match) return [];
+  if (!raw) return [];
+  if (/(?:^|&)pins=/.test(raw)) return readLegacyBoard(raw);
 
   /** @type {Pin[]} */
   const pins = [];
-  for (const tuple of match[1].split(';')) {
-    if (!tuple) continue;
-    const fields = tuple.split(',');
-    if (fields.length < 2) continue;
-    /* Number('') and Number('0x10') both produce a number, but neither is a
-       coordinate the link format describes. Reject them before clamping. */
-    if (!INTEGER.test(fields[0]) || !INTEGER.test(fields[1])) continue;
-    const x = Number(fields[0]);
-    const y = Number(fields[1]);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    const colour = colourFor(fields[2] || '');
-    pins.push({
-      x: clamp01(x / SCALE),
-      y: clamp01(y / SCALE),
-      colour: colour ? colour.id : null,
-      number: cleanNumber(fields[3] || ''),
-      caption: decodeField(fields[4] || '')
-        .trim()
-        .slice(0, MAX_NOTE),
-    });
-    if (pins.length >= MAX_PINS) break;
+  for (const part of raw.split('&')) {
+    const equals = part.indexOf('=');
+    if (equals <= 0) continue;
+    const key = part.slice(0, equals);
+    const isOffPiste = key === OFF_PISTE_CODE;
+    const colour = isOffPiste ? null : COLOUR_BY_CODE.get(key);
+    if (!isOffPiste && colour === undefined) continue;
+    const value = part.slice(equals + 1);
+    if (!value) continue;
+    for (const tuple of value.split(';')) {
+      if (!tuple) continue;
+      const fields = tuple.split(',');
+      pushPin(pins, fields, colour ?? null, fields[2], fields[3]);
+      if (pins.length >= MAX_PINS) return pins;
+    }
   }
   return pins;
 }
@@ -182,22 +232,43 @@ export function readSelected(hash, count) {
  * @returns {string}
  */
 export function boardHash(pins, selected) {
-  const payload = pins
-    .map((pin) =>
-      [
-        Math.round(pin.x * SCALE),
-        Math.round(pin.y * SCALE),
-        pin.colour || '',
-        pin.number || '',
-        pin.caption ? encodeField(pin.caption) : '',
-      ].join(','),
-    )
-    .join(';');
+  /** @type {Map<string, { pin: Pin, index: number }[]>} */
+  const groups = new Map();
+  /** @type {string[]} */
+  const order = [];
+  pins.forEach((pin, index) => {
+    const code = colourFor(pin.colour)?.code || OFF_PISTE_CODE;
+    const group = groups.get(code);
+    if (group) group.push({ pin, index });
+    else {
+      groups.set(code, [{ pin, index }]);
+      order.push(code);
+    }
+  });
+  if (!order.length) return '';
+
+  let serializedIndex = 0;
+  /** @type {number|null} */
+  let selectedIndex = null;
+  const sections = order.map((code) => {
+    const entries = groups.get(code) || [];
+    const tuples = entries.map(({ pin, index }) => {
+      if (index === selected) selectedIndex = serializedIndex;
+      serializedIndex += 1;
+      /** @type {string[]} */
+      const fields = [String(Math.round(pin.x * SCALE)), String(Math.round(pin.y * SCALE))];
+      if (pin.number) fields.push(pin.number);
+      if (pin.caption) {
+        if (!pin.number) fields.push('');
+        fields.push(encodeField(pin.caption));
+      }
+      return fields.join(',');
+    });
+    return `${code}=${tuples.join(';')}`;
+  });
   const pick =
-    typeof selected === 'number' && Number.isInteger(selected) && selected > 0 && selected < pins.length
-      ? `&sel=${selected}`
-      : '';
-  return `#pins=${payload}${pick}`;
+    selectedIndex !== null && selectedIndex > 0 && selectedIndex < serializedIndex ? `&sel=${selectedIndex}` : '';
+  return `#${sections.join('&')}${pick}`;
 }
 
 /**

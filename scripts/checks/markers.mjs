@@ -326,7 +326,11 @@ export async function run(h) {
   await idle();
   const added = await page.evaluate(() => ({
     pins: document.querySelectorAll('.pin').length,
-    tuples: location.hash.replace(/^#pins=/, '').split(';').length,
+    tuples: location.hash
+      .replace(/^#/, '')
+      .split('&')
+      .filter((part) => !part.startsWith('sel='))
+      .reduce((count, part) => count + (part.split('=')[1] || '').split(';').filter(Boolean).length, 0),
     title: document.getElementById('spotTitle').textContent,
     count: document.getElementById('pinPos').textContent,
   }));
@@ -342,7 +346,11 @@ export async function run(h) {
   await idle();
   const removed = await page.evaluate(() => ({
     pins: document.querySelectorAll('.pin').length,
-    tuples: location.hash.replace(/^#pins=/, '').split(';').length,
+    tuples: location.hash
+      .replace(/^#/, '')
+      .split('&')
+      .filter((part) => !part.startsWith('sel='))
+      .reduce((count, part) => count + (part.split('=')[1] || '').split(';').filter(Boolean).length, 0),
     title: document.getElementById('spotTitle').textContent,
   }));
   check('delete → asks first', armedText === 'Delete?', armedText);

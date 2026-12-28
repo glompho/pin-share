@@ -13,6 +13,7 @@
 /**
  * @typedef {Object} Colour
  * @property {string} id Id that travels in the URL
+ * @property {string} code Single-letter code used as the link's circuit key
  * @property {string} label Display name
  * @property {string[]} colours One or two swatch colours
  * @property {string} ink Text colour on the swatch

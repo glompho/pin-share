@@ -25,7 +25,7 @@ check(
 );
 
 /* A shared link opens on its pin. */
-await page.goto(`${url}#pins=5109,4714,murple,24,Smoke`, { waitUntil: 'load' });
+await page.goto(`${url}#u=5109,4714,24,Smoke`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const opened = await page.evaluate(() => ({
   title: document.getElementById('spotTitle').textContent,
@@ -132,7 +132,7 @@ check(
   !savedPin.open &&
     savedPin.pins === 1 &&
     savedPin.title === 'Irn Bru 24' &&
-    /irn-bru,24/.test(savedPin.hash) &&
+    /^#i=\d+,\d+,24,/.test(savedPin.hash) &&
     savedPin.copied === null,
   JSON.stringify(savedPin),
 );
@@ -217,7 +217,7 @@ await idle();
 
 /* A phone keeps the card docked and the tools on one line. */
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-await page.goto(`${url}#pins=5109,4714,murple,24,Smoke+phone`, { waitUntil: 'load' });
+await page.goto(`${url}#u=5109,4714,24,Smoke+phone`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await idle();
 const mobile = await page.evaluate(() => {

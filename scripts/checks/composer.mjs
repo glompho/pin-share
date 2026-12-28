@@ -445,17 +445,27 @@ export async function run(h) {
 
   const created = await page.evaluate(() => {
     const hash = location.hash;
-    const fields = hash
-      .replace(/^#pins=/, '')
-      .split(';')[0]
-      .split(',');
+    const [heading, payload = ''] = hash.replace(/^#/, '').split('=');
+    const fields = payload.split('&')[0].split(';')[0].split(',');
+    const codes = {
+      b: 'blue',
+      g: 'green',
+      p: 'purple',
+      r: 'red',
+      i: 'irn-bru',
+      m: 'mint',
+      w: 'wasp',
+      u: 'murple',
+      y: 'yellow',
+      o: '',
+    };
     return {
       hash,
       x: Number(fields[0]) / 10000,
       y: Number(fields[1]) / 10000,
-      colour: fields[2],
-      number: fields[3],
-      caption: fields[4] ? decodeURIComponent(fields[4].replace(/\+/g, '%20')) : '',
+      colour: codes[heading] ?? '',
+      number: fields[2] || '',
+      caption: fields[3] ? decodeURIComponent(fields[3].replace(/\+/g, '%20')) : '',
       dialogOpen: document.getElementById('composer').open,
       spotTitle: document.getElementById('spotTitle').textContent,
       pinCount: document.querySelectorAll('.pin').length,
@@ -530,12 +540,10 @@ export async function run(h) {
   await page.click('#savePin');
   await idle();
   const detectedHash = await page.evaluate(() => location.hash);
-  const detectedFields = detectedHash
-    .replace(/^#pins=/, '')
-    .split(';')[0]
-    .split(',');
-  check('detected colour travels in the link', detectedFields[2] === 'irn-bru', detectedHash);
-  check('detected number travels in the link', detectedFields[3] === '24', detectedHash);
+  const [detectedCode, detectedPayload = ''] = detectedHash.replace(/^#/, '').split('=');
+  const detectedFields = detectedPayload.split('&')[0].split(';')[0].split(',');
+  check('detected colour travels in the link', detectedCode === 'i', detectedHash);
+  check('detected number travels in the link', detectedFields[2] === '24', detectedHash);
   const numbered = await page.evaluate(() => ({
     title: document.getElementById('spotTitle').textContent,
     pinNumber: document.querySelector('.pin .pin__num')?.textContent || '',
@@ -653,11 +661,9 @@ export async function run(h) {
   await page.click('#savePin');
   await idle();
   const manualHash = await page.evaluate(() => location.hash);
-  const manualFields = manualHash
-    .replace(/^#pins=/, '')
-    .split(';')[0]
-    .split(',');
-  check('typed number travels in the link', manualFields[3] === '7' && manualFields[2] === 'murple', manualHash);
+  const [manualCode, manualPayload = ''] = manualHash.replace(/^#/, '').split('=');
+  const manualFields = manualPayload.split('&')[0].split(';')[0].split(',');
+  check('typed number travels in the link', manualCode === 'u' && manualFields[2] === '7', manualHash);
 
   /* 5 — that link reopens the same pin */
   await page.goto(`${url}${generatedHash}`, { waitUntil: 'load' });
@@ -725,7 +731,8 @@ export async function run(h) {
   await idle();
   const moved = await page.evaluate(() => {
     const fields = location.hash
-      .replace(/^#pins=/, '')
+      .replace(/^#[^=]*=/, '')
+      .split('&')[0]
       .split(';')[0]
       .split(',');
     return {
@@ -779,7 +786,8 @@ export async function run(h) {
   await idle();
   const edited = await page.evaluate(() => {
     const fields = location.hash
-      .replace(/^#pins=/, '')
+      .replace(/^#[^=]*=/, '')
+      .split('&')[0]
       .split(';')[0]
       .split(',');
     return {

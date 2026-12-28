@@ -205,7 +205,7 @@ export async function run(h) {
   await page.click('#savePin');
   await idle();
   const chained = await page.evaluate(() => location.hash);
-  check('the chain writes both pins', /murple,24,/.test(chained) && /murple,25,/.test(chained), chained);
+  check('the chain writes both pins', /^#u=[^&]*24,First;[^&]*25(?:&|$)/.test(chained), chained);
 
   await addPinAt(0.55, 0.45);
   const third = await draftValues();

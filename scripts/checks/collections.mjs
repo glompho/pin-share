@@ -305,7 +305,8 @@ export async function run(h) {
       linkCard.linkShown &&
       /Link to this collection, with its notes/.test(linkCard.hint) &&
       linkCard.fileSize === '' &&
-      linkCard.linkText.includes('#pins=') &&
+      /#[a-z]=/.test(linkCard.linkText) &&
+      linkCard.linkText.includes('#u=') &&
       linkCard.linkText.includes('First') &&
       linkCard.linkText.includes('Third'),
     JSON.stringify({ go: linkCard.go, hint: linkCard.hint, link: linkCard.linkText }),
@@ -317,7 +318,7 @@ export async function run(h) {
     'Link without notes previews the same pins with the notes left out',
     linkNoNotesCard.linkShown &&
       /left out/.test(linkNoNotesCard.hint) &&
-      linkNoNotesCard.linkText.includes('#pins=') &&
+      linkNoNotesCard.linkText.includes('#u=') &&
       !linkNoNotesCard.linkText.includes('First') &&
       !linkNoNotesCard.linkText.includes('Second') &&
       !linkNoNotesCard.linkText.includes('Third') &&
@@ -330,7 +331,10 @@ export async function run(h) {
     const data = window.__shared;
     const hash = data.url.split('#')[1] || '';
     return {
-      pins: (hash.replace(/^pins=/, '').split('&')[0] || '').split(';').filter(Boolean).length,
+      pins: hash
+        .split('&')
+        .filter((part) => /^[a-z]=/.test(part))
+        .reduce((count, part) => count + (part.split('=')[1] || '').split(';').filter(Boolean).length, 0),
       hasNotes: /First|Second|Third/.test(hash),
       text: data.text,
       open: document.getElementById('collections').open,
@@ -547,7 +551,10 @@ export async function run(h) {
     const data = window.__shared;
     const hash = data.url.split('#')[1] || '';
     return {
-      pins: (hash.replace(/^pins=/, '').split('&')[0] || '').split(';').filter(Boolean).length,
+      pins: hash
+        .split('&')
+        .filter((part) => /^[a-z]=/.test(part))
+        .reduce((count, part) => count + (part.split('=')[1] || '').split(';').filter(Boolean).length, 0),
       currentPins: document.querySelectorAll('.pin').length,
     };
   });
@@ -658,7 +665,7 @@ export async function run(h) {
     open: document.getElementById('collections').open,
   }));
   check('opening a collection loads its pins', col_switched.pins === 3, JSON.stringify(col_switched));
-  check('the link follows the collection', /pins=/.test(col_switched.hash), col_switched.hash);
+  check('the link follows the collection', /#[a-z]=/.test(col_switched.hash), col_switched.hash);
   check('the sheet closes once a collection is open', !col_switched.open);
 
   await page.click('#savedBtn');

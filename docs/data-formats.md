@@ -33,30 +33,42 @@ positions are derived or visual only and are never stored.
 
 ## URL hash
 
-The link codec in [src/board.mjs](../src/board.mjs) writes:
+The link codec in [src/board.mjs](../src/board.mjs) writes one section per circuit, with
+the colour named once in the section key:
 
 ```text
-#pins=x,y,colour,number,note;x,y,colour,number,note&sel=N
+#u=5109,4714,24,Nice+crimp&g=3100,6200,,The+good+crimp&sel=1
 ```
 
 Example (from the README):
 
 ```text
-https://glompho.github.io/pin-share/#pins=5109,4714,murple,24,Nice+crimp;3100,6200,green,,The+good+crimp&sel=1
+https://glompho.github.io/pin-share/#u=5109,4714,24,Nice+crimp&g=3100,6200,,The+good+crimp&sel=1
 ```
 
-### Tuples and limits
+### Sections and tuples
 
-- `MAX_PINS = 40`: `readBoard()` accepts at most 40 valid tuples.
-- `MAX_NOTE = 140`: notes are decoded, trimmed and sliced to 140 characters.
+- Each section is `<code>=<pin>;<pin>;…`; `&` separates sections and `sel=`. Section keys
+  are the circuit codes: `b` blue, `g` green, `p` purple, `r` red, `i` Irn Bru, `m` mint,
+  `w` wasp, `u` murple, `y` yellow, and `o` off-piste. Unknown section keys are ignored.
+- A section holds pins of that one colour. Sections appear in the order each colour first
+  appears in the board; pins keep their relative order inside their section.
+- Inside a section each pin is `x,y,number,note`:
+  - `x,y` are required decimal integers in `0–10000`.
+  - `number` is optional digits, capped at 4 (`cleanNumber`); leave the field empty when
+    there is no number but a note follows: `x,y,,note`.
+  - `note` is optional, URL-encoded with `encodeField()`/`decodeField()`, trimmed and capped
+    at 140 characters. Trailing empty fields are omitted, so `x,y` and `x,y,24` are valid
+    bare/number-only pins.
+- `MAX_PINS = 40`: `readBoard()` stops after 40 valid pins across all sections.
+- `MAX_NOTE = 140`: notes are sliced to 140 characters.
 - `MAX_HASH = 4000`: `linkIsLong(url)` warns when the final shared URL exceeds
   4000 characters. It is a copy/share warning, not a hard cap on reading a link.
 - Coordinates are decimal integers (`^-?\d+$`) in `0–10000`, divided by `SCALE`
   (`10000`) and clamped to `0–1`. Out-of-range integers still parse and clamp;
   blanks, fractions, exponents, hex, leading `+` and whitespace do not parse.
-- Pin fields are `x,y,colour,number,note`; `colour` and `number` may be empty.
-- A tuple with fewer than 2 fields, or non-integer coordinates, is skipped.
-  Missing `pins=`, an empty list, or unrelated hash content yields `[]`.
+- A tuple with fewer than 2 fields, or non-integer coordinates, is skipped. Missing `#`,
+  an empty hash, or unrelated hash content yields `[]`.
 - The note is URL-encoded with `encodeField()` and decoded with `decodeField()`.
   `encodeField(value)` is `encodeURIComponent(String(value))` with `%20` changed
   to `+`; `decodeField(value)` changes `+` back to `%20`, then decodes. A
@@ -68,45 +80,50 @@ decodeField('a%20b')      // 'a b'
 decodeField('%E0%A4%A')   // ''
 ```
 
-- Unknown colour ids are dropped to `null` (Off-piste), not rejected. Numbers are
-  cleaned to at most 4 digits. Extra tuple fields are ignored.
-- Links in the old `#p=...` shape no longer load: only `pins=` and `sel=` are
-  read. Empty boards clear the hash; writes use `history.replaceState` (with a
-  `location.hash` fallback).
-- `boardHash()` emits each pin as
-  `Math.round(x * SCALE),Math.round(y * SCALE),colourOrEmpty,number,captionOrEmpty`
-  joined by `;`, with the caption encoded only when non-empty.
+- Legacy `#pins=x,y,colour,number,note;…` links are still read while the app is in
+  development, with the same clamping/cleaning rules; unknown legacy colours become
+  `null` (Off-piste). Every new link is written in the section format.
+- Links in the old `#p=...` shape no longer load: only circuit sections, `sel=`
+  and legacy `pins=` are read.
+- Empty boards produce no hash from `boardHash()`; writes use `history.replaceState` (with a
+  `location.hash` fallback). `boardHash()` groups pins by circuit code in first-appearance
+  order and maps the selected index onto that grouped order:
+
+```text
+#b=1000,2000,1;5000,6000,2,second&g=3000,4000,,note&o=7000,8000&sel=1
+```
 
 ### Circuits and Off-piste
 
-Circuit ids travel in the URL and are stored as `colour`; labels are display
-only. `COLOURS` in [src/board.mjs](../src/board.mjs) is ordered:
+Circuit ids travel in saved data and notes; link sections use one-letter codes. `COLOURS`
+in [src/board.mjs](../src/board.mjs) is ordered:
 
-| id | label |
-| --- | --- |
-| `blue` | Blue |
-| `green` | Green |
-| `purple` | Purple |
-| `red` | Red |
-| `irn-bru` | Irn Bru |
-| `mint` | Mint |
-| `wasp` | Wasp |
-| `murple` | Murple |
-| `yellow` | Yellow |
+| id | code | label |
+| --- | --- | --- |
+| `blue` | `b` | Blue |
+| `green` | `g` | Green |
+| `purple` | `p` | Purple |
+| `red` | `r` | Red |
+| `irn-bru` | `i` | Irn Bru |
+| `mint` | `m` | Mint |
+| `wasp` | `w` | Wasp |
+| `murple` | `u` | Murple |
+| `yellow` | `y` | Yellow |
 
-`colourFor(id)` matches ids only. No colour is represented as `null` in data
-and as an empty `colour` field in the URL; `OFF_PISTE = 'Off-piste'` is the
-display label. Note parsing (`detectColour`, `detectNumber`) happens in the
-composer and is not part of the stored format.
+`colourFor(id)` matches ids only. No colour is represented as `null` in data and as the
+`o` section in links; `OFF_PISTE = 'Off-piste'` is the display label. Note parsing
+(`detectColour`, `detectNumber`) happens in the composer and is not part of the stored
+format.
 
 ### Selection
 
-- `sel=N` is optional and 0-based.
+- `sel=N` is optional and 0-based in the parsed (section-grouped) order.
 - `readSelected(hash, count)` returns `null` when `count` is 0; otherwise it
   returns `N` when `0 <= N < count`, and falls back to `0` when `sel` is absent
   or out of range.
-- `boardHash()` omits `&sel=` when the selection is the first pin (`0`), is
-  empty/`null`, is non-integer, or is out of range. A single-pin board therefore
+- `boardHash(pins, selected)` maps the selected pin from the input order into the
+  section-grouped order and omits `sel` when it lands on the first pin (`0`), when the
+  selection is `null`/invalid, or when it is out of range. A single-pin board therefore
   never carries `sel`.
 
 ## localStorage
@@ -285,9 +302,13 @@ collections without changing `current` or evicting anything:
   casually; [README.md](../README.md) and [GUIDE.md](../GUIDE.md) call this out
   as compatibility surface. Internal code also retains the old “board” naming
   in places such as `boardHash`.
-- **Unknown colours are dropped**, not preserved: both `readBoard()` and
-  `cleanPins()` turn unknown/empty colour ids into `null` (Off-piste). Adding a
-  circuit means adding it to `COLOURS`; old clients will read it as Off-piste.
+- **Link format is still in development.** New links use one section per circuit;
+  legacy `#pins=` links are still read as a convenience and may be removed later.
+  The old `#p=...` shape is unsupported and reads as an empty board.
+- **Unknown link section codes are ignored**, not preserved: new links only read
+  the one-letter codes in `COLOURS` plus `o` (off-piste); `cleanPins()` turns
+  unknown saved colour ids into `null` (Off-piste). Adding a circuit means giving
+  it a unique single-letter code in `COLOURS`.
 - **Invalid entries are reported/skipped**, not repaired into place: invalid URL
   tuples are ignored, invalid saved pins are dropped by `cleanPins()`, and
   collections without an id are counted as `skippedInvalid` on import.
@@ -295,9 +316,9 @@ collections without changing `current` or evicting anything:
   normalised `0–1`. `readBoard()` clamps after division; `cleanPins()` clamps
   normalised values.
 - **`MAX_HASH = 4000` is a share-copy warning**, not a parser limit.
-- **Selection omission is deliberate:** `sel=0` is never written, so links open
-  on the first pin unless `&sel=N` is present and valid. The old `#p=...` shape
-  is unsupported and reads as an empty board.
+- **Selection omission is deliberate:** `boardHash()` maps the selected pin
+  into the section-grouped order and omits `sel=0` (and invalid selections), so
+  links open on the first pin unless `&sel=N` is present and valid.
 
 Tests covering these formats: [test/board.test.mjs](../test/board.test.mjs),
 [test/store.test.mjs](../test/store.test.mjs),
