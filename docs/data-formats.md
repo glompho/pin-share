@@ -123,7 +123,7 @@ uses these keys:
 | `pinboard.card.v1` | `'1'` or `'0'` — card/details open, default on (`!== '0'`) |
 | `pinboard.pins.v1` | `'pin'`, `'dot'` or `'tiny'` — pin display mode, default `'pin'` (any other value falls back to `'pin'`) |
 
-Preference keys are read/written with try/catch in [src/app.js](../src/app.js);
+Preference keys are read/written with try/catch in [src/runtime.mjs](../src/runtime.mjs);
 storage failures are ignored for preferences. A failed collection write is
 surfaced in the UI as an unsaved warning.
 

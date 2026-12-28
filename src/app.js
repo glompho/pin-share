@@ -93,20 +93,42 @@ import {
 } from './runtime.mjs';
 import { COLLECTIONS_KEY, collectionById, readCollections } from './store.mjs';
 /**
+ * @typedef {Object} PanStart
+ * @property {number} x
+ * @property {number} y
+ * @property {number} tx
+ * @property {number} ty
+ */
+
+/**
+ * @typedef {Object} PinchState
+ * @property {number} dist
+ * @property {number} zoom
+ * @property {{ x: number, y: number }} mid
+ */
+
+/**
  * App entry: pointer/tap gestures, event binding and boot. Owns the top-level
  * imports and wires the feature modules into the runtime hooks.
+ *
+ * @type {PanStart | null}
  */
 export let panStart = null;
 
 export let moved = false;
 
+/** @type {PinchState | null} */
 export let pinch = null;
 
 export let multi = false;
 
-/* With a mouse or pen there is no press to wait for: as soon as picking starts
-   and whenever the cursor moves over the plan, preview the spot under it. A
-   finger only previews while it is down (see onPointerDown). */
+/**
+ * With a mouse or pen there is no press to wait for: as soon as picking starts
+ * and whenever the cursor moves over the plan, preview the spot under it. A
+ * finger only previews while it is down (see onPointerDown).
+ *
+ * @param {PointerEvent} event
+ */
 export function onHoverMove(event) {
   if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
   cursorState.sawMouse = true;
@@ -117,9 +139,10 @@ export function onHoverMove(event) {
   else hideAim();
 }
 
+/** @param {PointerEvent} event */
 export function onPointerDown(event) {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
-  if (event.target.closest('button, .pin, .zoom, .pickbar, .map-tool')) return;
+  if (/** @type {Element} */ (event.target).closest('button, .pin, .zoom, .pickbar, .map-tool')) return;
 
   if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
     cursorState.sawMouse = true;
@@ -152,6 +175,7 @@ export function onPointerDown(event) {
   }
 }
 
+/** @param {PointerEvent} event */
 export function onPointerMove(event) {
   if (!pointers.has(event.pointerId)) return;
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -202,6 +226,7 @@ export function onPointerMove(event) {
   }
 }
 
+/** @param {PointerEvent} event */
 export function onPointerUp(event) {
   if (!pointers.has(event.pointerId)) return;
   const wasSingle = pointers.size === 1;
@@ -222,8 +247,9 @@ export function onPointerUp(event) {
   }
 }
 
+/** @param {PointerEvent} event */
 export function handleTap(event) {
-  if (event.target.closest('button, a, .pickbar, .zoom, .map-tool')) return;
+  if (/** @type {Element} */ (event.target).closest('button, a, .pickbar, .zoom, .map-tool')) return;
   const point = normalisedAt(event.clientX, event.clientY);
   if (!point) return;
   if (!state.picking && state.pins.length) {
@@ -240,6 +266,7 @@ export function handleTap(event) {
   openComposer(spot.x, spot.y, null, spot.snapped);
 }
 
+/** @param {WheelEvent} event */
 export function onWheel(event) {
   event.preventDefault();
   const rect = els.viewport.getBoundingClientRect();
@@ -378,7 +405,7 @@ export function bind() {
     if (els.colourPicker.hidden && els.numberEditor.hidden) return;
     event.preventDefault();
     const chip = els.colourPicker.hidden ? els.numberChip : els.colourChip;
-    closeMetaPopover({ focus: chip });
+    closeMetaPopover({ focus: /** @type {any} */ (chip) });
   });
   els.caption.addEventListener('input', () => {
     if (!state.draft) return;
@@ -553,7 +580,7 @@ export function bind() {
     clearHistory();
     /* A link is somebody else's board: it arrives as a collection of its own
        unless we already hold that board. */
-    adoptHashBoard(next, nextSelected);
+    adoptHashBoard(next, nextSelected ?? 0);
     clearEditingState();
     state.details = true;
     render();
@@ -579,7 +606,7 @@ export function boot() {
      the next edit has somewhere to save. */
   const board = readBoard(location.hash);
   if (board.length) {
-    adoptHashBoard(board, readSelected(location.hash, board.length));
+    adoptHashBoard(board, readSelected(location.hash, board.length) ?? 0);
   } else {
     const store = readCollections();
     const current = collectionById(store, store.current);

@@ -4,6 +4,9 @@ import { AREAS, MAP } from './plan-data.mjs';
 /**
  * Shared low-level state, DOM references, plan helpers and aim preview used by
  * every UI module. Imports only pure modules, never feature modules.
+ *
+ * @typedef {import('./types.js').Pin} Pin
+ * @typedef {import('./types.js').Colour} Colour
  */
 export const world = /** @type {{ wallGrid: any }} */ ({ wallGrid: null });
 
@@ -130,10 +133,20 @@ export const state = {
   editingIndex: null,
 };
 
+/**
+ * @param {number} v
+ * @param {number} min
+ * @param {number} max
+ * @returns {number}
+ */
 export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
 export const SMALL_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on']);
 
+/**
+ * @param {string} s
+ * @returns {string}
+ */
 export const cap = (s) =>
   s
     .split(' ')
@@ -142,6 +155,10 @@ export const cap = (s) =>
 
 /* --------------------------------------------------------------- helpers --- */
 
+/**
+ * @param {Colour|null} colour
+ * @returns {{ bg: string, ink: string, label: string }}
+ */
 export function lookFor(colour) {
   if (!colour) return { bg: 'var(--ink-soft)', ink: 'var(--surface)', label: OFF_PISTE };
   return {
@@ -177,6 +194,11 @@ export function resetLoadedBoardState() {
   state.detached = null;
 }
 
+/**
+ * @param {number} x
+ * @param {number} y
+ * @returns {string}
+ */
 export function nearestArea(x, y) {
   let best = AREAS[0];
   let bestDistance = Infinity;
@@ -198,6 +220,7 @@ export function baseUrl() {
   return location.href.split('#')[0];
 }
 
+/** @param {Pin[]} pins */
 export function writeHash(pins) {
   if (!pins.length) {
     clearHash();
@@ -240,6 +263,11 @@ export const cursorState = {
   sawMouse: false,
 };
 
+/**
+ * @param {number} clientX
+ * @param {number} clientY
+ * @returns {{ x: number, y: number } | null}
+ */
 export function normalisedAt(clientX, clientY) {
   const rect = els.stage.getBoundingClientRect();
   if (!rect.width || !rect.height) return null;
@@ -253,6 +281,10 @@ export function normalisedAt(clientX, clientY) {
    snapping is on, nudge the point onto the nearest wall line so the pin
    records the wall the climber meant, not a pixel beside it. Off, or when no
    wall is within reach, the tap is used as it landed. */
+/**
+ * @param {{ x: number, y: number }} point
+ * @returns {{ x: number, y: number, snapped: boolean }}
+ */
 export function snappedPoint(point) {
   if (!state.snap) return { ...point, snapped: false };
   const wall = nearestWallPoint(point.x, point.y, world.wallGrid);
@@ -272,6 +304,7 @@ export const aimState = { visible: false };
    it, the spot pressed as a faint ring joined to the dot. It is positioned
    directly rather than through renderMarkers(), so a drag costs one style
    write per move instead of rebuilding every marker. */
+/** @param {{ x: number, y: number }} point */
 export function showAim(point) {
   const spot = snappedPoint(point);
   aimState.visible = true;

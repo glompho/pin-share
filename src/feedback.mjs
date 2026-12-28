@@ -2,9 +2,12 @@ import { els } from './core.mjs';
 import { MAX_COLLECTIONS } from './store.mjs';
 /**
  * Toasts, clipboard copy and the saved-state warning. Depends only on DOM/state.
+ *
+ * @typedef {{ label: string, run: () => void }} ToastAction
  */
 export let toastTimer = 0;
 
+/** @type {ToastAction | null} */
 export let toastUndo = null;
 
 export function hideToast() {
@@ -14,6 +17,10 @@ export function hideToast() {
   toastUndo = null;
 }
 
+/**
+ * @param {string} message
+ * @param {ToastAction | null} [undo]
+ */
 export function toast(message, undo = null) {
   /* A failed save must not disappear under the next cheerful message. */
   const suffix = saveProblem && !/sav(?:e|ed|ing)/i.test(message) ? ' · Not saved' : '';
@@ -31,6 +38,7 @@ export function toast(message, undo = null) {
    so on the Saved button and in its sheet, and toast once per new problem. */
 export let saveProblem = '';
 
+/** @param {string | null | undefined} kind */
 export function setSaveProblem(kind) {
   const next = kind || '';
   const changed = Boolean(next) && saveProblem !== next;
@@ -60,6 +68,10 @@ export function setSaveProblem(kind) {
   );
 }
 
+/**
+ * @param {string} text
+ * @returns {Promise<boolean>}
+ */
 export async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);

@@ -8,7 +8,11 @@ import { MAP } from './plan-data.mjs';
  * View/camera, render orchestration, selection, settings and card/delete
  * actions. Feature callbacks (markers, history) are installed by app.js so this
  * module never imports feature modules.
+ *
+ * @typedef {import('./types.js').Pin} Pin
+ * @typedef {'pin'|'dot'|'tiny'} PinMode
  */
+
 /**
  * @typedef {{
  *   renderMarkers?: () => void,
@@ -103,6 +107,12 @@ export function clampPan() {
   else state.ty = clamp(state.ty, i.vh - i.bottom - h, i.top);
 }
 
+/**
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} zoom
+ * @param {boolean} animate
+ */
 export function centreOn(cx, cy, zoom, animate) {
   state.zoom = clamp(zoom, 1, MAX_ZOOM);
   fitBase();
@@ -132,12 +142,18 @@ export function animateTransform() {
   }, 640);
 }
 
+/**
+ * @param {Pin} pin
+ * @param {number} zoom
+ * @param {boolean} animate
+ */
 export function focusPin(pin, zoom, animate) {
   centreOn(pin.x, pin.y, zoom, animate);
   hooks.renderMarkers?.();
 }
 
 /* Open on the whole board: one pin zooms in, several fit their bounds. */
+/** @param {boolean} animate */
 export function focusBoard(animate) {
   if (!state.pins.length) return;
   if (state.pins.length === 1) {
@@ -175,6 +191,11 @@ export function relayout() {
   apply();
 }
 
+/**
+ * @param {number} px
+ * @param {number} py
+ * @param {number} factor
+ */
 export function zoomAt(px, py, factor) {
   const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
   if (Math.abs(next - state.zoom) < 0.0005) return;
@@ -220,6 +241,7 @@ export function endZoomPeek() {
   document.body.classList.remove('is-zoom-peek');
 }
 
+/** @param {number} factor */
 export function zoomFromCentre(factor) {
   const rect = els.viewport.getBoundingClientRect();
   const i = insets();
@@ -262,7 +284,7 @@ export function render() {
   els.prevPin.hidden = !canStep;
   els.nextPin.hidden = !canStep;
   els.problemsBtn.hidden = state.pins.length < 2;
-  if (canStep) els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
+  if (canStep) els.pinPos.textContent = `${/** @type {number} */ (state.selected) + 1} / ${state.pins.length}`;
   els.cardDetails.hidden = state.cardView !== 'details';
   els.cardList.hidden = state.cardView !== 'list';
   const listing = state.cardView === 'list';
@@ -284,7 +306,7 @@ export function render() {
   if (state.pins.length > 1) {
     document.title = `${state.pins.length} pins — Works Pins`;
   } else if (hasSelection) {
-    const pin = state.pins[state.selected];
+    const pin = state.pins[/** @type {number} */ (state.selected)];
     const area = cap(nearestArea(pin.x, pin.y));
     document.title = pin.caption ? `${pin.caption} — Works Pins` : `${area} — Works Pins`;
   } else {
@@ -294,6 +316,10 @@ export function render() {
   updateChromeVar();
 }
 
+/**
+ * @param {HTMLElement} el
+ * @param {string} name
+ */
 export function replayClass(el, name) {
   el.classList.remove(name);
   void el.offsetWidth;
@@ -328,6 +354,10 @@ export function renderCard() {
 /* Selecting a pin does not bring the card back: once it has been collapsed it
    stays out of the way, and only the Details button reopens it. The selection
    ring and the counter still follow the tap, so the board answers on its own. */
+/**
+ * @param {number} index
+ * @param {{ focus?: boolean }} [options]
+ */
 export function selectPin(index, { focus = false } = {}) {
   if (!state.pins[index]) return;
   if (state.selected !== index) {
@@ -345,6 +375,7 @@ export function selectPin(index, { focus = false } = {}) {
 }
 
 /* Walk the board from the card without opening the Problems list. */
+/** @param {number} delta */
 export function stepPin(delta) {
   if (state.pins.length < 2 || state.selected === null) return;
   const next = (state.selected + delta + state.pins.length) % state.pins.length;
@@ -473,6 +504,7 @@ export function toggleProblems() {
 /* The card has just two modes on a phone - whole, or tucked away behind its
    bottom-left icon - so there is no intermediate summary that looks almost
    the same as the open card. */
+/** @param {boolean} visible */
 export function setDetails(visible) {
   state.details = Boolean(visible);
   if (state.details) state.cardView = 'details';
@@ -484,6 +516,7 @@ export function setDetails(visible) {
   next.focus({ preventScroll: true });
 }
 
+/** @param {boolean} visible */
 export function setLabels(visible) {
   state.labels = Boolean(visible);
   els.stage.classList.toggle('labels-off', !state.labels);
@@ -505,11 +538,13 @@ export function setLabels(visible) {
    mark open floor, so it turns off and the choice is remembered. */
 /* The picking prompt names the snap state, so flipping Snap mid-pick reads
    correctly straight away. `message` overrides it for a caller with a reason. */
+/** @param {boolean} moving */
 export function pickMessage(moving) {
   if (moving) return 'Tap the new spot for this pin';
   return state.snap ? 'Tap a wall — the pin settles onto it' : 'Tap the plan to place a pin';
 }
 
+/** @param {boolean} on */
 export function setSnap(on) {
   state.snap = Boolean(on);
   const label = state.snap ? 'Snap to walls: on' : 'Snap to walls: off';
@@ -555,6 +590,7 @@ export function loadSnap() {
    through them, naming the mode it is on. */
 export const MODE_KEY = 'pinboard.pins.v1';
 
+/** @type {PinMode[]} */
 export const PIN_MODES = ['pin', 'dot', 'tiny'];
 
 export const PIN_MODE_ICONS = {
@@ -593,6 +629,7 @@ export function applyPinMode() {
   if (icon) icon.innerHTML = PIN_MODE_ICONS[state.pinMode];
 }
 
+/** @param {PinMode} mode */
 export function setPinMode(mode) {
   if (!PIN_MODES.includes(mode) || mode === state.pinMode) return;
   state.pinMode = mode;

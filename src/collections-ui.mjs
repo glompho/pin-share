@@ -1,3 +1,12 @@
+// @ts-check
+/**
+ * Saved collections sheet: list rows, rename, delete/undo, files and sharing.
+ *
+ * @typedef {import('./types.js').Collection} Collection
+ * @typedef {import('./types.js').Pin} Pin
+ * @typedef {{ entry: Collection, index: number }} CollectionsUndo
+ * @typedef {{ keepUndo?: boolean }} StatusOptions
+ */
 import { boardHash, linkIsLong } from './board.mjs';
 import { baseUrl, cap, clearEditingState, els, nearestArea, resetLoadedBoardState, state, writeHash } from './core.mjs';
 import { copyText, saveProblem, setSaveProblem, toast } from './feedback.mjs';
@@ -47,6 +56,11 @@ export function clearRemotePending() {
    the same link twice are both harmless. A full list keeps the link's board on
    screen without evicting anything; its first edit will save it as a new
    collection once room exists. */
+/**
+ * @param {Pin[]} pins
+ * @param {number} selected
+ * @returns {{ ok: true, entry: Collection } | { ok: false, reason?: string }}
+ */
 export function adoptHashBoard(pins, selected) {
   state.detached = null;
   const store = readCollections();
@@ -80,7 +94,7 @@ export function adoptHashBoard(pins, selected) {
   const added = addCollection(LINK_NAME, pins);
   state.pins = pins.map((pin) => ({ ...pin }));
   state.selected = Math.min(selected, state.pins.length - 1);
-  if (!added.ok) {
+  if (!added.ok || !added.entry) {
     state.collectionId = null;
     state.pendingCollectionName = LINK_NAME;
     setSaveProblem(added.reason);
@@ -105,7 +119,7 @@ export function syncFromOtherTab() {
        next edit. If this tab has edited in the meantime, leave it detached. */
     const away = state.detached;
     const back = away ? collectionById(store, away.id) : null;
-    if (back && away.print === boardHash(state.pins, 0) && sameBoard(back.pins, state.pins)) {
+    if (away && back && away.print === boardHash(state.pins, 0) && sameBoard(back.pins, state.pins)) {
       state.collectionId = back.id;
       state.pendingCollectionName = '';
       state.detached = null;
@@ -159,16 +173,20 @@ export function flushRemoteChange() {
   syncFromOtherTab();
 }
 
+/** @type {CollectionsUndo | null} */
 export let collectionsUndo = null;
 
 export let collectionsUndoTimer = 0;
 
 export let collectionsStatusTimer = 0;
 
+/** @type {string | null} */
 export let renameId = null;
 
+/** @type {string | null} */
 export let openMenuId = null;
 
+/** @type {string | null} */
 export let deleteArmedId = null;
 
 export let deleteArmTimer = 0;
@@ -187,12 +205,20 @@ export function clearCollectionsUndo() {
   els.collectionsUndo.textContent = '';
 }
 
+/**
+ * @param {string} text
+ * @param {StatusOptions} [options]
+ */
 export function setCollectionsStatus(text, { keepUndo = false } = {}) {
   clearTimeout(collectionsStatusTimer);
   els.collectionsStatusText.textContent = text || '';
   if (!keepUndo) clearCollectionsUndo();
 }
 
+/**
+ * @param {string} text
+ * @param {StatusOptions} [options]
+ */
 export function flashCollectionsStatus(text, options) {
   setCollectionsStatus(text, options);
   collectionsStatusTimer = setTimeout(() => {
@@ -200,6 +226,10 @@ export function flashCollectionsStatus(text, options) {
   }, 3000);
 }
 
+/**
+ * @param {Collection} entry
+ * @param {number} index
+ */
 export function showCollectionsUndo(entry, index) {
   setCollectionsStatus(`Deleted “${entry.name}”.`);
   collectionsUndo = { entry, index };
@@ -237,13 +267,16 @@ export function undoDeleteCollection() {
   flashCollectionsStatus(`Restored “${entry.name}”.`);
 }
 
+/** @param {Collection} entry @returns {string} */
 export const pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'}`;
 
+/** @param {number} ts @returns {string} */
 export const createdDate = (ts) => {
   if (!ts) return '';
   return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 };
 
+/** @param {Collection} entry @returns {HTMLButtonElement} */
 export function rowShareButton(entry) {
   const share = document.createElement('button');
   share.type = 'button';
@@ -261,6 +294,7 @@ export function rowShareButton(entry) {
   return share;
 }
 
+/** @param {Collection} entry @returns {HTMLButtonElement} */
 export function rowRenameButton(entry) {
   const rename = document.createElement('button');
   rename.type = 'button';
@@ -276,6 +310,7 @@ export function rowRenameButton(entry) {
   return rename;
 }
 
+/** @param {Collection} entry @returns {HTMLButtonElement} */
 export function rowDeleteButton(entry) {
   const armed = deleteArmedId === entry.id;
   const remove = document.createElement('button');
@@ -298,6 +333,7 @@ export function fitCollectionRows() {
     item.classList.remove('is-compact');
     const name = item.querySelector('.collec__name');
     const meta = item.querySelector('.collec__meta');
+    if (!name || !meta) continue;
     const fits = name.scrollWidth <= name.clientWidth + 1 && meta.scrollWidth <= meta.clientWidth + 1;
     item.classList.toggle('is-compact', !fits);
     if (fits && /** @type {HTMLLIElement} */ (item).dataset.id === openMenuId) {
@@ -329,6 +365,7 @@ export function renderCollections() {
       input.value = entry.name;
       input.setAttribute('aria-label', `Name for ${entry.name}`);
       let settled = false;
+      /** @param {boolean} commitName */
       const finish = (commitName) => {
         if (settled) return;
         settled = true;
@@ -412,6 +449,10 @@ export function renderCollections() {
   els.boardName.textContent = boardTitle();
 }
 
+/**
+ * @param {Collection} entry
+ * @param {unknown} value
+ */
 export function renameCollection(entry, value) {
   const name = String(value || '')
     .trim()
@@ -433,6 +474,7 @@ export function renameCollection(entry, value) {
   flashCollectionsStatus(`Renamed to “${renamed.entry.name}”.`);
 }
 
+/** @param {Collection} entry */
 export function requestDeleteCollection(entry) {
   if (deleteArmedId !== entry.id) {
     deleteArmedId = entry.id;
@@ -495,6 +537,7 @@ export function loadCurrentOrEmpty() {
   }
 }
 
+/** @param {Collection} entry */
 export function switchCollection(entry) {
   const store = readCollections();
   if (!store.items.some((candidate) => candidate.id === entry.id)) return;
@@ -519,6 +562,7 @@ export function askNewCollection() {
   els.newCollectionName.select();
 }
 
+/** @param {{ focus?: boolean }} [options] */
 export function closeNewCollection({ focus = true } = {}) {
   els.newCollectionForm.hidden = true;
   els.newCollectionName.value = '';
@@ -533,7 +577,7 @@ export function newCollection() {
     return;
   }
   const result = addCollection(name, []);
-  if (!result.ok) {
+  if (!result.ok || !result.entry) {
     if (result.reason === 'full') setCollectionsStatus(collectionLimitMessage());
     return;
   }
@@ -548,7 +592,7 @@ export function duplicateCollection() {
   const current = currentCollection();
   if (!current) return;
   const copy = addCollection(`${current.name} copy`, state.pins);
-  if (!copy.ok) {
+  if (!copy.ok || !copy.entry) {
     if (copy.reason === 'full') setCollectionsStatus(collectionLimitMessage());
     return;
   }
@@ -574,6 +618,10 @@ export function openCollections() {
 
 /* ------------------------------------------------------------- files --- */
 
+/**
+ * @param {string} filename
+ * @param {string} text
+ */
 export function downloadText(filename, text) {
   const blob = new Blob([text], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -602,6 +650,17 @@ export function exportAll() {
 /* Add incoming collections without evicting anything. A changed version under
    an id already held arrives as a numbered imported copy; the file's entries
    that do not fit are reported and remain available to import again later. */
+/**
+ * @param {unknown[]} incoming
+ * @returns {{
+ *   added: number,
+ *   copied: number,
+ *   identical: number,
+ *   skippedFull: number,
+ *   skippedInvalid: number,
+ *   failed: boolean,
+ * }}
+ */
 export function mergeCollections(incoming) {
   const merged = mergeIntoStore(readCollections(), incoming);
   if (!writeStore(merged.store)) {
@@ -620,6 +679,7 @@ export function mergeCollections(incoming) {
 /* A file holds collections, and may also hold the board and settings it was
    exported with. Import brings in everything the file carries, so there is no
    second question to answer. The old `sets` shape is still accepted. */
+/** @param {unknown} data */
 export function applyImport(data) {
   const parsed = parseImportFile(data);
   const merged = mergeCollections(parsed.incoming);
@@ -629,7 +689,7 @@ export function applyImport(data) {
   let boardNote = '';
   if (parsed.pins.length) {
     const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, parsed.pins);
-    if (!addedBoard.ok) {
+    if (!addedBoard.ok || !addedBoard.entry) {
       boardNote =
         addedBoard.reason === 'full'
           ? ' The file’s collection was skipped because the list is full.'
@@ -658,6 +718,7 @@ export function applyImport(data) {
   else flashCollectionsStatus(`${said}.`);
 }
 
+/** @param {Event} [_event] */
 export function handleImportFile(_event) {
   const file = els.importFile.files?.[0];
   els.importFile.value = '';
@@ -677,6 +738,7 @@ export function handleImportFile(_event) {
 /* Remember whether another tab changed the collection while this edit was
    underway: keep this tab's version in a separate copy rather than writing
    stale pins over the other version. */
+/** @returns {{ remote: Collection | null, separateCopy: boolean }} */
 export function remoteCopyContext() {
   const remote =
     remotePending && state.collectionId !== null ? collectionById(readCollections(), state.collectionId) : null;
@@ -685,8 +747,13 @@ export function remoteCopyContext() {
   return { remote, separateCopy };
 }
 
+/**
+ * @param {boolean} separateCopy
+ * @param {Collection | null} remote
+ * @returns {string}
+ */
 export function saveBoardEdit(separateCopy, remote) {
-  if (!separateCopy) {
+  if (!separateCopy || !remote) {
     writeHash(state.pins);
     saveCurrentCollection();
     return '';
@@ -702,6 +769,10 @@ export function saveBoardEdit(separateCopy, remote) {
   return ` — another tab changed “${remote.name}”, so this goes to “${copyName}”`;
 }
 
+/**
+ * @param {Pin[]} pins
+ * @returns {string}
+ */
 export function shareTextFor(pins) {
   const count = pins.length;
   if (count > 1) return `${count} pins on The Climbing Works plan`;
@@ -713,6 +784,10 @@ export function shareTextFor(pins) {
 
 /* Share a saved collection's board without switching to it. The current
    collection uses the board on screen so an unsaved edit travels too. */
+/**
+ * @param {Collection} entry
+ * @returns {Promise<void>}
+ */
 export async function shareCollection(entry) {
   const current = entry.id === state.collectionId;
   const pins = current ? state.pins : entry.pins;
@@ -723,7 +798,7 @@ export async function shareCollection(entry) {
       await navigator.share({ title: 'Works Pins', text, url });
       return;
     } catch (error) {
-      if (error && error.name === 'AbortError') return;
+      if (error && /** @type {{ name?: string }} */ (error).name === 'AbortError') return;
     }
   }
   const ok = await copyText(url);
@@ -734,6 +809,10 @@ export async function shareCollection(entry) {
   flashCollectionsStatus(linkIsLong(url) ? 'Link copied — it’s long, some apps may truncate it.' : 'Link copied.');
 }
 
+/**
+ * @param {Pin[]} pins
+ * @returns {string}
+ */
 export function urlFor(pins) {
   return `${baseUrl()}${boardHash(pins, state.selected)}`;
 }

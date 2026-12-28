@@ -247,7 +247,8 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   browser; `npm run test:coverage` adds coverage and fails below 95% lines /
   85% branches / 95% functions.
 - `npm run check:types` runs strict JSDoc checking over the pure modules and
-  tests, then DOM-aware checking over the app modules (`tsconfig.ui.json`).
+  tests, then strict DOM-aware checking over the app modules
+  (`tsconfig.ui.json`).
 - Browser suites run via `scripts/checks/harness.mjs` and each calls
   `h.begin()` at its start, which resets storage, preferences, viewport and the
   page, so any suite can run alone (`node scripts/check.mjs links`) or in any

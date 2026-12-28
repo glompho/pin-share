@@ -18,7 +18,30 @@ import { selectPin } from './runtime.mjs';
 
 /**
  * @typedef {import('./types.js').Pin} Pin
+ * @typedef {import('./geometry.mjs').Point} Point
+ * @typedef {import('./geometry.mjs').Rect} Rect
  * @typedef {HTMLElement & { __pin?: Pin }} PinElement
+ * @typedef {{ angle: number, scale: number }} Spot
+ * @typedef {{ angle: number, scale: number, order: number }} StoredSpot
+ * @typedef {{
+ *   el: HTMLElement,
+ *   bubble: HTMLElement,
+ *   stem: HTMLElement,
+ *   w: number,
+ *   h: number,
+ *   bw: number,
+ *   bh: number,
+ * }} PinParts
+ * @typedef {PinParts & {
+ *   pin: Pin,
+ *   index: number,
+ *   rect: DOMRect,
+ *   spot: StoredSpot | null,
+ *   dot: Point,
+ *   center: { x: number, y: number, dotX: number, dotY: number },
+ *   box: Rect,
+ *   density: number,
+ * }} PlacementItem
  */
 
 export const TAG_SVG =
@@ -26,6 +49,7 @@ export const TAG_SVG =
 
 export function renderMarkers() {
   const frag = document.createDocumentFragment();
+  /** @type {PinElement[]} */
   const built = [];
   state.pins.forEach((pin, index) => {
     const el = buildPin(pin, { draft: false, index });
@@ -63,7 +87,7 @@ export function renderMarkers() {
      their own CSS, so only full pins carry the inline offsets. */
   if (state.pinMode === 'pin') {
     for (const el of built) {
-      const spot = bubbleSpots.get(el.__pin);
+      const spot = el.__pin ? bubbleSpots.get(el.__pin) : undefined;
       if (spot) applySpot(el, spot);
     }
     /* Give the draft preview a normal spot too, so its stem meets the head
@@ -98,6 +122,7 @@ export function buildPin(pin, { draft, index = null }) {
     el.addEventListener('click', (event) => {
       event.stopPropagation();
       if (state.picking) return; // pins are not targets while a spot is being chosen
+      if (index === null) return;
       selectPin(index, { focus: true });
     });
   } else {
@@ -141,6 +166,7 @@ export let bubblesTimer = 0;
 /* A chosen marker spot is remembered per pin as an angle and leader scale,
    so a re-render or a selection change can reapply it exactly — and so a
    marker only moves when it actually has to. */
+/** @type {WeakMap<Pin, StoredSpot>} */
 export let bubbleSpots = new WeakMap();
 export let spotOrder = 0;
 
@@ -161,6 +187,12 @@ export function buildWalls() {
   const cells = new Map();
   let count = 0;
 
+  /**
+   * @param {number} ax
+   * @param {number} ay
+   * @param {number} bx
+   * @param {number} by
+   */
   const add = (ax, ay, bx, by) => {
     const seg = [ax, ay, bx, by];
     const i0 = Math.max(0, Math.floor(Math.min(ax, bx) * n));
@@ -180,7 +212,12 @@ export function buildWalls() {
 
   for (const path of svg.querySelectorAll('path')) {
     const host = path.closest('g[transform]');
-    const m = host ? parseTransform(host.getAttribute('transform')) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    const transform = host ? host.getAttribute('transform') : null;
+    const m = transform ? parseTransform(transform) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    /**
+     * @param {number} x
+     * @param {number} y
+     */
     const at = (x, y) => [(m.a * x + m.c * y + m.e - vx) / vw, (m.b * x + m.d * y + m.f - vy) / vh];
 
     let from = null;
@@ -204,9 +241,13 @@ export function buildWalls() {
 }
 
 /* Measure the pieces of a full pin marker. */
+/**
+ * @param {HTMLElement} el
+ * @returns {PinParts|null}
+ */
 export function measurePin(el) {
-  const bubble = el.querySelector('.pin__bubble');
-  const stem = el.querySelector('.pin__stem');
+  const bubble = /** @type {HTMLElement | null} */ (el.querySelector('.pin__bubble'));
+  const stem = /** @type {HTMLElement | null} */ (el.querySelector('.pin__stem'));
   if (!bubble || !stem) return null;
   const w = el.offsetWidth;
   const h = el.offsetHeight;
@@ -216,6 +257,10 @@ export function measurePin(el) {
   return { el, bubble, stem, w, h, bw, bh };
 }
 
+/**
+ * @param {PinParts} parts
+ * @param {Spot} spot
+ */
 export function applySpotTo(parts, spot) {
   const point = spotPoint(spot, parts.w, parts.h, parts.bw, parts.bh);
   const dx = point.x - point.dotX;
@@ -235,6 +280,10 @@ export function applySpotTo(parts, spot) {
   return point;
 }
 
+/**
+ * @param {HTMLElement} el
+ * @param {Spot} spot
+ */
 export function applySpot(el, spot) {
   const parts = measurePin(el);
   return parts ? applySpotTo(parts, spot) : null;
@@ -282,6 +331,7 @@ export function placeBubbles() {
   }
 
   const view = els.viewport.getBoundingClientRect();
+  /** @type {PlacementItem[]} */
   const items = [];
   for (const raw of els.markers.querySelectorAll('.pin')) {
     const el = /** @type {PinElement} */ (raw);
@@ -295,10 +345,15 @@ export function placeBubbles() {
       ...parts,
       rect: el.getBoundingClientRect(),
       spot: bubbleSpots.get(pin) || null,
+      dot: { x: 0, y: 0 },
+      center: { x: 0, y: 0, dotX: 0, dotY: 0 },
+      box: { left: 0, top: 0, right: 0, bottom: 0 },
+      density: 0,
     });
   }
   if (!items.length) return;
 
+  /** @type {Point[]} */
   const dots = [];
   for (const item of items) {
     item.dot = { x: item.rect.left + item.w / 2, y: item.rect.top + item.h - 6.5 };
@@ -325,6 +380,7 @@ export function placeBubbles() {
   /* Only markers that are new or actually overlapping may move. Everything
      else keeps the spot it already had, so selecting a pin never shuffles the
      board. */
+  /** @type {Set<PlacementItem>} */
   const moving = new Set();
   for (const item of items) if (!item.spot) moving.add(item);
 
@@ -342,6 +398,7 @@ export function placeBubbles() {
     }
   }
 
+  /** @type {Rect[]} */
   const occupied = items.filter((item) => !moving.has(item)).map((item) => item.box);
 
   const queue = [...moving];
@@ -353,6 +410,7 @@ export function placeBubbles() {
       if (b.index === state.selected) return 1;
       return b.density - a.density || a.index - b.index;
     }
+    if (!b.spot) return 0;
     return a.spot.order - b.spot.order;
   });
 

@@ -3756,7 +3756,8 @@ ${boardHash(entry.pins, 0)}`;
     els.prevPin.hidden = !canStep;
     els.nextPin.hidden = !canStep;
     els.problemsBtn.hidden = state.pins.length < 2;
-    if (canStep) els.pinPos.textContent = `${state.selected + 1} / ${state.pins.length}`;
+    if (canStep) els.pinPos.textContent = `${/** @type {number} */
+    state.selected + 1} / ${state.pins.length}`;
     els.cardDetails.hidden = state.cardView !== "details";
     els.cardList.hidden = state.cardView !== "list";
     const listing = state.cardView === "list";
@@ -3775,7 +3776,10 @@ ${boardHash(entry.pins, 0)}`;
     if (state.pins.length > 1) {
       document.title = `${state.pins.length} pins \u2014 Works Pins`;
     } else if (hasSelection) {
-      const pin = state.pins[state.selected];
+      const pin = state.pins[
+        /** @type {number} */
+        state.selected
+      ];
       const area = cap(nearestArea(pin.x, pin.y));
       document.title = pin.caption ? `${pin.caption} \u2014 Works Pins` : `${area} \u2014 Works Pins`;
     } else {
@@ -4159,7 +4163,7 @@ ${boardHash(entry.pins, 0)}`;
     const added = addCollection(LINK_NAME, pins);
     state.pins = pins.map((pin) => ({ ...pin }));
     state.selected = Math.min(selected, state.pins.length - 1);
-    if (!added.ok) {
+    if (!added.ok || !added.entry) {
       state.collectionId = null;
       state.pendingCollectionName = LINK_NAME;
       setSaveProblem(added.reason);
@@ -4175,7 +4179,7 @@ ${boardHash(entry.pins, 0)}`;
     if (state.collectionId === null) {
       const away = state.detached;
       const back = away ? collectionById(store, away.id) : null;
-      if (back && away.print === boardHash(state.pins, 0) && sameBoard(back.pins, state.pins)) {
+      if (away && back && away.print === boardHash(state.pins, 0) && sameBoard(back.pins, state.pins)) {
         state.collectionId = back.id;
         state.pendingCollectionName = "";
         state.detached = null;
@@ -4334,6 +4338,7 @@ ${boardHash(entry.pins, 0)}`;
       item.classList.remove("is-compact");
       const name = item.querySelector(".collec__name");
       const meta = item.querySelector(".collec__meta");
+      if (!name || !meta) continue;
       const fits = name.scrollWidth <= name.clientWidth + 1 && meta.scrollWidth <= meta.clientWidth + 1;
       item.classList.toggle("is-compact", !fits);
       if (fits && /** @type {HTMLLIElement} */
@@ -4543,7 +4548,7 @@ ${boardHash(entry.pins, 0)}`;
       return;
     }
     const result = addCollection(name, []);
-    if (!result.ok) {
+    if (!result.ok || !result.entry) {
       if (result.reason === "full") setCollectionsStatus(collectionLimitMessage());
       return;
     }
@@ -4557,7 +4562,7 @@ ${boardHash(entry.pins, 0)}`;
     const current = currentCollection();
     if (!current) return;
     const copy = addCollection(`${current.name} copy`, state.pins);
-    if (!copy.ok) {
+    if (!copy.ok || !copy.entry) {
       if (copy.reason === "full") setCollectionsStatus(collectionLimitMessage());
       return;
     }
@@ -4624,7 +4629,7 @@ ${boardHash(entry.pins, 0)}`;
     let boardNote = "";
     if (parsed.pins.length) {
       const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, parsed.pins);
-      if (!addedBoard.ok) {
+      if (!addedBoard.ok || !addedBoard.entry) {
         boardNote = addedBoard.reason === "full" ? " The file\u2019s collection was skipped because the list is full." : " The file\u2019s collection could not be saved.";
       } else {
         clearHistory();
@@ -4669,7 +4674,7 @@ ${boardHash(entry.pins, 0)}`;
     return { remote, separateCopy };
   }
   function saveBoardEdit(separateCopy, remote) {
-    if (!separateCopy) {
+    if (!separateCopy || !remote) {
       writeHash(state.pins);
       saveCurrentCollection();
       return "";
@@ -4702,7 +4707,8 @@ ${boardHash(entry.pins, 0)}`;
         await navigator.share({ title: "Works Pins", text, url });
         return;
       } catch (error) {
-        if (error && error.name === "AbortError") return;
+        if (error && /** @type {{ name?: string }} */
+        error.name === "AbortError") return;
       }
     }
     const ok = await copyText(url);
@@ -4747,7 +4753,7 @@ ${boardHash(entry.pins, 0)}`;
     els.markers.replaceChildren(frag);
     if (state.pinMode === "pin") {
       for (const el of built) {
-        const spot = bubbleSpots.get(el.__pin);
+        const spot = el.__pin ? bubbleSpots.get(el.__pin) : void 0;
         if (spot) applySpot(el, spot);
       }
       if (draftEl) applySpot(draftEl, { angle: 0, scale: 1 });
@@ -4774,6 +4780,7 @@ ${boardHash(entry.pins, 0)}`;
       el.addEventListener("click", (event) => {
         event.stopPropagation();
         if (state.picking) return;
+        if (index === null) return;
         selectPin(index, { focus: true });
       });
     } else {
@@ -4833,7 +4840,8 @@ ${boardHash(entry.pins, 0)}`;
     };
     for (const path of svg.querySelectorAll("path")) {
       const host = path.closest("g[transform]");
-      const m = host ? parseTransform(host.getAttribute("transform")) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+      const transform = host ? host.getAttribute("transform") : null;
+      const m = transform ? parseTransform(transform) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
       const at = (x, y) => [(m.a * x + m.c * y + m.e - vx) / vw, (m.b * x + m.d * y + m.f - vy) / vh];
       let from = null;
       for (const [, cmd, args] of (path.getAttribute("d") || "").matchAll(/([MC])([^MC]*)/g)) {
@@ -4854,8 +4862,14 @@ ${boardHash(entry.pins, 0)}`;
     return count ? { n, cells } : null;
   }
   function measurePin(el) {
-    const bubble = el.querySelector(".pin__bubble");
-    const stem = el.querySelector(".pin__stem");
+    const bubble = (
+      /** @type {HTMLElement | null} */
+      el.querySelector(".pin__bubble")
+    );
+    const stem = (
+      /** @type {HTMLElement | null} */
+      el.querySelector(".pin__stem")
+    );
     if (!bubble || !stem) return null;
     const w = el.offsetWidth;
     const h = el.offsetHeight;
@@ -4942,7 +4956,11 @@ ${boardHash(entry.pins, 0)}`;
         index: items.length,
         ...parts,
         rect: el.getBoundingClientRect(),
-        spot: bubbleSpots.get(pin) || null
+        spot: bubbleSpots.get(pin) || null,
+        dot: { x: 0, y: 0 },
+        center: { x: 0, y: 0, dotX: 0, dotY: 0 },
+        box: { left: 0, top: 0, right: 0, bottom: 0 },
+        density: 0
       });
     }
     if (!items.length) return;
@@ -4990,6 +5008,7 @@ ${boardHash(entry.pins, 0)}`;
         if (b.index === state.selected) return 1;
         return b.density - a.density || a.index - b.index;
       }
+      if (!b.spot) return 0;
       return a.spot.order - b.spot.order;
     });
     let nextOrder = spotOrder;
@@ -5230,7 +5249,7 @@ ${boardHash(entry.pins, 0)}`;
   function moveSelectedPin(spot) {
     const index = state.editingIndex;
     const current = index !== null ? state.pins[index] : null;
-    if (!current) {
+    if (index === null || !current) {
       stopPicking();
       return;
     }
@@ -5301,7 +5320,10 @@ ${boardHash(entry.pins, 0)}`;
   }
   function onPointerDown(event) {
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    if (event.target.closest("button, .pin, .zoom, .pickbar, .map-tool")) return;
+    if (
+      /** @type {Element} */
+      event.target.closest("button, .pin, .zoom, .pickbar, .map-tool")
+    ) return;
     if (event.pointerType === "mouse" || event.pointerType === "pen") {
       cursorState.sawMouse = true;
       cursorState.last = { x: event.clientX, y: event.clientY };
@@ -5391,7 +5413,10 @@ ${boardHash(entry.pins, 0)}`;
     }
   }
   function handleTap(event) {
-    if (event.target.closest("button, a, .pickbar, .zoom, .map-tool")) return;
+    if (
+      /** @type {Element} */
+      event.target.closest("button, a, .pickbar, .zoom, .map-tool")
+    ) return;
     const point = normalisedAt(event.clientX, event.clientY);
     if (!point) return;
     if (!state.picking && state.pins.length) {
@@ -5529,7 +5554,10 @@ ${boardHash(entry.pins, 0)}`;
       if (els.colourPicker.hidden && els.numberEditor.hidden) return;
       event.preventDefault();
       const chip = els.colourPicker.hidden ? els.numberChip : els.colourChip;
-      closeMetaPopover({ focus: chip });
+      closeMetaPopover({ focus: (
+        /** @type {any} */
+        chip
+      ) });
     });
     els.caption.addEventListener("input", () => {
       if (!state.draft) return;
@@ -5677,7 +5705,7 @@ ${boardHash(entry.pins, 0)}`;
       const nextSelected = readSelected(location.hash, next.length);
       if (boardHash(next, nextSelected) === boardHash(state.pins, state.selected)) return;
       clearHistory();
-      adoptHashBoard(next, nextSelected);
+      adoptHashBoard(next, nextSelected ?? 0);
       clearEditingState();
       state.details = true;
       render();
@@ -5698,7 +5726,7 @@ ${boardHash(entry.pins, 0)}`;
     refreshUndoControls();
     const board = readBoard(location.hash);
     if (board.length) {
-      adoptHashBoard(board, readSelected(location.hash, board.length));
+      adoptHashBoard(board, readSelected(location.hash, board.length) ?? 0);
     } else {
       const store = readCollections();
       const current = collectionById(store, store.current);

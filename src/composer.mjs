@@ -30,6 +30,8 @@ import { renderMarkers } from './markers.mjs';
 import { centreOn, closeCardMenu, pickMessage, relayout, render, screenCentre } from './runtime.mjs';
 /**
  * The composer, picking mode and the pin actions that use them.
+ *
+ * @typedef {import('./types.js').Pin} Pin
  */
 
 /* --------------------------------------------------------------- composer --- */
@@ -72,6 +74,7 @@ export function populateColours() {
 
 /* Circuit and number are chips under the note. Each opens its own small
    editor only when the note did not already supply the value. */
+/** @param {{ focus?: HTMLElement | null }} [options] */
 export function closeMetaPopover({ focus = null } = {}) {
   els.colourPicker.hidden = true;
   els.numberEditor.hidden = true;
@@ -80,6 +83,7 @@ export function closeMetaPopover({ focus = null } = {}) {
   if (focus) focus.focus({ preventScroll: true });
 }
 
+/** @param {'colour' | 'number'} which */
 export function toggleMetaPopover(which) {
   if (!state.draft) return;
   const picker = which === 'colour' ? els.colourPicker : els.numberEditor;
@@ -95,6 +99,10 @@ export function toggleMetaPopover(which) {
   }
 }
 
+/**
+ * @param {string | null} id
+ * @param {{ picked?: boolean }} [options]
+ */
 export function selectColour(id, { picked = true } = {}) {
   if (!state.draft) return;
   state.draft.colour = id;
@@ -106,6 +114,10 @@ export function selectColour(id, { picked = true } = {}) {
   if (picked) closeMetaPopover({ focus: els.colourChip });
 }
 
+/**
+ * @param {string} value
+ * @param {{ picked?: boolean }} [options]
+ */
 export function setNumber(value, { picked = true } = {}) {
   if (!state.draft) return;
   state.draft.number = cleanNumber(value);
@@ -157,6 +169,12 @@ export function syncColours() {
   renderMarkers();
 }
 
+/**
+ * @param {number} x
+ * @param {number} y
+ * @param {Pin | null} source
+ * @param {boolean} [snapped]
+ */
 export function openComposer(x, y, source, snapped = false) {
   closeCardMenu();
   closeMetaPopover();
@@ -224,6 +242,7 @@ export function resetComposer() {
   flushRemoteChange();
 }
 
+/** @param {Event} event */
 export function submitPin(event) {
   event.preventDefault();
   if (!state.draft) return;
@@ -269,10 +288,11 @@ export function submitPin(event) {
 /* --------------------------------------------------------------- actions --- */
 
 /* Moving only changes the pin's spot; every other detail stays put. */
+/** @param {{ x: number, y: number }} spot */
 export function moveSelectedPin(spot) {
   const index = state.editingIndex;
   const current = index !== null ? state.pins[index] : null;
-  if (!current) {
+  if (index === null || !current) {
     stopPicking();
     return;
   }

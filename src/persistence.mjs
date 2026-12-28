@@ -12,6 +12,10 @@ import {
 /**
  * Collection persistence helpers: current collection lookup, naming and saving.
  * No feature-module imports; shared by history, collections UI and render.
+ *
+ * @typedef {import('./types.js').Store} Store
+ * @typedef {import('./types.js').Collection} Collection
+ * @typedef {import('./types.js').Pin} Pin
  */
 /* ----------------------------------------------------------------- render --- */
 
@@ -28,10 +32,15 @@ export function boardTitle() {
    separate "save a copy" step to explain: naming something is renaming the
    board you are on. Opening a link makes a collection rather than overwriting
    the current one, because a link is somebody else's board arriving in yours. */
+/**
+ * @param {Store} [store]
+ * @returns {Collection|null}
+ */
 export function currentCollection(store = readCollections()) {
   return state.collectionId ? collectionById(store, state.collectionId) : null;
 }
 
+/** @param {Store} store */
 export function writeStore(store) {
   if (writeCollections(store)) return true;
   setSaveProblem('write');
@@ -40,6 +49,11 @@ export function writeStore(store) {
 
 /* Make a collection and adopt it. `pins` may be empty — a new collection starts
    with nothing on the board. Nothing already saved is ever evicted to fit it. */
+/**
+ * @param {string} name
+ * @param {Pin[]} pins
+ * @param {{ makeCurrent?: boolean }} [options]
+ */
 export function addCollection(name, pins, { makeCurrent = true } = {}) {
   const result = addCollectionToStore(readCollections(), name, pins, { makeCurrent });
   if (!result.ok) return result;
@@ -47,7 +61,7 @@ export function addCollection(name, pins, { makeCurrent = true } = {}) {
     setSaveProblem('write');
     return { ok: false, reason: 'write', store: result.store, entry: result.entry };
   }
-  if (makeCurrent) {
+  if (makeCurrent && result.entry) {
     state.collectionId = result.entry.id;
     state.detached = null;
   }
@@ -90,4 +104,9 @@ export function saveCurrentCollection() {
   return true;
 }
 
+/**
+ * @param {Pin[]} a
+ * @param {Pin[]} b
+ * @returns {boolean}
+ */
 export const sameBoard = (a, b) => a.length === b.length && boardHash(a, 0) === boardHash(b, 0);

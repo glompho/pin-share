@@ -4,6 +4,13 @@ import { saveCurrentCollection } from './persistence.mjs';
 import { centreOn, endZoomPeek, focusPin, relayout, render } from './runtime.mjs';
 /**
  * Undo and redo snapshots for the board.
+ *
+ * @typedef {import('./types.js').Pin} Pin
+ * @typedef {Object} UndoStep
+ * @property {Pin[]} pins
+ * @property {number|null} selected
+ * @property {string} label
+ * @typedef {Omit<UndoStep, 'label'>} UndoSnapshot
  */
 
 /* ------------------------------------------------------------ undo / redo --- */
@@ -15,12 +22,15 @@ import { centreOn, endZoomPeek, focusPin, relayout, render } from './runtime.mjs
    the current snapshot onto the redo pile, and any fresh change clears it. */
 export const UNDO_LIMIT = 30;
 
+/** @type {UndoStep[]} */
 export let undoStack = []; // [{ pins: [...], selected, label }]
+/** @type {UndoStep[]} */
 export let redoStack = [];
 /* A change that arrives while a snapshot is being restored would record the
    restored board as if the user had done it; this flag suppresses that. */
 export let restoring = false;
 
+/** @returns {UndoSnapshot} */
 export const snapshot = () => ({
   pins: state.pins.map((pin) => ({ ...pin })),
   selected: state.selected,
@@ -29,6 +39,7 @@ export const snapshot = () => ({
 /* Record the board as it stands now. Call this before the change, from any
    routine that alters state.pins or state.selected. `label` names the undo in
    the button's tooltip ("Undo delete"). */
+/** @param {string} label */
 export function commit(label) {
   if (restoring) return;
   undoStack.push({ ...snapshot(), label });
@@ -38,6 +49,7 @@ export function commit(label) {
 }
 
 /* Put a snapshot back on screen: pins, selection, link and layout. */
+/** @param {UndoStep} snap */
 export function applySnapshot(snap) {
   restoring = true;
   state.pins = snap.pins.map((pin) => ({ ...pin }));
@@ -48,6 +60,7 @@ export function applySnapshot(snap) {
   writeHash(state.pins);
   render();
   relayout();
+  /** @type {Pin|null} */
   const pin = state.selected !== null ? state.pins[state.selected] : null;
   if (pin) focusPin(pin, Math.max(state.zoom, 1.2), true);
   else {
