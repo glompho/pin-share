@@ -58,10 +58,16 @@ export const CARD_KEY = 'pinboard.card.v1';
 
 /* ------------------------------------------------------------------ dom --- */
 
-export const $ = (id) => document.getElementById(id);
+/**
+ * @template {HTMLElement} [T=HTMLElement]
+ * @param {string} id
+ * @returns {T}
+ */
+export const $ = (id) => /** @type {T} */ (/** @type {unknown} */ (document.getElementById(id)));
 
+/** @type {import('./types.js').Elements} */
 export const els = {
-  viewport: $('viewport'),
+  viewport: /** @type {HTMLDivElement} */ ($('viewport')),
   stage: $('stage'),
   markers: $('markers'),
   aim: $('aim'),
@@ -70,7 +76,7 @@ export const els = {
   cardHide: $('cardHide'),
   cardShow: $('cardShow'),
   cardDisc: $('spotDisc'),
-  cardNames: document.querySelector('.card__names'),
+  cardNames: /** @type {HTMLElement} */ (document.querySelector('.card__names')),
   cardTitle: $('spotTitle'),
   cardArea: $('spotArea'),
   cardNote: $('spotCaption'),
@@ -147,6 +153,7 @@ export const mobileQuery = window.matchMedia('(max-width: 920px)');
    the CSS transitions. */
 export const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+/** @type {import('./types.js').AppState} */
 export const state = {
   pins: [], // [{ x, y, colour, number, caption }]
   selected: null, // index into pins
@@ -1097,6 +1104,7 @@ export function bind() {
   });
   document.addEventListener('pointerdown', (event) => {
     if (els.cardMenu.hidden) return;
+    if (!(event.target instanceof Element)) return;
     if (event.target.closest('#cardMenu, #cardMenuBtn')) return;
     closeCardMenu();
   });
@@ -1250,7 +1258,8 @@ export function bind() {
        while a dialog or a text field owns the keystroke, so editing a note
        still undoes typing first. */
     const mod = event.ctrlKey || event.metaKey;
-    const typing = event.target.closest?.('input, textarea, [contenteditable="true"]');
+    const typing =
+      event.target instanceof Element ? event.target.closest('input, textarea, [contenteditable="true"]') : null;
     const inDialog = els.composer.open || els.collections.open;
     if (mod && !event.altKey && !typing && !inDialog) {
       const key = event.key.toLowerCase();
@@ -1265,7 +1274,12 @@ export function bind() {
         return;
       }
     }
-    if (els.composer.open || els.collections.open || els.pinForm.contains(event.target)) return;
+    if (
+      els.composer.open ||
+      els.collections.open ||
+      (event.target instanceof Node && els.pinForm.contains(event.target))
+    )
+      return;
     if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
 
     const step = event.shiftKey ? 120 : 44;

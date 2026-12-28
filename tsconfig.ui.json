@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": false,
+    "noImplicitAny": false,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": []
+  },
+  "include": [
+    "src/types.js",
+    "src/plan-data.mjs",
+    "src/board.mjs",
+    "src/store.mjs",
+    "src/geometry.mjs",
+    "src/app.js",
+    "src/markers.mjs",
+    "src/history.mjs",
+    "src/collections-ui.mjs",
+    "src/composer.mjs"
+  ]
+}

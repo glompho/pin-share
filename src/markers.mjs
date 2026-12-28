@@ -19,6 +19,11 @@ import {
 } from './geometry.mjs';
 import { MAP } from './plan-data.mjs';
 
+/**
+ * @typedef {import('./types.js').Pin} Pin
+ * @typedef {HTMLElement & { __pin?: Pin }} PinElement
+ */
+
 export const TAG_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
 
@@ -39,6 +44,7 @@ export function renderMarkers() {
         y: state.draft.y,
         colour: state.draft.colour,
         number: state.draft.number,
+        caption: '',
       },
       { draft: true },
     );
@@ -68,15 +74,20 @@ export function renderMarkers() {
   }
 }
 
-export function buildPin(pin, { draft, index }) {
+/**
+ * @param {Pin} pin
+ * @param {{ draft: boolean, index?: number | null }} options
+ * @returns {PinElement}
+ */
+export function buildPin(pin, { draft, index = null }) {
   const look = lookFor(colourFor(pin.colour));
   const area = cap(nearestArea(pin.x, pin.y));
   const number = pin.number || '';
   const selected = !draft && index === state.selected;
-  const el = document.createElement(draft ? 'span' : 'button');
+  const el = /** @type {PinElement} */ (document.createElement(draft ? 'span' : 'button'));
   el.className = `pin${draft ? ' pin--draft' : ''}`;
   if (!draft) {
-    el.type = 'button';
+    /** @type {HTMLButtonElement} */ (el).type = 'button';
     if (selected) el.classList.add('is-selected');
     el.setAttribute(
       'aria-label',
@@ -229,8 +240,8 @@ export function applySpot(el, spot) {
 
 export function resetBubbleStyles() {
   for (const el of els.markers.querySelectorAll('.pin')) {
-    const bubble = el.querySelector('.pin__bubble');
-    const stem = el.querySelector('.pin__stem');
+    const bubble = /** @type {HTMLElement | null} */ (el.querySelector('.pin__bubble'));
+    const stem = /** @type {HTMLElement | null} */ (el.querySelector('.pin__stem'));
     if (bubble) {
       bubble.style.left = '';
       bubble.style.top = '';
@@ -270,7 +281,8 @@ export function placeBubbles() {
 
   const view = els.viewport.getBoundingClientRect();
   const items = [];
-  for (const el of els.markers.querySelectorAll('.pin')) {
+  for (const raw of els.markers.querySelectorAll('.pin')) {
+    const el = /** @type {PinElement} */ (raw);
     if (el.classList.contains('pin--draft')) continue;
     const pin = el.__pin;
     const parts = measurePin(el);

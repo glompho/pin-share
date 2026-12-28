@@ -134,7 +134,8 @@ export function updateNumberHint() {
 
 export function syncColours() {
   const selected = state.draft ? state.draft.colour : null;
-  for (const button of els.colours.querySelectorAll('.colour')) {
+  for (const raw of els.colours.querySelectorAll('.colour')) {
+    const button = /** @type {HTMLButtonElement} */ (raw);
     const on = button.dataset.colour === (selected || '');
     button.classList.toggle('is-selected', on);
     button.setAttribute('aria-checked', String(on));

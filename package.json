@@ -10,7 +10,7 @@
     "check:commit": "node check-commits.mjs",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "check:types": "tsc --noEmit",
+    "check:types": "tsc --noEmit && tsc -p tsconfig.ui.json --noEmit",
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage",
     "check": "node check.mjs",

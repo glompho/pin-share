@@ -404,7 +404,7 @@ export function fitCollectionRows() {
     const meta = item.querySelector('.collec__meta');
     const fits = name.scrollWidth <= name.clientWidth + 1 && meta.scrollWidth <= meta.clientWidth + 1;
     item.classList.toggle('is-compact', !fits);
-    if (fits && item.dataset.id === openMenuId) {
+    if (fits && /** @type {HTMLLIElement} */ (item).dataset.id === openMenuId) {
       openMenuId = null;
       deleteArmedId = null;
       const menu = item.querySelector('.collec__menu');

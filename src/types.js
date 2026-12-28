@@ -44,4 +44,133 @@
  * @property {(key: string) => void} removeItem
  */
 
+/**
+ * @typedef {Object} DraftPin
+ * @property {number} x
+ * @property {number} y
+ * @property {string|null} colour
+ * @property {string|null} colourBase
+ * @property {boolean} colourPicked
+ * @property {boolean} colourDetected
+ * @property {string} number
+ * @property {string} numberBase
+ * @property {boolean} numberPicked
+ * @property {boolean} numberDetected
+ */
+
+/**
+ * @typedef {Object} DetachedCollection
+ * @property {string} id
+ * @property {string} print
+ */
+
+/**
+ * @typedef {Object} AppState
+ * @property {Pin[]} pins
+ * @property {number|null} selected
+ * @property {string|null} collectionId
+ * @property {string} pendingCollectionName
+ * @property {DetachedCollection|null} detached
+ * @property {DraftPin|null} draft
+ * @property {boolean} composing
+ * @property {boolean} picking
+ * @property {number} zoom
+ * @property {number} tx
+ * @property {number} ty
+ * @property {number} baseW
+ * @property {number} baseH
+ * @property {boolean} labels
+ * @property {boolean} details
+ * @property {boolean} snap
+ * @property {'details'|'list'} cardView
+ * @property {'pin'|'dot'|'tiny'} pinMode
+ * @property {boolean} moving
+ * @property {number|null} editingIndex
+ */
+
+/**
+ * Every DOM node looked up once at boot by `els` in `src/app.js`.
+ *
+ * @typedef {Object} Elements
+ * @property {HTMLDivElement} viewport
+ * @property {HTMLDivElement} stage
+ * @property {HTMLDivElement} markers
+ * @property {HTMLDivElement} aim
+ * @property {HTMLSpanElement} aimRaw
+ * @property {HTMLElement} card
+ * @property {HTMLButtonElement} cardHide
+ * @property {HTMLButtonElement} cardShow
+ * @property {HTMLSpanElement} cardDisc
+ * @property {HTMLElement} cardNames
+ * @property {HTMLHeadingElement} cardTitle
+ * @property {HTMLParagraphElement} cardArea
+ * @property {HTMLParagraphElement} cardNote
+ * @property {HTMLDivElement} cardMenu
+ * @property {HTMLButtonElement} cardMenuBtn
+ * @property {HTMLElement} boardNote
+ * @property {HTMLSpanElement} boardName
+ * @property {HTMLButtonElement} boardAdd
+ * @property {HTMLButtonElement} dropBtn
+ * @property {HTMLButtonElement} addBtn
+ * @property {HTMLButtonElement} tidyBtn
+ * @property {HTMLButtonElement} editBtn
+ * @property {HTMLButtonElement} moveBtn
+ * @property {HTMLButtonElement} deleteBtn
+ * @property {HTMLButtonElement} problemsBtn
+ * @property {HTMLDivElement} cardDetails
+ * @property {HTMLDivElement} cardList
+ * @property {HTMLSpanElement} pinPos
+ * @property {HTMLButtonElement} prevPin
+ * @property {HTMLButtonElement} nextPin
+ * @property {HTMLButtonElement} labelsBtn
+ * @property {HTMLSpanElement} labelsText
+ * @property {HTMLButtonElement} pinSizeBtn
+ * @property {HTMLSpanElement} pinSizeText
+ * @property {HTMLButtonElement} snapBtn
+ * @property {HTMLSpanElement} snapText
+ * @property {HTMLButtonElement} undoBtn
+ * @property {HTMLButtonElement} redoBtn
+ * @property {HTMLButtonElement} savedBtn
+ * @property {HTMLDivElement} pickbar
+ * @property {HTMLSpanElement} pickText
+ * @property {HTMLButtonElement} pickCancel
+ * @property {HTMLButtonElement} pickSnap
+ * @property {HTMLUListElement} problemList
+ * @property {HTMLDialogElement} collections
+ * @property {HTMLUListElement} collectionList
+ * @property {HTMLParagraphElement} collectionsEmpty
+ * @property {HTMLSpanElement} collectionsStatusText
+ * @property {HTMLButtonElement} collectionsUndo
+ * @property {HTMLParagraphElement} collectionsWarning
+ * @property {HTMLButtonElement} newCollectionBtn
+ * @property {HTMLFormElement} newCollectionForm
+ * @property {HTMLInputElement} newCollectionName
+ * @property {HTMLButtonElement} newCollectionCancel
+ * @property {HTMLButtonElement} duplicateBtn
+ * @property {HTMLButtonElement} importBtn
+ * @property {HTMLButtonElement} exportAllBtn
+ * @property {HTMLInputElement} importFile
+ * @property {HTMLDialogElement} composer
+ * @property {HTMLFormElement} pinForm
+ * @property {HTMLParagraphElement} composerEyebrow
+ * @property {HTMLHeadingElement} composerTitle
+ * @property {HTMLSpanElement} composerWhere
+ * @property {HTMLDivElement} colours
+ * @property {HTMLButtonElement} colourChip
+ * @property {HTMLSpanElement} colourChipDisc
+ * @property {HTMLSpanElement} colourChipText
+ * @property {HTMLDivElement} colourPicker
+ * @property {HTMLParagraphElement} colourHint
+ * @property {HTMLButtonElement} numberChip
+ * @property {HTMLSpanElement} numberChipText
+ * @property {HTMLDivElement} numberEditor
+ * @property {HTMLTextAreaElement} caption
+ * @property {HTMLInputElement} number
+ * @property {HTMLSpanElement} numberHint
+ * @property {HTMLButtonElement} savePin
+ * @property {HTMLDivElement} toast
+ * @property {HTMLSpanElement} toastText
+ * @property {HTMLButtonElement} toastAction
+ */
+
 export {};

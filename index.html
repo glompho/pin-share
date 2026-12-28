@@ -2811,7 +2811,8 @@ ${boardHash(entry.pins, 0)}`;
       const meta = item.querySelector(".collec__meta");
       const fits = name.scrollWidth <= name.clientWidth + 1 && meta.scrollWidth <= meta.clientWidth + 1;
       item.classList.toggle("is-compact", !fits);
-      if (fits && item.dataset.id === openMenuId) {
+      if (fits && /** @type {HTMLLIElement} */
+      item.dataset.id === openMenuId) {
         openMenuId = null;
         deleteArmedId = null;
         const menu = item.querySelector(".collec__menu");
@@ -3493,7 +3494,8 @@ ${boardHash(entry.pins, 0)}`;
           x: state.draft.x,
           y: state.draft.y,
           colour: state.draft.colour,
-          number: state.draft.number
+          number: state.draft.number,
+          caption: ""
         },
         { draft: true }
       );
@@ -3512,12 +3514,15 @@ ${boardHash(entry.pins, 0)}`;
       placeBubbles();
     }
   }
-  function buildPin(pin, { draft, index }) {
+  function buildPin(pin, { draft, index = null }) {
     const look = lookFor(colourFor(pin.colour));
     const area = cap(nearestArea(pin.x, pin.y));
     const number = pin.number || "";
     const selected = !draft && index === state.selected;
-    const el = document.createElement(draft ? "span" : "button");
+    const el = (
+      /** @type {PinElement} */
+      document.createElement(draft ? "span" : "button")
+    );
     el.className = `pin${draft ? " pin--draft" : ""}`;
     if (!draft) {
       el.type = "button";
@@ -3641,8 +3646,14 @@ ${boardHash(entry.pins, 0)}`;
   }
   function resetBubbleStyles() {
     for (const el of els.markers.querySelectorAll(".pin")) {
-      const bubble = el.querySelector(".pin__bubble");
-      const stem = el.querySelector(".pin__stem");
+      const bubble = (
+        /** @type {HTMLElement | null} */
+        el.querySelector(".pin__bubble")
+      );
+      const stem = (
+        /** @type {HTMLElement | null} */
+        el.querySelector(".pin__stem")
+      );
       if (bubble) {
         bubble.style.left = "";
         bubble.style.top = "";
@@ -3677,7 +3688,11 @@ ${boardHash(entry.pins, 0)}`;
     }
     const view = els.viewport.getBoundingClientRect();
     const items = [];
-    for (const el of els.markers.querySelectorAll(".pin")) {
+    for (const raw of els.markers.querySelectorAll(".pin")) {
+      const el = (
+        /** @type {PinElement} */
+        raw
+      );
       if (el.classList.contains("pin--draft")) continue;
       const pin = el.__pin;
       const parts = measurePin(el);
@@ -3876,7 +3891,11 @@ ${boardHash(entry.pins, 0)}`;
   }
   function syncColours() {
     const selected = state.draft ? state.draft.colour : null;
-    for (const button of els.colours.querySelectorAll(".colour")) {
+    for (const raw of els.colours.querySelectorAll(".colour")) {
+      const button = (
+        /** @type {HTMLButtonElement} */
+        raw
+      );
       const on = button.dataset.colour === (selected || "");
       button.classList.toggle("is-selected", on);
       button.setAttribute("aria-checked", String(on));
@@ -4063,9 +4082,16 @@ ${boardHash(entry.pins, 0)}`;
   var LABELS_KEY = "pinboard.labels.v1";
   var SNAP_KEY = "pinboard.snap.v1";
   var CARD_KEY = "pinboard.card.v1";
-  var $ = (id) => document.getElementById(id);
+  var $ = (id) => (
+    /** @type {T} */
+    /** @type {unknown} */
+    document.getElementById(id)
+  );
   var els = {
-    viewport: $("viewport"),
+    viewport: (
+      /** @type {HTMLDivElement} */
+      $("viewport")
+    ),
     stage: $("stage"),
     markers: $("markers"),
     aim: $("aim"),
@@ -4074,7 +4100,10 @@ ${boardHash(entry.pins, 0)}`;
     cardHide: $("cardHide"),
     cardShow: $("cardShow"),
     cardDisc: $("spotDisc"),
-    cardNames: document.querySelector(".card__names"),
+    cardNames: (
+      /** @type {HTMLElement} */
+      document.querySelector(".card__names")
+    ),
     cardTitle: $("spotTitle"),
     cardArea: $("spotArea"),
     cardNote: $("spotCaption"),
@@ -4926,6 +4955,7 @@ ${boardHash(entry.pins, 0)}`;
     });
     document.addEventListener("pointerdown", (event) => {
       if (els.cardMenu.hidden) return;
+      if (!(event.target instanceof Element)) return;
       if (event.target.closest("#cardMenu, #cardMenuBtn")) return;
       closeCardMenu();
     });
@@ -5063,7 +5093,7 @@ ${boardHash(entry.pins, 0)}`;
         return;
       }
       const mod = event.ctrlKey || event.metaKey;
-      const typing = event.target.closest?.('input, textarea, [contenteditable="true"]');
+      const typing = event.target instanceof Element ? event.target.closest('input, textarea, [contenteditable="true"]') : null;
       const inDialog = els.composer.open || els.collections.open;
       if (mod && !event.altKey && !typing && !inDialog) {
         const key = event.key.toLowerCase();
@@ -5078,7 +5108,8 @@ ${boardHash(entry.pins, 0)}`;
           return;
         }
       }
-      if (els.composer.open || els.collections.open || els.pinForm.contains(event.target)) return;
+      if (els.composer.open || els.collections.open || event.target instanceof Node && els.pinForm.contains(event.target))
+        return;
       if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
       const step = event.shiftKey ? 120 : 44;
       if (event.key === "ArrowLeft") {
