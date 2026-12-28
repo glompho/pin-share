@@ -12,6 +12,7 @@
 
 export const SCALE = 10000; // pin coords are stored as 0–10000 integers
 export const MAX_PINS = 40;
+export const MAX_NOTE = 140;
 export const MAX_HASH = 4000;
 
 /* No circuit: a problem that is not on one of the colour-coded sets. */
@@ -153,7 +154,7 @@ export function readBoard(hash) {
       number: cleanNumber(fields[3] || ''),
       caption: decodeField(fields[4] || '')
         .trim()
-        .slice(0, 140),
+        .slice(0, MAX_NOTE),
     });
     if (pins.length >= MAX_PINS) break;
   }
@@ -229,7 +230,7 @@ export function cleanPins(value) {
       y: clamp01(y),
       colour: colour ? colour.id : null,
       number: cleanNumber(candidate.number || ''),
-      caption: String(candidate.caption || '').slice(0, 140),
+      caption: String(candidate.caption || '').slice(0, MAX_NOTE),
     });
   }
   return pins;

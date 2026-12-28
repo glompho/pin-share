@@ -7,7 +7,7 @@
  * @property {number} y Normalised 0–1 down the plan
  * @property {string|null} colour Circuit id, or null for Off-piste
  * @property {string} number Digits, or empty
- * @property {string} caption Note, up to 140 characters
+ * @property {string} caption Note text, capped at MAX_NOTE
  */
 
 /**

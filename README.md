@@ -198,20 +198,20 @@ src/icon.svg             source drawing for the home-screen icons
 sw.js                    cached app shell (cache name generated from shell contents by build)
 manifest.webmanifest     installable app details for the hosted page
 icons/                   rendered home-screen PNGs beside the page
-test/board.test.mjs      unit tests for src/board.mjs (21)
-test/store.test.mjs      unit tests for src/store.mjs (24)
+test/board.test.mjs      unit tests for src/board.mjs
+test/store.test.mjs      unit tests for src/store.mjs
 test/geometry.test.mjs   unit tests for src/geometry.mjs
 test/svg-plan.test.mjs   unit tests for src/svg-plan.mjs
-test/contracts.test.mjs  cross-file guards for DOM ids, CSS tokens and storage keys
+test/contracts.test.mjs  cross-file guards for DOM ids, CSS tokens, storage keys and limits
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts, and the shell cache hash
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 scripts/render-icons.mjs renders icons/ from src/icon.svg
 scripts/checks/          browser harness + named suites (links, composer, markers, collections, mobile)
 build.mjs                inlines the sources; derives labels + map size from map.svg
-check.mjs                runs the suites in scripts/checks/ (290 browser checks)
-check-quick.mjs          browser smoke for the inner loop (15)
-check-edge.mjs           edge cases (44)
-check-offline.mjs        localhost app-shell checks: manifest, offline launch, update (16)
+check.mjs                runs the suites in scripts/checks/ (or names passed as arguments)
+check-quick.mjs          browser smoke for the inner loop
+check-edge.mjs           edge cases
+check-offline.mjs        localhost app-shell checks: manifest, offline launch, update
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
 .github/workflows/ci.yml  CI: install + npm run verify
@@ -226,10 +226,10 @@ npm run check:types    # tsc --noEmit over JSDoc-typed modules and tests
 npm test               # Node test runner finds test/*.test.mjs
 npm run test:coverage  # same, with Node's coverage report
 npm run build
-npm run check:quick    # 15 browser smoke checks, for iterating
-npm run check          # 290 browser checks
-npm run check:edge     # 44 edge cases
-npm run check:offline  # 16 hosted-shell checks on localhost
+npm run check:quick    # browser smoke, for iterating
+npm run check          # full browser suites
+npm run check:edge     # edge cases
+npm run check:offline  # hosted-shell checks on localhost
 npm run check:build    # fails if index.html or the sw.js cache name is stale
 npm run icons          # re-render the home-screen PNGs from src/icon.svg
 npm run verify:quick   # unit + build guard + browser smoke

@@ -16,6 +16,7 @@ import { boardHash, cleanPins } from './board.mjs';
 export const COLLECTIONS_KEY = 'pinboard.collections.v1';
 export const LEGACY_SAVED_KEY = 'pinboard.saved.v1';
 export const MAX_COLLECTIONS = 25;
+export const MAX_NAME = 40;
 export const NEW_NAME = 'New collection';
 export const LINK_NAME = 'Shared collection';
 export const IMPORTED_COLLECTION_NAME = 'Imported collection';
@@ -46,7 +47,7 @@ export function cleanCollection(entry) {
   /** @type {Collection} */
   const keep = {
     id,
-    name: String(candidate.name || 'Untitled').slice(0, 40),
+    name: String(candidate.name || 'Untitled').slice(0, MAX_NAME),
     savedAt,
     /* Older records predate the creation date; their last-saved stamp is the
        best creation date they have. */
@@ -108,10 +109,10 @@ export function uniqueName(base, items) {
   const taken = new Set(items.map((entry) => entry.name));
   if (!taken.has(base)) return base;
   for (let n = 2; n < 100; n += 1) {
-    const candidate = `${base} ${n}`.slice(0, 40);
+    const candidate = `${base} ${n}`.slice(0, MAX_NAME);
     if (!taken.has(candidate)) return candidate;
   }
-  return base.slice(0, 40);
+  return base.slice(0, MAX_NAME);
 }
 
 /**
@@ -280,7 +281,7 @@ export function savePinsInStore(store, id, pins, now = Date.now()) {
 export function renameInStore(store, id, name) {
   const clean = String(name || '')
     .trim()
-    .slice(0, 40);
+    .slice(0, MAX_NAME);
   const found = collectionById(store, id);
   if (!clean || !found) return { store, entry: null };
   const entry = { ...found, name: clean };

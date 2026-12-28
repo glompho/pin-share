@@ -2083,6 +2083,7 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
 
 const SCALE = 10000; // pin coords are stored as 0–10000 integers
 const MAX_PINS = 40;
+const MAX_NOTE = 140;
 const MAX_HASH = 4000;
 
 /* No circuit: a problem that is not on one of the colour-coded sets. */
@@ -2224,7 +2225,7 @@ function readBoard(hash) {
       number: cleanNumber(fields[3] || ''),
       caption: decodeField(fields[4] || '')
         .trim()
-        .slice(0, 140),
+        .slice(0, MAX_NOTE),
     });
     if (pins.length >= MAX_PINS) break;
   }
@@ -2300,7 +2301,7 @@ function cleanPins(value) {
       y: clamp01(y),
       colour: colour ? colour.id : null,
       number: cleanNumber(candidate.number || ''),
-      caption: String(candidate.caption || '').slice(0, 140),
+      caption: String(candidate.caption || '').slice(0, MAX_NOTE),
     });
   }
   return pins;
@@ -2323,6 +2324,7 @@ function cleanPins(value) {
 const COLLECTIONS_KEY = 'pinboard.collections.v1';
 const LEGACY_SAVED_KEY = 'pinboard.saved.v1';
 const MAX_COLLECTIONS = 25;
+const MAX_NAME = 40;
 const NEW_NAME = 'New collection';
 const LINK_NAME = 'Shared collection';
 const IMPORTED_COLLECTION_NAME = 'Imported collection';
@@ -2353,7 +2355,7 @@ function cleanCollection(entry) {
   /** @type {Collection} */
   const keep = {
     id,
-    name: String(candidate.name || 'Untitled').slice(0, 40),
+    name: String(candidate.name || 'Untitled').slice(0, MAX_NAME),
     savedAt,
     /* Older records predate the creation date; their last-saved stamp is the
        best creation date they have. */
@@ -2415,10 +2417,10 @@ function uniqueName(base, items) {
   const taken = new Set(items.map((entry) => entry.name));
   if (!taken.has(base)) return base;
   for (let n = 2; n < 100; n += 1) {
-    const candidate = `${base} ${n}`.slice(0, 40);
+    const candidate = `${base} ${n}`.slice(0, MAX_NAME);
     if (!taken.has(candidate)) return candidate;
   }
-  return base.slice(0, 40);
+  return base.slice(0, MAX_NAME);
 }
 
 /**
@@ -2587,7 +2589,7 @@ function savePinsInStore(store, id, pins, now = Date.now()) {
 function renameInStore(store, id, name) {
   const clean = String(name || '')
     .trim()
-    .slice(0, 40);
+    .slice(0, MAX_NAME);
   const found = collectionById(store, id);
   if (!clean || !found) return { store, entry: null };
   const entry = { ...found, name: clean };
@@ -4829,7 +4831,7 @@ function renderCollections() {
       const input = document.createElement('input');
       input.className = 'collec__rename';
       input.type = 'text';
-      input.maxLength = 40;
+      input.maxLength = MAX_NAME;
       input.value = entry.name;
       input.setAttribute('aria-label', `Name for ${entry.name}`);
       let settled = false;
@@ -4919,7 +4921,7 @@ function renderCollections() {
 function renameCollection(entry, value) {
   const name = String(value || '')
     .trim()
-    .slice(0, 40);
+    .slice(0, MAX_NAME);
   if (!name) {
     renderCollections();
     return;
@@ -5036,7 +5038,7 @@ function closeNewCollection({ focus = true } = {}) {
 }
 
 function newCollection() {
-  const name = els.newCollectionName.value.trim().slice(0, 40);
+  const name = els.newCollectionName.value.trim().slice(0, MAX_NAME);
   if (!name) {
     setCollectionsStatus('Give the new collection a name.');
     els.newCollectionName.focus({ preventScroll: true });
@@ -5528,7 +5530,7 @@ function submitPin(event) {
   event.preventDefault();
   if (!state.draft) return;
 
-  const caption = els.caption.value.trim().slice(0, 140);
+  const caption = els.caption.value.trim().slice(0, MAX_NOTE);
   const pin = {
     x: state.draft.x,
     y: state.draft.y,

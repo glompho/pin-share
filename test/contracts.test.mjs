@@ -9,7 +9,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { COLLECTIONS_KEY, LEGACY_SAVED_KEY } from '../src/store.mjs';
+import { MAX_NOTE, MAX_PINS } from '../src/board.mjs';
+import { COLLECTIONS_KEY, LEGACY_SAVED_KEY, MAX_COLLECTIONS, MAX_NAME } from '../src/store.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -110,4 +111,27 @@ test('store.mjs storage key exports are documented in GUIDE.md', () => {
   const guide = readSource('GUIDE.md');
   assert.ok(guide.includes(COLLECTIONS_KEY), `GUIDE.md does not mention ${COLLECTIONS_KEY}`);
   assert.ok(guide.includes(LEGACY_SAVED_KEY), `GUIDE.md does not mention ${LEGACY_SAVED_KEY}`);
+});
+
+test('documented limits and template maxlengths match the code constants', () => {
+  const readme = readSource('README.md');
+  const guide = readSource('GUIDE.md');
+  const template = readSource('src/index.template.html');
+
+  const captionMax = /id="caption"[^>]*maxlength="(\d+)"/.exec(template)?.[1];
+  const nameMax = /id="newCollectionName"[^>]*maxlength="(\d+)"/.exec(template)?.[1];
+  assert.equal(Number(captionMax), MAX_NOTE, 'note maxlength in template');
+  assert.equal(Number(nameMax), MAX_NAME, 'collection name maxlength in template');
+
+  assert.ok(readme.includes(`Up to ${MAX_PINS} pins`), 'README pins limit');
+  assert.ok(readme.includes(`Notes ≤${MAX_NOTE} characters.`), 'README note limit');
+  assert.ok(readme.includes(`Up to ${MAX_COLLECTIONS} collections per browser`), 'README collection limit');
+  assert.ok(
+    guide.includes(`Limits: ${MAX_COLLECTIONS} collections, ${MAX_PINS} pins per`),
+    'GUIDE collection and pin limits',
+  );
+  assert.ok(
+    guide.includes(`${MAX_NAME}-character collection names, ${MAX_NOTE}-character notes`),
+    'GUIDE name and note limits',
+  );
 });

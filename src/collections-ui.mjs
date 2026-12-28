@@ -383,7 +383,7 @@ export function renderCollections() {
       const input = document.createElement('input');
       input.className = 'collec__rename';
       input.type = 'text';
-      input.maxLength = 40;
+      input.maxLength = MAX_NAME;
       input.value = entry.name;
       input.setAttribute('aria-label', `Name for ${entry.name}`);
       let settled = false;
@@ -473,7 +473,7 @@ export function renderCollections() {
 export function renameCollection(entry, value) {
   const name = String(value || '')
     .trim()
-    .slice(0, 40);
+    .slice(0, MAX_NAME);
   if (!name) {
     renderCollections();
     return;
@@ -590,7 +590,7 @@ export function closeNewCollection({ focus = true } = {}) {
 }
 
 export function newCollection() {
-  const name = els.newCollectionName.value.trim().slice(0, 40);
+  const name = els.newCollectionName.value.trim().slice(0, MAX_NAME);
   if (!name) {
     setCollectionsStatus('Give the new collection a name.');
     els.newCollectionName.focus({ preventScroll: true });

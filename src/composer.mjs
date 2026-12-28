@@ -202,7 +202,7 @@ export function submitPin(event) {
   event.preventDefault();
   if (!state.draft) return;
 
-  const caption = els.caption.value.trim().slice(0, 140);
+  const caption = els.caption.value.trim().slice(0, MAX_NOTE);
   const pin = {
     x: state.draft.x,
     y: state.draft.y,
