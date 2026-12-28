@@ -444,12 +444,66 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   list-style: none;
 }
 
+.problem-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin: 3px 0 5px;
+}
+
+.problem-sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.problem-sort::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.problem-sort__select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 26px;
+  padding: 0 18px 0 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.problem-sort__select:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
 .problem-progress {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 3px 0 5px;
+  gap: 6px;
+  margin-left: auto;
   font-family: var(--font-mono);
   font-size: var(--text-micro);
   font-weight: 600;
@@ -457,7 +511,11 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   text-transform: uppercase;
   color: var(--muted);
 }
+.problem-progress > span {
+  white-space: nowrap;
+}
 
+.problem-hide,
 .problem-clear {
   min-height: 26px;
   padding: 0 8px;
@@ -470,10 +528,32 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
+.problem-hide:hover,
 .problem-clear:hover {
   background: var(--paper-deep);
   color: var(--ink);
+}
+.problem-hide[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.problem-hide[aria-pressed="true"]:hover {
+  background: var(--ink-soft);
+  color: var(--on-dark);
+}
+
+.problem-empty {
+  margin: 2px 0 0;
+  padding: 8px 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
 }
 
 .problem {

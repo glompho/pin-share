@@ -731,7 +731,9 @@ export async function run(h) {
       done: rows.map((row) => row.classList.contains('is-done')),
       checked: rows.map((row) => row.querySelector('.problem__check').getAttribute('aria-checked')),
       stored: pins.map((pin) => Boolean(pin.done)),
-      progressHidden: document.getElementById('problemProgress').hidden,
+      progressShown: !document.getElementById('problemProgress').hidden,
+      progressText: document.getElementById('problemDoneCount').textContent,
+      clearHidden: document.getElementById('clearDoneBtn').hidden,
       pressed: document.getElementById('pinDoneBtn').getAttribute('aria-pressed'),
     };
   });
@@ -742,8 +744,267 @@ export async function run(h) {
       clearedDone.done.every((done) => !done) &&
       clearedDone.checked.every((checked) => checked === 'false') &&
       clearedDone.stored.every((done) => !done) &&
-      clearedDone.progressHidden &&
+      clearedDone.progressShown &&
+      clearedDone.progressText === '0 done' &&
+      clearedDone.clearHidden &&
       clearedDone.pressed === 'false',
     JSON.stringify(clearedDone),
+  );
+
+  /* 6e - sorting and hiding done in the problems list. Both compose with the
+     circuit chips; rows keep their true pin index so opening and ticking still
+     act on the right pin. Sort and hide-done are transient, like the circuit
+     filter, and reset when a new collection or link loads. */
+  await resetBoard();
+  const sortBoard =
+    '#u=3xx,3my,o,First;3h0,3uw,p,Second;1jk,2bc,,Murple+unnumbered&g=2e4,4s8,7,Green+one&b=1jk,2bc,9,Blue+nine&y=1jk,2bc,,Yellow+unnumbered&o=1jk,2bc,,Off+one';
+  await page.goto(`${url}${sortBoard}`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  await page.click('#problemsBtn');
+  await idle();
+  const readProblemRows = () =>
+    page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#problemList .problem')];
+      const select = document.getElementById('problemSort');
+      const hide = document.getElementById('hideDoneBtn');
+      const clear = document.getElementById('clearDoneBtn');
+      const empty = document.getElementById('problemEmpty');
+      const activeFilter = document.querySelector('#circuitFilter .filter-chip[aria-pressed="true"]');
+      return {
+        titles: rows.map((row) => row.querySelector('.problem__title').textContent),
+        done: rows.map((row) => row.classList.contains('is-done')),
+        selected: rows
+          .filter((row) => row.classList.contains('is-selected'))
+          .map((row) => row.querySelector('.problem__title').textContent),
+        toolsShown: !document.getElementById('problemTools').hidden,
+        selectValue: select.value,
+        options: [...select.options].map((option) => option.textContent),
+        selectLabel: select.getAttribute('aria-label'),
+        hideShown: hide.getBoundingClientRect().height > 0,
+        hidePressed: hide.getAttribute('aria-pressed'),
+        hideLabel: hide.getAttribute('aria-label'),
+        progressShown: !document.getElementById('problemProgress').hidden,
+        progressText: document.getElementById('problemDoneCount').textContent,
+        clearShown: clear.getBoundingClientRect().height > 0 && !clear.hidden,
+        emptyShown: !empty.hidden,
+        emptyText: empty.textContent,
+        activeFilter: activeFilter ? activeFilter.dataset.filter : '',
+      };
+    });
+  const clickRowCheck = (title) =>
+    page.evaluate((label) => {
+      const row = [...document.querySelectorAll('#problemList .problem')].find(
+        (item) => item.querySelector('.problem__title')?.textContent === label,
+      );
+      if (!row) return false;
+      row.querySelector('.problem__check')?.click();
+      return true;
+    }, title);
+
+  const sortInitial = await readProblemRows();
+  check(
+    'the problems list offers sorting and a Hide done toggle beside the done count',
+    sortInitial.toolsShown &&
+      sortInitial.selectValue === 'plan' &&
+      sortInitial.options.join('|') === 'Plan order|Circuit, number|Recently added' &&
+      sortInitial.selectLabel === 'Sort problems' &&
+      sortInitial.hideShown &&
+      sortInitial.hidePressed === 'false' &&
+      sortInitial.hideLabel === 'Hide done problems' &&
+      sortInitial.progressShown &&
+      sortInitial.progressText === '0 done' &&
+      !sortInitial.clearShown &&
+      !sortInitial.emptyShown &&
+      sortInitial.titles.join('|') === 'Murple 24|Murple 25|Murple|Green 7|Blue 9|Yellow|Off-piste',
+    JSON.stringify(sortInitial),
+  );
+
+  await page.click('#hideDoneBtn');
+  await idle();
+  const hideWhileEmpty = await readProblemRows();
+  check(
+    'Hide done stays reachable and toggles even when nothing is done',
+    hideWhileEmpty.hidePressed === 'true' &&
+      hideWhileEmpty.titles.length === 7 &&
+      !hideWhileEmpty.emptyShown &&
+      hideWhileEmpty.progressText === '0 done',
+    JSON.stringify(hideWhileEmpty),
+  );
+  await page.click('#hideDoneBtn');
+  await idle();
+
+  await clickRowCheck('Green 7');
+  await idle();
+  await clickRowCheck('Murple 25');
+  await idle();
+  const ticked = await readProblemRows();
+  check(
+    'two pins are ticked done before sorting',
+    ticked.progressText === '2 done' &&
+      ticked.clearShown &&
+      ticked.done.join('|') === 'false|true|false|true|false|false|false',
+    JSON.stringify(ticked),
+  );
+
+  await page.select('#problemSort', 'circuit');
+  await idle();
+  const circuitSorted = await readProblemRows();
+  check(
+    'Circuit then number orders by COLOURS, number and unnumbered last',
+    circuitSorted.selectValue === 'circuit' &&
+      circuitSorted.titles.join('|') === 'Blue 9|Green 7|Murple 24|Murple 25|Murple|Yellow|Off-piste' &&
+      circuitSorted.selected.join('|') === 'Murple 24' &&
+      circuitSorted.done.join('|') === 'false|true|false|true|false|false|false',
+    JSON.stringify(circuitSorted),
+  );
+
+  await clickRowCheck('Blue 9');
+  await idle();
+  const toggledInOrder = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const pins = store?.items.find((entry) => entry.id === store.current)?.pins || [];
+    const rows = [...document.querySelectorAll('#problemList .problem')];
+    return {
+      done: pins.map((pin) => Boolean(pin.done)),
+      rows: rows.map((row) => ({
+        title: row.querySelector('.problem__title').textContent,
+        done: row.classList.contains('is-done'),
+        selected: row.classList.contains('is-selected'),
+      })),
+      progressText: document.getElementById('problemDoneCount').textContent,
+    };
+  });
+  check(
+    'ticking a reordered row updates the right pin without changing selection',
+    toggledInOrder.done.join('|') === 'false|true|false|true|true|false|false' &&
+      toggledInOrder.rows[0].title === 'Blue 9' &&
+      toggledInOrder.rows[0].done &&
+      toggledInOrder.rows
+        .filter((row) => row.selected)
+        .map((row) => row.title)
+        .join('|') === 'Murple 24' &&
+      toggledInOrder.progressText === '3 done',
+    JSON.stringify(toggledInOrder),
+  );
+
+  await page.click('#circuitFilter [data-filter="murple"]');
+  await idle();
+  await page.click('#hideDoneBtn');
+  await idle();
+  const murpleHidden = await readProblemRows();
+  check(
+    'circuit filter, Hide done and circuit sort compose',
+    murpleHidden.activeFilter === 'murple' &&
+      murpleHidden.hidePressed === 'true' &&
+      murpleHidden.selectValue === 'circuit' &&
+      murpleHidden.titles.join('|') === 'Murple 24|Murple' &&
+      murpleHidden.progressText === '3 done' &&
+      murpleHidden.clearShown,
+    JSON.stringify(murpleHidden),
+  );
+
+  await page.select('#problemSort', 'recent');
+  await idle();
+  const recentFiltered = await readProblemRows();
+  check(
+    'Recently added reverses plan order within the active filter and Hide done',
+    recentFiltered.selectValue === 'recent' &&
+      recentFiltered.titles.join('|') === 'Murple|Murple 24' &&
+      recentFiltered.activeFilter === 'murple' &&
+      recentFiltered.hidePressed === 'true',
+    JSON.stringify(recentFiltered),
+  );
+
+  await page.click('#problemList .problem:first-child .problem__open');
+  await idle();
+  const openedReordered = await page.evaluate(() => ({
+    listHidden: document.getElementById('cardList').hidden,
+    title: document.getElementById('spotTitle').textContent,
+    selectedPin: document.querySelector('.pin.is-selected')?.getAttribute('aria-label') || '',
+    hash: location.hash,
+  }));
+  check(
+    'opening a reordered, filtered row selects its true pin index',
+    openedReordered.listHidden &&
+      openedReordered.title === 'Murple' &&
+      /^Murple pin at /.test(openedReordered.selectedPin) &&
+      /[#&]sel=2\b/.test(openedReordered.hash),
+    JSON.stringify(openedReordered),
+  );
+
+  await page.click('#problemsBtn');
+  await idle();
+  const reopenedReordered = await readProblemRows();
+  check(
+    'the selection highlight follows the true index after reopening the list',
+    reopenedReordered.selected.join('|') === 'Murple' &&
+      reopenedReordered.titles.join('|') === 'Murple|Murple 24' &&
+      reopenedReordered.selectValue === 'recent' &&
+      reopenedReordered.hidePressed === 'true' &&
+      reopenedReordered.activeFilter === 'murple',
+    JSON.stringify(reopenedReordered),
+  );
+
+  /* Hiding the remaining not-yet-done rows leaves the list empty but keeps the
+     progress, Clear done and Hide done controls usable. */
+  await clickRowCheck('Murple 24');
+  await idle();
+  await clickRowCheck('Murple');
+  await idle();
+  const allHidden = await readProblemRows();
+  check(
+    'hiding every row shows an empty state while keeping Clear done available',
+    allHidden.titles.length === 0 &&
+      allHidden.emptyShown &&
+      /turn off hide done/i.test(allHidden.emptyText) &&
+      /in this circuit/i.test(allHidden.emptyText) &&
+      allHidden.progressText === '5 done' &&
+      allHidden.clearShown &&
+      allHidden.hideShown &&
+      allHidden.hidePressed === 'true',
+    JSON.stringify(allHidden),
+  );
+
+  await page.click('#clearDoneBtn');
+  await idle();
+  const clearedWhileHidden = await readProblemRows();
+  check(
+    'Clear done works from the empty filtered list and brings rows back',
+    clearedWhileHidden.titles.join('|') === 'Murple|Murple 25|Murple 24' &&
+      clearedWhileHidden.done.every((done) => !done) &&
+      clearedWhileHidden.progressText === '0 done' &&
+      !clearedWhileHidden.clearShown &&
+      !clearedWhileHidden.emptyShown &&
+      clearedWhileHidden.selected.join('|') === 'Murple',
+    JSON.stringify(clearedWhileHidden),
+  );
+
+  /* A new link resets sort and Hide done alongside the circuit filter. */
+  await page.select('#problemSort', 'circuit');
+  await idle();
+  const beforeLink = await readProblemRows();
+  check(
+    'sort, Hide done and the circuit filter are all active before loading a link',
+    beforeLink.selectValue === 'circuit' && beforeLink.hidePressed === 'true' && beforeLink.activeFilter === 'murple',
+    JSON.stringify(beforeLink),
+  );
+  await page.evaluate(() => {
+    location.hash = '#g=2e4,4s8,7,Other;3h0,3uw,8,Other+two';
+  });
+  await page.waitForFunction(() => document.querySelectorAll('.pin').length === 2);
+  await idle();
+  await page.click('#problemsBtn');
+  await idle();
+  const linkReset = await readProblemRows();
+  check(
+    'loading another link resets sort, Hide done and the circuit filter',
+    linkReset.selectValue === 'plan' &&
+      linkReset.hidePressed === 'false' &&
+      linkReset.activeFilter === '' &&
+      linkReset.titles.join('|') === 'Green 7|Green 8' &&
+      linkReset.progressText === '0 done' &&
+      !linkReset.emptyShown,
+    JSON.stringify(linkReset),
   );
 }

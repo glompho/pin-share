@@ -26,8 +26,9 @@ hidden module graph.
    per-collection share card, import/export, sharing, cross-tab sync),
    `src/poster-ui.mjs` (PNG/SVG export, rasterising and sharing files),
    `src/composer.mjs` (composer, picking, move/edit/delete pin actions).
-5. **Pure modules** — `src/board.mjs` (link codec, circuits, note parsing),
-   `src/store.mjs` (collection store, limits, migration, merges),
+5. **Pure modules** — `src/board.mjs` (link codec, circuits, note parsing,
+   problem list ordering), `src/store.mjs` (collection store, limits,
+   migration, merges),
    `src/geometry.mjs` (transforms, snapping, bubble layout), `src/files.mjs`
    (export/import JSON), `src/poster.mjs` (poster SVG layout), `src/qr.mjs`
    (local QR code SVG), `src/svg-plan.mjs` (reads `map.svg` at build time),
@@ -60,12 +61,16 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
   it names the current collection and offers **Drop a pin** / **Add pin**.
 - **Pin card** — the card for the selected pin: details, or the list of all
   pins, with **‹ / ›** navigation, a done-tick button, and the **⋯** menu
-  (Delete, Move, Edit).
+  (Delete, Move, Edit). The problems list can sort by **Plan order**, **Circuit,
+  number** (Works circuit order, then number, unnumbered last) or **Recently
+  added**, and toggle **Hide done** beside the done count; both compose with
+  the circuit filter chips and reset when a collection or link loads.
 - **Done tick** — local progress on a saved pin: the card header check or the
-  checkbox beside a problems-list row toggles `done`, the list shows the count
-  and **Clear done**, and done map markers show a white ink-outlined tick inside
-  the bubble beneath the number (tiny pins grow slightly for it). Ticks never
-  appear in links or share output.
+  checkbox beside a problems-list row toggles `done`, the list always shows the
+  count with **Hide done** and **Clear done** when any are done, and done map
+  markers show a white ink-outlined tick inside the bubble beneath the number
+  (tiny pins grow slightly for it). Ticks never appear in links or share
+  output.
 - **Composer** — the dialog/sheet where a pin's note, circuit and number are
   entered or edited.
 - **Picking** — placement mode: the plan dims, existing pins stop taking

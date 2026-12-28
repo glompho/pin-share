@@ -1064,12 +1064,66 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   list-style: none;
 }
 
+.problem-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin: 3px 0 5px;
+}
+
+.problem-sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.problem-sort::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
+}
+.problem-sort__select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 26px;
+  padding: 0 18px 0 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.problem-sort__select:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
 .problem-progress {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 3px 0 5px;
+  gap: 6px;
+  margin-left: auto;
   font-family: var(--font-mono);
   font-size: var(--text-micro);
   font-weight: 600;
@@ -1077,7 +1131,11 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   text-transform: uppercase;
   color: var(--muted);
 }
+.problem-progress > span {
+  white-space: nowrap;
+}
 
+.problem-hide,
 .problem-clear {
   min-height: 26px;
   padding: 0 8px;
@@ -1090,10 +1148,32 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
+.problem-hide:hover,
 .problem-clear:hover {
   background: var(--paper-deep);
   color: var(--ink);
+}
+.problem-hide[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-dark);
+}
+.problem-hide[aria-pressed="true"]:hover {
+  background: var(--ink-soft);
+  color: var(--on-dark);
+}
+
+.problem-empty {
+  margin: 2px 0 0;
+  padding: 8px 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--faint);
 }
 
 .problem {
@@ -2897,10 +2977,14 @@ dialog::backdrop {
     padding: 12px 0;
     margin: -12px 0;
   }
-  /* Filter chips in the problems list grow to a thumb-sized row on touch. */
+  /* Filter chips and list controls grow to a thumb-sized row on touch. */
   .filter-chip {
     height: 44px;
   }
+  .problem-sort__select {
+    height: 44px;
+  }
+  .problem-hide,
   .problem-clear {
     min-height: 44px;
   }
@@ -3186,9 +3270,20 @@ dialog::backdrop {
     </div>
 
     <div class="circuit-filter" id="circuitFilter" role="group" aria-label="Filter problems by circuit" hidden></div>
-    <div class="problem-progress" id="problemProgress" hidden>
-      <span id="problemDoneCount"></span>
-      <button type="button" class="problem-clear" id="clearDoneBtn">Clear done</button>
+    <div class="problem-tools" id="problemTools" hidden>
+      <label class="problem-sort" for="problemSort">
+        <span class="problem-sort__label">Sort</span>
+        <select class="problem-sort__select" id="problemSort" aria-label="Sort problems">
+          <option value="plan">Plan order</option>
+          <option value="circuit">Circuit, number</option>
+          <option value="recent">Recently added</option>
+        </select>
+      </label>
+      <div class="problem-progress" id="problemProgress" role="group" aria-label="Done" hidden>
+        <span id="problemDoneCount" aria-live="polite">0 done</span>
+        <button type="button" class="problem-hide" id="hideDoneBtn" aria-pressed="false" aria-label="Hide done problems" title="Hide done problems">Hide done</button>
+        <button type="button" class="problem-clear" id="clearDoneBtn" hidden>Clear done</button>
+      </div>
     </div>
 
     <div class="card__details" id="cardDetails">
@@ -3197,6 +3292,7 @@ dialog::backdrop {
 
     <div class="card__list" id="cardList" hidden>
       <ul class="problem-list" id="problemList"></ul>
+      <p class="problem-empty" id="problemEmpty" hidden></p>
     </div>
   </section>
 </main>
@@ -3390,6 +3486,30 @@ dialog::backdrop {
   ];
   function colourFor(id) {
     return COLOURS.find((colour) => colour.id === id) || null;
+  }
+  var CIRCUIT_RANK = new Map(COLOURS.map((colour, index) => [colour.id, index]));
+  function compareProblemRows(a, b) {
+    const rankA = a.pin.colour ? CIRCUIT_RANK.get(a.pin.colour) ?? COLOURS.length : COLOURS.length;
+    const rankB = b.pin.colour ? CIRCUIT_RANK.get(b.pin.colour) ?? COLOURS.length : COLOURS.length;
+    if (rankA !== rankB) return rankA - rankB;
+    const numberA = a.pin.number ? Number(a.pin.number) : null;
+    const numberB = b.pin.number ? Number(b.pin.number) : null;
+    if (numberA === null && numberB !== null) return 1;
+    if (numberA !== null && numberB === null) return -1;
+    if (numberA !== null && numberB !== null && numberA !== numberB) return numberA - numberB;
+    return a.index - b.index;
+  }
+  function problemOrder(pins, options = {}) {
+    const { circuit = null, hideDone = false, sort = "plan" } = options;
+    const rows = [];
+    pins.forEach((pin, index) => {
+      if (circuit && (pin.colour || "off-piste") !== circuit) return;
+      if (hideDone && pin.done) return;
+      rows.push({ pin, index });
+    });
+    if (sort === "recent") rows.reverse();
+    else if (sort === "circuit") rows.sort(compareProblemRows);
+    return rows;
   }
   var normalise = (text) => String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   var COLOUR_WORDS = new Map(COLOURS.map((colour) => [normalise(colour.label), colour.id]));
@@ -3857,6 +3977,12 @@ dialog::backdrop {
     cardArea: $("spotArea"),
     cardNote: $("spotCaption"),
     circuitFilter: $("circuitFilter"),
+    problemTools: $("problemTools"),
+    problemSort: (
+      /** @type {HTMLSelectElement} */
+      $("problemSort")
+    ),
+    hideDoneBtn: $("hideDoneBtn"),
     cardMenu: $("cardMenu"),
     cardMenuBtn: $("cardMenuBtn"),
     boardNote: $("boardNote"),
@@ -3895,6 +4021,7 @@ dialog::backdrop {
     problemProgress: $("problemProgress"),
     problemDoneCount: $("problemDoneCount"),
     clearDoneBtn: $("clearDoneBtn"),
+    problemEmpty: $("problemEmpty"),
     collections: $("collections"),
     collectionList: $("collectionList"),
     collectionsEmpty: $("collectionsEmpty"),
@@ -3979,7 +4106,9 @@ dialog::backdrop {
     pinMode: "pin",
     moving: false,
     editingIndex: null,
-    circuitFilter: null
+    circuitFilter: null,
+    problemSort: "plan",
+    hideDone: false
   };
   var circuitKey = (colour) => colour || "off-piste";
   var clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -4010,6 +4139,8 @@ dialog::backdrop {
     state.pendingCollectionName = "";
     state.detached = null;
     state.circuitFilter = null;
+    state.problemSort = "plan";
+    state.hideDone = false;
   }
   function nearestArea(x, y) {
     let best = AREAS[0];
@@ -4884,7 +5015,10 @@ ${boardHash(entry.pins, 0)}`;
     els.cardList.hidden = state.cardView !== "list";
     const listing = state.cardView === "list";
     els.circuitFilter.hidden = !listing;
+    els.problemTools.hidden = !listing;
     els.problemProgress.hidden = !listing;
+    els.problemSort.value = state.problemSort;
+    els.hideDoneBtn.setAttribute("aria-pressed", String(state.hideDone));
     els.pinDoneBtn.hidden = listing || !hasSelection;
     if (hasSelection && state.selected !== null) {
       const done = Boolean(state.pins[state.selected]?.done);
@@ -5042,6 +5176,18 @@ ${boardHash(entry.pins, 0)}`;
     state.circuitFilter = next;
     render();
   }
+  function setProblemSort(mode) {
+    if (mode !== "plan" && mode !== "circuit" && mode !== "recent") return;
+    if (state.problemSort === mode) return;
+    state.problemSort = mode;
+    render();
+  }
+  function setHideDone(hidden) {
+    const next = Boolean(hidden);
+    if (state.hideDone === next) return;
+    state.hideDone = next;
+    render();
+  }
   function renderCircuitFilter() {
     const chips = /* @__PURE__ */ new Map();
     for (const pin of state.pins) {
@@ -5102,14 +5248,18 @@ ${boardHash(entry.pins, 0)}`;
   }
   function renderProblemProgress() {
     const done = state.pins.filter((pin) => pin.done).length;
-    els.problemProgress.hidden = done === 0;
-    els.problemDoneCount.textContent = done === 0 ? "" : `${done} done`;
+    els.problemDoneCount.textContent = `${done} done`;
+    els.clearDoneBtn.hidden = done === 0;
   }
   var DONE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
   function renderProblems() {
+    const rows = problemOrder(state.pins, {
+      circuit: state.circuitFilter,
+      hideDone: state.hideDone,
+      sort: state.problemSort
+    });
     const frag = document.createDocumentFragment();
-    state.pins.forEach((pin, index) => {
-      if (state.circuitFilter && circuitKey(pin.colour) !== state.circuitFilter) return;
+    for (const { pin, index } of rows) {
       const look = lookFor(colourFor(pin.colour));
       const area = cap(nearestArea(pin.x, pin.y));
       const titleText = pin.number ? `${look.label} ${pin.number}` : look.label;
@@ -5145,8 +5295,13 @@ ${boardHash(entry.pins, 0)}`;
       open.addEventListener("click", () => selectPin(index, { focus: true }));
       item.append(check, open);
       frag.append(item);
-    });
+    }
     els.problemList.replaceChildren(frag);
+    els.problemEmpty.hidden = rows.length > 0;
+    if (!rows.length) {
+      const doneHidden = state.hideDone && state.pins.some((pin) => pin.done && (!state.circuitFilter || circuitKey(pin.colour) === state.circuitFilter));
+      els.problemEmpty.textContent = doneHidden ? `No problems to show${state.circuitFilter ? " in this circuit" : ""} \u2014 turn off Hide done to see them.` : "No problems to show.";
+    }
   }
   function openProblems() {
     if (state.pins.length < 2) return;
@@ -9152,6 +9307,8 @@ ${qrMarkup}
       if (state.selected !== null) togglePinDone(state.selected);
     });
     els.clearDoneBtn.addEventListener("click", clearDonePins);
+    els.problemSort.addEventListener("change", () => setProblemSort(els.problemSort.value));
+    els.hideDoneBtn.addEventListener("click", () => setHideDone(!state.hideDone));
     els.savedBtn.addEventListener("click", openCollections);
     els.collectionsUndo.addEventListener("click", undoDeleteCollection);
     for (const button of document.querySelectorAll("[data-collections-close]")) {
@@ -9427,6 +9584,8 @@ ${qrMarkup}
       if (els.collections.open) els.collections.close();
       state.cardView = "details";
       state.circuitFilter = null;
+      state.problemSort = "plan";
+      state.hideDone = false;
       const next = readBoard(location.hash);
       if (!next.length) {
         if (!state.pins.length) return;

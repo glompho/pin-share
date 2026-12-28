@@ -44,6 +44,54 @@ export function colourFor(id) {
   return COLOURS.find((colour) => colour.id === id) || null;
 }
 
+/** @typedef {'plan'|'circuit'|'recent'} ProblemSort */
+
+/** @type {ReadonlyMap<string, number>} */
+const CIRCUIT_RANK = new Map(COLOURS.map((colour, index) => [colour.id, index]));
+
+/**
+ * Compare two problem-list rows for the circuit-then-number sort.
+ * Circuits follow COLOURS order, Off-piste sits last, numbered pins come
+ * before unnumbered ones, and ties keep plan order.
+ *
+ * @param {{ pin: Pin, index: number }} a
+ * @param {{ pin: Pin, index: number }} b
+ * @returns {number}
+ */
+function compareProblemRows(a, b) {
+  const rankA = a.pin.colour ? (CIRCUIT_RANK.get(a.pin.colour) ?? COLOURS.length) : COLOURS.length;
+  const rankB = b.pin.colour ? (CIRCUIT_RANK.get(b.pin.colour) ?? COLOURS.length) : COLOURS.length;
+  if (rankA !== rankB) return rankA - rankB;
+  const numberA = a.pin.number ? Number(a.pin.number) : null;
+  const numberB = b.pin.number ? Number(b.pin.number) : null;
+  if (numberA === null && numberB !== null) return 1;
+  if (numberA !== null && numberB === null) return -1;
+  if (numberA !== null && numberB !== null && numberA !== numberB) return numberA - numberB;
+  return a.index - b.index;
+}
+
+/**
+ * Rows of the problems list in display order, keeping each pin's original
+ * index so selection and done toggles still address `state.pins`.
+ *
+ * @param {Pin[]} pins
+ * @param {{ circuit?: string|null, hideDone?: boolean, sort?: ProblemSort }} [options]
+ * @returns {{ pin: Pin, index: number }[]}
+ */
+export function problemOrder(pins, options = {}) {
+  const { circuit = null, hideDone = false, sort = 'plan' } = options;
+  /** @type {{ pin: Pin, index: number }[]} */
+  const rows = [];
+  pins.forEach((pin, index) => {
+    if (circuit && (pin.colour || 'off-piste') !== circuit) return;
+    if (hideDone && pin.done) return;
+    rows.push({ pin, index });
+  });
+  if (sort === 'recent') rows.reverse();
+  else if (sort === 'circuit') rows.sort(compareProblemRows);
+  return rows;
+}
+
 /* If the note names a circuit, we can pick the colour for them. */
 /** @param {unknown} text @returns {string} */
 const normalise = (text) =>

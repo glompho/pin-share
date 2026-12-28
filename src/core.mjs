@@ -35,6 +35,9 @@ export const els = {
   cardArea: $('spotArea'),
   cardNote: $('spotCaption'),
   circuitFilter: $('circuitFilter'),
+  problemTools: $('problemTools'),
+  problemSort: /** @type {HTMLSelectElement} */ ($('problemSort')),
+  hideDoneBtn: $('hideDoneBtn'),
   cardMenu: $('cardMenu'),
   cardMenuBtn: $('cardMenuBtn'),
   boardNote: $('boardNote'),
@@ -73,6 +76,7 @@ export const els = {
   problemProgress: $('problemProgress'),
   problemDoneCount: $('problemDoneCount'),
   clearDoneBtn: $('clearDoneBtn'),
+  problemEmpty: $('problemEmpty'),
   collections: $('collections'),
   collectionList: $('collectionList'),
   collectionsEmpty: $('collectionsEmpty'),
@@ -154,6 +158,8 @@ export const state = {
   moving: false,
   editingIndex: null,
   circuitFilter: null,
+  problemSort: 'plan',
+  hideDone: false,
 };
 
 /**
@@ -223,6 +229,8 @@ export function resetLoadedBoardState() {
   state.pendingCollectionName = '';
   state.detached = null;
   state.circuitFilter = null;
+  state.problemSort = 'plan';
+  state.hideDone = false;
 }
 
 /**

@@ -162,9 +162,20 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
     </div>
 
     <div class="circuit-filter" id="circuitFilter" role="group" aria-label="Filter problems by circuit" hidden></div>
-    <div class="problem-progress" id="problemProgress" hidden>
-      <span id="problemDoneCount"></span>
-      <button type="button" class="problem-clear" id="clearDoneBtn">Clear done</button>
+    <div class="problem-tools" id="problemTools" hidden>
+      <label class="problem-sort" for="problemSort">
+        <span class="problem-sort__label">Sort</span>
+        <select class="problem-sort__select" id="problemSort" aria-label="Sort problems">
+          <option value="plan">Plan order</option>
+          <option value="circuit">Circuit, number</option>
+          <option value="recent">Recently added</option>
+        </select>
+      </label>
+      <div class="problem-progress" id="problemProgress" role="group" aria-label="Done" hidden>
+        <span id="problemDoneCount" aria-live="polite">0 done</span>
+        <button type="button" class="problem-hide" id="hideDoneBtn" aria-pressed="false" aria-label="Hide done problems" title="Hide done problems">Hide done</button>
+        <button type="button" class="problem-clear" id="clearDoneBtn" hidden>Clear done</button>
+      </div>
     </div>
 
     <div class="card__details" id="cardDetails">
@@ -173,6 +184,7 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 
     <div class="card__list" id="cardList" hidden>
       <ul class="problem-list" id="problemList"></ul>
+      <p class="problem-empty" id="problemEmpty" hidden></p>
     </div>
   </section>
 </main>

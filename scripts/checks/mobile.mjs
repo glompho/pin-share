@@ -667,6 +667,9 @@ export async function run(h) {
       check: box(document.querySelector('#problemList .problem__check')),
       open: box(document.querySelector('#problemList .problem__open')),
       clear: box(document.getElementById('clearDoneBtn')),
+      sort: box(document.getElementById('problemSort')),
+      hide: box(document.getElementById('hideDoneBtn')),
+      filter: box(document.querySelector('#circuitFilter .filter-chip')),
       done: document.querySelectorAll('#problemList .problem.is-done').length,
       progressShown: getComputedStyle(document.getElementById('problemProgress')).display !== 'none',
       tickInside: Boolean(tick && bubble?.contains(tick)),
@@ -674,12 +677,18 @@ export async function run(h) {
     };
   });
   check(
-    'mobile → the problems-list done controls reach a 44px touch target',
+    'mobile → the problems-list controls reach a 44px touch target',
     doneTouch.check.w >= 44 &&
       doneTouch.check.h >= 44 &&
       doneTouch.open.h >= 44 &&
       doneTouch.clear.w >= 44 &&
       doneTouch.clear.h >= 44 &&
+      doneTouch.sort.w >= 44 &&
+      doneTouch.sort.h >= 44 &&
+      doneTouch.hide.w >= 44 &&
+      doneTouch.hide.h >= 44 &&
+      doneTouch.filter.w >= 44 &&
+      doneTouch.filter.h >= 44 &&
       doneTouch.done === 1 &&
       doneTouch.progressShown &&
       doneTouch.tickInside &&

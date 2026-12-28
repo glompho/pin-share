@@ -870,10 +870,14 @@ dialog::backdrop {
     padding: 12px 0;
     margin: -12px 0;
   }
-  /* Filter chips in the problems list grow to a thumb-sized row on touch. */
+  /* Filter chips and list controls grow to a thumb-sized row on touch. */
   .filter-chip {
     height: 44px;
   }
+  .problem-sort__select {
+    height: 44px;
+  }
+  .problem-hide,
   .problem-clear {
     min-height: 44px;
   }

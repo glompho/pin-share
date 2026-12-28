@@ -94,7 +94,9 @@ import {
   render,
   screenCentre,
   setDetails,
+  setHideDone,
   setLabels,
+  setProblemSort,
   setSnap,
   stepPin,
   toggleCardMenu,
@@ -344,6 +346,8 @@ export function bind() {
     if (state.selected !== null) togglePinDone(state.selected);
   });
   els.clearDoneBtn.addEventListener('click', clearDonePins);
+  els.problemSort.addEventListener('change', () => setProblemSort(els.problemSort.value));
+  els.hideDoneBtn.addEventListener('click', () => setHideDone(!state.hideDone));
 
   els.savedBtn.addEventListener('click', openCollections);
   els.collectionsUndo.addEventListener('click', undoDeleteCollection);
@@ -651,6 +655,8 @@ export function bind() {
     if (els.collections.open) els.collections.close();
     state.cardView = 'details';
     state.circuitFilter = null;
+    state.problemSort = 'plan';
+    state.hideDone = false;
 
     const next = readBoard(location.hash);
     if (!next.length) {

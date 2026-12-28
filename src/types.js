@@ -90,6 +90,8 @@
  * @property {boolean} moving
  * @property {number|null} editingIndex
  * @property {string|null} circuitFilter
+ * @property {'plan'|'circuit'|'recent'} problemSort
+ * @property {boolean} hideDone
  */
 
 /**
@@ -110,6 +112,9 @@
  * @property {HTMLParagraphElement} cardArea
  * @property {HTMLParagraphElement} cardNote
  * @property {HTMLDivElement} circuitFilter
+ * @property {HTMLDivElement} problemTools
+ * @property {HTMLSelectElement} problemSort
+ * @property {HTMLButtonElement} hideDoneBtn
  * @property {HTMLDivElement} cardMenu
  * @property {HTMLButtonElement} cardMenuBtn
  * @property {HTMLElement} boardNote
@@ -148,6 +153,7 @@
  * @property {HTMLDivElement} problemProgress
  * @property {HTMLSpanElement} problemDoneCount
  * @property {HTMLButtonElement} clearDoneBtn
+ * @property {HTMLParagraphElement} problemEmpty
  * @property {HTMLDialogElement} collections
  * @property {HTMLUListElement} collectionList
  * @property {HTMLParagraphElement} collectionsEmpty

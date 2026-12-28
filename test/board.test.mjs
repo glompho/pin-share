@@ -18,6 +18,7 @@ import {
   nextNumber,
   OFF_PISTE,
   OFF_PISTE_CODE,
+  problemOrder,
   readBoard,
   readSelected,
   SCALE,
@@ -242,6 +243,96 @@ test('local done ticks stay out of shared links', () => {
 test('cleanPins caps at 40 pins', () => {
   const many = Array.from({ length: MAX_PINS + 3 }, () => ({ x: 0.5, y: 0.5 }));
   assert.equal(cleanPins(many).length, MAX_PINS);
+});
+
+test('problemOrder keeps plan order and original indices by default', () => {
+  const pins = [
+    { x: 0.1, y: 0.1, colour: 'murple', number: '24', caption: '' },
+    { x: 0.2, y: 0.2, colour: 'green', number: '7', caption: '' },
+    { x: 0.3, y: 0.3, colour: null, number: '', caption: '' },
+  ];
+  const rows = problemOrder(pins);
+  assert.deepEqual(
+    rows.map((row) => [row.index, row.pin.number]),
+    [
+      [0, '24'],
+      [1, '7'],
+      [2, ''],
+    ],
+  );
+  assert.equal(rows[0].pin, pins[0], 'rows carry the original pin objects');
+});
+
+test('problemOrder sorts by circuit order, number, then plan order', () => {
+  const pins = [
+    { x: 0.1, y: 0.1, colour: null, number: '2', caption: 'off-piste' },
+    { x: 0.1, y: 0.1, colour: 'yellow', number: '', caption: 'yellow unnumbered' },
+    { x: 0.1, y: 0.1, colour: 'blue', number: '', caption: 'blue unnumbered' },
+    { x: 0.1, y: 0.1, colour: 'blue', number: '24', caption: 'blue 24' },
+    { x: 0.1, y: 0.1, colour: 'green', number: '9', caption: 'green 9' },
+    { x: 0.1, y: 0.1, colour: 'blue', number: '9', caption: 'blue 9' },
+    { x: 0.1, y: 0.1, colour: null, number: '', caption: 'off-piste unnumbered' },
+    { x: 0.1, y: 0.1, colour: 'blue', number: '9', caption: 'blue 9 second' },
+  ];
+  const rows = problemOrder(pins, { sort: 'circuit' });
+  assert.deepEqual(
+    rows.map((row) => row.pin.caption),
+    [
+      'blue 9',
+      'blue 9 second',
+      'blue 24',
+      'blue unnumbered',
+      'green 9',
+      'yellow unnumbered',
+      'off-piste',
+      'off-piste unnumbered',
+    ],
+  );
+  assert.deepEqual(
+    rows.map((row) => row.index),
+    [5, 7, 3, 2, 4, 1, 0, 6],
+  );
+});
+
+test('problemOrder puts newly added pins first in recent order', () => {
+  const pins = [
+    { x: 0.1, y: 0.1, colour: 'blue', number: '1', caption: 'first' },
+    { x: 0.2, y: 0.2, colour: 'green', number: '2', caption: 'second' },
+    { x: 0.3, y: 0.3, colour: 'red', number: '3', caption: 'third' },
+  ];
+  assert.deepEqual(
+    problemOrder(pins, { sort: 'recent' }).map((row) => row.index),
+    [2, 1, 0],
+  );
+});
+
+test('problemOrder composes circuit filter and hide done without losing indices', () => {
+  const pins = [
+    { x: 0.1, y: 0.1, colour: 'murple', number: '25', caption: '', done: true },
+    { x: 0.2, y: 0.2, colour: 'green', number: '7', caption: '' },
+    { x: 0.3, y: 0.3, colour: 'murple', number: '24', caption: '' },
+    { x: 0.4, y: 0.4, colour: 'murple', number: '9', caption: '', done: true },
+    { x: 0.5, y: 0.5, colour: 'blue', number: '1', caption: '' },
+  ];
+  const murple = problemOrder(pins, { circuit: 'murple', sort: 'circuit' });
+  assert.deepEqual(
+    murple.map((row) => [row.index, row.pin.number]),
+    [
+      [3, '9'],
+      [2, '24'],
+      [0, '25'],
+    ],
+  );
+  const visible = problemOrder(pins, { circuit: 'murple', hideDone: true, sort: 'recent' });
+  assert.deepEqual(
+    visible.map((row) => row.index),
+    [2],
+  );
+  assert.deepEqual(problemOrder(pins, { circuit: 'off-piste' }), []);
+  assert.deepEqual(
+    problemOrder(pins, { hideDone: true, sort: 'recent' }).map((row) => row.index),
+    [4, 2, 1],
+  );
 });
 
 /* Property-style checks over deterministic random boards: any board that can

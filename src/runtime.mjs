@@ -1,4 +1,4 @@
-import { colourFor } from './board.mjs';
+import { colourFor, problemOrder } from './board.mjs';
 import {
   cap,
   circuitKey,
@@ -377,7 +377,10 @@ export function render() {
   els.cardList.hidden = state.cardView !== 'list';
   const listing = state.cardView === 'list';
   els.circuitFilter.hidden = !listing;
+  els.problemTools.hidden = !listing;
   els.problemProgress.hidden = !listing;
+  els.problemSort.value = state.problemSort;
+  els.hideDoneBtn.setAttribute('aria-pressed', String(state.hideDone));
   els.pinDoneBtn.hidden = listing || !hasSelection;
   if (hasSelection && state.selected !== null) {
     const done = Boolean(state.pins[state.selected]?.done);
@@ -575,6 +578,34 @@ export function setCircuitFilter(filter) {
   render();
 }
 
+/**
+ * Set the problems-list sort order. Transient view state, reset when a
+ * collection or link loads, like the circuit filter.
+ *
+ * @param {string} mode
+ * @returns {void}
+ */
+export function setProblemSort(mode) {
+  if (mode !== 'plan' && mode !== 'circuit' && mode !== 'recent') return;
+  if (state.problemSort === mode) return;
+  state.problemSort = mode;
+  render();
+}
+
+/**
+ * Toggle hiding done rows in the problems list. Transient view state, kept
+ * separate from the ticks themselves.
+ *
+ * @param {boolean} hidden
+ * @returns {void}
+ */
+export function setHideDone(hidden) {
+  const next = Boolean(hidden);
+  if (state.hideDone === next) return;
+  state.hideDone = next;
+  render();
+}
+
 export function renderCircuitFilter() {
   /** @type {Map<string, { key: string, label: string, bg: string, count: number }>} */
   const chips = new Map();
@@ -654,17 +685,21 @@ export function clearDonePins() {
 
 function renderProblemProgress() {
   const done = state.pins.filter((pin) => pin.done).length;
-  els.problemProgress.hidden = done === 0;
-  els.problemDoneCount.textContent = done === 0 ? '' : `${done} done`;
+  els.problemDoneCount.textContent = `${done} done`;
+  els.clearDoneBtn.hidden = done === 0;
 }
 
 const DONE_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
 
 export function renderProblems() {
+  const rows = problemOrder(state.pins, {
+    circuit: state.circuitFilter,
+    hideDone: state.hideDone,
+    sort: state.problemSort,
+  });
   const frag = document.createDocumentFragment();
-  state.pins.forEach((pin, index) => {
-    if (state.circuitFilter && circuitKey(pin.colour) !== state.circuitFilter) return;
+  for (const { pin, index } of rows) {
     const look = lookFor(colourFor(pin.colour));
     const area = cap(nearestArea(pin.x, pin.y));
     const titleText = pin.number ? `${look.label} ${pin.number}` : look.label;
@@ -703,8 +738,17 @@ export function renderProblems() {
     open.addEventListener('click', () => selectPin(index, { focus: true }));
     item.append(check, open);
     frag.append(item);
-  });
+  }
   els.problemList.replaceChildren(frag);
+  els.problemEmpty.hidden = rows.length > 0;
+  if (!rows.length) {
+    const doneHidden =
+      state.hideDone &&
+      state.pins.some((pin) => pin.done && (!state.circuitFilter || circuitKey(pin.colour) === state.circuitFilter));
+    els.problemEmpty.textContent = doneHidden
+      ? `No problems to show${state.circuitFilter ? ' in this circuit' : ''} — turn off Hide done to see them.`
+      : 'No problems to show.';
+  }
 }
 
 export function openProblems() {

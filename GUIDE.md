@@ -49,7 +49,7 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 - `src/composer.mjs` — the composer editor, picking flow, pin move/edit/delete
   actions and cursor preview.
 - `src/board.mjs` — pure pin/link logic: circuit catalogue, note parsing,
-  `readBoard`, `boardHash`, limits. Unit-tested directly.
+  `readBoard`, `boardHash`, `problemOrder`, limits. Unit-tested directly.
 - `src/store.mjs` — pure collection store: cleaning, limits, migration,
   merging and import conflicts. Unit-tested directly.
 - `src/geometry.mjs` — pure plan geometry shared by `scripts/build.mjs`, the app and
@@ -111,6 +111,10 @@ State lives in one `state` object in `src/core.mjs`:
 - `pinMode` — `'pin'` (full), `'dot'` or `'tiny'`.
 - `labels`, `snap`, `zoom`, `tx`, `ty` — view preferences and camera.
 - `circuitFilter` — active circuit chip key in the problems list, or `null` for All.
+- `problemSort` / `hideDone` — transient problems-list view state: `'plan'`
+  (default), `'circuit'` or `'recent'`, and whether done rows are hidden. Like
+  `circuitFilter`, reset in `resetLoadedBoardState()` and on `hashchange`; never
+  stored in collections or links.
 
 `render()` in `src/runtime.mjs` is the central redraw. It closes an open card menu,
 redraws markers and the card, decides which single bottom-left panel is showing
@@ -164,11 +168,20 @@ intermediate peek state). Problems-list rows put a checkbox button before the
 open button; `togglePinDone(index)` in `runtime.mjs` toggles the pin's local
 `done` flag, saves the collection and redraws without selecting the pin,
 writing the hash or committing history. The selected pin's `#pinDoneBtn` in the
-card header toggles the same flag (hidden while the list is open). While any
-pin is done, `renderProblemProgress()` shows the count and **Clear done** above
-the rows; `clearDonePins()` resets every tick in the current collection. Coarse
-pointers make the row check, open button and Clear done 44px targets in
-`shell.css`. The empty board shows one prompt only: the board note
+card header toggles the same flag (hidden while the list is open). The list's
+display rows come from the pure `problemOrder(pins, { circuit, hideDone, sort })`
+helper in `board.mjs`, which keeps every row's original `state.pins` index so
+selection, ticking and `sel=N` links still act on the true pin; circuit sort
+uses `COLOURS` order with Off-piste last, numbered before unnumbered, numeric
+then plan order, and recent sort reverses plan order (new pins append). On
+phones coarse pointers make the filter chips, sort select, Hide done, Clear
+done, row check and open button 44px targets in `shell.css`.
+`renderProblemProgress()` always shows the done count with the **Hide done**
+toggle (`#hideDoneBtn`, transient `state.hideDone`) and reveals **Clear done**
+whenever anything is done;
+`clearDonePins()` resets every tick in the current collection. When the filter
+and hide-done leave no rows, `#problemEmpty` explains the empty list without
+hiding the controls. The empty board shows one prompt only: the board note
 in the bottom-left (the old centered `.plan-hint` was removed intentionally).
 Its title is a button that renames the current collection in place (naming a
 fresh board creates its collection), and it shows the collection's creation
