@@ -52,9 +52,10 @@ it offline after the first visit.
   leaves an **Undo** in the toast; deleting a collection leaves an **Undo** in the sheet.
 - **Picking a spot** dims the rest of the plan: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
-- **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall, and says so
-  in the composer — most spots are problems *on* a wall. Turn it off to mark open floor; the
-  choice is remembered. With it off, the tap lands exactly where you pressed. While the
+- **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall and names the
+  wall in the composer — most spots are problems *on* a wall. The picking prompt itself just
+  asks you to tap the plan. Turn Snap off to mark open floor; the choice is remembered. With
+  it off, the tap lands exactly where you pressed. While the
   pointer is held the landing spot previews live: a dot on the wall it will settle on, a
   dashed ring where you pressed, and a hairline between them. Dragging to pan puts the
   preview away. On a device with a cursor the preview also needs no press — it appears as

@@ -1530,7 +1530,12 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   box-shadow: var(--panel-shadow);
 }
 
+.pickbar > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .pickbar button {
+  flex: none;
   height: 28px;
   padding: 0 10px;
   border: 1px solid var(--on-dark-hover);
@@ -1542,6 +1547,7 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .pickbar button:hover {
   background: var(--on-dark-hover);
@@ -2152,6 +2158,7 @@ dialog::backdrop {
     bottom: calc(12px + env(safe-area-inset-bottom));
     max-width: calc(100vw - 24px);
     transform: translateX(-50%);
+    white-space: normal;
   }
 
   /* On a phone the bottom belongs to the tools and the card, so the toast
@@ -4010,8 +4017,7 @@ ${boardHash(entry.pins, 0)}`;
     }
   }
   function pickMessage(moving) {
-    if (moving) return "Tap the new spot for this pin";
-    return state.snap ? "Tap a wall \u2014 the pin settles onto it" : "Tap the plan to place a pin";
+    return moving ? "Tap the new spot for this pin" : "Tap the plan to place a pin";
   }
   function setSnap(on) {
     state.snap = Boolean(on);
@@ -4020,7 +4026,6 @@ ${boardHash(entry.pins, 0)}`;
     els.snapBtn.setAttribute("aria-label", label);
     els.snapBtn.title = label;
     els.snapText.textContent = state.snap ? "Snap on" : "Snap off";
-    if (state.picking) els.pickText.textContent = pickMessage(state.moving);
     try {
       localStorage.setItem(SNAP_KEY, state.snap ? "1" : "0");
     } catch {

@@ -536,12 +536,12 @@ export function setLabels(visible) {
 /* Snapping pulls a picked spot onto the nearest wall. It is on by default —
    the plan is all walls, and most spots belong on one — but a pin can also
    mark open floor, so it turns off and the choice is remembered. */
-/* The picking prompt names the snap state, so flipping Snap mid-pick reads
-   correctly straight away. `message` overrides it for a caller with a reason. */
+/* The picking prompt says what the tap does, not how snapping works; the
+   composer names the wall when a spot settles on one. `message` overrides it
+   for a caller with a reason. */
 /** @param {boolean} moving */
 export function pickMessage(moving) {
-  if (moving) return 'Tap the new spot for this pin';
-  return state.snap ? 'Tap a wall — the pin settles onto it' : 'Tap the plan to place a pin';
+  return moving ? 'Tap the new spot for this pin' : 'Tap the plan to place a pin';
 }
 
 /** @param {boolean} on */
@@ -552,7 +552,6 @@ export function setSnap(on) {
   els.snapBtn.setAttribute('aria-label', label);
   els.snapBtn.title = label;
   els.snapText.textContent = state.snap ? 'Snap on' : 'Snap off';
-  if (state.picking) els.pickText.textContent = pickMessage(state.moving);
   try {
     localStorage.setItem(SNAP_KEY, state.snap ? '1' : '0');
   } catch {

@@ -112,22 +112,69 @@ export async function run(h) {
 
   await page.click('#addBtn');
   await idle();
-  const pickingChrome = await page.evaluate(() => {
-    const zoom = document.querySelector('.zoom').getBoundingClientRect();
-    const pickbar = document.getElementById('pickbar').getBoundingClientRect();
-    const overlap = !(
-      pickbar.left > zoom.right ||
-      pickbar.right < zoom.left ||
-      pickbar.top > zoom.bottom ||
-      pickbar.bottom < zoom.top
-    );
-    return { picking: document.body.classList.contains('is-picking'), overlap };
-  });
+  /* Turn snap on so the prompt is checked in its default state too. */
+  await page.click('#snapBtn');
+  await idle();
+  const readPickingChrome = () =>
+    page.evaluate(() => {
+      const zoom = document.querySelector('.zoom').getBoundingClientRect();
+      const bar = document.getElementById('pickbar').getBoundingClientRect();
+      const cancel = document.getElementById('pickCancel').getBoundingClientRect();
+      const snap = document.getElementById('snapBtn').getBoundingClientRect();
+      const prompt = document.getElementById('pickText').getBoundingClientRect();
+      const text = document.getElementById('pickText').textContent;
+      const overlap = !(
+        bar.left > zoom.right ||
+        bar.right < zoom.left ||
+        bar.top > zoom.bottom ||
+        bar.bottom < zoom.top
+      );
+      const inside = (child) =>
+        child.left >= bar.left && child.right <= bar.right && child.top >= bar.top && child.bottom <= bar.bottom;
+      return {
+        picking: document.body.classList.contains('is-picking'),
+        overlap,
+        barInside: bar.left >= 0 && bar.right <= window.innerWidth,
+        cancelInside: inside(cancel),
+        snapInside: inside(snap),
+        promptInside: inside(prompt),
+        text,
+        counts: document.getElementById('snapBtn').getAttribute('aria-pressed') === 'true',
+      };
+    });
+  const pickingChrome = await readPickingChrome();
   check(
     'mobile → picking bar clears the zoom controls',
     pickingChrome.picking && !pickingChrome.overlap,
     JSON.stringify(pickingChrome),
   );
+  check(
+    'mobile → the picking prompt is plain and its buttons stay in the bar',
+    pickingChrome.counts &&
+      pickingChrome.text === 'Tap the plan to place a pin' &&
+      !/wall|settle/i.test(pickingChrome.text) &&
+      pickingChrome.barInside &&
+      pickingChrome.promptInside &&
+      pickingChrome.snapInside &&
+      pickingChrome.cancelInside,
+    JSON.stringify(pickingChrome),
+  );
+  await page.setViewport({ width: 360, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await idle();
+  const narrowPicking = await readPickingChrome();
+  check(
+    'mobile → the picking bar fits a 360px phone',
+    narrowPicking.barInside &&
+      narrowPicking.promptInside &&
+      narrowPicking.snapInside &&
+      narrowPicking.cancelInside &&
+      !narrowPicking.overlap,
+    JSON.stringify(narrowPicking),
+  );
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await idle();
+  await page.click('#snapBtn');
+  await idle();
   await page.click('#pickCancel');
   await idle();
   await shot('mobile.png');
@@ -716,7 +763,11 @@ export async function run(h) {
     snapbar.shown && snapbar.snap && snapbar.pressed === 'true',
     JSON.stringify(snapbar),
   );
-  check('the prompt says what snap does', /wall/i.test(snapbar.text), snapbar.text);
+  check(
+    'the prompt stays plain when snap is on',
+    snapbar.text === 'Tap the plan to place a pin' && !/wall|settle/i.test(snapbar.text),
+    snapbar.text,
+  );
 
   /* Aim just beside a real wall. The page draws the plan with paths inside
    transformed groups, so rather than re-derive that maths here, use the
@@ -905,8 +956,10 @@ export async function run(h) {
   }));
   check(
     'snap can be turned off and is remembered',
-    /* the prompt stops naming walls, whatever the copy says word for word */
-    snapOff.pressed === 'false' && snapOff.stored === '0' && !/wall/i.test(snapOff.prompt),
+    snapOff.pressed === 'false' &&
+      snapOff.stored === '0' &&
+      snapOff.prompt === 'Tap the plan to place a pin' &&
+      !/wall|settle/i.test(snapOff.prompt),
     JSON.stringify(snapOff),
   );
 
