@@ -427,8 +427,9 @@ button:not(.pin):not(:disabled):active {
 
 .board-note__title {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -442,12 +443,48 @@ button:not(.pin):not(:disabled):active {
 }
 
 .board-note__name {
+  max-width: 100%;
   overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
   font-family: var(--font-hand);
   font-size: 23px;
   line-height: 1;
+  text-align: left;
+  text-decoration: underline dotted transparent;
+  text-underline-offset: 4px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.board-note__name:hover,
+.board-note__name:focus-visible {
+  text-decoration-color: var(--line-strong);
+}
+
+.board-note__rename {
+  width: 100%;
+  max-width: 100%;
+  padding: 1px 4px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: 23px;
+  line-height: 1;
+}
+.board-note__rename:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.board-note__meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 500;
+  color: var(--faint);
 }
 
 .board-note__add {
@@ -2056,7 +2093,8 @@ dialog::backdrop {
     width: auto;
     max-width: none;
   }
-  .board-note__name {
+  .board-note__name,
+  .board-note__rename {
     font-size: 20px;
   }
   .board-note__add {
@@ -2405,7 +2443,9 @@ dialog::backdrop {
   <aside class="board-note" id="boardNote" aria-label="Current collection" hidden>
     <div class="board-note__title">
       <span class="board-note__eyebrow">Current collection</span>
-      <span class="board-note__name" id="boardName">New collection</span>
+      <button type="button" class="board-note__name" id="boardName" title="Rename collection">New collection</button>
+      <input class="board-note__rename" id="boardNameInput" type="text" maxlength="40" aria-label="Collection name" autocomplete="off" hidden>
+      <span class="board-note__meta" id="boardCreated" hidden></span>
     </div>
     <button class="btn btn--primary board-note__add" id="dropBtn" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -2979,6 +3019,8 @@ dialog::backdrop {
     cardMenuBtn: $("cardMenuBtn"),
     boardNote: $("boardNote"),
     boardName: $("boardName"),
+    boardNameInput: $("boardNameInput"),
+    boardCreated: $("boardCreated"),
     boardAdd: $("boardAdd"),
     dropBtn: $("dropBtn"),
     addBtn: $("addBtn"),
@@ -3607,6 +3649,33 @@ ${boardHash(entry.pins, 0)}`;
     if (entry) return entry.name;
     return state.pins.length ? "Unsaved collection" : "New collection";
   }
+  var formatCreatedDate = (ts) => {
+    if (!ts) return "";
+    return new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  };
+  function renameCurrentCollection(value) {
+    const name = String(value || "").trim().slice(0, MAX_NAME);
+    if (!name) return { ok: false, reason: "empty", entry: null };
+    const entry = currentCollection();
+    if (!entry) {
+      if (state.collectionId === null && name === boardTitle()) return { ok: true, entry: null };
+      const added = addCollection(name, state.pins, { makeCurrent: true });
+      if (!added.ok || !added.entry) {
+        const reason = added.reason || "write";
+        if (reason === "full") setSaveProblem("full");
+        return { ok: false, reason, entry: null };
+      }
+      state.pendingCollectionName = "";
+      state.detached = null;
+      setSaveProblem("");
+      return { ok: true, entry: added.entry };
+    }
+    if (entry.name === name) return { ok: true, entry };
+    const renamed = renameInStore(readCollections(), entry.id, name);
+    if (!renamed.entry) return { ok: false, reason: "missing", entry: null };
+    if (!writeStore(renamed.store)) return { ok: false, reason: "write", entry: null };
+    return { ok: true, entry: renamed.entry };
+  }
   function currentCollection(store = readCollections()) {
     return state.collectionId ? collectionById(store, state.collectionId) : null;
   }
@@ -3881,7 +3950,7 @@ ${boardHash(entry.pins, 0)}`;
     els.cardShow.setAttribute("aria-label", showLabel);
     els.cardShow.title = showLabel;
     els.cardShow.setAttribute("aria-controls", showCollection ? "boardNote" : "card");
-    els.boardName.textContent = boardTitle();
+    renderBoardNote();
     els.cardHide.setAttribute("aria-label", "Hide pin details");
     els.cardHide.title = "Hide pin details";
     els.dropBtn.hidden = hasPins;
@@ -3927,6 +3996,14 @@ ${boardHash(entry.pins, 0)}`;
     el.classList.remove(name);
     void el.offsetWidth;
     el.classList.add(name);
+  }
+  function renderBoardNote() {
+    const title = boardTitle();
+    els.boardName.textContent = title;
+    els.boardName.setAttribute("aria-label", `Rename collection: ${title}`);
+    const current = currentCollection();
+    els.boardCreated.textContent = current ? `Made ${formatCreatedDate(current.createdAt)}` : "";
+    els.boardCreated.hidden = !current;
   }
   function renderCard() {
     if (state.selected === null) return;
@@ -4337,7 +4414,10 @@ ${boardHash(entry.pins, 0)}`;
       return;
     }
     state.detached = null;
-    if (sameBoard(entry.pins, state.pins)) return;
+    if (sameBoard(entry.pins, state.pins)) {
+      renderBoardNote();
+      return;
+    }
     if (remotePending) return;
     if (els.composer.open || state.picking) {
       remotePending = true;
@@ -4422,10 +4502,6 @@ ${boardHash(entry.pins, 0)}`;
     flashCollectionsStatus(`Restored \u201C${entry.name}\u201D.`);
   }
   var pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? "pin" : "pins"}`;
-  var createdDate = (ts) => {
-    if (!ts) return "";
-    return new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  };
   function rowShareButton(entry) {
     const share = document.createElement("button");
     share.type = "button";
@@ -4537,7 +4613,7 @@ ${boardHash(entry.pins, 0)}`;
       name.textContent = entry.name;
       const meta = document.createElement("span");
       meta.className = "collec__meta";
-      meta.textContent = `${pinCount(entry)} \xB7 ${createdDate(entry.createdAt)}`;
+      meta.textContent = `${pinCount(entry)} \xB7 ${formatCreatedDate(entry.createdAt)}`;
       open.append(name, meta);
       open.addEventListener("click", () => switchCollection(entry));
       item.append(open);
@@ -4575,7 +4651,7 @@ ${boardHash(entry.pins, 0)}`;
     fitCollectionRows();
     els.collectionsEmpty.hidden = store.items.length > 0;
     els.duplicateBtn.disabled = !collectionById(store, state.collectionId);
-    els.boardName.textContent = boardTitle();
+    renderBoardNote();
   }
   function renameCollection(entry, value) {
     const name = String(value || "").trim().slice(0, MAX_NAME);
@@ -5650,6 +5726,39 @@ ${boardHash(entry.pins, 0)}`;
       setDetails(false);
     });
     els.cardShow.addEventListener("click", () => setDetails(true));
+    let namingBoard = false;
+    const finishBoardRename = (commit2, refocus = false) => {
+      if (!namingBoard) return;
+      namingBoard = false;
+      const value = els.boardNameInput.value;
+      els.boardNameInput.hidden = true;
+      els.boardName.hidden = false;
+      if (commit2) renameCurrentCollection(value);
+      render();
+      if (refocus) els.boardName.focus({ preventScroll: true });
+    };
+    const startBoardRename = () => {
+      if (namingBoard || els.boardNote.hidden) return;
+      namingBoard = true;
+      els.boardNameInput.value = els.boardName.textContent || "";
+      els.boardName.hidden = true;
+      els.boardNameInput.hidden = false;
+      els.boardNameInput.focus({ preventScroll: true });
+      els.boardNameInput.select();
+    };
+    els.boardName.addEventListener("click", startBoardRename);
+    els.boardNameInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        finishBoardRename(true, true);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        finishBoardRename(false, true);
+      }
+    });
+    els.boardNameInput.addEventListener("blur", () => finishBoardRename(true, false));
     els.labelsBtn.addEventListener("click", () => setLabels(!state.labels));
     els.pinSizeBtn.addEventListener("click", cyclePinMode);
     $("zoomIn").addEventListener("click", () => zoomFromCentre(1.5));

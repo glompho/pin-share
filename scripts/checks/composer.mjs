@@ -265,6 +265,41 @@ export async function run(h) {
     JSON.stringify(emptyRail),
   );
 
+  const freshNote = await page.evaluate(() => ({
+    name: document.getElementById('boardName').textContent,
+    createdHidden: document.getElementById('boardCreated').hidden,
+  }));
+  check(
+    'a brand new board has no date until it is named',
+    freshNote.name === 'New collection' && freshNote.createdHidden,
+    JSON.stringify(freshNote),
+  );
+  await page.click('#boardName');
+  await idle();
+  await page.type('#boardNameInput', 'Solo board');
+  await page.keyboard.press('Enter');
+  await idle();
+  const freshNamed = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const current = store.items.find((entry) => entry.id === store.current);
+    return {
+      name: current?.name,
+      createdAt: current?.createdAt || 0,
+      title: document.getElementById('boardName').textContent,
+      created: document.getElementById('boardCreated').textContent,
+      createdHidden: document.getElementById('boardCreated').hidden,
+    };
+  });
+  check(
+    'naming a new board from its card creates the collection and its date',
+    freshNamed.name === 'Solo board' &&
+      freshNamed.createdAt > 0 &&
+      freshNamed.title === 'Solo board' &&
+      !freshNamed.createdHidden &&
+      /^Made /i.test(freshNamed.created),
+    JSON.stringify(freshNamed),
+  );
+
   /* 4 - tap the plan, compose, create a link */
   const box = await page.evaluate(() => {
     const r = document.getElementById('stage').getBoundingClientRect();

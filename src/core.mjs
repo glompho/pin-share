@@ -38,6 +38,8 @@ export const els = {
   cardMenuBtn: $('cardMenuBtn'),
   boardNote: $('boardNote'),
   boardName: $('boardName'),
+  boardNameInput: $('boardNameInput'),
+  boardCreated: $('boardCreated'),
   boardAdd: $('boardAdd'),
   dropBtn: $('dropBtn'),
   addBtn: $('addBtn'),

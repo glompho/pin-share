@@ -244,6 +244,80 @@ export async function run(h) {
   check('the new collection clears the link', col_created.hash === '', col_created.hash);
   check('choosing a collection closes the sheet', !col_created.open);
 
+  const boardNoteMade = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const current = store.items.find((entry) => entry.id === store.current);
+    return {
+      noteShown: !document.getElementById('boardNote').hidden,
+      name: document.getElementById('boardName').textContent,
+      tag: document.getElementById('boardName').tagName,
+      aria: document.getElementById('boardName').getAttribute('aria-label'),
+      created: document.getElementById('boardCreated').textContent,
+      createdHidden: document.getElementById('boardCreated').hidden,
+      expected: `Made ${new Date(current.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`,
+      createdAt: current.createdAt,
+    };
+  });
+  check(
+    'the current collection card shows when the collection was made',
+    boardNoteMade.noteShown &&
+      boardNoteMade.name === 'Project board' &&
+      boardNoteMade.tag === 'BUTTON' &&
+      boardNoteMade.aria === 'Rename collection: Project board' &&
+      !boardNoteMade.createdHidden &&
+      boardNoteMade.created === boardNoteMade.expected,
+    JSON.stringify(boardNoteMade),
+  );
+  await page.click('#boardName');
+  await idle();
+  const boardRenameOpen = await page.evaluate(() => {
+    const input = document.getElementById('boardNameInput');
+    return {
+      shown: !input.hidden,
+      titleHidden: document.getElementById('boardName').hidden,
+      focused: document.activeElement === input,
+      selected: input.selectionStart === 0 && input.selectionEnd === input.value.length,
+      value: input.value,
+    };
+  });
+  check(
+    'clicking the collection title edits it in place',
+    boardRenameOpen.shown &&
+      boardRenameOpen.titleHidden &&
+      boardRenameOpen.focused &&
+      boardRenameOpen.selected &&
+      boardRenameOpen.value === 'Project board',
+    JSON.stringify(boardRenameOpen),
+  );
+  await page.click('#boardNameInput', { count: 3 });
+  await page.type('#boardNameInput', 'Sunday project');
+  await page.keyboard.press('Enter');
+  await idle();
+  const boardRenamed = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const current = store.items.find((entry) => entry.id === store.current);
+    return {
+      storeName: current.name,
+      createdAt: current.createdAt,
+      title: document.getElementById('boardName').textContent,
+      titleHidden: document.getElementById('boardName').hidden,
+      inputHidden: document.getElementById('boardNameInput').hidden,
+      created: document.getElementById('boardCreated').textContent,
+      focus: document.activeElement.id,
+    };
+  });
+  check(
+    'renaming from the collection card keeps the date and stores the new name',
+    boardRenamed.storeName === 'Sunday project' &&
+      boardRenamed.createdAt === boardNoteMade.createdAt &&
+      boardRenamed.title === 'Sunday project' &&
+      !boardRenamed.titleHidden &&
+      boardRenamed.inputHidden &&
+      boardRenamed.created === boardNoteMade.expected &&
+      boardRenamed.focus === 'boardName',
+    JSON.stringify(boardRenamed),
+  );
+
   await page.click('#savedBtn');
   await page.waitForSelector('#collections[open]');
   await idle();

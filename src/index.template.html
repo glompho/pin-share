@@ -106,7 +106,9 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
   <aside class="board-note" id="boardNote" aria-label="Current collection" hidden>
     <div class="board-note__title">
       <span class="board-note__eyebrow">Current collection</span>
-      <span class="board-note__name" id="boardName">New collection</span>
+      <button type="button" class="board-note__name" id="boardName" title="Rename collection">New collection</button>
+      <input class="board-note__rename" id="boardNameInput" type="text" maxlength="40" aria-label="Collection name" autocomplete="off" hidden>
+      <span class="board-note__meta" id="boardCreated" hidden></span>
     </div>
     <button class="btn btn--primary board-note__add" id="dropBtn" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>

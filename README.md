@@ -43,8 +43,9 @@ it offline after the first visit.
   controls are square-cornered stamped notes, labels are technical mono, and safety orange
   marks the action to take. Circuit colours are reserved for the pins.
 - **One margin note does the close work.** On a desktop the note at bottom-left changes with
-  the job: with nothing selected it names the current collection and offers **Drop a pin** or
-  **Add pin**; with a pin selected it shows that pin and its list; while picking it carries
+  the job: with nothing selected it names the current collection, shows the date it was
+  made, and offers **Drop a pin** or **Add pin**; click the collection name to rename it in
+  place. With a pin selected it shows that pin and its list; while picking it carries
   **Snap** and **Cancel**; while adding, it is the composer. Only one is shown at a
   time, and the plan stays visible behind the composer on a wash of paper.
 - **Delete** asks once, then deletes it. **Move** changes only where the pin sits, and

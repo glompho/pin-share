@@ -608,7 +608,8 @@ dialog::backdrop {
     width: auto;
     max-width: none;
   }
-  .board-note__name {
+  .board-note__name,
+  .board-note__rename {
     font-size: 20px;
   }
   .board-note__add {

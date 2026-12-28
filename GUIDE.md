@@ -146,6 +146,9 @@ The pin counter/pin position button toggles the problems list in place of the
 pin details; on phones the card has just whole or tucked-away states (no
 intermediate peek state). The empty board shows one prompt only: the board note
 in the bottom-left (the old centered `.plan-hint` was removed intentionally).
+Its title is a button that renames the current collection in place (naming a
+fresh board creates its collection), and it shows the collection's creation
+date from the store.
 
 ### Collections and storage
 

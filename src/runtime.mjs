@@ -1,7 +1,7 @@
 import { colourFor } from './board.mjs';
 import { cap, clamp, els, lookFor, mobileQuery, nearestArea, reduceMotion, state, writeHash } from './core.mjs';
 import { toast } from './feedback.mjs';
-import { boardTitle, saveCurrentCollection } from './persistence.mjs';
+import { boardTitle, currentCollection, formatCreatedDate, saveCurrentCollection } from './persistence.mjs';
 import { MAP } from './plan-data.mjs';
 
 /**
@@ -329,7 +329,7 @@ export function render() {
   els.cardShow.setAttribute('aria-label', showLabel);
   els.cardShow.title = showLabel;
   els.cardShow.setAttribute('aria-controls', showCollection ? 'boardNote' : 'card');
-  els.boardName.textContent = boardTitle();
+  renderBoardNote();
   /* The chevron puts the whole card away; the icon brings it back whole. */
   els.cardHide.setAttribute('aria-label', 'Hide pin details');
   els.cardHide.title = 'Hide pin details';
@@ -381,6 +381,15 @@ export function replayClass(el, name) {
   el.classList.remove(name);
   void el.offsetWidth;
   el.classList.add(name);
+}
+
+export function renderBoardNote() {
+  const title = boardTitle();
+  els.boardName.textContent = title;
+  els.boardName.setAttribute('aria-label', `Rename collection: ${title}`);
+  const current = currentCollection();
+  els.boardCreated.textContent = current ? `Made ${formatCreatedDate(current.createdAt)}` : '';
+  els.boardCreated.hidden = !current;
 }
 
 export function renderCard() {

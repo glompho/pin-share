@@ -14,8 +14,8 @@ import { describeImport, exportPayload, parseImportFile } from './files.mjs';
 import { clearHistory } from './history.mjs';
 import {
   addCollection,
-  boardTitle,
   currentCollection,
+  formatCreatedDate,
   sameBoard,
   saveCurrentCollection,
   writeStore,
@@ -28,6 +28,7 @@ import {
   focusBoard,
   relayout,
   render,
+  renderBoardNote,
   setLabels,
   setPinMode,
 } from './runtime.mjs';
@@ -143,7 +144,10 @@ export function syncFromOtherTab() {
     return;
   }
   state.detached = null;
-  if (sameBoard(entry.pins, state.pins)) return;
+  if (sameBoard(entry.pins, state.pins)) {
+    renderBoardNote();
+    return;
+  }
 
   /* A composer or picking mode is working against the old pins. Let it
      finish (or be cancelled), then refresh; do not yank the board away. */
@@ -270,12 +274,6 @@ export function undoDeleteCollection() {
 /** @param {Collection} entry @returns {string} */
 export const pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'}`;
 
-/** @param {number} ts @returns {string} */
-export const createdDate = (ts) => {
-  if (!ts) return '';
-  return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-};
-
 /** @param {Collection} entry @returns {HTMLButtonElement} */
 export function rowShareButton(entry) {
   const share = document.createElement('button');
@@ -401,7 +399,7 @@ export function renderCollections() {
     name.textContent = entry.name;
     const meta = document.createElement('span');
     meta.className = 'collec__meta';
-    meta.textContent = `${pinCount(entry)} · ${createdDate(entry.createdAt)}`;
+    meta.textContent = `${pinCount(entry)} · ${formatCreatedDate(entry.createdAt)}`;
     open.append(name, meta);
     open.addEventListener('click', () => switchCollection(entry));
 
@@ -446,7 +444,7 @@ export function renderCollections() {
   fitCollectionRows();
   els.collectionsEmpty.hidden = store.items.length > 0;
   els.duplicateBtn.disabled = !collectionById(store, state.collectionId);
-  els.boardName.textContent = boardTitle();
+  renderBoardNote();
 }
 
 /**

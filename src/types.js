@@ -109,7 +109,9 @@
  * @property {HTMLDivElement} cardMenu
  * @property {HTMLButtonElement} cardMenuBtn
  * @property {HTMLElement} boardNote
- * @property {HTMLSpanElement} boardName
+ * @property {HTMLButtonElement} boardName
+ * @property {HTMLInputElement} boardNameInput
+ * @property {HTMLSpanElement} boardCreated
  * @property {HTMLButtonElement} boardAdd
  * @property {HTMLButtonElement} dropBtn
  * @property {HTMLButtonElement} addBtn

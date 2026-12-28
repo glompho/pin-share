@@ -4,8 +4,10 @@ import { setSaveProblem } from './feedback.mjs';
 import {
   addCollectionToStore,
   collectionById,
+  MAX_NAME,
   NEW_NAME,
   readCollections,
+  renameInStore,
   savePinsInStore,
   writeCollections,
 } from './store.mjs';
@@ -23,6 +25,42 @@ export function boardTitle() {
   const entry = currentCollection();
   if (entry) return entry.name;
   return state.pins.length ? 'Unsaved collection' : 'New collection';
+}
+
+/** @param {number} ts @returns {string} */
+export const formatCreatedDate = (ts) => {
+  if (!ts) return '';
+  return new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+};
+
+/* Rename the collection on the board. An empty board with no collection yet
+   gets one created under the typed name, so editing its title in place is the
+   same as naming it in the Saved sheet. */
+/** @param {unknown} value @returns {{ ok: boolean, reason?: string, entry: Collection|null }} */
+export function renameCurrentCollection(value) {
+  const name = String(value || '')
+    .trim()
+    .slice(0, MAX_NAME);
+  if (!name) return { ok: false, reason: 'empty', entry: null };
+  const entry = currentCollection();
+  if (!entry) {
+    if (state.collectionId === null && name === boardTitle()) return { ok: true, entry: null };
+    const added = addCollection(name, state.pins, { makeCurrent: true });
+    if (!added.ok || !added.entry) {
+      const reason = added.reason || 'write';
+      if (reason === 'full') setSaveProblem('full');
+      return { ok: false, reason, entry: null };
+    }
+    state.pendingCollectionName = '';
+    state.detached = null;
+    setSaveProblem('');
+    return { ok: true, entry: added.entry };
+  }
+  if (entry.name === name) return { ok: true, entry };
+  const renamed = renameInStore(readCollections(), entry.id, name);
+  if (!renamed.entry) return { ok: false, reason: 'missing', entry: null };
+  if (!writeStore(renamed.store)) return { ok: false, reason: 'write', entry: null };
+  return { ok: true, entry: renamed.entry };
 }
 
 /* ---------------------------------------------------------- collections --- */

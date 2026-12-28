@@ -281,8 +281,9 @@
 
 .board-note__title {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -296,12 +297,48 @@
 }
 
 .board-note__name {
+  max-width: 100%;
   overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
   font-family: var(--font-hand);
   font-size: 23px;
   line-height: 1;
+  text-align: left;
+  text-decoration: underline dotted transparent;
+  text-underline-offset: 4px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.board-note__name:hover,
+.board-note__name:focus-visible {
+  text-decoration-color: var(--line-strong);
+}
+
+.board-note__rename {
+  width: 100%;
+  max-width: 100%;
+  padding: 1px 4px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-hand);
+  font-size: 23px;
+  line-height: 1;
+}
+.board-note__rename:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.board-note__meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 500;
+  color: var(--faint);
 }
 
 .board-note__add {
