@@ -27,6 +27,7 @@ import {
 import {
   closeColourPicker,
   closeComposer,
+  discardComposerDraft,
   moveSelectedPin,
   openComposer,
   openedAt,
@@ -37,6 +38,7 @@ import {
   stopPicking,
   submitPin,
   syncColours,
+  syncComposerDraft,
   toggleColourPicker,
   updateNumberField,
 } from './composer.mjs';
@@ -495,9 +497,12 @@ export function bind() {
   els.colourChip.addEventListener('click', toggleColourPicker);
   els.caption.addEventListener('focus', () => closeColourPicker());
   els.composer.addEventListener('cancel', (event) => {
-    if (els.colourPicker.hidden) return;
     event.preventDefault();
-    closeColourPicker({ focus: els.colourChip });
+    if (!els.colourPicker.hidden) {
+      closeColourPicker({ focus: els.colourChip });
+      return;
+    }
+    closeComposer();
   });
   els.caption.addEventListener('input', () => {
     if (!state.draft) return;
@@ -515,17 +520,19 @@ export function bind() {
       updateNumberField();
       renderMarkers();
     }
+    syncComposerDraft();
   });
   els.number.addEventListener('input', () => setNumber(els.number.value));
   for (const button of document.querySelectorAll('#composer [data-close]')) {
-    button.addEventListener('click', () => els.composer.close());
+    button.addEventListener('click', closeComposer);
   }
+  els.discardDraftBtn.addEventListener('click', discardComposerDraft);
   els.composer.addEventListener('close', resetComposer);
   els.composer.addEventListener('click', (event) => {
     if (event.target !== els.composer) return;
     // A tap that opened the sheet can still deliver its click to the backdrop.
     if (performance.now() - openedAt < 450) return;
-    els.composer.close();
+    closeComposer();
   });
 
   document.addEventListener('keydown', (event) => {
@@ -651,7 +658,7 @@ export function bind() {
     if (restoring) return;
     clearRemotePending();
     // A new link supersedes whatever was half-written in the composer.
-    if (els.composer.open) els.composer.close();
+    if (els.composer.open) closeComposer();
     if (els.collections.open) els.collections.close();
     state.cardView = 'details';
     state.circuitFilter = null;

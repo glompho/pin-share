@@ -28,11 +28,34 @@ import { toast } from './feedback.mjs';
 import { commit } from './history.mjs';
 import { renderMarkers } from './markers.mjs';
 import { centreOn, closeCardMenu, pickMessage, relayout, render, screenCentre } from './runtime.mjs';
+
 /**
  * The composer, picking mode and the pin actions that use them.
  *
  * @typedef {import('./types.js').Pin} Pin
+ * @typedef {{ caption: string, colour: string|null, number: string }} DraftBaseline
+ * @typedef {{
+ *   x: number,
+ *   y: number,
+ *   snapped: boolean,
+ *   caption: string,
+ *   colour: string|null,
+ *   colourBase: string|null,
+ *   colourPicked: boolean,
+ *   colourDetected: boolean,
+ *   number: string,
+ *   numberBase: string,
+ *   numberPicked: boolean,
+ *   numberDetected: boolean,
+ *   initial: DraftBaseline,
+ * }} SavedDraft
+ * @typedef {{ key: string, initial: DraftBaseline, snapped: boolean }} ActiveDraft
  */
+
+/** @type {Map<string, SavedDraft>} */
+const savedDrafts = new Map();
+/** @type {ActiveDraft | null} */
+let activeDraft = null;
 
 /* --------------------------------------------------------------- composer --- */
 
@@ -102,6 +125,7 @@ export function selectColour(id, { picked = true } = {}) {
     state.draft.colourDetected = false;
   }
   syncColours();
+  syncComposerDraft();
   if (picked) closeColourPicker({ focus: els.colourChip });
 }
 
@@ -118,6 +142,7 @@ export function setNumber(value, { picked = true } = {}) {
   }
   els.number.value = state.draft.number;
   updateNumberField();
+  syncComposerDraft();
   renderMarkers();
 }
 
@@ -156,6 +181,114 @@ export function syncColours() {
 }
 
 /**
+ * Draft key for the target being edited. New-pin drafts follow the page
+ * session; edit drafts stay with the collection, pin index and original pin
+ * fields so they only come back for the same pin.
+ *
+ * @param {Pin | null} source
+ * @returns {string}
+ */
+function draftKeyFor(source) {
+  if (!source) return 'new';
+  const signature = JSON.stringify([source.colour ?? null, source.number, source.caption]);
+  return `edit:${state.collectionId ?? 'unsaved'}:${state.editingIndex ?? 'x'}:${signature}`;
+}
+
+/**
+ * @param {DraftBaseline} [initial]
+ * @returns {boolean}
+ */
+function draftIsDirty(initial = activeDraft?.initial) {
+  if (!state.draft || !initial) return false;
+  return (
+    els.caption.value.trim() !== initial.caption.trim() ||
+    state.draft.colour !== initial.colour ||
+    state.draft.number !== initial.number
+  );
+}
+
+/**
+ * @param {ActiveDraft} context
+ * @returns {SavedDraft | null}
+ */
+function captureDraft(context) {
+  const draft = state.draft;
+  if (!draft) return null;
+  return {
+    x: draft.x,
+    y: draft.y,
+    snapped: context.snapped,
+    caption: els.caption.value,
+    colour: draft.colour,
+    colourBase: draft.colourBase,
+    colourPicked: draft.colourPicked,
+    colourDetected: draft.colourDetected,
+    number: draft.number,
+    numberBase: draft.numberBase,
+    numberPicked: draft.numberPicked,
+    numberDetected: draft.numberDetected,
+    initial: { ...context.initial },
+  };
+}
+
+/** Show or hide the explicit Discard draft action for the open composer. */
+export function syncComposerDraft() {
+  els.discardDraftBtn.hidden = !draftIsDirty();
+}
+
+/**
+ * Decide whether the closing composer leaves a session draft behind.
+ * Returns the draft key when one was kept, so the caller can toast it.
+ *
+ * @returns {string | null}
+ */
+function keepDraftBeforeClose() {
+  const context = activeDraft;
+  if (!context) return null;
+  const dirty = Boolean(state.draft && draftIsDirty());
+  const saved = dirty ? captureDraft(context) : null;
+  activeDraft = null;
+  if (saved) {
+    savedDrafts.set(context.key, saved);
+    return context.key;
+  }
+  savedDrafts.delete(context.key);
+  return null;
+}
+
+/**
+ * @param {string} key
+ * @returns {void}
+ */
+function showDraftKeptToast(key) {
+  toast('Draft kept - reopen to finish it', {
+    label: 'Discard',
+    run: () => discardStoredDraft(key),
+  });
+}
+
+/**
+ * @param {string} key
+ * @returns {void}
+ */
+function discardStoredDraft(key) {
+  savedDrafts.delete(key);
+  if (activeDraft?.key === key && els.composer.open) {
+    activeDraft = null;
+    closeComposer();
+  }
+}
+
+/** Explicitly discard the current unfinished pin and close the composer. */
+export function discardComposerDraft() {
+  if (!activeDraft) return;
+  const key = activeDraft.key;
+  activeDraft = null;
+  savedDrafts.delete(key);
+  closeComposer();
+}
+
+/**
  * @param {number} x
  * @param {number} y
  * @param {Pin | null} source
@@ -168,6 +301,7 @@ export function openComposer(x, y, source, snapped = false) {
   const inherit = !source && last && last.colour && last.number ? last : null;
   const colourBase = source ? source.colour : inherit ? inherit.colour : null;
   const numberBase = source ? source.number : inherit ? nextNumber(inherit.number) : '';
+  const freshCaption = source ? source.caption : '';
 
   state.draft = {
     x,
@@ -182,30 +316,56 @@ export function openComposer(x, y, source, snapped = false) {
     numberDetected: false,
   };
 
-  const area = cap(nearestArea(x, y));
-  els.composerEyebrow.textContent = source ? 'Your pin' : 'New pin';
-  els.composerTitle.textContent = source ? 'Edit pin' : 'Drop a pin';
-  /* Say when the spot was pulled onto a wall, so the move never looks like a
-     mis-aimed tap. */
-  els.composerWhere.textContent = snapped ? `on the wall at ${area}` : `near ${area}`;
-  els.composerWhere.classList.toggle('is-snapped', Boolean(snapped));
-  els.caption.value = source ? source.caption : '';
-  els.number.value = state.draft.number;
-  els.savePin.textContent = source ? 'Update Pin' : 'Add Pin';
-
   if (!state.draft.colourPicked) {
-    const found = detectColour(els.caption.value);
+    const found = detectColour(freshCaption);
     state.draft.colour = found || colourBase;
     state.draft.colourDetected = Boolean(found);
   }
   if (!state.draft.numberPicked) {
-    const found = detectNumber(els.caption.value);
+    const found = detectNumber(freshCaption);
     state.draft.number = found || numberBase;
     state.draft.numberDetected = Boolean(found);
-    els.number.value = state.draft.number;
   }
+
+  const baseline = { caption: freshCaption, colour: state.draft.colour, number: state.draft.number };
+  const key = draftKeyFor(source);
+  const saved = savedDrafts.get(key) || null;
+  let activeSnapped = snapped;
+  if (saved) {
+    activeSnapped = source ? snapped : saved.snapped;
+    state.draft = {
+      ...state.draft,
+      x: source ? x : saved.x,
+      y: source ? y : saved.y,
+      colour: saved.colour,
+      colourBase: saved.colourBase,
+      colourPicked: saved.colourPicked,
+      colourDetected: saved.colourDetected,
+      number: saved.number,
+      numberBase: saved.numberBase,
+      numberPicked: saved.numberPicked,
+      numberDetected: saved.numberDetected,
+    };
+  }
+
+  const area = cap(nearestArea(state.draft.x, state.draft.y));
+  els.composerEyebrow.textContent = `${source ? 'Your pin' : 'New pin'}${saved ? ' · draft restored' : ''}`;
+  els.composerTitle.textContent = source ? 'Edit pin' : 'Drop a pin';
+  /* Say when the spot was pulled onto a wall, so the move never looks like a
+     mis-aimed tap. */
+  els.composerWhere.textContent = activeSnapped ? `on the wall at ${area}` : `near ${area}`;
+  els.composerWhere.classList.toggle('is-snapped', Boolean(activeSnapped));
+  els.caption.value = saved ? saved.caption : freshCaption;
+  els.number.value = state.draft.number;
+  els.savePin.textContent = source ? 'Update Pin' : 'Add Pin';
+  activeDraft = {
+    key,
+    initial: saved?.initial ?? baseline,
+    snapped: activeSnapped,
+  };
   syncColours();
   updateNumberField();
+  syncComposerDraft();
   state.composing = true;
   render();
   openedAt = performance.now();
@@ -216,16 +376,22 @@ export function openComposer(x, y, source, snapped = false) {
 export let openedAt = 0;
 
 export function closeComposer() {
-  if (els.composer.open) els.composer.close();
+  if (!els.composer.open) return;
+  const kept = keepDraftBeforeClose();
+  els.composer.close();
+  if (kept) showDraftKeptToast(kept);
 }
 
 export function resetComposer() {
+  const kept = keepDraftBeforeClose();
   clearEditingState();
   state.composing = false;
   closeColourPicker();
   stopPicking();
+  syncComposerDraft();
   render();
   flushRemoteChange();
+  if (kept) showDraftKeptToast(kept);
 }
 
 /** @param {Event} event */
@@ -247,6 +413,9 @@ export function submitPin(event) {
   const previous = editingIndex !== null ? state.pins[editingIndex] : null;
   const editing = Boolean(previous);
   if (previous?.done) pin.done = true;
+  const draftKey = activeDraft?.key ?? null;
+  activeDraft = null;
+  if (draftKey) savedDrafts.delete(draftKey);
   clearEditingState();
   /* Saving does not reopen a card that was put away: the pin lands selected
      and the toast says so, which is the confirmation the card was giving. */
@@ -304,8 +473,15 @@ export function moveSelectedPin(spot) {
 export function startPicking({ moving = false, message = '' } = {}) {
   closeCardMenu();
   if (!moving && state.pins.length >= MAX_PINS) {
-    toast(`That’s ${MAX_PINS} pins — the limit for one link`);
+    toast(`That's ${MAX_PINS} pins - the limit for one link`);
     return;
+  }
+  if (!moving) {
+    const saved = savedDrafts.get('new');
+    if (saved) {
+      openComposer(saved.x, saved.y, null, saved.snapped);
+      return;
+    }
   }
   state.picking = true;
   state.moving = Boolean(moving && state.selected !== null);

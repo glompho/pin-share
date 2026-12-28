@@ -199,6 +199,7 @@
  * @property {HTMLLabelElement} numberChip
  * @property {HTMLTextAreaElement} caption
  * @property {HTMLInputElement} number
+ * @property {HTMLButtonElement} discardDraftBtn
  * @property {HTMLButtonElement} savePin
  * @property {HTMLDivElement} toast
  * @property {HTMLSpanElement} toastText

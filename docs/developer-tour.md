@@ -72,7 +72,10 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
   (tiny pins grow slightly for it). Ticks never appear in links or share
   output.
 - **Composer** — the dialog/sheet where a pin's note, circuit and number are
-  entered or edited.
+  entered or edited. Closing with changes keeps a page-session draft (restored
+  when reopened, with **Discard draft** or a toast **Discard** to throw away);
+  saving clears it and an empty composer closes silently. New-pin drafts follow
+  the page across collection switches; edit drafts return to the same pin.
 - **Picking** — placement mode: the plan dims, existing pins stop taking
   pointer events, and the next tap chooses a spot. `moving` is picking for the
   selected pin's position only.
@@ -117,10 +120,12 @@ bundles this graph with esbuild into the single-file `index.html`.
 1. **Tap** — `onPointerUp`/`handleTap` in `src/app.js` converts the pointer to
    normalised plan coordinates and applies `snappedPoint()` unless move mode is
    active. `openComposer(x, y, null, snapped)` runs for a new pin.
-2. **Composer** — `composer.mjs` builds `state.draft` (inheriting circuit and
+2. **Composer** - `composer.mjs` builds `state.draft` (inheriting circuit and
    next number when appropriate), parses the note with `detectColour` /
    `detectNumber`, and opens the dialog. Selecting chips or typing updates the
-   draft and preview marker.
+   draft and preview marker. Closing with changes saves a page-session draft
+   (new-pin drafts are global to the page; edit drafts are keyed to the pin);
+   reopening restores it, `Discard draft` clears it, and saving deletes it.
 3. **Save** — `submitPin()` calls `commit(label)` from `history.mjs` (snapshot
    for undo), pushes the cleaned pin into `state.pins`, selects it, and calls
    `saveBoardEdit()`.

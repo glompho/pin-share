@@ -122,6 +122,7 @@ export const els = {
   numberChip: $('numberChip'),
   caption: $('caption'),
   number: $('number'),
+  discardDraftBtn: $('discardDraftBtn'),
   savePin: $('savePin'),
   toast: $('toast'),
   toastText: $('toastText'),

@@ -824,4 +824,394 @@ export async function run(h) {
     draft: document.querySelectorAll('.pin--draft').length,
   }));
   check('keyboard → Escape closes and clears the draft', !kbClosed.open && kbClosed.draft === 0);
+
+  /* 5d - a half-written pin is kept as a page-session draft, restored on
+     reopen, and only cleared by saving, explicit discard or reload. */
+  const freshDraftBoard = async () => {
+    await resetBoard();
+    await page.goto(url, { waitUntil: 'load' });
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForSelector('#dropBtn');
+    await idle();
+  };
+  const planPoint = (fx, fy) =>
+    page.evaluate(
+      (rx, ry) => {
+        const r = document.getElementById('stage').getBoundingClientRect();
+        return { x: r.x + r.width * rx, y: r.y + r.height * ry };
+      },
+      fx,
+      fy,
+    );
+
+  await freshDraftBoard();
+  const draftStart = await planPoint(0.42, 0.5);
+  await page.mouse.click(draftStart.x, draftStart.y);
+  await page.waitForSelector('#composer[open]');
+  const emptyComposer = await page.evaluate(() => ({
+    discardHidden: document.getElementById('discardDraftBtn').hidden,
+    closeLabel: document.querySelector('#composer .sheet__foot [data-close]').textContent.trim(),
+  }));
+  check(
+    'a fresh empty composer offers Close and no Discard draft',
+    emptyComposer.discardHidden && emptyComposer.closeLabel === 'Close',
+    JSON.stringify(emptyComposer),
+  );
+
+  await page.type('#caption', 'Blue 24 project line');
+  await idle();
+  const typedDraft = await page.evaluate(() => ({
+    caption: document.getElementById('caption').value,
+    colour: document.querySelector('.colour.is-selected')?.dataset.colour,
+    number: document.getElementById('number').value,
+    where: document.getElementById('composerWhere').textContent,
+    discardHidden: document.getElementById('discardDraftBtn').hidden,
+  }));
+  check(
+    'typing reveals Discard draft and fills the detected circuit and number',
+    typedDraft.caption === 'Blue 24 project line' &&
+      typedDraft.colour === 'blue' &&
+      typedDraft.number === '24' &&
+      !typedDraft.discardHidden,
+    JSON.stringify(typedDraft),
+  );
+
+  await page.keyboard.press('Escape');
+  await idle();
+  const keptDraft = await page.evaluate(() => ({
+    open: document.getElementById('composer').open,
+    preview: document.querySelectorAll('.pin--draft').length,
+    pins: document.querySelectorAll('.pin').length,
+    stored: localStorage.getItem('pinboard.collections.v1'),
+    toast: document.getElementById('toastText').textContent,
+    action: document.getElementById('toastAction').hidden ? '' : document.getElementById('toastAction').textContent,
+    actionShown: document.getElementById('toast').classList.contains('is-on'),
+  }));
+  check(
+    'closing with text keeps a session draft and offers Discard in the toast',
+    !keptDraft.open &&
+      keptDraft.preview === 0 &&
+      keptDraft.pins === 0 &&
+      keptDraft.stored === null &&
+      /^Draft kept/i.test(keptDraft.toast) &&
+      keptDraft.action === 'Discard' &&
+      keptDraft.actionShown,
+    JSON.stringify(keptDraft),
+  );
+
+  await page.click('#dropBtn');
+  await idle();
+  const restoredNew = await page.evaluate(() => ({
+    open: document.getElementById('composer').open,
+    caption: document.getElementById('caption').value,
+    colour: document.querySelector('.colour.is-selected')?.dataset.colour,
+    number: document.getElementById('number').value,
+    where: document.getElementById('composerWhere').textContent,
+    eyebrow: document.getElementById('composerEyebrow').textContent,
+    discardHidden: document.getElementById('discardDraftBtn').hidden,
+    preview: document.querySelectorAll('.pin--draft').length,
+    pickbarHidden: document.getElementById('pickbar').hidden,
+  }));
+  check(
+    'reopening the composer restores the new-pin draft without picking again',
+    restoredNew.open &&
+      restoredNew.caption === typedDraft.caption &&
+      restoredNew.colour === 'blue' &&
+      restoredNew.number === '24' &&
+      restoredNew.where === typedDraft.where &&
+      restoredNew.eyebrow === 'New pin · draft restored' &&
+      !restoredNew.discardHidden &&
+      restoredNew.preview === 1 &&
+      restoredNew.pickbarHidden,
+    JSON.stringify(restoredNew),
+  );
+
+  await page.click('#composer .iconbtn[data-close]');
+  await idle();
+  const otherSpot = await planPoint(0.58, 0.62);
+  await page.mouse.click(otherSpot.x, otherSpot.y);
+  await page.waitForSelector('#composer[open]');
+  await idle();
+  const restoredFromTap = await page.evaluate(() => ({
+    open: document.getElementById('composer').open,
+    caption: document.getElementById('caption').value,
+    where: document.getElementById('composerWhere').textContent,
+  }));
+  check(
+    'closing by X keeps the draft and tapping a new spot reopens the saved spot',
+    restoredFromTap.open &&
+      restoredFromTap.caption === typedDraft.caption &&
+      restoredFromTap.where === typedDraft.where,
+    JSON.stringify(restoredFromTap),
+  );
+
+  await page.click('#savePin');
+  await idle();
+  const savedDraftPin = await page.evaluate(() => ({
+    pinCount: document.querySelectorAll('.pin').length,
+    caption: document.getElementById('spotCaption').textContent,
+    title: document.getElementById('spotTitle').textContent,
+    open: document.getElementById('composer').open,
+    toast: document.getElementById('toastText').textContent,
+  }));
+  check(
+    'saving the restored draft clears it and adds the pin',
+    savedDraftPin.pinCount === 1 &&
+      savedDraftPin.caption === 'Blue 24 project line' &&
+      savedDraftPin.title === 'Blue 24' &&
+      !savedDraftPin.open &&
+      /pinned/i.test(savedDraftPin.toast),
+    JSON.stringify(savedDraftPin),
+  );
+  await page.click('#addBtn');
+  await idle();
+  const afterSaveOpen = await page.evaluate(() => ({
+    composer: document.getElementById('composer').open,
+    pickbar: !document.getElementById('pickbar').hidden,
+  }));
+  check(
+    'a saved draft does not come back on the next Add pin',
+    !afterSaveOpen.composer && afterSaveOpen.pickbar,
+    JSON.stringify(afterSaveOpen),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
+
+  /* Toast Discard, backdrop close and the footer Discard draft button. */
+  await freshDraftBoard();
+  const discardStart = await planPoint(0.45, 0.48);
+  await page.mouse.click(discardStart.x, discardStart.y);
+  await page.waitForSelector('#composer[open]');
+  await page.type('#caption', 'Throwaway draft');
+  await page.keyboard.press('Escape');
+  await idle();
+  await page.click('#toastAction');
+  await idle();
+  await page.click('#dropBtn');
+  await idle();
+  const toastDiscard = await page.evaluate(() => ({
+    composer: document.getElementById('composer').open,
+    pickbar: !document.getElementById('pickbar').hidden,
+  }));
+  check(
+    'Discard in the toast removes the kept draft',
+    !toastDiscard.composer && toastDiscard.pickbar,
+    JSON.stringify(toastDiscard),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
+
+  const backdropStart = await planPoint(0.5, 0.45);
+  await page.mouse.click(backdropStart.x, backdropStart.y);
+  await page.waitForSelector('#composer[open]');
+  await page.type('#caption', 'Backdrop draft');
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+  await page.mouse.click(1200, 100);
+  await idle();
+  const backdropKept = await page.evaluate(() => ({
+    open: document.getElementById('composer').open,
+    toast: document.getElementById('toastText').textContent,
+  }));
+  check(
+    'closing by tapping the backdrop keeps the draft too',
+    !backdropKept.open && /^Draft kept/i.test(backdropKept.toast),
+    JSON.stringify(backdropKept),
+  );
+  await page.click('#dropBtn');
+  await idle();
+  const backdropRestored = await page.evaluate(() => document.getElementById('caption').value);
+  check('the backdrop-closed draft restores on reopen', backdropRestored === 'Backdrop draft', backdropRestored);
+  await page.click('#discardDraftBtn');
+  await idle();
+  const afterDiscardBtn = await page.evaluate(() => ({
+    open: document.getElementById('composer').open,
+    discardHidden: document.getElementById('discardDraftBtn').hidden,
+  }));
+  await page.click('#dropBtn');
+  await idle();
+  const discardBtnCleared = await page.evaluate(() => ({
+    composer: document.getElementById('composer').open,
+    pickbar: !document.getElementById('pickbar').hidden,
+  }));
+  check(
+    'Discard draft closes the composer and clears the saved draft',
+    !afterDiscardBtn.open && afterDiscardBtn.discardHidden && !discardBtnCleared.composer && discardBtnCleared.pickbar,
+    JSON.stringify({ afterDiscardBtn, discardBtnCleared }),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
+
+  /* An empty composer closes silently. */
+  await freshDraftBoard();
+  await page.click('#dropBtn');
+  await idle();
+  const silentPick = await planPoint(0.5, 0.5);
+  await page.mouse.click(silentPick.x, silentPick.y);
+  await page.waitForSelector('#composer[open]');
+  await page.keyboard.press('Escape');
+  await idle();
+  const emptyClosed = await page.evaluate(() => ({
+    open: document.getElementById('composer').open,
+    toastOn: document.getElementById('toast').classList.contains('is-on'),
+  }));
+  check(
+    'closing an empty composer leaves no draft and no draft toast',
+    !emptyClosed.open && !emptyClosed.toastOn,
+    JSON.stringify(emptyClosed),
+  );
+
+  /* A draft lasts the page session only. */
+  await page.click('#dropBtn');
+  await idle();
+  await page.mouse.click(silentPick.x, silentPick.y);
+  await page.waitForSelector('#composer[open]');
+  await page.type('#caption', 'Reload draft');
+  await page.keyboard.press('Escape');
+  await idle();
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#dropBtn');
+  await page.mouse.click(silentPick.x, silentPick.y);
+  await page.waitForSelector('#composer[open]');
+  const afterReload = await page.evaluate(() => ({
+    caption: document.getElementById('caption').value,
+    discardHidden: document.getElementById('discardDraftBtn').hidden,
+  }));
+  check(
+    'reloading starts without the session draft',
+    afterReload.caption === '' && afterReload.discardHidden,
+    JSON.stringify(afterReload),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
+
+  /* New-pin drafts follow the page across collection switches. */
+  await freshDraftBoard();
+  await page.goto(`${url}#u=3xx,3my,o,Start`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  await page.click('#addBtn');
+  await idle();
+  const switchSpot = await planPoint(0.52, 0.52);
+  await page.mouse.click(switchSpot.x, switchSpot.y);
+  await page.waitForSelector('#composer[open]');
+  await page.type('#caption', 'Across collections');
+  await page.keyboard.press('Escape');
+  await idle();
+  await page.click('#savedBtn');
+  await page.waitForSelector('#collections[open]');
+  await idle();
+  await page.click('#newCollectionBtn');
+  await idle();
+  await page.click('#newCollectionName', { count: 3 });
+  await page.type('#newCollectionName', 'Draft board');
+  await page.keyboard.press('Enter');
+  await idle();
+  await page.waitForSelector('#dropBtn');
+  await page.click('#dropBtn');
+  await idle();
+  const acrossCollections = await page.evaluate(() => ({
+    composer: document.getElementById('composer').open,
+    caption: document.getElementById('caption').value,
+    eyebrow: document.getElementById('composerEyebrow').textContent,
+    board: document.getElementById('boardName').textContent,
+  }));
+  check(
+    'a new-pin draft survives switching collections within the page session',
+    acrossCollections.composer &&
+      acrossCollections.caption === 'Across collections' &&
+      acrossCollections.eyebrow === 'New pin · draft restored' &&
+      acrossCollections.board === 'Draft board',
+    JSON.stringify(acrossCollections),
+  );
+  await page.click('#discardDraftBtn');
+  await idle();
+
+  /* Edit drafts stay with their pin, and saving clears them. */
+  await page.goto(`${url}#u=3xx,3my,o,First&g=2e4,4s8,7,Second`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  await cardAction(page, 'editBtn');
+  await page.waitForSelector('#composer[open]');
+  await idle();
+  await page.click('#caption');
+  await page.type('#caption', ' half');
+  await page.keyboard.press('Escape');
+  await idle();
+  const editKept = await page.evaluate(() => ({
+    open: document.getElementById('composer').open,
+    pinCaption: document.getElementById('spotCaption').textContent,
+    toast: document.getElementById('toastText').textContent,
+  }));
+  check(
+    'closing an edited pin keeps its draft without changing the pin yet',
+    !editKept.open && editKept.pinCaption === 'First' && /^Draft kept/i.test(editKept.toast),
+    JSON.stringify(editKept),
+  );
+
+  await page.click('#nextPin');
+  await idle();
+  await cardAction(page, 'editBtn');
+  await page.waitForSelector('#composer[open]');
+  await idle();
+  const otherPinEdit = await page.evaluate(() => ({
+    caption: document.getElementById('caption').value,
+    discardHidden: document.getElementById('discardDraftBtn').hidden,
+    eyebrow: document.getElementById('composerEyebrow').textContent,
+  }));
+  check(
+    'editing another pin starts fresh instead of restoring the wrong draft',
+    otherPinEdit.caption === 'Second' && otherPinEdit.discardHidden && otherPinEdit.eyebrow === 'Your pin',
+    JSON.stringify(otherPinEdit),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
+
+  await page.click('#prevPin');
+  await idle();
+  await cardAction(page, 'editBtn');
+  await page.waitForSelector('#composer[open]');
+  await idle();
+  const editRestored = await page.evaluate(() => ({
+    caption: document.getElementById('caption').value,
+    discardHidden: document.getElementById('discardDraftBtn').hidden,
+    eyebrow: document.getElementById('composerEyebrow').textContent,
+    button: document.getElementById('savePin').textContent,
+  }));
+  check(
+    'reopening Edit on the same pin restores its draft',
+    editRestored.caption === 'First half' &&
+      !editRestored.discardHidden &&
+      editRestored.eyebrow === 'Your pin · draft restored' &&
+      editRestored.button === 'Update Pin',
+    JSON.stringify(editRestored),
+  );
+  await page.click('#savePin');
+  await idle();
+  const editSaved = await page.evaluate(() => ({
+    caption: document.getElementById('spotCaption').textContent,
+    pins: document.querySelectorAll('.pin').length,
+    toast: document.getElementById('toastText').textContent,
+  }));
+  check(
+    'saving the restored edit clears its draft',
+    editSaved.caption === 'First half' && editSaved.pins === 2 && !/^Draft kept/i.test(editSaved.toast),
+    JSON.stringify(editSaved),
+  );
+  await cardAction(page, 'editBtn');
+  await page.waitForSelector('#composer[open]');
+  await idle();
+  const editFreshAfterSave = await page.evaluate(() => ({
+    caption: document.getElementById('caption').value,
+    discardHidden: document.getElementById('discardDraftBtn').hidden,
+    eyebrow: document.getElementById('composerEyebrow').textContent,
+  }));
+  check(
+    'editing again after saving shows the saved pin, not a stale draft',
+    editFreshAfterSave.caption === 'First half' &&
+      editFreshAfterSave.discardHidden &&
+      editFreshAfterSave.eyebrow === 'Your pin',
+    JSON.stringify(editFreshAfterSave),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
 }

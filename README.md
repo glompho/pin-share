@@ -37,6 +37,12 @@ it offline after the first visit.
   in it fill their chips and mark them **note**; open **Circuit** to choose a different
   colour, or type in the inline **Number** field. A choice you make is never overwritten by
   the note.
+- **Half-written pins are kept as drafts.** Closing the composer with an unfinished pin -
+  by **Close**, the X, Escape or the backdrop - keeps its spot, note, circuit and number for
+  the current page session and confirms in a toast with **Discard**. Reopening the composer
+  restores it: new-pin drafts follow the page across collection switches, and edit drafts
+  return to the same pin. **Discard draft** throws it away, saving clears it, and an empty
+  composer closes silently. Reloading starts fresh.
 - **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
   followed by Murple 25 — while a colour or number typed in the note still wins.
 - **The page is a drafting sheet.** The plan sits on a plain white sheet in graphite ink;

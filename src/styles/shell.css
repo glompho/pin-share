@@ -513,6 +513,12 @@ dialog::backdrop {
   border-top: 1px solid var(--line);
 }
 
+.composer__discard {
+  margin-right: auto;
+  padding-inline: 9px;
+  font-size: var(--text-meta);
+}
+
 /* ----------------------------------------------------------------- toast --- */
 .toast {
   position: fixed;

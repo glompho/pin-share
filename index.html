@@ -2620,6 +2620,12 @@ dialog::backdrop {
   border-top: 1px solid var(--line);
 }
 
+.composer__discard {
+  margin-right: auto;
+  padding-inline: 9px;
+  font-size: var(--text-meta);
+}
+
 /* ----------------------------------------------------------------- toast --- */
 .toast {
   position: fixed;
@@ -3343,7 +3349,8 @@ dialog::backdrop {
     </p>
 
     <div class="sheet__foot">
-      <button class="btn btn--quiet" type="button" data-close>Cancel</button>
+      <button class="btn btn--quiet composer__discard" type="button" id="discardDraftBtn" hidden>Discard draft</button>
+      <button class="btn btn--quiet" type="button" data-close>Close</button>
       <button class="btn btn--primary" type="submit" id="savePin">Add Pin</button>
     </div>
   </form>
@@ -4070,6 +4077,7 @@ dialog::backdrop {
     numberChip: $("numberChip"),
     caption: $("caption"),
     number: $("number"),
+    discardDraftBtn: $("discardDraftBtn"),
     savePin: $("savePin"),
     toast: $("toast"),
     toastText: $("toastText"),
@@ -8875,6 +8883,8 @@ ${qrMarkup}
   }
 
   // src/composer.mjs
+  var savedDrafts = /* @__PURE__ */ new Map();
+  var activeDraft = null;
   function populateColours() {
     const frag = document.createDocumentFragment();
     const entries = [{ id: null, label: OFF_PISTE, colours: null }, ...COLOURS];
@@ -8924,6 +8934,7 @@ ${qrMarkup}
       state.draft.colourDetected = false;
     }
     syncColours();
+    syncComposerDraft();
     if (picked) closeColourPicker({ focus: els.colourChip });
   }
   function setNumber(value, { picked = true } = {}) {
@@ -8935,6 +8946,7 @@ ${qrMarkup}
     }
     els.number.value = state.draft.number;
     updateNumberField();
+    syncComposerDraft();
     renderMarkers();
   }
   function updateNumberField() {
@@ -8971,6 +8983,70 @@ ${qrMarkup}
     els.colourHint.textContent = guessed ? `Picked up ${look.label} from your note.` : "";
     renderMarkers();
   }
+  function draftKeyFor(source) {
+    if (!source) return "new";
+    const signature = JSON.stringify([source.colour ?? null, source.number, source.caption]);
+    return `edit:${state.collectionId ?? "unsaved"}:${state.editingIndex ?? "x"}:${signature}`;
+  }
+  function draftIsDirty(initial = activeDraft?.initial) {
+    if (!state.draft || !initial) return false;
+    return els.caption.value.trim() !== initial.caption.trim() || state.draft.colour !== initial.colour || state.draft.number !== initial.number;
+  }
+  function captureDraft(context) {
+    const draft = state.draft;
+    if (!draft) return null;
+    return {
+      x: draft.x,
+      y: draft.y,
+      snapped: context.snapped,
+      caption: els.caption.value,
+      colour: draft.colour,
+      colourBase: draft.colourBase,
+      colourPicked: draft.colourPicked,
+      colourDetected: draft.colourDetected,
+      number: draft.number,
+      numberBase: draft.numberBase,
+      numberPicked: draft.numberPicked,
+      numberDetected: draft.numberDetected,
+      initial: { ...context.initial }
+    };
+  }
+  function syncComposerDraft() {
+    els.discardDraftBtn.hidden = !draftIsDirty();
+  }
+  function keepDraftBeforeClose() {
+    const context = activeDraft;
+    if (!context) return null;
+    const dirty = Boolean(state.draft && draftIsDirty());
+    const saved = dirty ? captureDraft(context) : null;
+    activeDraft = null;
+    if (saved) {
+      savedDrafts.set(context.key, saved);
+      return context.key;
+    }
+    savedDrafts.delete(context.key);
+    return null;
+  }
+  function showDraftKeptToast(key) {
+    toast("Draft kept - reopen to finish it", {
+      label: "Discard",
+      run: () => discardStoredDraft(key)
+    });
+  }
+  function discardStoredDraft(key) {
+    savedDrafts.delete(key);
+    if (activeDraft?.key === key && els.composer.open) {
+      activeDraft = null;
+      closeComposer();
+    }
+  }
+  function discardComposerDraft() {
+    if (!activeDraft) return;
+    const key = activeDraft.key;
+    activeDraft = null;
+    savedDrafts.delete(key);
+    closeComposer();
+  }
   function openComposer(x, y, source, snapped = false) {
     closeCardMenu();
     closeColourPicker();
@@ -8978,6 +9054,7 @@ ${qrMarkup}
     const inherit = !source && last && last.colour && last.number ? last : null;
     const colourBase = source ? source.colour : inherit ? inherit.colour : null;
     const numberBase = source ? source.number : inherit ? nextNumber(inherit.number) : "";
+    const freshCaption = source ? source.caption : "";
     state.draft = {
       x,
       y,
@@ -8990,27 +9067,52 @@ ${qrMarkup}
       numberPicked: Boolean(source?.number),
       numberDetected: false
     };
-    const area = cap(nearestArea(x, y));
-    els.composerEyebrow.textContent = source ? "Your pin" : "New pin";
-    els.composerTitle.textContent = source ? "Edit pin" : "Drop a pin";
-    els.composerWhere.textContent = snapped ? `on the wall at ${area}` : `near ${area}`;
-    els.composerWhere.classList.toggle("is-snapped", Boolean(snapped));
-    els.caption.value = source ? source.caption : "";
-    els.number.value = state.draft.number;
-    els.savePin.textContent = source ? "Update Pin" : "Add Pin";
     if (!state.draft.colourPicked) {
-      const found = detectColour(els.caption.value);
+      const found = detectColour(freshCaption);
       state.draft.colour = found || colourBase;
       state.draft.colourDetected = Boolean(found);
     }
     if (!state.draft.numberPicked) {
-      const found = detectNumber(els.caption.value);
+      const found = detectNumber(freshCaption);
       state.draft.number = found || numberBase;
       state.draft.numberDetected = Boolean(found);
-      els.number.value = state.draft.number;
     }
+    const baseline = { caption: freshCaption, colour: state.draft.colour, number: state.draft.number };
+    const key = draftKeyFor(source);
+    const saved = savedDrafts.get(key) || null;
+    let activeSnapped = snapped;
+    if (saved) {
+      activeSnapped = source ? snapped : saved.snapped;
+      state.draft = {
+        ...state.draft,
+        x: source ? x : saved.x,
+        y: source ? y : saved.y,
+        colour: saved.colour,
+        colourBase: saved.colourBase,
+        colourPicked: saved.colourPicked,
+        colourDetected: saved.colourDetected,
+        number: saved.number,
+        numberBase: saved.numberBase,
+        numberPicked: saved.numberPicked,
+        numberDetected: saved.numberDetected
+      };
+    }
+    const area = cap(nearestArea(state.draft.x, state.draft.y));
+    els.composerEyebrow.textContent = `${source ? "Your pin" : "New pin"}${saved ? " \xB7 draft restored" : ""}`;
+    els.composerTitle.textContent = source ? "Edit pin" : "Drop a pin";
+    els.composerWhere.textContent = activeSnapped ? `on the wall at ${area}` : `near ${area}`;
+    els.composerWhere.classList.toggle("is-snapped", Boolean(activeSnapped));
+    els.caption.value = saved ? saved.caption : freshCaption;
+    els.number.value = state.draft.number;
+    els.savePin.textContent = source ? "Update Pin" : "Add Pin";
+    activeDraft = {
+      key,
+      initial: saved?.initial ?? baseline,
+      snapped: activeSnapped
+    };
     syncColours();
     updateNumberField();
+    syncComposerDraft();
     state.composing = true;
     render();
     openedAt = performance.now();
@@ -9019,15 +9121,21 @@ ${qrMarkup}
   }
   var openedAt = 0;
   function closeComposer() {
-    if (els.composer.open) els.composer.close();
+    if (!els.composer.open) return;
+    const kept = keepDraftBeforeClose();
+    els.composer.close();
+    if (kept) showDraftKeptToast(kept);
   }
   function resetComposer() {
+    const kept = keepDraftBeforeClose();
     clearEditingState();
     state.composing = false;
     closeColourPicker();
     stopPicking();
+    syncComposerDraft();
     render();
     flushRemoteChange();
+    if (kept) showDraftKeptToast(kept);
   }
   function submitPin(event) {
     event.preventDefault();
@@ -9044,6 +9152,9 @@ ${qrMarkup}
     const previous = editingIndex !== null ? state.pins[editingIndex] : null;
     const editing = Boolean(previous);
     if (previous?.done) pin.done = true;
+    const draftKey = activeDraft?.key ?? null;
+    activeDraft = null;
+    if (draftKey) savedDrafts.delete(draftKey);
     clearEditingState();
     const { remote, separateCopy } = remoteCopyContext();
     const look = lookFor(colourFor(pin.colour));
@@ -9089,8 +9200,15 @@ ${qrMarkup}
   function startPicking({ moving = false, message = "" } = {}) {
     closeCardMenu();
     if (!moving && state.pins.length >= MAX_PINS) {
-      toast(`That\u2019s ${MAX_PINS} pins \u2014 the limit for one link`);
+      toast(`That's ${MAX_PINS} pins - the limit for one link`);
       return;
+    }
+    if (!moving) {
+      const saved = savedDrafts.get("new");
+      if (saved) {
+        openComposer(saved.x, saved.y, null, saved.snapped);
+        return;
+      }
     }
     state.picking = true;
     state.moving = Boolean(moving && state.selected !== null);
@@ -9447,9 +9565,12 @@ ${qrMarkup}
     els.colourChip.addEventListener("click", toggleColourPicker);
     els.caption.addEventListener("focus", () => closeColourPicker());
     els.composer.addEventListener("cancel", (event) => {
-      if (els.colourPicker.hidden) return;
       event.preventDefault();
-      closeColourPicker({ focus: els.colourChip });
+      if (!els.colourPicker.hidden) {
+        closeColourPicker({ focus: els.colourChip });
+        return;
+      }
+      closeComposer();
     });
     els.caption.addEventListener("input", () => {
       if (!state.draft) return;
@@ -9467,16 +9588,18 @@ ${qrMarkup}
         updateNumberField();
         renderMarkers();
       }
+      syncComposerDraft();
     });
     els.number.addEventListener("input", () => setNumber(els.number.value));
     for (const button of document.querySelectorAll("#composer [data-close]")) {
-      button.addEventListener("click", () => els.composer.close());
+      button.addEventListener("click", closeComposer);
     }
+    els.discardDraftBtn.addEventListener("click", discardComposerDraft);
     els.composer.addEventListener("close", resetComposer);
     els.composer.addEventListener("click", (event) => {
       if (event.target !== els.composer) return;
       if (performance.now() - openedAt < 450) return;
-      els.composer.close();
+      closeComposer();
     });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !els.cardMenu.hidden) {
@@ -9580,7 +9703,7 @@ ${qrMarkup}
     window.addEventListener("hashchange", () => {
       if (restoring) return;
       clearRemotePending();
-      if (els.composer.open) els.composer.close();
+      if (els.composer.open) closeComposer();
       if (els.collections.open) els.collections.close();
       state.cardView = "details";
       state.circuitFilter = null;

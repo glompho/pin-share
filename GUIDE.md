@@ -107,7 +107,9 @@ State lives in one `state` object in `src/core.mjs`:
   was put away.
 - `picking` / `moving` / `editingIndex` — picking state. `moving` means the
   tap should relocate the selected pin, not create/move a new one.
-- `composing` / `draft` — the composer dialog's state for a new or edited pin.
+- `composing` / `draft` - the composer dialog's state for a new or edited pin.
+  Finished-but-unsubmitted composer content is also kept in a page-session
+  `savedDrafts` map inside `composer.mjs`; nothing is written to localStorage.
 - `pinMode` — `'pin'` (full), `'dot'` or `'tiny'`.
 - `labels`, `snap`, `zoom`, `tx`, `ty` — view preferences and camera.
 - `circuitFilter` — active circuit chip key in the problems list, or `null` for All.
@@ -149,10 +151,28 @@ The card's `⋯` menu (`#cardMenu`) has **Delete**, **Move**, **Edit**:
 - **Delete** — `deleteArmed` gives the two-click `Delete?` confirmation, then
   `deleteSelected()` commits `delete of ...` and offers Undo in the toast.
 
+### Composer drafts
+
+`composer.mjs` keeps unfinished composer content in a module-level `savedDrafts`
+map for the page session (no storage key). Drafts are keyed `'new'` for an
+unfinished new pin (so it follows the page across collection switches) or
+`edit:<collectionId>:<pin index>:<source fields>` for an edit (so it returns
+only to the same pin). Closing via `closeComposer()` (Close, X, backdrop,
+Escape `cancel`, hash change) or a native dialog close saves a dirty draft and
+shows **Draft kept - reopen to finish it** with a **Discard** toast action;
+empty or unchanged composers leave no draft and no toast. **Discard draft**
+(`#discardDraftBtn`, revealed by `syncComposerDraft()` when the current content
+differs from the fresh baseline) and the toast action remove the draft without
+saving; `submitPin()` deletes the draft before clearing the active context.
+`startPicking()` resumes a saved `'new'` draft directly instead of entering
+picking mode, and `openComposer()` restores the saved caption, spots, circuit
+and number (with `· draft restored` in the eyebrow). Reloading clears all
+session drafts.
+
 While picking, existing pins get `pointer-events: none` so a tap lands on the
 plan even next to a pin. `startPicking`/`stopPicking` own the pickbar and aim
 preview. The menu is anchored **above** the card (`bottom: calc(100% + 6px)`),
-not below its header — below runs off the bottom of the viewport. Its caret is
+not below its header - below runs off the bottom of the viewport. Its caret is
 positioned for both desktop and coarse-pointer header spacing (see
 `@media (pointer: coarse)` in `src/styles/`).
 
