@@ -1,5 +1,5 @@
 /**
- * Documentation guards: local links and images in README.md and GUIDE.md must
+ * Documentation guards: local links and images in documentation files must
  * resolve, npm commands must name real package.json scripts, and backticked
  * repo paths must point at files or directories that exist.
  */
@@ -11,7 +11,15 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const docFiles = ['README.md', 'GUIDE.md'];
+const docFiles = [
+  'README.md',
+  'GUIDE.md',
+  'CONTRIBUTING.md',
+  ...readdirSync(join(root, 'docs'))
+    .filter((name) => name.endsWith('.md'))
+    .sort()
+    .map((name) => `docs/${name}`),
+];
 const ignoredDirs = new Set(['.git', '.backup', 'node_modules']);
 
 /**
@@ -192,7 +200,7 @@ function repoPathExists(token, rootEntries, basenameIndex) {
   return basenameIndex.has(token);
 }
 
-test('local markdown links in README.md and GUIDE.md resolve to existing paths', () => {
+test('local markdown links in documentation files resolve to existing paths', () => {
   /** @type {string[]} */
   const missing = [];
   let checked = 0;
@@ -209,7 +217,7 @@ test('local markdown links in README.md and GUIDE.md resolve to existing paths',
   assert.deepEqual(missing, [], `local markdown links point at missing paths:\n${missing.join('\n')}`);
 });
 
-test('local image references in README.md and GUIDE.md exist', () => {
+test('local image references in documentation files exist', () => {
   /** @type {string[]} */
   const missing = [];
   let readmeImages = 0;
@@ -288,7 +296,7 @@ const npmBuiltins = new Set([
   'x',
 ]);
 
-test('npm commands in README.md and GUIDE.md name existing package.json scripts', () => {
+test('npm commands in documentation files name existing package.json scripts', () => {
   /** @type {{ scripts?: Record<string, string> }} */
   const pkg = JSON.parse(readSource('package.json'));
   const scripts = new Set(Object.keys(pkg.scripts ?? {}));
@@ -327,7 +335,7 @@ test('npm commands in README.md and GUIDE.md name existing package.json scripts'
   assert.deepEqual(missing, [], `npm commands name missing package.json scripts:\n${missing.join('\n')}`);
 });
 
-test('backticked repo paths in README.md and GUIDE.md exist', () => {
+test('backticked repo paths in documentation files exist', () => {
   const rootEntries = new Set(readdirSync(root));
   /** @type {Map<string, string[]>} */
   const basenameIndex = new Map();

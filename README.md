@@ -7,6 +7,8 @@ or thirty-four, add problems and numbers, and send the URL.
 
 [![CI](https://github.com/glompho/pin-share/actions/workflows/ci.yml/badge.svg)](https://github.com/glompho/pin-share/actions/workflows/ci.yml)
 
+> **Editing the page?** Change files under `src/`, then run `npm run build`. `index.html` and the cache name in `sw.js` are generated — never edit them by hand.
+
 ![A plan full of pins](docs/board.png)
 
 ## Use it
@@ -157,6 +159,8 @@ Pins are semicolon-separated tuples of `x,y,colour,number,note`:
 The optional `&sel=N` (0-based) records which pin is selected. It is omitted when the first
 pin is selected, so older links still open on the first pin.
 
+The full reference for the link, localStorage and export JSON lives in [docs/data-formats.md](docs/data-formats.md).
+
 Everything after `#` stays in the browser — it is never sent to a server, so it works from
 `file://` too. Up to 40 pins; unknown colours and malformed tuples are ignored, coordinates
 are clamped, and text is always treated as text. Links in the old `#p=…` shape no longer
@@ -171,128 +175,21 @@ is still the complete page, just without that shell.
 
 ## Working on it
 
-New to the repo? [GUIDE.md](GUIDE.md) maps the code, runtime flows, storage
-rules and the UI/test pitfalls worth knowing before changing anything.
+New to the code? Start with the [developer tour](docs/developer-tour.md), then
+[CONTRIBUTING.md](CONTRIBUTING.md) for commands and tests, [GUIDE.md](GUIDE.md)
+for the code map and traps, and [docs/data-formats.md](docs/data-formats.md) for
+the link, storage and export shapes.
 
-```bash
-index.html               the built, self-contained page (generated — don't edit)
-package.json             npm scripts, Node engine, pinned dev dependencies
-package-lock.json        locked dependency tree (CI installs with npm ci)
-biome.json               formatter and linter settings
-tsconfig.json            strict type checking for the pure modules and their tests
-tsconfig.ui.json         DOM-aware type checking for the app modules
-src/types.js             shared JSDoc shapes: data, state and DOM element types
-src/index.template.html  source: the markup
-src/styles/              stylesheet partials: base, card, map, collections, shell (concatenated in order)
-src/core.mjs             shared state, DOM refs, plan helpers and aim preview
-src/feedback.mjs         toasts, clipboard copy and saved-state warning
-src/persistence.mjs      current collection lookup, naming and saving helpers
-src/runtime.mjs          view/camera, render, selection, settings, card/delete actions
-src/app.js               gesture handlers, event binding and boot (entry)
-src/markers.mjs          marker rendering, wall grid and bubble placement
-src/history.mjs          undo and redo snapshots
-src/collections-ui.mjs   Share & save, collections list, files and sharing
-src/composer.mjs         composer, picking mode and pin actions
-src/board.mjs            pure link and collection logic: codec, colours, note parsing
-src/store.mjs            pure collection store: cleaning, limits, migration, merges
-src/geometry.mjs         pure plan geometry: SVG transforms, snapping, bubble layout
-src/files.mjs            pure export payload, import parsing and import status text
-src/plan-data.mjs        plan size and area table placeholders filled by scripts/build.mjs
-src/svg-plan.mjs         reads area labels and map size from map.svg for the build
-src/map.svg              the hand-drawn plan
-src/icon.svg             source drawing for the home-screen icons
-sw.js                    cached app shell (cache name generated from shell contents by build)
-manifest.webmanifest     installable app details for the hosted page
-icons/                   rendered home-screen PNGs beside the page
-test/board.test.mjs      unit tests for src/board.mjs
-test/store.test.mjs      unit tests for src/store.mjs
-test/geometry.test.mjs   unit tests for src/geometry.mjs
-test/svg-plan.test.mjs   unit tests for src/svg-plan.mjs
-test/files.test.mjs      unit tests for src/files.mjs
-test/store-fuzz.test.mjs seeded property tests for store merging and migration
-test/contracts.test.mjs  cross-file guards for DOM ids, CSS tokens, storage keys and limits
-test/docs.test.mjs       verifies README/GUIDE links, scripts and repo paths
-test/build.test.mjs      unit tests for scripts/build.mjs guards and failure paths
-test/build-eol.test.mjs  the build guard across CRLF and LF checkouts, and the shell cache hash
-scripts/chrome.mjs       finds or launches Chrome for the browser checks
-scripts/render-icons.mjs renders icons/ from src/icon.svg
-scripts/checks/          browser harness, result reporter, suites.mjs registry + focused suites
-scripts/build.mjs         bundles the modules with esbuild; inlines the page; derives labels and shell cache
-scripts/check.mjs         runs the suites in scripts/checks/ (or names passed as arguments)
-scripts/check-parallel.mjs runs named suites in parallel isolated Chrome processes
-scripts/check-quick.mjs   browser smoke for the inner loop
-scripts/check-edge.mjs    edge cases
-scripts/check-offline.mjs localhost app-shell checks: manifest, offline launch, update
-scripts/check-commits.mjs the committing habits below, as a check
-docs/                    screenshots
-.github/workflows/ci.yml  CI: fast OS/Node matrix + full browser verify
-.gitattributes           keeps committed text LF whatever the platform
-.editorconfig            editor defaults matching the Biome style
-```
+`index.html` and the `CACHE` line in `sw.js` are generated by `npm run build`.
+Never edit them by hand; change files under `src/` and rebuild.
 
 ```bash
 npm ci
-npm run lint           # Biome formatting and lint check
-npm run format         # rewrite files with the Biome formatter
-npm run check:types    # tsc --noEmit over pure modules, UI modules and tests
-npm test               # Node test runner finds test/*.test.mjs
-npm run test:coverage  # same, with Node's coverage report and thresholds
-npm run build
-npm run check:quick    # browser smoke, for iterating
-npm run check          # full browser suites in parallel workers
-npm run check:edge     # edge cases
-npm run check:offline  # hosted-shell checks on localhost
-npm run check:build    # fails if index.html or the sw.js cache name is stale
-npm run icons          # re-render the home-screen PNGs from src/icon.svg
-npm run verify:quick   # unit + build guard + browser smoke
-npm run check:commit   # the committing habits below
-npm run docs           # regenerate docs/*.png (only when you want to)
-npm run verify         # unit + build guard + browser suites + hosted-shell suite
+npm test               # serverless Node unit tests
+npm run check:quick    # fast browser smoke from file://
+npm run build          # update index.html and the sw.js cache name
+npm run verify         # full local gate
 ```
-
-`npm run check:quick` and `npm run verify:quick` are the fast inner loop. They
-cover the shared link, note-first composer, Share & save and mobile chrome from
-`file://` without the full regression matrix; run `npm run verify` before
-pushing. The hosted shell is the one part that cannot run from `file://`, so it
-has its own localhost suite, `npm run check:offline`. That suite only checks the
-manifest, cache, offline launch and update; every app feature still runs from
-disk.
-
-The full suite is split into named modules under `scripts/checks/` (links,
-composer, markers, collections, files, sync, limits, mobile), registered once in
-`scripts/checks/suites.mjs`. They share one browser through
-`scripts/checks/harness.mjs`. Each suite resets its own storage, preferences,
-viewport and page via `h.begin()`, so any suite can run alone with
-`node scripts/check.mjs links` (or several names at once) as well as in the full run.
-Add a check to the suite it belongs to; the harness owns page setup, waits,
-screenshots and the shared actions, so a suite holds only its checks. Unit tests
-for the link codec include seeded random round-trips, so encoding edge cases are
-caught without starting a browser.
-
-The browser checks reuse a Chrome already listening on
-`http://127.0.0.1:9222` (override with `PIN_SHARE_CDP`); if none is running they
-launch Chrome themselves, or use `CHROME_PATH`. The offline suite starts its own
-throwaway localhost server so service workers can run and looks for the browser
-the same way. They run with `prefers-reduced-motion: reduce` and wait for states
-rather than animation delays, so fixed waits are not on the critical path.
-Screenshots are opt-in, so a normal test run never dirties `docs/`.
-
-The checks need Node 22.12+ and Chrome/Chromium. CI runs a fast matrix (Node 22
-and 24 on Ubuntu and Windows: lint, types, unit tests with the coverage gate,
-build guard and commit hygiene) alongside the full `npm run verify` browser
-suite on Ubuntu with Node 22, on every push and pull request.
-
-`src/app.js` imports the feature modules (`markers`, `history`,
-`collections-ui`, `composer`) and the pure modules (`board`, `store`,
-`geometry`, `plan-data`). `scripts/build.mjs` bundles that module graph with esbuild
-into one IIFE and inlines it into the page, while unit tests import the pure
-modules directly, so the page and the tests exercise the same code. Tests use
-Node's built-in runner: `npm test` discovers every `test/*.test.mjs`
-automatically, and `npm run test:coverage` adds coverage.
-
-The area names, the map dimensions and the label anchors are generated from
-`src/map.svg` at build time, so the drawing is the source of truth: move a
-label in the plan and rebuild — nothing to keep in sync by hand.
 
 ## Committing
 
