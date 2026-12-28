@@ -56,13 +56,66 @@ export function chromeHeight() {
   return Math.max(card, note, pick, chip);
 }
 
+/** @type {HTMLDivElement | null} */
+let safeAreaProbe = null;
+
+/** @type {{ key: string, top: number, right: number, bottom: number, left: number } | null} */
+let safeAreaCache = null;
+
+window.addEventListener('resize', () => {
+  safeAreaCache = null;
+});
+
+/**
+ * Read the browser's safe-area insets through a hidden padded probe. Cached
+ * until the viewport changes so pan and zoom gestures do not force layout.
+ *
+ * @param {number} vw
+ * @param {number} vh
+ * @returns {{ top: number, right: number, bottom: number, left: number }}
+ */
+function safeAreaInsets(vw, vh) {
+  const key = `${vw}x${vh}`;
+  if (safeAreaCache?.key === key) return safeAreaCache;
+  if (!safeAreaProbe) {
+    safeAreaProbe = document.createElement('div');
+    safeAreaProbe.className = 'safe-area-probe';
+    safeAreaProbe.setAttribute('aria-hidden', 'true');
+    document.body.append(safeAreaProbe);
+  }
+  const style = getComputedStyle(safeAreaProbe);
+  safeAreaCache = {
+    key,
+    top: parseFloat(style.paddingTop) || 0,
+    right: parseFloat(style.paddingRight) || 0,
+    bottom: parseFloat(style.paddingBottom) || 0,
+    left: parseFloat(style.paddingLeft) || 0,
+  };
+  return safeAreaCache;
+}
+
 export function insets() {
   const vw = els.viewport.clientWidth;
   const vh = els.viewport.clientHeight;
+  const safe = safeAreaInsets(vw, vh);
   if (mobileQuery.matches) {
-    return { top: 14, right: 12, bottom: chromeHeight() + 22, left: 12, vw, vh };
+    return {
+      top: 14 + safe.top,
+      right: 12 + safe.right,
+      bottom: chromeHeight() + 22 + safe.bottom,
+      left: 12 + safe.left,
+      vw,
+      vh,
+    };
   }
-  return { top: 24, right: 24, bottom: 24, left: 24, vw, vh };
+  return {
+    top: 24 + safe.top,
+    right: 24 + safe.right,
+    bottom: 24 + safe.bottom,
+    left: 24 + safe.left,
+    vw,
+    vh,
+  };
 }
 
 export function fitBase() {

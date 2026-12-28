@@ -1018,6 +1018,36 @@ export async function run(h) {
   await setSafeArea({ top: 0, left: 44, right: 0, bottom: 21 });
   await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await resetBoard();
+  await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  await page.click('#zoomFit');
+  await idle();
+  const safeFit = await page.evaluate(() => {
+    const r = document.getElementById('stage').getBoundingClientRect();
+    const card = document.getElementById('card').getBoundingClientRect();
+    return {
+      centreX: Math.round((r.left + r.right) / 2),
+      left: Math.round(r.left),
+      right: Math.round(r.right),
+      top: Math.round(r.top),
+      bottom: Math.round(r.bottom),
+      cardTop: Math.round(card.top),
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+    };
+  });
+  check(
+    'safe area → the fitted plan is centred inside the landscape safe area',
+    Math.abs(safeFit.centreX - (44 + 12 + safeFit.vw - 12) / 2) <= 1 &&
+      safeFit.left >= 44 + 12 - 1 &&
+      safeFit.right <= safeFit.vw - 12 + 1 &&
+      safeFit.top >= 14 - 1 &&
+      safeFit.bottom <= safeFit.vh - 21 &&
+      safeFit.bottom <= safeFit.cardTop + 1,
+    JSON.stringify(safeFit),
+  );
+  await resetBoard();
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForSelector('#dropBtn');
   await page.evaluate(() => document.getElementById('dropBtn').click());
