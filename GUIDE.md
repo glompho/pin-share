@@ -218,8 +218,9 @@ Interaction rules that are easy to break:
   Undo action and the picking bar's Snap/Cancel buttons through transparent
   `::before` hit areas, with gaps adjusted so visuals do not grow. Check
   `@media (pointer: coarse)` before adding pseudo-elements to those buttons.
-  Phone chrome also honours horizontal `env(safe-area-inset-left/right)` for
-  landscape notches.
+  Phone chrome, the composer and the Share & save sheet honour
+  `env(safe-area-inset-left/right)` and vertical safe insets for landscape
+  notches and home bars.
 - Animations (`card-in`, `card-swap`, `card-menu-in`, `pin-ring-pulse`) all
   respect the global `prefers-reduced-motion` override. Browser checks run with
   reduced motion and assert state/classes, not timing.

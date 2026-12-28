@@ -1001,4 +1001,104 @@ export async function run(h) {
   );
   await page.keyboard.press('Escape');
   await page.evaluate(() => localStorage.removeItem('pinboard.snap.v1'));
+
+  /* 11 — safe-area insets keep sheets and the composer off landscape notches */
+  const cdp = await page.createCDPSession();
+  const setSafeArea = (insets) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
+  const tapPlan = async () => {
+    const box = await page.evaluate(() => {
+      const r = document.getElementById('stage').getBoundingClientRect();
+      return { x: r.x + r.width * 0.5, y: r.y + r.height * 0.3 };
+    });
+    await page.touchscreen.tap(box.x, box.y);
+    await page.waitForSelector('#composer[open]');
+    await idle();
+  };
+
+  await setSafeArea({ top: 0, left: 44, right: 0, bottom: 21 });
+  await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await resetBoard();
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForSelector('#dropBtn');
+  await page.evaluate(() => document.getElementById('dropBtn').click());
+  await idle();
+  await tapPlan();
+  const marginNote = await page.evaluate(() => {
+    const r = document.querySelector('#composer .sheet').getBoundingClientRect();
+    return {
+      left: Math.round(r.left),
+      right: Math.round(r.right),
+      bottom: Math.round(r.bottom),
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+    };
+  });
+  check(
+    'safe area → the margin-note composer clears the landscape notch and home bar',
+    marginNote.left >= 44 && marginNote.bottom <= marginNote.vh - 21 && marginNote.right <= marginNote.vw,
+    JSON.stringify(marginNote),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
+
+  await setSafeArea({ top: 0, left: 44, right: 44, bottom: 21 });
+  await page.setViewport({ width: 480, height: 320, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  await page.evaluate(() => document.getElementById('savedBtn').click());
+  await page.waitForSelector('#collections[open]');
+  await idle();
+  const safeSheet = await page.evaluate(() => {
+    const r = document.querySelector('#collections .sheet').getBoundingClientRect();
+    return {
+      left: Math.round(r.left),
+      right: Math.round(r.right),
+      width: Math.round(r.width),
+      vw: window.innerWidth,
+    };
+  });
+  check(
+    'safe area → the Share & save sheet stays inside both notches',
+    safeSheet.left >= 16 + 44 - 1 &&
+      safeSheet.right <= safeSheet.vw - 16 - 44 + 1 &&
+      safeSheet.width <= 480 - 32 - 2 * 44 + 1,
+    JSON.stringify(safeSheet),
+  );
+  await page.evaluate(() => document.getElementById('collections').close());
+  await idle();
+
+  await resetBoard();
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForSelector('#dropBtn');
+  await page.evaluate(() => document.getElementById('dropBtn').click());
+  await idle();
+  await tapPlan();
+  const safeBottomSheet = await page.evaluate(() => {
+    const sheet = document.querySelector('#composer .sheet');
+    const r = sheet.getBoundingClientRect();
+    const style = getComputedStyle(sheet);
+    return {
+      left: Math.round(r.left),
+      right: Math.round(r.right),
+      width: Math.round(r.width),
+      vw: window.innerWidth,
+      padL: Math.round(parseFloat(style.paddingLeft)),
+      padR: Math.round(parseFloat(style.paddingRight)),
+      padB: Math.round(parseFloat(style.paddingBottom)),
+    };
+  });
+  check(
+    'safe area → the composer bottom sheet pads clear of both notches and the home bar',
+    Math.abs(safeBottomSheet.width - safeBottomSheet.vw) <= 1 &&
+      safeBottomSheet.left <= 1 &&
+      safeBottomSheet.padL >= 18 + 44 &&
+      safeBottomSheet.padR >= 18 + 44 &&
+      safeBottomSheet.padB >= 16 + 21,
+    JSON.stringify(safeBottomSheet),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
+  await setSafeArea({ top: 0, left: 0, right: 0, bottom: 0 });
+  await cdp.detach();
 }
