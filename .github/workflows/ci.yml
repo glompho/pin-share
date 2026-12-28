@@ -12,6 +12,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Fast feedback: static checks and non-browser tests across supported OSes and Node versions.
+  fast:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run check:types
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Check built page
+        run: npm run check:build
+
+      - name: Check commit hygiene
+        run: npm run check:commit
+
+  # Full browser verification on Linux with the system Chrome installation.
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15

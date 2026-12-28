@@ -264,8 +264,10 @@ the same way. They run with `prefers-reduced-motion: reduce` and wait for states
 rather than animation delays, so fixed waits are not on the critical path.
 Screenshots are opt-in, so a normal test run never dirties `docs/`.
 
-The checks need Node 20+ and Chrome/Chromium. CI runs `npm run verify` on every
-push and pull request.
+The checks need Node 20+ and Chrome/Chromium. CI runs a fast matrix (Node 20
+and 22 on Ubuntu and Windows: lint, types, unit tests, build guard and commit
+hygiene) alongside the full `npm run verify` browser suite on Ubuntu with Node
+22, on every push and pull request.
 
 `src/board.mjs`, `src/store.mjs`, `src/geometry.mjs` and the app modules
 (`src/markers.mjs`, `src/history.mjs`, `src/collections-ui.mjs`,
