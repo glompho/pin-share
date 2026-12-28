@@ -214,10 +214,11 @@ Interaction rules that are easy to break:
   apply a transform to `.pin` — its placement uses `translate(...) scale(...)`.
 - Focus rings use accent; primary/orange and dark picking-bar surfaces override
   the focus colour so the ring stays visible.
-- Phones get 44px effective touch targets on card header controls, the toast's
-  Undo action and the picking bar's Snap/Cancel buttons through transparent
-  `::before` hit areas, with gaps adjusted so visuals do not grow. Check
-  `@media (pointer: coarse)` before adding pseudo-elements to those buttons.
+- Phones get 44px effective touch targets on card header controls, the tools
+  row, the toast's Undo action and the picking bar's Snap/Cancel buttons
+  through transparent `::before` hit areas, with gaps adjusted so visuals do
+  not grow. Check `@media (pointer: coarse)` before adding pseudo-elements to
+  those buttons.
   Phone chrome, the composer, the Share & save sheet and the map's fit/pan
   `insets()` honour `env(safe-area-inset-*)` for landscape notches and home
   bars; the map reads them through the hidden `.safe-area-probe`.

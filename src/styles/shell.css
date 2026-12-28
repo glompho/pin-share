@@ -632,9 +632,13 @@ dialog::backdrop {
   }
 
   .map-tool {
+    position: relative;
     height: 38px;
     padding: 0 11px 0 9px;
     font-size: var(--text-label);
+  }
+  .map-tools .hist {
+    gap: 8px;
   }
   .map-tool span {
     display: none;
@@ -675,7 +679,9 @@ dialog::backdrop {
   /* Put away, the card leaves Details as an icon in the tools row; if the row
      runs out of room it wraps like the rest of the tools. */
   .map-tool.card-show {
-    position: static;
+    position: relative;
+    left: auto;
+    bottom: auto;
     width: 38px;
     height: 38px;
     padding: 0;
@@ -839,6 +845,20 @@ dialog::backdrop {
     content: "";
     position: absolute;
     inset: -9px 0;
+  }
+}
+
+/* The icon tools share one row on a phone; extend each tap target into the
+   gaps without making the buttons look larger. */
+@media (max-width: 920px) and (pointer: coarse) {
+  .map-tool::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
   }
 }
 

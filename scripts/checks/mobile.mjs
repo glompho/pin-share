@@ -302,6 +302,7 @@ export async function run(h) {
   const detailsTool = await page.evaluate(() => {
     const show = document.getElementById('cardShow');
     const saved = document.getElementById('savedBtn').getBoundingClientRect();
+    const tools = document.querySelector('.map-tools').getBoundingClientRect();
     const rect = show.getBoundingClientRect();
     const span = show.querySelector('span');
     return {
@@ -311,6 +312,7 @@ export async function run(h) {
       position: getComputedStyle(show).position,
       sameLine: Math.abs(rect.top - saved.top) <= 1 && Math.abs(rect.height - saved.height) <= 1,
       right: Math.round(rect.right),
+      toolsRight: Math.round(tools.right),
       vw: window.innerWidth,
       size: { w: Math.round(rect.width), h: Math.round(rect.height) },
       expanded: show.getAttribute('aria-expanded'),
@@ -319,12 +321,13 @@ export async function run(h) {
     };
   });
   check(
-    'mobile → the tucked card leaves a Details icon in the tools row',
+    'mobile → the tucked card leaves a Details icon at the right of the tools row',
     detailsTool.visible &&
       !detailsTool.labelShown &&
       detailsTool.inTools &&
-      detailsTool.position === 'static' &&
+      detailsTool.position === 'relative' &&
       detailsTool.sameLine &&
+      detailsTool.right === detailsTool.toolsRight &&
       detailsTool.right <= detailsTool.vw &&
       detailsTool.size.w === 38 &&
       detailsTool.size.h === 38,
@@ -368,18 +371,34 @@ export async function run(h) {
     const centres = ['pinSizeBtn', 'addBtn', 'labelsBtn', 'savedBtn', 'cardShow']
       .map((id) => document.getElementById(id).getBoundingClientRect())
       .map((r) => r.top + r.height / 2);
+    const targets = [...document.querySelectorAll('.map-tools .map-tool')]
+      .filter((el) => !el.hidden && getComputedStyle(el).display !== 'none')
+      .map((el) => {
+        const hit = getComputedStyle(el, '::before');
+        return {
+          id: el.id,
+          w: Math.round(parseFloat(hit.width) || 0),
+          h: Math.round(parseFloat(hit.height) || 0),
+        };
+      });
     return {
       height: Math.round(rect.height),
       left: Math.round(rect.left),
       right: Math.round(rect.right),
       vw: window.innerWidth,
       rowSpread: Math.round(Math.max(...centres) - Math.min(...centres)),
+      targets,
     };
   });
   check(
     'mobile → all the bottom controls share one line',
     toolbar.height <= 44 && toolbar.rowSpread <= 4 && toolbar.left >= 0 && toolbar.right <= toolbar.vw,
     JSON.stringify(toolbar),
+  );
+  check(
+    'mobile → the tools row buttons reach a 44px touch target',
+    toolbar.targets.length >= 6 && toolbar.targets.every((target) => target.w >= 44 && target.h >= 44),
+    JSON.stringify(toolbar.targets),
   );
 
   /* The labelled Details button must not cost the row its single line, even on a
@@ -397,12 +416,23 @@ export async function run(h) {
     const span = chip.querySelector('span');
     const chipRect = chip.getBoundingClientRect();
     const savedTop = Math.round(document.getElementById('savedBtn').getBoundingClientRect().top);
+    const targets = [...document.querySelectorAll('.map-tools .map-tool')]
+      .filter((el) => !el.hidden && getComputedStyle(el).display !== 'none')
+      .map((el) => {
+        const hit = getComputedStyle(el, '::before');
+        return {
+          id: el.id,
+          w: Math.round(parseFloat(hit.width) || 0),
+          h: Math.round(parseFloat(hit.height) || 0),
+        };
+      });
     return {
       rows: rows.size,
       height: Math.round(rect.height),
       left: Math.round(rect.left),
       right: Math.round(rect.right),
       vw: window.innerWidth,
+      targets,
       chip: {
         right: Math.round(chipRect.right),
         top: Math.round(chipRect.top),
@@ -419,13 +449,18 @@ export async function run(h) {
     JSON.stringify(narrow),
   );
   check(
-    'mobile → the details icon shares the narrow row',
-    narrow.chip.position === 'static' &&
+    'mobile → the details icon shares the narrow row at the right',
+    narrow.chip.position === 'relative' &&
       narrow.chip.size === 36 &&
       narrow.chip.top === narrow.chip.savedTop &&
-      narrow.chip.right <= narrow.vw - 12 &&
+      narrow.chip.right === narrow.right &&
       !narrow.chip.label,
     JSON.stringify(narrow.chip),
+  );
+  check(
+    'mobile → the tools row buttons reach a 44px touch target at 360px',
+    narrow.targets.length >= 6 && narrow.targets.every((target) => target.w >= 44 && target.h >= 44),
+    JSON.stringify(narrow.targets),
   );
 
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
