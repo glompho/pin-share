@@ -1,11 +1,12 @@
 (() => {
   'use strict';
 
-  /* The pure board logic (codec, colours, note parsing) and the collection
-     store are inlined at build time — edit src/board.mjs and src/store.mjs,
-     not this copy. */
+  /* The pure board logic (codec, colours, note parsing), the collection store
+     and the shared plan geometry are inlined at build time — edit
+     src/board.mjs, src/store.mjs and src/geometry.mjs, not this copy. */
   /*BOARD*/
   /*STORE*/
+  /*GEOMETRY*/
 
   /* ------------------------------------------------------------- constants --- */
 
@@ -577,7 +578,7 @@
      wall is within reach, the tap is used as it landed. */
   function snappedPoint(point) {
     if (!state.snap) return { ...point, snapped: false };
-    const wall = nearestWallPoint(point.x, point.y);
+    const wall = nearestWallPoint(point.x, point.y, wallGrid);
     return wall ? { ...wall, snapped: true } : { ...point, snapped: false };
   }
 
@@ -820,20 +821,6 @@
      outline, every <text> is an area label. So the walls are exactly the paths,
      and their centre lines can be lifted once at boot to keep the floating
      marker bubbles clear of the ink. */
-  const WALL_GAP = 24; // preferred clear px between a bubble's edge and the ink
-  const WALL_CELLS = 16; // wall spatial-grid resolution
-  const DOT_CLEAR = 12; // clear px kept between a bubble and a pin's exact spot
-  /* A fine enough grid that a clear slot between two samples is not missed:
-     angles every 10° (0, ±10, … 180) and leaders from 0.8x to 1.4x. */
-  const BUBBLE_ANGLES = (() => {
-    const list = [0];
-    for (let deg = 10; deg <= 180; deg += 10) list.push(deg, -deg);
-    return list;
-  })();
-  const BUBBLE_SCALES = [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4].sort(
-    (a, b) => Math.abs(a - 1) - Math.abs(b - 1),
-  );
-
   let wallGrid; // { n, cells: Map<"i,j", [[ax,ay,bx,by], …]> }
   let bubblesTimer = 0;
   /* A chosen marker spot is remembered per pin as an angle and leader scale,
@@ -841,49 +828,6 @@
      marker only moves when it actually has to. */
   let bubbleSpots = new WeakMap();
   let spotOrder = 0;
-
-  /* Parse the plan's own translate/rotate rather than getCTM(), so the wall
-     grid is identical in every engine (getCTM can differ subtly across
-     browsers, e.g. whether it folds in ancestor CSS transforms). */
-  const numRe = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
-  const numsOf = (s) => (s.match(numRe) || []).map(Number);
-
-  function mulMat(a, b) {
-    return {
-      a: a.a * b.a + a.c * b.b,
-      b: a.b * b.a + a.d * b.b,
-      c: a.a * b.c + a.c * b.d,
-      d: a.b * b.c + a.d * b.d,
-      e: a.a * b.e + a.c * b.f + a.e,
-      f: a.b * b.e + a.d * b.f + a.f,
-    };
-  }
-
-  function parseTransform(t) {
-    let m = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
-    for (const [, kind, argText] of t.matchAll(/(translate|rotate|scale|matrix)\(([^)]*)\)/g)) {
-      const n = numsOf(argText);
-      if (kind === 'translate') {
-        m = mulMat(m, { a: 1, b: 0, c: 0, d: 1, e: n[0], f: n[1] });
-      } else if (kind === 'rotate') {
-        const ang = (n[0] * Math.PI) / 180;
-        const cos = Math.cos(ang);
-        const sin = Math.sin(ang);
-        m = mulMat(
-          m,
-          mulMat(
-            mulMat({ a: 1, b: 0, c: 0, d: 1, e: n[1], f: n[2] }, { a: cos, b: sin, c: -sin, d: cos, e: 0, f: 0 }),
-            { a: 1, b: 0, c: 0, d: 1, e: -n[1], f: -n[2] },
-          ),
-        );
-      } else if (kind === 'scale') {
-        m = mulMat(m, { a: n[0], b: 0, c: 0, d: n.length > 1 ? n[1] : n[0], e: 0, f: 0 });
-      } else if (kind === 'matrix') {
-        m = mulMat(m, { a: n[0], b: n[1], c: n[2], d: n[3], e: n[4], f: n[5] });
-      }
-    }
-    return m;
-  }
 
   function buildWalls() {
     const svg = document.querySelector('#plan svg');
@@ -926,7 +870,7 @@
 
       let from = null;
       for (const [, cmd, args] of (path.getAttribute('d') || '').matchAll(/([MC])([^MC]*)/g)) {
-        const n = numsOf(args);
+        const n = numbersIn(args);
         if (cmd === 'M') {
           from = [n[0], n[1]];
         } else if (from) {
@@ -944,144 +888,6 @@
     return count ? { n, cells } : null;
   }
 
-  function segmentDistance(px, py, ax, ay, bx, by) {
-    const dx = bx - ax;
-    const dy = by - ay;
-    const len = dx * dx + dy * dy;
-    const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
-    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-  }
-
-  function wallDistance(cx, cy, radius, stage) {
-    if (!wallGrid) return Infinity;
-    const n = wallGrid.n;
-    /* Measure from the ink's edge, not the centre line: the stroke is 2 map
-       units wide, so its half-width grows as the plan is zoomed. */
-    const inkHalf = stage.width / MAP.w;
-    const reach = radius + inkHalf + WALL_GAP;
-    const mx = reach / stage.width;
-    const my = reach / stage.height;
-    const nx = (cx - stage.left) / stage.width;
-    const ny = (cy - stage.top) / stage.height;
-
-    const i0 = Math.max(0, Math.floor((nx - mx) * n));
-    const i1 = Math.min(n - 1, Math.floor((nx + mx) * n));
-    const j0 = Math.max(0, Math.floor((ny - my) * n));
-    const j1 = Math.min(n - 1, Math.floor((ny + my) * n));
-
-    const seen = new Set();
-    let nearest = Infinity;
-    for (let i = i0; i <= i1; i += 1) {
-      for (let j = j0; j <= j1; j += 1) {
-        const list = wallGrid.cells.get(`${i},${j}`);
-        if (!list) continue;
-        for (const seg of list) {
-          if (seen.has(seg)) continue;
-          seen.add(seg);
-          const [ax, ay, bx, by] = seg;
-          const distance = segmentDistance(
-            cx,
-            cy,
-            stage.left + ax * stage.width,
-            stage.top + ay * stage.height,
-            stage.left + bx * stage.width,
-            stage.top + by * stage.height,
-          );
-          if (distance < nearest) nearest = distance;
-        }
-      }
-    }
-    return nearest === Infinity ? Infinity : nearest - radius - inkHalf;
-  }
-
-  /* The closest point on any wall to a normalised plan point (0..1), searched
-     in the grid cells within SNAP_REACH. Returns null when the walls have not
-     been lifted (no plan drawn yet), or when the nearest wall is further away
-     than a tap should reasonably be nudged. */
-
-  function nearestWallPoint(nx, ny) {
-    if (!wallGrid) return null;
-    const n = wallGrid.n;
-    const i0 = Math.max(0, Math.floor((nx - SNAP_REACH) * n));
-    const i1 = Math.min(n - 1, Math.floor((nx + SNAP_REACH) * n));
-    const j0 = Math.max(0, Math.floor((ny - SNAP_REACH) * n));
-    const j1 = Math.min(n - 1, Math.floor((ny + SNAP_REACH) * n));
-
-    const seen = new Set();
-    let best = null;
-    let bestDistance = SNAP_REACH;
-    for (let i = i0; i <= i1; i += 1) {
-      for (let j = j0; j <= j1; j += 1) {
-        const list = wallGrid.cells.get(`${i},${j}`);
-        if (!list) continue;
-        for (const seg of list) {
-          if (seen.has(seg)) continue;
-          seen.add(seg);
-          const [ax, ay, bx, by] = seg;
-          const dx = bx - ax;
-          const dy = by - ay;
-          const len = dx * dx + dy * dy;
-          const t = len ? Math.max(0, Math.min(1, ((nx - ax) * dx + (ny - ay) * dy) / len)) : 0;
-          const px = ax + t * dx;
-          const py = ay + t * dy;
-          const distance = Math.hypot(nx - px, ny - py);
-          if (distance < bestDistance) {
-            bestDistance = distance;
-            best = { x: px, y: py };
-          }
-        }
-      }
-    }
-    return best;
-  }
-
-  const overlaps = (a, b, pad = 0) =>
-    a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad;
-
-  /* Lexicographic compare, so the first difference decides the priority. */
-  function lexLess(a, b) {
-    for (let i = 0; i < a.length; i += 1) {
-      if (a[i] !== b[i]) return a[i] < b[i];
-    }
-    return false;
-  }
-
-  const insideView = (rect, view) =>
-    rect.left >= view.left + 6 &&
-    rect.top >= view.top + 6 &&
-    rect.right <= view.right - 6 &&
-    rect.bottom <= view.bottom - 6;
-
-  function bubbleCandidates(dotX, dotY, radius, minRadius) {
-    const list = [];
-    const seen = new Set();
-    for (const scale of BUBBLE_SCALES) {
-      const r = Math.max(minRadius, radius * scale);
-      const key = Math.round(r * 10);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      for (const deg of BUBBLE_ANGLES) {
-        const a = (deg * Math.PI) / 180;
-        list.push({
-          angle: deg,
-          scale,
-          x: dotX + Math.sin(a) * r,
-          y: dotY - Math.cos(a) * r,
-        });
-      }
-    }
-    return list;
-  }
-
-  function bubbleRect(outer, cx, cy, bw, bh) {
-    return {
-      left: outer.left + cx - bw / 2,
-      top: outer.top + cy - bh / 2,
-      right: outer.left + cx + bw / 2,
-      bottom: outer.top + cy + bh / 2,
-    };
-  }
-
   /* Measure the pieces of a full pin marker. */
   function measurePin(el) {
     const bubble = el.querySelector('.pin__bubble');
@@ -1093,18 +899,6 @@
     const bh = bubble.offsetHeight;
     if (!w || !h || !bw || !bh) return null;
     return { el, bubble, stem, w, h, bw, bh };
-  }
-
-  /* Turn a remembered { angle, scale } into a bubble centre relative to the
-     pin's top-left, for the current pin/bubble size. */
-  function spotPoint(spot, w, h, bw, bh) {
-    const dotX = w / 2;
-    const dotY = h - 6.5;
-    const radius = Math.max(0, dotY - bh / 2);
-    const minRadius = bw / 2 + DOT_CLEAR + 0.5;
-    const r = Math.max(minRadius, radius * spot.scale);
-    const angle = (spot.angle * Math.PI) / 180;
-    return { x: dotX + Math.sin(angle) * r, y: dotY - Math.cos(angle) * r, dotX, dotY };
   }
 
   function applySpotTo(parts, spot) {
@@ -1270,7 +1064,7 @@
         }
         let bubbleHits = 0;
         for (const other of occupied) if (overlaps(box, other, 2)) bubbleHits += 1;
-        const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, item.bw / 2, stage));
+        const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, item.bw / 2, stage, wallGrid, MAP.w));
 
         /* The overlap is what forced the move, so clear it first; then stay off
            the pins' exact spots and the hand-drawn walls. */
@@ -2778,7 +2572,6 @@
   /* Snapping pulls a picked spot onto the nearest wall. It is on by default —
      the plan is all walls, and most spots belong on one — but a pin can also
      mark open floor, so it turns off and the choice is remembered. */
-  const SNAP_REACH = 0.02; // plan-space radius a tap may travel to meet a wall
   function setSnap(on) {
     state.snap = Boolean(on);
     const label = state.snap ? 'Snap to walls: on' : 'Snap to walls: off';

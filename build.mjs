@@ -16,21 +16,18 @@
  * Never hand-edit index.html: it is generated from those three.
  */
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readAreaLabels } from './src/svg-plan.mjs';
 
 const here = new URL('.', import.meta.url);
 const templateUrl = new URL('src/index.template.html', here);
 const cssUrl = new URL('src/styles.css', here);
 const jsUrl = new URL('src/app.js', here);
-const boardUrl = new URL('src/board.mjs', here);
-const storeUrl = new URL('src/store.mjs', here);
 const mapUrl = new URL('src/map.svg', here);
 const outUrl = new URL('index.html', here);
 
 const template = readFileSync(templateUrl, 'utf8');
 const css = readFileSync(cssUrl, 'utf8');
 const js = readFileSync(jsUrl, 'utf8');
-const board = readFileSync(boardUrl, 'utf8');
-const store = readFileSync(storeUrl, 'utf8');
 
 let svg = readFileSync(mapUrl, 'utf8')
   .replace(/^<\?xml[\s\S]*?\?>\s*/, '')
@@ -49,116 +46,6 @@ const MAP_INK = inkMatch[1];
 svg = svg.replace(/#1e1e1e/gi, MAP_INK);
 
 /* ------------------------------------------------------- the plan's labels --- */
-
-const IDENTITY = [1, 0, 0, 1, 0, 0];
-const numbersIn = (text) => (text.match(/-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g) || []).map(Number);
-const num = (value, fallback = 0) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
-};
-const attrOf = (attrs, name) => {
-  const m = new RegExp(`${name}\\s*=\\s*"([^"]*)"`).exec(attrs);
-  return m ? m[1] : '';
-};
-const round4 = (value) => Number(value.toFixed(4));
-
-function multiply(a, b) {
-  return [
-    a[0] * b[0] + a[2] * b[1],
-    a[1] * b[0] + a[3] * b[1],
-    a[0] * b[2] + a[2] * b[3],
-    a[1] * b[2] + a[3] * b[3],
-    a[0] * b[4] + a[2] * b[5] + a[4],
-    a[1] * b[4] + a[3] * b[5] + a[5],
-  ];
-}
-
-function transformMatrix(text) {
-  let m = IDENTITY.slice();
-  for (const [, kind, argText] of text.matchAll(/([a-zA-Z]+)\(([^)]*)\)/g)) {
-    const n = numbersIn(argText);
-    if (kind === 'translate') {
-      m = multiply(m, [1, 0, 0, 1, n[0] || 0, n[1] || 0]);
-    } else if (kind === 'scale') {
-      m = multiply(m, [n[0] ?? 1, 0, 0, n[1] ?? n[0] ?? 1, 0, 0]);
-    } else if (kind === 'rotate') {
-      const angle = ((n[0] || 0) * Math.PI) / 180;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
-      const cx = n[1] || 0;
-      const cy = n[2] || 0;
-      m = multiply(m, [cos, sin, -sin, cos, cx - cos * cx + sin * cy, cy - sin * cx - cos * cy]);
-    } else if (kind === 'matrix' && n.length >= 6) {
-      m = multiply(m, n.slice(0, 6));
-    }
-  }
-  return m;
-}
-
-const applyMatrix = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
-
-/* Each area name is a <g transform="translate … rotate …"> holding one or more
-   <text> lines. The label's anchor is the mean of its line anchors, mapped
-   through the group transform. Multi-line names (back slab) join with spaces;
-   blank padding lines carry no ink and are ignored entirely. */
-function readAreaLabels(source) {
-  const viewBox = /viewBox="([^"]+)"/.exec(source);
-  const box = viewBox
-    ? viewBox[1]
-        .trim()
-        .split(/[\s,]+/)
-        .map(Number)
-    : [];
-  const vx = Number.isFinite(box[0]) ? box[0] : 0;
-  const vy = Number.isFinite(box[1]) ? box[1] : 0;
-  const vw = box[2];
-  const vh = box[3];
-  if (!vw || !vh) throw new Error('map.svg needs a viewBox with a width and height');
-
-  const tag = /<(\/?)([a-zA-Z][\w:.-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
-  const stack = [];
-  const areas = [];
-  for (let m = tag.exec(source); m; m = tag.exec(source)) {
-    const closing = m[1] === '/';
-    const name = m[2].toLowerCase();
-    const attrs = m[3] || '';
-
-    if (closing) {
-      if (name !== 'g') continue;
-      const group = stack.pop();
-      const lines = group ? group.lines.filter((line) => line.text) : [];
-      if (!lines.length) continue;
-      const meanX = lines.reduce((sum, line) => sum + line.x, 0) / lines.length;
-      const meanY = lines.reduce((sum, line) => sum + line.y, 0) / lines.length;
-      const [x, y] = applyMatrix(group.matrix, meanX, meanY);
-      areas.push({
-        name: lines.map((line) => line.text).join(' '),
-        x: round4((x - vx) / vw),
-        y: round4((y - vy) / vh),
-      });
-      continue;
-    }
-
-    if (name === 'g') {
-      const parent = stack.length ? stack[stack.length - 1].matrix : IDENTITY;
-      stack.push({ matrix: multiply(parent, transformMatrix(attrOf(attrs, 'transform'))), lines: [] });
-    } else if (name === 'text') {
-      const start = tag.lastIndex;
-      const end = source.indexOf('</text>', start);
-      if (end < 0) continue;
-      const text = source
-        .slice(start, end)
-        .replace(/<[^>]+>/g, '')
-        .trim();
-      const host = stack[stack.length - 1];
-      if (host) host.lines.push({ x: num(attrOf(attrs, 'x')), y: num(attrOf(attrs, 'y')), text });
-      tag.lastIndex = end + '</text>'.length;
-    }
-  }
-
-  areas.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
-  return { w: vw, h: vh, areas };
-}
 
 const plan = readAreaLabels(svg);
 if (!plan.areas.length) throw new Error('map.svg contains no area labels');
@@ -181,34 +68,45 @@ for (const marker of ['<!--MAP-->', '<!--STYLES-->', '<!--SCRIPT-->']) {
 }
 const MAP_PLACEHOLDER = '/*MAP_DIMS*/ { w: 1, h: 1 }';
 const AREAS_PLACEHOLDER = '/*AREAS_TABLE*/ []';
-for (const token of ['/*BOARD*/', '/*STORE*/', MAP_PLACEHOLDER, AREAS_PLACEHOLDER]) {
+for (const token of [MAP_PLACEHOLDER, AREAS_PLACEHOLDER]) {
   if (!js.includes(token)) throw new Error(`app.js is missing the ${token} placeholder`);
 }
 
 /* The page is a classic script, so strip the ES modules' imports and `export`
    keywords and inline them inside the app IIFE. Node imports the same files
-   with both intact. `store.mjs` follows `board.mjs`, so its imports resolve to
-   the copies already in scope. */
+   with both intact. Order matters: store and the app modules rely on the
+   bindings already in scope from earlier entries. */
+const MODULES = [
+  { marker: '/*BOARD*/', path: 'src/board.mjs', label: 'board.mjs', expected: ['readBoard', 'COLOURS'] },
+  { marker: '/*STORE*/', path: 'src/store.mjs', label: 'store.mjs', expected: ['readCollections', 'mergeIntoStore'] },
+  {
+    marker: '/*GEOMETRY*/',
+    path: 'src/geometry.mjs',
+    label: 'geometry.mjs',
+    expected: ['parseTransform', 'nearestWallPoint', 'bubbleCandidates'],
+  },
+];
 const asInlineModule = (source) =>
   source
     .replace(/^import[^\r\n]*;[ \t]*\r?\n?/gm, '')
     .replace(/^export\s+(?=(?:const|let|var|function|class|async)\b)/gm, '');
-const boardSource = asInlineModule(board);
-const storeSource = asInlineModule(store);
-if (!boardSource.includes('readBoard') || !boardSource.includes('COLOURS')) {
-  throw new Error('src/board.mjs is missing its expected exports');
-}
-if (!storeSource.includes('readCollections') || /^\s*(?:import|export)\b/m.test(storeSource)) {
-  throw new Error('src/store.mjs did not inline cleanly');
+for (const item of MODULES) {
+  if (!js.includes(item.marker)) throw new Error(`app.js is missing the ${item.marker} placeholder`);
+  item.source = readFileSync(new URL(item.path, here), 'utf8');
+  item.inlined = asInlineModule(item.source);
+  if (/^\s*(?:import|export)\b/m.test(item.inlined)) {
+    throw new Error(`${item.path} did not inline cleanly`);
+  }
+  for (const token of item.expected) {
+    if (!item.inlined.includes(token)) throw new Error(`${item.path} is missing ${token}`);
+  }
 }
 
 /* Pass each replacement as a function: a raw string would let `$&`, `$'`
    and friends inside the inlined source be read as replacement patterns. */
-const script = js
-  .replace('/*BOARD*/', () => boardSource)
-  .replace('/*STORE*/', () => storeSource)
-  .replace(MAP_PLACEHOLDER, () => mapDims)
-  .replace(AREAS_PLACEHOLDER, () => areaTable);
+let script = js;
+for (const item of MODULES) script = script.replace(item.marker, () => item.inlined);
+script = script.replace(MAP_PLACEHOLDER, () => mapDims).replace(AREAS_PLACEHOLDER, () => areaTable);
 
 const html = template
   .replace('<!--MAP-->', () => svg)
@@ -247,7 +145,6 @@ const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
 console.log(`map.svg      ${kb(statSync(mapUrl).size)}`);
 console.log(`areas        ${plan.areas.length} labels from map.svg`);
 console.log(`styles.css   ${kb(statSync(cssUrl).size)}`);
-console.log(`board.mjs    ${kb(statSync(boardUrl).size)}`);
-console.log(`store.mjs    ${kb(statSync(storeUrl).size)}`);
+for (const item of MODULES) console.log(`${item.label.padEnd(12)} ${kb(statSync(new URL(item.path, here)).size)}`);
 console.log(`app.js       ${kb(statSync(jsUrl).size)}`);
 console.log(`index.html   ${kb(statSync(outUrl).size)} · one file, no requests`);

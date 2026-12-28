@@ -186,6 +186,9 @@ src/styles.css           source: the stylesheet
 src/app.js               source: the application script
 src/board.mjs            pure link and collection logic: codec, colours, note parsing
 src/store.mjs            pure collection store: cleaning, limits, migration, merges
+src/geometry.mjs         pure plan geometry: SVG transforms, snapping, bubble layout
+src/svg-plan.mjs         reads area labels and map size from map.svg for the build
+src/types.js             shared JSDoc shapes (type checking only)
 src/map.svg              the hand-drawn plan
 src/icon.svg             source drawing for the home-screen icons
 sw.js                    cached app shell: offline launches and silent next-launch updates
@@ -193,6 +196,8 @@ manifest.webmanifest     installable app details for the hosted page
 icons/                   rendered home-screen PNGs beside the page
 test/board.test.mjs      unit tests for src/board.mjs (21)
 test/store.test.mjs      unit tests for src/store.mjs (24)
+test/geometry.test.mjs   unit tests for src/geometry.mjs
+test/svg-plan.test.mjs   unit tests for src/svg-plan.mjs
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts (3)
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 scripts/render-icons.mjs renders icons/ from src/icon.svg

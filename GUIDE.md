@@ -21,12 +21,18 @@ the traps that have already cost time.
   `readBoard`, `boardHash`, limits. Unit-tested directly.
 - `src/store.mjs` — pure collection store: cleaning, limits, migration,
   merging and import conflicts. Unit-tested directly.
+- `src/geometry.mjs` — pure plan geometry shared by `build.mjs`, the app and
+  the unit tests: SVG transforms, wall snapping, bubble placement and marker
+  spots. Inlined into the app like `board.mjs` and `store.mjs`.
+- `src/svg-plan.mjs` — reads `map.svg`'s viewBox and area-label anchors for
+  the build; unit-tested with small fixture SVGs.
 - `src/map.svg` — source of the plan. `build.mjs` reads its text labels to
   generate the area-name table and map dimensions, and uses `--ink` from the
   stylesheet so the drawing and chrome stay in step.
-- `build.mjs` — inlines everything into `index.html`. **Never edit
-  `index.html` by hand.** Run `npm run build` after source changes; never commit
-  a source change without the rebuilt page.
+- `build.mjs` — inlines the sources (through the `/*BOARD*/`, `/*STORE*/`,
+  `/*GEOMETRY*/` and later module markers in `app.js`) into `index.html`.
+  **Never edit `index.html` by hand.** Run `npm run build` after source changes;
+  never commit a source change without the rebuilt page.
 - `index.html` — generated single-file page (the only file a recipient needs).
 - `sw.js`, `manifest.webmanifest`, `icons/` — hosted install/offline shell.
 - `scripts/checks/` — browser suites in order: `links`, `composer`, `markers`,
