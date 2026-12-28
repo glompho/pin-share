@@ -3886,8 +3886,13 @@ ${boardHash(entry.pins, 0)}`;
     const hasSelection = hasPins && state.selected !== null;
     const busy = state.picking || state.composing;
     els.card.hidden = !hasSelection || !state.details || busy;
-    els.cardShow.hidden = !hasSelection || state.details || busy;
-    els.boardNote.hidden = hasSelection || busy;
+    els.cardShow.hidden = busy || state.details || !hasSelection && !hasPins;
+    els.boardNote.hidden = hasSelection || busy || hasPins && !state.details;
+    const showCollection = !hasSelection;
+    const showLabel = showCollection ? "Show collection details" : "Show pin details";
+    els.cardShow.setAttribute("aria-label", showLabel);
+    els.cardShow.title = showLabel;
+    els.cardShow.setAttribute("aria-controls", showCollection ? "boardNote" : "card");
     els.boardName.textContent = boardTitle();
     els.cardHide.setAttribute("aria-label", "Hide pin details");
     els.cardHide.title = "Hide pin details";
@@ -4085,7 +4090,8 @@ ${boardHash(entry.pins, 0)}`;
     saveDetails();
     render();
     if (state.zoom < 1.001) relayout();
-    const next = state.details ? els.cardHide : els.cardShow;
+    const hasSelection = state.pins.length > 0 && state.selected !== null;
+    const next = state.details ? hasSelection ? els.cardHide : els.boardAdd.hidden ? els.dropBtn : els.boardAdd : els.cardShow;
     next.focus({ preventScroll: true });
   }
   function setLabels(visible) {

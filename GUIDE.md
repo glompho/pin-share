@@ -225,6 +225,11 @@ Interaction rules that are easy to break:
 - Animations (`card-in`, `card-swap`, `card-menu-in`, `pin-ring-pulse`) all
   respect the global `prefers-reduced-motion` override. Browser checks run with
   reduced motion and assert state/classes, not timing.
+- `state.details` is one collapse preference for both the pin card and the
+  collection note (`#boardNote`): with a pin selected it hides that card; with
+  nothing selected (and pins present) it hides the note and leaves **Details**
+  (`#cardShow`) to reopen whichever card applies. An empty board always shows
+  the note because its **Drop a pin** button is the only way to add one.
 - Modal `<dialog>`s live in the browser's top layer, above any `z-index`.
   `toast()` mounts the toast inside the open dialog while one is showing and
   returns it to `document.body` on close, so notices are never hidden behind

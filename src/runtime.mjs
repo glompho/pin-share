@@ -319,9 +319,16 @@ export function render() {
   const busy = state.picking || state.composing;
   els.card.hidden = !hasSelection || !state.details || busy;
   /* One of the two is always there while a pin is selected: the card, or the
-     icon that brings it back. */
-  els.cardShow.hidden = !hasSelection || state.details || busy;
-  els.boardNote.hidden = hasSelection || busy;
+     icon that brings it back. With nothing selected the same collapse choice
+     hides the collection note behind Details, except on an empty board where
+     its Drop a pin button is the only way forward. */
+  els.cardShow.hidden = busy || state.details || (!hasSelection && !hasPins);
+  els.boardNote.hidden = hasSelection || busy || (hasPins && !state.details);
+  const showCollection = !hasSelection;
+  const showLabel = showCollection ? 'Show collection details' : 'Show pin details';
+  els.cardShow.setAttribute('aria-label', showLabel);
+  els.cardShow.title = showLabel;
+  els.cardShow.setAttribute('aria-controls', showCollection ? 'boardNote' : 'card');
   els.boardName.textContent = boardTitle();
   /* The chevron puts the whole card away; the icon brings it back whole. */
   els.cardHide.setAttribute('aria-label', 'Hide pin details');
@@ -562,7 +569,14 @@ export function setDetails(visible) {
   render();
   // At fit, let the plan reclaim the space; when zoomed in, leave the view alone.
   if (state.zoom < 1.001) relayout();
-  const next = state.details ? els.cardHide : els.cardShow;
+  const hasSelection = state.pins.length > 0 && state.selected !== null;
+  const next = state.details
+    ? hasSelection
+      ? els.cardHide
+      : els.boardAdd.hidden
+        ? els.dropBtn
+        : els.boardAdd
+    : els.cardShow;
   next.focus({ preventScroll: true });
 }
 

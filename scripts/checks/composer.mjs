@@ -153,15 +153,23 @@ export async function run(h) {
 
   /* A tap on the plan that isn't on a pin lets go of it: the ring, the card and
    the selection in the link all go. */
+  const twoPins = `${url}#pins=5109,4714,murple,24,Nice+crimp;3100,6200,green,7`;
+  const emptyPlan = async () => {
+    return page.evaluate(() => {
+      const vp = document.getElementById('viewport').getBoundingClientRect();
+      return { x: Math.round(vp.left + vp.width * 0.78), y: Math.round(vp.top + vp.height * 0.28) };
+    });
+  };
   await page.goto('about:blank');
-  await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp;3100,6200,green,7`, { waitUntil: 'load' });
+  await page.goto(twoPins, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
   await idle();
-  const emptyPlan = await page.evaluate(() => {
-    const vp = document.getElementById('viewport').getBoundingClientRect();
-    return { x: Math.round(vp.left + vp.width * 0.78), y: Math.round(vp.top + vp.height * 0.28) };
-  });
-  await page.mouse.click(emptyPlan.x, emptyPlan.y);
+  if (await page.evaluate(() => document.getElementById('card').hidden)) {
+    await page.click('#cardShow');
+    await idle();
+  }
+  const openPlan = await emptyPlan();
+  await page.mouse.click(openPlan.x, openPlan.y);
   await idle();
   const letGo = await page.evaluate(() => ({
     pins: document.querySelectorAll('.pin').length,
@@ -182,6 +190,58 @@ export async function run(h) {
     'with nothing selected the margin note names the board and offers Add pin',
     letGo.note && /^Shared collection/.test(letGo.noteName) && letGo.noteAdd,
     JSON.stringify(letGo),
+  );
+
+  /* The collapse choice also covers the collection note: with the card tucked
+     away, letting the pin go leaves Details in the note's place. */
+  await page.goto('about:blank');
+  await page.goto(twoPins, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  if (await page.evaluate(() => document.getElementById('card').hidden)) {
+    await page.click('#cardShow');
+    await idle();
+  }
+  await page.click('#cardHide');
+  await idle();
+  const collapsedPlan = await emptyPlan();
+  await page.mouse.click(collapsedPlan.x, collapsedPlan.y);
+  await idle();
+  const collapsedNote = await page.evaluate(() => {
+    const show = document.getElementById('cardShow');
+    return {
+      selected: document.querySelectorAll('.pin.is-selected').length,
+      card: document.getElementById('card').hidden,
+      note: document.getElementById('boardNote').hidden,
+      show: !show.hidden,
+      label: show.getAttribute('aria-label'),
+      title: show.title,
+      controls: show.getAttribute('aria-controls'),
+    };
+  });
+  check(
+    'a collapsed card also keeps the collection note tucked away when the pin is let go',
+    collapsedNote.selected === 0 &&
+      collapsedNote.card &&
+      collapsedNote.note &&
+      collapsedNote.show &&
+      collapsedNote.label === 'Show collection details' &&
+      collapsedNote.title === 'Show collection details' &&
+      collapsedNote.controls === 'boardNote',
+    JSON.stringify(collapsedNote),
+  );
+  await page.click('#cardShow');
+  await idle();
+  const noteBack = await page.evaluate(() => ({
+    note: !document.getElementById('boardNote').hidden,
+    show: document.getElementById('cardShow').hidden,
+    add: !document.getElementById('boardAdd').hidden,
+    focus: document.activeElement.id,
+  }));
+  check(
+    'details brings the collapsed collection note back',
+    noteBack.note && noteBack.show && noteBack.add && noteBack.focus === 'boardAdd',
+    JSON.stringify(noteBack),
   );
 
   /* The board resumes on a bare URL, so start this section from nothing. */

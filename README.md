@@ -124,7 +124,8 @@ it offline after the first visit.
   tucks the whole card away; a **Details** icon joins the controls row to bring it back, so
   one of the two is always there. Once away it stays away - picking another pin moves the
   selection, not the card - and so does a tap on the plan itself, which also lets the pin
-  go.
+  go. With nothing selected, the same choice collapses the collection card too; **Details**
+  then reopens that instead.
 - Drag or pinch to pan, scroll to zoom. Arrow keys pan and `+`/`-` zoom when the map has
   focus. The zoom buttons only appear once the plan is zoomed in.
 
