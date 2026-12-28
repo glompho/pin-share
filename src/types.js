@@ -151,8 +151,10 @@
  * @property {HTMLInputElement} newCollectionName
  * @property {HTMLButtonElement} newCollectionCancel
  * @property {HTMLButtonElement} duplicateBtn
- * @property {HTMLButtonElement} saveImageBtn
- * @property {HTMLButtonElement} saveSvgBtn
+ * @property {HTMLDialogElement} shareCard
+ * @property {HTMLHeadingElement} shareCardTitle
+ * @property {HTMLParagraphElement} shareCardStatus
+ * @property {HTMLButtonElement} shareLinkBtn
  * @property {HTMLButtonElement} importBtn
  * @property {HTMLButtonElement} exportAllBtn
  * @property {HTMLInputElement} importFile

@@ -24,6 +24,7 @@ import {
   saveCurrentCollection,
   writeStore,
 } from './persistence.mjs';
+import { exportPoster } from './poster-ui.mjs';
 import {
   centreOn,
   closeCardMenu,
@@ -198,6 +199,11 @@ export let deleteArmedId = null;
 
 export let deleteArmTimer = 0;
 
+/** @type {Collection | null} */
+let shareEntry = null;
+
+let shareBusy = false;
+
 /** Forget inline rename, open menu and armed delete when the sheet closes. */
 export function resetSheetEditors() {
   renameId = null;
@@ -281,15 +287,77 @@ export function rowShareButton(entry) {
   share.className = 'collec__act collec__share';
   share.textContent = 'Share';
   share.setAttribute('aria-label', `Share ${entry.name}`);
+  share.setAttribute('aria-haspopup', 'dialog');
   share.addEventListener('click', () => {
     if (openMenuId !== null || deleteArmedId !== null) {
       openMenuId = null;
       deleteArmedId = null;
       renderCollections();
     }
-    shareCollection(entry);
+    openShareCard(entry);
   });
   return share;
+}
+
+/** @param {boolean} on */
+function setShareCardBusy(on) {
+  shareBusy = on;
+  els.shareCard.setAttribute('aria-busy', String(on));
+  els.shareLinkBtn.disabled = on;
+  for (const button of els.shareCard.querySelectorAll('[data-share-format]')) {
+    if (button instanceof HTMLButtonElement) button.disabled = on;
+  }
+}
+
+/** @param {Collection} entry */
+export function openShareCard(entry) {
+  shareEntry = entry;
+  els.shareCardTitle.textContent = entry.name;
+  els.shareCardStatus.textContent = '';
+  setShareCardBusy(false);
+  if (!els.shareCard.open) els.shareCard.showModal();
+  els.shareLinkBtn.focus({ preventScroll: true });
+}
+
+export function closeShareCard() {
+  if (els.shareCard.open) els.shareCard.close();
+  shareEntry = null;
+}
+
+/**
+ * Run one option from the share card: the board link, or a PNG/SVG poster
+ * with notes, or the map-only variant without notes.
+ *
+ * @param {'link'|'png'|'svg'} [kind]
+ * @param {boolean} [withNotes]
+ * @returns {Promise<void>}
+ */
+export async function runShareOption(kind = 'link', withNotes = true) {
+  if (shareBusy) return;
+  const entry = shareEntry;
+  if (!entry) return;
+  if (kind === 'link') {
+    closeShareCard();
+    await shareCollection(entry);
+    return;
+  }
+  const format = kind === 'svg' ? 'svg' : 'png';
+  const notes = Boolean(withNotes);
+  setShareCardBusy(true);
+  els.shareCardStatus.textContent = format === 'svg' ? 'Making SVG…' : 'Making PNG…';
+  try {
+    const pins = entry.id === state.collectionId ? state.pins : entry.pins;
+    const status = await exportPoster(entry, {
+      format,
+      withNotes: notes,
+      shareText: shareTextFor(pins),
+    });
+    els.shareCardStatus.textContent = status;
+  } catch {
+    els.shareCardStatus.textContent = 'Couldn’t make the image — try again.';
+  } finally {
+    setShareCardBusy(false);
+  }
 }
 
 /** @param {Collection} entry @returns {HTMLButtonElement} */
@@ -582,6 +650,7 @@ export function duplicateCollection() {
 
 export function openCollections() {
   closeCardMenu();
+  closeShareCard();
   renameId = null;
   openMenuId = null;
   deleteArmedId = null;

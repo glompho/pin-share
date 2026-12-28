@@ -864,14 +864,16 @@ dialog::backdrop {
     padding: 12px 0;
     margin: -12px 0;
   }
-  /* Poster buttons keep their compact look with a 44px tap area. */
-  .collections__image button {
+  /* Share-card actions keep their compact look with a 44px tap area. */
+  .share-link-btn,
+  .share-card__action {
     position: relative;
   }
-  .collections__image button::before {
+  .share-link-btn::before,
+  .share-card__action::before {
     content: "";
     position: absolute;
-    inset: -8px -4px;
+    inset: -7px -3px;
   }
 }
 

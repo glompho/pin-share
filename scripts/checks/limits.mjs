@@ -259,6 +259,9 @@ export async function run(h) {
   await page.waitForSelector('#collections[open]');
   await idle();
   await rowAction(page, '.collec.is-current', 'collec__share');
+  await page.waitForSelector('#shareCard[open]');
+  await idle();
+  await page.click('#shareLinkBtn');
   await page.waitForFunction(() => /long/i.test(document.getElementById('collectionsStatusText').textContent), {
     timeout: 5000,
   });

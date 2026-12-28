@@ -232,12 +232,7 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       </button>
     </div>
 
-    <p class="collections__lead">Share a collection's link, save this collection as an image, or switch collections.</p>
-    <div class="collections__image">
-      <span class="collections__label">Image</span>
-      <button type="button" id="saveImageBtn" title="Save a poster image of the current collection">Save image</button>
-      <button type="button" id="saveSvgBtn" title="Save the current collection as an SVG">SVG</button>
-    </div>
+    <p class="collections__lead">Share a collection’s link or image, or switch collections.</p>
     <p class="collections__warning" id="collectionsWarning" role="alert" hidden></p>
 
     <ul class="collections" id="collectionList"></ul>
@@ -267,6 +262,41 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       <button type="button" id="importBtn">Import…</button>
       <button type="button" id="exportAllBtn">Export everything</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="shareCard" aria-labelledby="shareCardTitle" tabindex="-1">
+  <div class="sheet sheet--share">
+    <div class="sheet__head">
+      <div>
+        <p class="eyebrow">Share collection</p>
+        <h2 id="shareCardTitle">Collection</h2>
+      </div>
+      <button class="iconbtn" type="button" data-share-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <p class="share-card__lead">With notes sends a poster and list; without notes sends just the map and pins.</p>
+
+    <div class="share-options">
+      <button type="button" class="share-link-btn" id="shareLinkBtn">Share as link</button>
+      <div class="share-format">
+        <span class="share-format__label">Share as PNG</span>
+        <div class="share-format__actions">
+          <button type="button" class="share-card__action" data-share-format="png" data-share-notes="true">With notes</button>
+          <button type="button" class="share-card__action" data-share-format="png" data-share-notes="false">Without notes</button>
+        </div>
+      </div>
+      <div class="share-format">
+        <span class="share-format__label">Share as SVG</span>
+        <div class="share-format__actions">
+          <button type="button" class="share-card__action" data-share-format="svg" data-share-notes="true">With notes</button>
+          <button type="button" class="share-card__action" data-share-format="svg" data-share-notes="false">Without notes</button>
+        </div>
+      </div>
+      <p class="share-card__status" id="shareCardStatus" role="status" aria-live="polite"></p>
     </div>
   </div>
 </dialog>

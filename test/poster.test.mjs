@@ -23,6 +23,7 @@ test('escapeXml escapes markup characters', () => {
 
 test('posterFileName makes a safe slug and falls back when empty', () => {
   assert.equal(posterFileName('Sunday project', 'png'), 'works-pins-sunday-project.png');
+  assert.equal(posterFileName('Sunday project', 'png', false), 'works-pins-sunday-project-map.png');
   assert.equal(posterFileName('  Café & “crimps”  ', 'svg'), 'works-pins-cafe-crimps.svg');
   assert.equal(posterFileName('😀', 'png'), 'works-pins-collection.png');
   assert.equal(posterFileName('x'.repeat(80), 'png').length, 'works-pins-'.length + 60 + '.png'.length);
@@ -59,6 +60,29 @@ test('buildPoster lays out the white plan, pins, title, date and note list', () 
   assert.match(poster.svg, /Open floor day/);
   assert.match(poster.svg, /PINNED PROBLEMS/);
   assert.match(poster.svg, /glompho\.github\.io\/pin-share/);
+});
+
+test('buildPoster without notes is just the map with pins and no header, footer or sidebar', () => {
+  const plain = buildPoster({
+    title: 'Sunday & <projects>',
+    meta: '2 pins · Made 28 December 2026',
+    pins,
+    mapSvg,
+    withNotes: false,
+    areas,
+    map: { w: 100, h: 160 },
+  });
+
+  assert.ok(plain.width > 900 && plain.width < 1000);
+  assert.ok(plain.height > plain.width);
+  assert.match(plain.svg, /<rect width="\d+" height="\d+" fill="#ffffff"\/>/);
+  assert.match(plain.svg, /M0 0L100 160/);
+  assert.match(plain.svg, /poster-irn-bru/);
+  assert.match(plain.svg, />24<\/text>/);
+  assert.doesNotMatch(
+    plain.svg,
+    /PINNED PROBLEMS|WORKS PINS|THE CLIMBING WORKS|Sunday|Made 28 December|Nice|Open floor|pinned problem|poster-title/,
+  );
 });
 
 test('buildPoster respects hidden labels and the current pin display mode', () => {

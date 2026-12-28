@@ -1,25 +1,17 @@
 // @ts-check
 /**
- * Browser glue for exporting the current collection as a poster: gather the
- * live plan, build the pure SVG, rasterise it for PNG and use the native file
- * share sheet where the browser offers one.
+ * Browser glue for sharing a collection as a poster or map-only PNG/SVG:
+ * snapshot the collection, build the pure SVG, rasterise when needed and hand
+ * the file to the native share sheet or download it.
  */
-import { flashCollectionsStatus, shareTextFor } from './collections-ui.mjs';
-import { els, state, world } from './core.mjs';
-import { boardTitle, currentCollection } from './persistence.mjs';
+import { state, world } from './core.mjs';
 import { buildPoster, posterFileName } from './poster.mjs';
 
-let busy = false;
-
 /**
- * @param {boolean} on
- * @returns {void}
+ * @typedef {import('./types.js').Collection} Collection
+ * @typedef {import('./types.js').Pin} Pin
+ * @typedef {'png'|'svg'} PosterFormat
  */
-function setBusy(on) {
-  busy = on;
-  els.saveImageBtn.disabled = on;
-  els.saveSvgBtn.disabled = on;
-}
 
 /**
  * @param {Blob} blob
@@ -46,19 +38,20 @@ function pinCountLabel(count) {
 }
 
 /**
- * @returns {{ title: string, meta: string, pins: import('./types.js').Pin[], mapSvg: string }}
+ * @param {Collection} entry
+ * @returns {{ title: string, meta: string, pins: Pin[], mapSvg: string }}
  */
-function posterInput() {
-  const entry = currentCollection();
-  const pins = state.pins.map((pin) => ({ ...pin }));
+function posterInput(entry) {
+  const current = entry.id === state.collectionId;
+  const pins = (current ? state.pins : entry.pins).map((pin) => ({ ...pin }));
   const map = document.querySelector('#plan svg');
   if (!map) throw new Error('The plan is not ready');
-  const date = entry?.createdAt
+  const date = entry.createdAt
     ? new Date(entry.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
   const meta = date ? `${pinCountLabel(pins.length)} · Made ${date}` : pinCountLabel(pins.length);
   return {
-    title: boardTitle(),
+    title: entry.name,
     meta,
     pins,
     mapSvg: map.outerHTML,
@@ -101,67 +94,57 @@ async function rasterisePoster({ svg, width, height }) {
 }
 
 /**
- * Share a PNG file when the browser can share files; otherwise download it.
+ * Share a file when the browser can share files; otherwise download it.
  *
  * @param {Blob} blob
  * @param {string} filename
- * @param {string} title
+ * @param {string} mime
+ * @param {string} label
  * @param {string} text
  * @returns {Promise<string>}
  */
-async function sharePngOrDownload(blob, filename, title, text) {
-  const file = new File([blob], filename, { type: 'image/png' });
+async function shareFileOrDownload(blob, filename, mime, label, text) {
+  const file = new File([blob], filename, { type: mime });
   if (
     typeof navigator.share === 'function' &&
     typeof navigator.canShare === 'function' &&
     navigator.canShare({ files: [file] })
   ) {
     try {
-      await navigator.share({ files: [file], title, text });
-      return 'Shared image.';
+      await navigator.share({ files: [file], title: 'Works Pins', text });
+      return `Shared ${label}.`;
     } catch (error) {
       if (error && /** @type {{ name?: string }} */ (error).name === 'AbortError') return '';
     }
   }
   downloadBlob(blob, filename);
-  return 'Saved image.';
+  return `Saved ${label}.`;
 }
 
 /**
- * Save or share the current board as a white plan poster.
+ * Build and share (or download) one collection's poster.
  *
- * @param {'png'|'svg'} [format]
- * @returns {Promise<void>}
+ * @param {Collection} entry
+ * @param {{ format?: PosterFormat, withNotes?: boolean, shareText?: string }} [options]
+ * @returns {Promise<string>} Status line for the share card, or '' if cancelled.
  */
-export async function saveBoardImage(format = 'png') {
-  if (busy) return;
-  setBusy(true);
-  try {
-    const input = posterInput();
-    const poster = buildPoster({
-      ...input,
-      labels: state.labels,
-      pinMode: state.pinMode,
-      wallGrid: world.wallGrid,
-    });
-    if (format === 'svg') {
-      const filename = posterFileName(input.title, 'svg');
-      downloadBlob(new Blob([poster.svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
-      flashCollectionsStatus('Saved SVG.');
-      return;
-    }
+export async function exportPoster(entry, { format = 'png', withNotes = true, shareText = '' } = {}) {
+  const input = posterInput(entry);
+  const poster = buildPoster({
+    ...input,
+    labels: state.labels,
+    pinMode: state.pinMode,
+    wallGrid: world.wallGrid,
+    withNotes,
+  });
+  const label = format === 'svg' ? 'SVG' : 'PNG';
+  const filename = posterFileName(input.title, format, withNotes);
+  let blob;
+  if (format === 'svg') {
+    blob = new Blob([poster.svg], { type: 'image/svg+xml;charset=utf-8' });
+  } else {
     if (document.fonts?.ready) await document.fonts.ready;
-    const png = await rasterisePoster(poster);
-    const status = await sharePngOrDownload(
-      png,
-      posterFileName(input.title, 'png'),
-      'Works Pins',
-      shareTextFor(input.pins),
-    );
-    if (status) flashCollectionsStatus(status);
-  } catch {
-    flashCollectionsStatus('Couldn’t make the image — try again.');
-  } finally {
-    setBusy(false);
+    blob = await rasterisePoster(poster);
   }
+  return shareFileOrDownload(blob, filename, format === 'svg' ? 'image/svg+xml' : 'image/png', label, shareText);
 }

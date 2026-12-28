@@ -23,9 +23,9 @@ hidden module graph.
    I/O, guidance, aim preview. Imports only pure modules.
 4. **Feature modules** — `src/markers.mjs` (markers, wall grid, bubbles, Tidy),
    `src/history.mjs` (undo/redo), `src/collections-ui.mjs` (Share & save,
-   import/export, sharing, cross-tab sync), `src/poster-ui.mjs` (Save image
-   export, rasterising and sharing the PNG), `src/composer.mjs` (composer,
-   picking, move/edit/delete pin actions).
+   per-collection share card, import/export, sharing, cross-tab sync),
+   `src/poster-ui.mjs` (PNG/SVG export, rasterising and sharing files),
+   `src/composer.mjs` (composer, picking, move/edit/delete pin actions).
 5. **Pure modules** — `src/board.mjs` (link codec, circuits, note parsing),
    `src/store.mjs` (collection store, limits, migration, merges),
    `src/geometry.mjs` (transforms, snapping, bubble layout), `src/files.mjs`

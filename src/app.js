@@ -5,6 +5,7 @@ import {
   clearCollectionsUndo,
   clearRemotePending,
   closeNewCollection,
+  closeShareCard,
   duplicateCollection,
   exportAll,
   fitCollectionRows,
@@ -12,6 +13,7 @@ import {
   newCollection,
   openCollections,
   resetSheetEditors,
+  runShareOption,
   syncFromOtherTab,
   undoDeleteCollection,
 } from './collections-ui.mjs';
@@ -61,7 +63,6 @@ import {
   tidyMarkers,
 } from './markers.mjs';
 import { renameCurrentCollection, renameStoredCollection } from './persistence.mjs';
-import { saveBoardImage } from './poster-ui.mjs';
 import {
   apply,
   applyPinMode,
@@ -340,11 +341,30 @@ export function bind() {
     if (event.target === els.collections) els.collections.close();
   });
   els.collections.addEventListener('close', () => {
+    if (els.shareCard.open) els.shareCard.close();
     resetSheetEditors();
     clearCollectionsUndo();
     els.newCollectionForm.hidden = true;
     els.newCollectionName.value = '';
   });
+
+  for (const button of document.querySelectorAll('[data-share-close]')) {
+    button.addEventListener('click', () => closeShareCard());
+  }
+  els.shareCard.addEventListener('click', (event) => {
+    if (event.target === els.shareCard) closeShareCard();
+  });
+  els.shareLinkBtn.addEventListener('click', () => {
+    void runShareOption('link');
+  });
+  for (const button of document.querySelectorAll('[data-share-format]')) {
+    button.addEventListener('click', () => {
+      void runShareOption(
+        /** @type {'png'|'svg'} */ (button.getAttribute('data-share-format')),
+        button.getAttribute('data-share-notes') === 'true',
+      );
+    });
+  }
 
   els.newCollectionBtn.addEventListener('click', askNewCollection);
   els.newCollectionForm.addEventListener('submit', (event) => {
@@ -359,12 +379,6 @@ export function bind() {
     closeNewCollection();
   });
   els.duplicateBtn.addEventListener('click', duplicateCollection);
-  els.saveImageBtn.addEventListener('click', () => {
-    void saveBoardImage('png');
-  });
-  els.saveSvgBtn.addEventListener('click', () => {
-    void saveBoardImage('svg');
-  });
   els.importBtn.addEventListener('click', () => {
     els.importFile.value = '';
     els.importFile.click();

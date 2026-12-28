@@ -5,7 +5,7 @@
  * any order.
  */
 export async function run(h) {
-  const { page, url, resetBoard, shot, cardAction, begin, idle, check, errors, requests } = h;
+  const { page, url, resetBoard, shot, cardAction, rowAction, begin, idle, check, errors, requests } = h;
 
   await begin({ snap: false });
 
@@ -658,13 +658,6 @@ export async function run(h) {
   const sheetPlace = await page.evaluate(() => {
     const sheet = document.querySelector('#collections .sheet');
     const r = sheet.getBoundingClientRect();
-    const posterTargets = [...document.querySelectorAll('.collections__image button')].map((button) => {
-      const hit = getComputedStyle(button, '::before');
-      return {
-        w: Math.round(parseFloat(hit.width) || 0),
-        h: Math.round(parseFloat(hit.height) || 0),
-      };
-    });
     return {
       top: Math.round(r.top),
       bottom: Math.round(r.bottom),
@@ -673,7 +666,6 @@ export async function run(h) {
       vw: window.innerWidth,
       vh: window.innerHeight,
       radius: getComputedStyle(sheet).borderRadius,
-      posterTargets,
     };
   });
   check(
@@ -687,12 +679,46 @@ export async function run(h) {
     sheetPlace.bottom < sheetPlace.vh - 8,
     JSON.stringify(sheetPlace),
   );
+  await rowAction(page, '.collec.is-current', 'collec__share');
+  await page.waitForSelector('#shareCard[open]');
+  await idle();
+  const sharePlace = await page.evaluate(() => {
+    const sheet = document.querySelector('#shareCard .sheet');
+    const r = sheet.getBoundingClientRect();
+    const targets = [...document.querySelectorAll('#shareCard .share-link-btn, #shareCard .share-card__action')].map(
+      (button) => {
+        const hit = getComputedStyle(button, '::before');
+        return {
+          w: Math.round(parseFloat(hit.width) || 0),
+          h: Math.round(parseFloat(hit.height) || 0),
+        };
+      },
+    );
+    return {
+      top: Math.round(r.top),
+      bottom: Math.round(r.bottom),
+      left: Math.round(r.left),
+      right: Math.round(r.right),
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      targets,
+    };
+  });
   check(
-    'mobile → the poster buttons reach a 44px touch target',
-    sheetPlace.posterTargets.length === 2 &&
-      sheetPlace.posterTargets.every((target) => target.w >= 44 && target.h >= 44),
-    JSON.stringify(sheetPlace.posterTargets),
+    'mobile → the share card is centred inside the screen',
+    Math.abs((sharePlace.left + sharePlace.right) / 2 - sharePlace.vw / 2) <= 2 &&
+      Math.abs((sharePlace.top + sharePlace.bottom) / 2 - sharePlace.vh / 2) <= 2 &&
+      sharePlace.left >= 0 &&
+      sharePlace.right <= sharePlace.vw,
+    JSON.stringify(sharePlace),
   );
+  check(
+    'mobile → the share card actions reach a 44px touch target',
+    sharePlace.targets.length === 5 && sharePlace.targets.every((target) => target.w >= 44 && target.h >= 44),
+    JSON.stringify(sharePlace.targets),
+  );
+  await page.click('#shareCard [data-share-close]');
+  await idle();
   await page.evaluate(() => document.getElementById('collections').close());
   await idle();
 

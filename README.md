@@ -71,17 +71,17 @@ it offline after the first visit.
   own **Undo** in the sheet.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
   counter between them opens the list of every pin.
-- **Share & save** — **Share** on a saved collection shares that collection's link
-  without switching to it; where there is no share sheet it copies the link and says so in
-  the sheet. The **Saved** rail button carries a share mark and is labelled “Saved collections —
-  share or manage”; pressing it opens **Share & save**. Dates from another year include the
-  year, and hovering a date shows the full date.
-- **Save image** — **Share & save** also turns the current collection into a clean white
-  poster: the plan with its pins, numbers and Places labels, the collection name and date,
-  and a numbered list of every pin's circuit, number, area and note. **Save image** downloads a
-  PNG, or hands the PNG to the phone's share sheet when the browser can share files; **SVG**
-  downloads the same poster as vector artwork. The poster follows the current Places and pin
-  size choices.
+- **Share & save** — **Share** on a saved collection opens its share card. **Share as link**
+  shares that collection's link without switching to it; where there is no share sheet it
+  copies the link and says so in the sheet. **Share as PNG** and **Share as SVG** each offer
+  **With notes** or **Without notes**: with notes is a clean white poster with the plan, pins,
+  numbers, collection name and date, and a numbered list of every pin's circuit, number, area
+  and note; without notes is just the plan and pins, with no header, footer or sidebar. Files
+  go to the phone's share sheet when the browser can share files, otherwise they download.
+  The card follows the current Places and pin size choices. The **Saved** rail button carries
+  a share mark and is labelled “Saved collections — share or manage”; pressing it opens
+  **Share & save**. Dates from another year include the year, and hovering a date shows the
+  full date.
 - **Install and offline** — on the hosted site the page can be added to a home screen and
   opened like an app. After the first visit it opens without a connection, including a
   collection link that has never been seen before. A new version downloads quietly behind the
@@ -145,6 +145,8 @@ it offline after the first visit.
 ![The problems list in the card](docs/card-list.png)
 
 ![Share & save](docs/saved.png)
+
+![Share options](docs/share.png)
 
 On a phone the card opens whole at the bottom, the zoom buttons move to the top of the
 screen, and the other controls share one row above it. A card that has been tucked away

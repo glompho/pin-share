@@ -156,6 +156,46 @@ export async function run(h) {
     });
   });
   await rowAction(page, '.collec.is-current', 'collec__share');
+  await page.waitForSelector('#shareCard[open]');
+  await idle();
+  const shareCard = await page.evaluate(() => {
+    const dialog = document.getElementById('shareCard');
+    const sheet = dialog.querySelector('.sheet');
+    const rect = sheet.getBoundingClientRect();
+    return {
+      open: dialog.open,
+      title: document.getElementById('shareCardTitle').textContent,
+      link: document.getElementById('shareLinkBtn').textContent.trim(),
+      formats: [...dialog.querySelectorAll('.share-format')].map((format) => ({
+        label: format.querySelector('.share-format__label').textContent.trim(),
+        actions: [...format.querySelectorAll('button')].map((button) => button.textContent.trim()),
+      })),
+      collectionsOpen: document.getElementById('collections').open,
+      oldImageRow: Boolean(document.querySelector('.collections__image')),
+      focus: document.activeElement ? document.activeElement.id : '',
+      width: Math.round(rect.width),
+      inside: rect.left >= 0 && rect.right <= window.innerWidth && rect.top >= 0 && rect.bottom <= window.innerHeight,
+    };
+  });
+  check(
+    'Share opens a card with the link, PNG and SVG options and notes toggles',
+    shareCard.open &&
+      shareCard.title === 'Shared collection' &&
+      shareCard.link === 'Share as link' &&
+      shareCard.formats.length === 2 &&
+      shareCard.formats[0].label === 'Share as PNG' &&
+      shareCard.formats[0].actions.join('|') === 'With notes|Without notes' &&
+      shareCard.formats[1].label === 'Share as SVG' &&
+      shareCard.formats[1].actions.join('|') === 'With notes|Without notes' &&
+      shareCard.collectionsOpen &&
+      !shareCard.oldImageRow &&
+      shareCard.focus === 'shareLinkBtn' &&
+      shareCard.width <= 400 &&
+      shareCard.inside,
+    JSON.stringify(shareCard),
+  );
+  await shot('share.png');
+  await page.click('#shareLinkBtn');
   await page.waitForFunction(() => window.__shared !== null, { timeout: 4000 });
   const col_shared = await page.evaluate(() => {
     const data = window.__shared;
@@ -164,11 +204,15 @@ export async function run(h) {
       pins: (hash.replace(/^pins=/, '').split('&')[0] || '').split(';').filter(Boolean).length,
       text: data.text,
       open: document.getElementById('collections').open,
+      cardOpen: document.getElementById('shareCard').open,
     };
   });
   check(
-    'a saved row shares its board link',
-    col_shared.open && col_shared.pins === 3 && col_shared.text === '3 pins on The Climbing Works plan',
+    'a saved row shares its board link from the card and returns to Share & save',
+    col_shared.open &&
+      !col_shared.cardOpen &&
+      col_shared.pins === 3 &&
+      col_shared.text === '3 pins on The Climbing Works plan',
     JSON.stringify(col_shared),
   );
 
@@ -362,6 +406,9 @@ export async function run(h) {
     });
   });
   await rowAction(page, '.collec:not(.is-current)', 'collec__share');
+  await page.waitForSelector('#shareCard[open]');
+  await idle();
+  await page.click('#shareLinkBtn');
   await page.waitForFunction(() => window.__shared !== null, { timeout: 4000 });
   const col_otherShared = await page.evaluate(() => {
     const data = window.__shared;
@@ -380,6 +427,9 @@ export async function run(h) {
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
   });
   await rowAction(page, '.collec:not(.is-current)', 'collec__share');
+  await page.waitForSelector('#shareCard[open]');
+  await idle();
+  await page.click('#shareLinkBtn');
   await page.waitForFunction(() => /Link copied/.test(document.getElementById('collectionsStatusText').textContent), {
     timeout: 4000,
   });

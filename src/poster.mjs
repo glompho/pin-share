@@ -1,9 +1,9 @@
 // @ts-check
 /**
- * Pure poster SVG builder for "Save image". The browser supplies the inline
- * plan SVG, wall grid and collection details; this module lays out the white
- * sheet, places the pins and wraps the numbered note list without touching
- * the DOM.
+ * Pure poster SVG builder for the collection share card. The browser supplies
+ * the inline plan SVG, wall grid and collection details; this module lays out
+ * either the white sheet with header and numbered notes, or just the map with
+ * its pins, without touching the DOM.
  *
  * @typedef {import('./types.js').Pin} Pin
  * @typedef {import('./geometry.mjs').Rect} Rect
@@ -21,6 +21,7 @@
  *   wallGrid?: WallGrid | null,
  *   areas?: Area[],
  *   map?: { w: number, h: number },
+ *   withNotes?: boolean,
  * }} PosterInput
  * @typedef {{
  *   label: string,
@@ -39,7 +40,9 @@ export const POSTER_WIDTH = 1400;
 const PAGE_PAD = 64;
 const HEADER_RULE_Y = 198;
 const CONTENT_Y = 228;
-const MAP_WIDTH = 620;
+const FULL_PLAN_WIDTH = 620;
+const MAP_ONLY_PLAN_WIDTH = 900;
+const MAP_ONLY_PAD = 28;
 const COLUMN_GAP = 56;
 const NOTE_FONT = 14;
 const NOTE_LINE = 19;
@@ -78,9 +81,10 @@ export function escapeXml(value) {
  *
  * @param {unknown} title
  * @param {'png'|'svg'} [format]
+ * @param {boolean} [withNotes]
  * @returns {string}
  */
-export function posterFileName(title, format = 'png') {
+export function posterFileName(title, format = 'png', withNotes = true) {
   const slug = String(title || '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -89,7 +93,7 @@ export function posterFileName(title, format = 'png') {
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/g, '');
-  return `works-pins-${slug || 'collection'}.${format === 'svg' ? 'svg' : 'png'}`;
+  return `works-pins-${slug || 'collection'}${withNotes ? '' : '-map'}.${format === 'svg' ? 'svg' : 'png'}`;
 }
 
 /**
@@ -246,16 +250,17 @@ function bubbleMarkup(cx, cy, diameter, look, text, border, showTag = true) {
  *   plan: { x: number, y: number, w: number, h: number },
  *   wallGrid: WallGrid | null,
  *   map: { w: number, h: number },
+ *   markerScale?: number,
  * }} data
  * @returns {string}
  */
-function buildMarkers({ pins, looks, pinMode, plan, wallGrid, map }) {
+function buildMarkers({ pins, looks, pinMode, plan, wallGrid, map, markerScale = 1 }) {
   if (!pins.length) return '';
 
   if (pinMode === 'dot' || pinMode === 'tiny') {
     const dot = pinMode === 'dot';
-    const diameter = dot ? 30 : 20;
-    const border = dot ? 2.2 : 1.8;
+    const diameter = (dot ? 30 : 20) * markerScale;
+    const border = (dot ? 2.2 : 1.8) * markerScale;
     return pins
       .map((pin, index) => {
         const cx = plan.x + pin.x * plan.w;
@@ -268,10 +273,10 @@ function buildMarkers({ pins, looks, pinMode, plan, wallGrid, map }) {
   /* Full pins: leader lines, exact-spot dots and bubbles placed around walls
      and each other with the same wall-aware geometry the live plan uses. */
   const dense = pins.length > 8;
-  const bubble = dense ? 30 : 36;
-  const w = dense ? 42 : 48;
-  const h = dense ? 62 : 72;
-  const dotRadius = dense ? 3.7 : 4.2;
+  const bubble = (dense ? 30 : 36) * markerScale;
+  const w = (dense ? 42 : 48) * markerScale;
+  const h = (dense ? 62 : 72) * markerScale;
+  const dotRadius = (dense ? 3.7 : 4.2) * markerScale;
   const dots = pins.map((pin) => ({ x: plan.x + pin.x * plan.w, y: plan.y + pin.y * plan.h }));
   const view = { left: plan.x, top: plan.y, right: plan.x + plan.w, bottom: plan.y + plan.h };
   const stage = { left: plan.x, top: plan.y, width: plan.w, height: plan.h };
@@ -279,7 +284,12 @@ function buildMarkers({ pins, looks, pinMode, plan, wallGrid, map }) {
   const occupied = [];
 
   const placed = dots.map((spot) => {
-    const rect = { left: spot.x - w / 2, top: spot.y + 6.5 - h, right: spot.x + w / 2, bottom: spot.y + 6.5 };
+    const rect = {
+      left: spot.x - w / 2,
+      top: spot.y + 6.5 - h,
+      right: spot.x + w / 2,
+      bottom: spot.y + 6.5,
+    };
     const choice = chooseBubbleSpot({
       rect,
       w,
@@ -305,14 +315,14 @@ function buildMarkers({ pins, looks, pinMode, plan, wallGrid, map }) {
     .map(({ dot, cx, cy }, index) => {
       const look = looks[index];
       if (!look) return '';
-      return `<line x1="${num(dot.x)}" y1="${num(dot.y)}" x2="${num(cx)}" y2="${num(cy)}" stroke="${look.solid}" stroke-width="2.4" stroke-linecap="round"/>`;
+      return `<line x1="${num(dot.x)}" y1="${num(dot.y)}" x2="${num(cx)}" y2="${num(cy)}" stroke="${look.solid}" stroke-width="${num(2.4 * markerScale)}" stroke-linecap="round"/>`;
     })
     .join('');
   const dotsMarkup = placed
     .map(({ dot }, index) => {
       const look = looks[index];
       if (!look) return '';
-      return `<circle cx="${num(dot.x)}" cy="${num(dot.y)}" r="${num(dotRadius + 2.4)}" fill="${INK}"/><circle cx="${num(dot.x)}" cy="${num(dot.y)}" r="${num(dotRadius + 1.3)}" fill="#ffffff"/><circle cx="${num(dot.x)}" cy="${num(dot.y)}" r="${num(dotRadius)}" fill="${look.fill}"/>`;
+      return `<circle cx="${num(dot.x)}" cy="${num(dot.y)}" r="${num(dotRadius + 2.4 * markerScale)}" fill="${INK}"/><circle cx="${num(dot.x)}" cy="${num(dot.y)}" r="${num(dotRadius + 1.3 * markerScale)}" fill="#ffffff"/><circle cx="${num(dot.x)}" cy="${num(dot.y)}" r="${num(dotRadius)}" fill="${look.fill}"/>`;
     })
     .join('');
   const bubbles = pins
@@ -320,7 +330,7 @@ function buildMarkers({ pins, looks, pinMode, plan, wallGrid, map }) {
       const at = placed[index];
       const look = looks[index];
       if (!at || !look) return '';
-      return bubbleMarkup(at.cx, at.cy, bubble, look, pin.number || '', 2.5);
+      return bubbleMarkup(at.cx, at.cy, bubble, look, pin.number || '', 2.5 * markerScale);
     })
     .join('');
   return `${stems}${dotsMarkup}${bubbles}`;
@@ -410,15 +420,52 @@ export function buildPoster(input) {
   const map = input.map || MAP;
   const mapParts = splitMapSvg(input.mapSvg, map);
 
-  const width = POSTER_WIDTH;
-  const plan = { x: PAGE_PAD, y: CONTENT_Y, w: MAP_WIDTH, h: MAP_WIDTH * (map.h / map.w) };
-  const rightX = plan.x + plan.w + COLUMN_GAP;
-  const rightW = width - PAGE_PAD - rightX;
+  const withNotes = input.withNotes !== false;
+  const wallGrid = input.wallGrid || null;
 
   /** @type {Map<string, string[]>} */
   const gradients = new Map();
   const looks = pins.map((pin) => lookForPin(pin, gradients));
-  const markers = buildMarkers({ pins, looks, pinMode, plan, wallGrid: input.wallGrid || null, map });
+  const gradientDefs = [...gradients]
+    .map(
+      ([id, colours]) =>
+        `<linearGradient id="${escapeXml(id)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colours[0]}"/><stop offset="49%" stop-color="${colours[0]}"/><stop offset="49%" stop-color="${colours[1]}"/><stop offset="100%" stop-color="${colours[1]}"/></linearGradient>`,
+    )
+    .join('');
+
+  if (!withNotes) {
+    const plan = {
+      x: MAP_ONLY_PAD,
+      y: MAP_ONLY_PAD,
+      w: MAP_ONLY_PLAN_WIDTH,
+      h: MAP_ONLY_PLAN_WIDTH * (map.h / map.w),
+    };
+    const width = Math.ceil(plan.w + MAP_ONLY_PAD * 2);
+    const height = Math.ceil(plan.h + MAP_ONLY_PAD * 2);
+    const markers = buildMarkers({
+      pins,
+      looks,
+      pinMode,
+      plan,
+      wallGrid,
+      map,
+      markerScale: plan.w / FULL_PLAN_WIDTH,
+    });
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+<style>.poster-map--labels-off text{opacity:0}</style>
+<defs>${gradientDefs}</defs>
+<rect width="${width}" height="${height}" fill="#ffffff"/>
+<svg class="poster-map${labels ? '' : ' poster-map--labels-off'}" x="${num(plan.x)}" y="${num(plan.y)}" width="${num(plan.w)}" height="${num(plan.h)}" viewBox="${escapeXml(mapParts.viewBox)}" preserveAspectRatio="xMidYMid meet">${mapParts.inner}</svg>
+${markers}
+</svg>`;
+    return { svg, width, height };
+  }
+
+  const width = POSTER_WIDTH;
+  const plan = { x: PAGE_PAD, y: CONTENT_Y, w: FULL_PLAN_WIDTH, h: FULL_PLAN_WIDTH * (map.h / map.w) };
+  const rightX = plan.x + plan.w + COLUMN_GAP;
+  const rightW = width - PAGE_PAD - rightX;
+  const markers = buildMarkers({ pins, looks, pinMode, plan, wallGrid, map });
   const list = buildNoteList({ pins, looks, areas, map, x: rightX, w: rightW, top: CONTENT_Y });
 
   const contentBottom = Math.max(plan.y + plan.h, list.bottom);
@@ -426,12 +473,6 @@ export function buildPoster(input) {
   const footerLineY = height - 50;
   const footerTextY = height - 27;
   const titleSize = title.length > 32 ? 40 : title.length > 24 ? 46 : 52;
-  const gradientDefs = [...gradients]
-    .map(
-      ([id, colours]) =>
-        `<linearGradient id="${escapeXml(id)}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${colours[0]}"/><stop offset="49%" stop-color="${colours[0]}"/><stop offset="49%" stop-color="${colours[1]}"/><stop offset="100%" stop-color="${colours[1]}"/></linearGradient>`,
-    )
-    .join('');
   const metaLine = meta
     ? `<text x="${PAGE_PAD}" y="166" font-family="${FONT_MONO}" font-size="13" fill="${MUTED}">${escapeXml(meta)}</text>`
     : '';
