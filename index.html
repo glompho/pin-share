@@ -2623,84 +2623,6 @@ dialog::backdrop {
     return pins;
   }
 
-  // src/history.mjs
-  var UNDO_LIMIT = 30;
-  var undoStack = [];
-  var redoStack = [];
-  var restoring = false;
-  var snapshot = () => ({
-    pins: state.pins.map((pin) => ({ ...pin })),
-    selected: state.selected
-  });
-  function commit(label) {
-    if (restoring) return;
-    undoStack.push({ ...snapshot(), label });
-    if (undoStack.length > UNDO_LIMIT) undoStack.shift();
-    redoStack = [];
-    refreshUndoControls();
-  }
-  function applySnapshot(snap) {
-    restoring = true;
-    state.pins = snap.pins.map((pin2) => ({ ...pin2 }));
-    state.selected = snap.selected !== null && state.pins[snap.selected] ? snap.selected : null;
-    state.draft = null;
-    state.moving = false;
-    state.editingIndex = null;
-    state.cardView = "details";
-    writeHash(state.pins);
-    render();
-    relayout();
-    const pin = state.selected !== null ? state.pins[state.selected] : null;
-    if (pin) focusPin(pin, Math.max(state.zoom, 1.2), true);
-    else {
-      endZoomPeek();
-      centreOn(0.5, 0.5, 1, true);
-    }
-    restoring = false;
-    saveCurrentCollection();
-  }
-  function undo() {
-    const step = undoStack.pop();
-    if (!step) {
-      toast("Nothing to undo");
-      return;
-    }
-    redoStack.push({ ...snapshot(), label: step.label });
-    applySnapshot(step);
-    toast(`Undid ${step.label}`);
-    refreshUndoControls();
-  }
-  function redo() {
-    const step = redoStack.pop();
-    if (!step) {
-      toast("Nothing to redo");
-      return;
-    }
-    undoStack.push({ ...snapshot(), label: step.label });
-    applySnapshot(step);
-    toast(`Redid ${step.label}`);
-    refreshUndoControls();
-  }
-  function clearHistory() {
-    undoStack = [];
-    redoStack = [];
-    refreshUndoControls();
-  }
-  function refreshUndoControls() {
-    const undoStep = undoStack[undoStack.length - 1];
-    const redoStep = redoStack[redoStack.length - 1];
-    els.undoBtn.disabled = !undoStep;
-    els.redoBtn.disabled = !redoStep;
-    const undoName = undoStep ? `Undo ${undoStep.label}` : "Nothing to undo";
-    const redoName = redoStep ? `Redo ${redoStep.label}` : "Nothing to redo";
-    els.undoBtn.setAttribute("aria-label", undoName);
-    els.undoBtn.title = undoName;
-    els.redoBtn.setAttribute("aria-label", redoName);
-    els.redoBtn.title = redoName;
-    if (undoStep) els.undoBtn.dataset.count = String(undoStack.length);
-    else delete els.undoBtn.dataset.count;
-  }
-
   // src/store.mjs
   var COLLECTIONS_KEY = "pinboard.collections.v1";
   var LEGACY_SAVED_KEY = "pinboard.saved.v1";
@@ -2956,6 +2878,152 @@ ${boardHash(entry.pins, 0)}`;
       skippedFull,
       skippedInvalid
     };
+  }
+
+  // src/files.mjs
+  var EXPORT_APP = "pin-share";
+  var EXPORT_VERSION = 2;
+  function exportPayload({ store, pins, selected, labels, pinMode }) {
+    return {
+      app: EXPORT_APP,
+      version: EXPORT_VERSION,
+      collections: store.items,
+      current: store.current,
+      board: pins.map((pin) => ({ ...pin })),
+      selected,
+      prefs: { labels, pinMode }
+    };
+  }
+  function parseImportFile(data) {
+    const record = data && typeof data === "object" ? (
+      /** @type {Record<string, unknown>} */
+      data
+    ) : {};
+    const incoming = Array.isArray(record.collections) ? record.collections : Array.isArray(record.sets) ? record.sets : [];
+    const pins = Array.isArray(record.board) ? cleanPins(record.board) : [];
+    const selected = pins.length && typeof record.selected === "number" && record.selected >= 0 && record.selected < pins.length ? record.selected : 0;
+    const prefs = {};
+    if (record.prefs && typeof record.prefs === "object") {
+      const rawPrefs = (
+        /** @type {Record<string, unknown>} */
+        record.prefs
+      );
+      if (typeof rawPrefs.labels === "boolean") prefs.labels = rawPrefs.labels;
+      if (rawPrefs.pinMode === "pin" || rawPrefs.pinMode === "dot" || rawPrefs.pinMode === "tiny") {
+        prefs.pinMode = rawPrefs.pinMode;
+      }
+    }
+    return { incoming, pins, selected, prefs };
+  }
+  function describeImport(merged, { boardOpened = false, boardNote = "" } = {}) {
+    const parts = [];
+    if (merged.added) {
+      parts.push(`Imported ${merged.added} ${merged.added === 1 ? "collection" : "collections"}`);
+    }
+    if (merged.copied) {
+      parts.push(
+        `${merged.copied} changed ${merged.copied === 1 ? "version" : "versions"} kept as ${merged.copied === 1 ? "an imported copy" : "imported copies"}`
+      );
+    }
+    if (boardOpened) parts.push("opened its collection");
+    if (merged.identical) {
+      parts.push(
+        `${merged.identical} unchanged ${merged.identical === 1 ? "collection was" : "collections were"} already here`
+      );
+    }
+    if (merged.skippedFull) {
+      parts.push(`${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`);
+    }
+    if (merged.skippedInvalid) {
+      parts.push(
+        `${merged.skippedInvalid} unreadable ${merged.skippedInvalid === 1 ? "entry was" : "entries were"} ignored`
+      );
+    }
+    let said = parts.join("; ");
+    if (!said) {
+      said = boardNote.trim() ? `Nothing was imported.${boardNote}` : "Nothing to import.";
+    } else {
+      said = `${said.charAt(0).toUpperCase()}${said.slice(1)}${boardNote}`;
+    }
+    return said;
+  }
+
+  // src/history.mjs
+  var UNDO_LIMIT = 30;
+  var undoStack = [];
+  var redoStack = [];
+  var restoring = false;
+  var snapshot = () => ({
+    pins: state.pins.map((pin) => ({ ...pin })),
+    selected: state.selected
+  });
+  function commit(label) {
+    if (restoring) return;
+    undoStack.push({ ...snapshot(), label });
+    if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+    redoStack = [];
+    refreshUndoControls();
+  }
+  function applySnapshot(snap) {
+    restoring = true;
+    state.pins = snap.pins.map((pin2) => ({ ...pin2 }));
+    state.selected = snap.selected !== null && state.pins[snap.selected] ? snap.selected : null;
+    state.draft = null;
+    state.moving = false;
+    state.editingIndex = null;
+    state.cardView = "details";
+    writeHash(state.pins);
+    render();
+    relayout();
+    const pin = state.selected !== null ? state.pins[state.selected] : null;
+    if (pin) focusPin(pin, Math.max(state.zoom, 1.2), true);
+    else {
+      endZoomPeek();
+      centreOn(0.5, 0.5, 1, true);
+    }
+    restoring = false;
+    saveCurrentCollection();
+  }
+  function undo() {
+    const step = undoStack.pop();
+    if (!step) {
+      toast("Nothing to undo");
+      return;
+    }
+    redoStack.push({ ...snapshot(), label: step.label });
+    applySnapshot(step);
+    toast(`Undid ${step.label}`);
+    refreshUndoControls();
+  }
+  function redo() {
+    const step = redoStack.pop();
+    if (!step) {
+      toast("Nothing to redo");
+      return;
+    }
+    undoStack.push({ ...snapshot(), label: step.label });
+    applySnapshot(step);
+    toast(`Redid ${step.label}`);
+    refreshUndoControls();
+  }
+  function clearHistory() {
+    undoStack = [];
+    redoStack = [];
+    refreshUndoControls();
+  }
+  function refreshUndoControls() {
+    const undoStep = undoStack[undoStack.length - 1];
+    const redoStep = redoStack[redoStack.length - 1];
+    els.undoBtn.disabled = !undoStep;
+    els.redoBtn.disabled = !redoStep;
+    const undoName = undoStep ? `Undo ${undoStep.label}` : "Nothing to undo";
+    const redoName = redoStep ? `Redo ${redoStep.label}` : "Nothing to redo";
+    els.undoBtn.setAttribute("aria-label", undoName);
+    els.undoBtn.title = undoName;
+    els.redoBtn.setAttribute("aria-label", redoName);
+    els.redoBtn.title = redoName;
+    if (undoStep) els.undoBtn.dataset.count = String(undoStack.length);
+    else delete els.undoBtn.dataset.count;
   }
 
   // src/collections-ui.mjs
@@ -3502,22 +3570,14 @@ ${boardHash(entry.pins, 0)}`;
   }
   function exportAll() {
     const store = readCollections();
-    downloadText(
-      "pin-share-all.json",
-      JSON.stringify(
-        {
-          app: "pin-share",
-          version: 2,
-          collections: store.items,
-          current: store.current,
-          board: state.pins.map((pin) => ({ ...pin })),
-          selected: state.selected,
-          prefs: { labels: state.labels, pinMode: state.pinMode }
-        },
-        null,
-        2
-      )
-    );
+    const payload = exportPayload({
+      store,
+      pins: state.pins,
+      selected: state.selected,
+      labels: state.labels,
+      pinMode: state.pinMode
+    });
+    downloadText("pin-share-all.json", JSON.stringify(payload, null, 2));
     flashCollectionsStatus("Exported everything.");
   }
   function mergeCollections(incoming) {
@@ -3535,73 +3595,37 @@ ${boardHash(entry.pins, 0)}`;
     };
   }
   function applyImport(data) {
-    const incoming = Array.isArray(data?.collections) ? data.collections : Array.isArray(data?.sets) ? data.sets : [];
-    const merged = mergeCollections(incoming);
+    const parsed = parseImportFile(data);
+    const merged = mergeCollections(parsed.incoming);
     if (merged.failed) return;
     let boardText = "";
     let boardNote = "";
-    if (data && Array.isArray(data.board) && data.board.length) {
-      const pins = cleanPins(data.board);
-      if (pins.length) {
-        const selected = typeof data.selected === "number" && data.selected >= 0 && data.selected < pins.length ? data.selected : 0;
-        const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, pins);
-        if (!addedBoard.ok) {
-          boardNote = addedBoard.reason === "full" ? " The file\u2019s collection was skipped because the list is full." : " The file\u2019s collection could not be saved.";
-        } else {
-          clearHistory();
-          state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
-          state.selected = selected;
-          state.details = true;
-          state.cardView = "details";
-          state.draft = null;
-          state.moving = false;
-          state.editingIndex = null;
-          state.pendingCollectionName = "";
-          writeHash(state.pins);
-          els.collections.close();
-          render();
-          fitBase();
-          focusBoard(true);
-          boardText = " and its board";
-        }
+    if (parsed.pins.length) {
+      const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, parsed.pins);
+      if (!addedBoard.ok) {
+        boardNote = addedBoard.reason === "full" ? " The file\u2019s collection was skipped because the list is full." : " The file\u2019s collection could not be saved.";
+      } else {
+        clearHistory();
+        state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
+        state.selected = parsed.selected;
+        state.details = true;
+        state.cardView = "details";
+        state.draft = null;
+        state.moving = false;
+        state.editingIndex = null;
+        state.pendingCollectionName = "";
+        writeHash(state.pins);
+        els.collections.close();
+        render();
+        fitBase();
+        focusBoard(true);
+        boardText = " and its board";
       }
     }
-    if (data?.prefs && typeof data.prefs === "object") {
-      if (typeof data.prefs.labels === "boolean") setLabels(data.prefs.labels);
-      if (data.prefs.pinMode === "pin" || data.prefs.pinMode === "dot" || data.prefs.pinMode === "tiny") {
-        setPinMode(data.prefs.pinMode);
-      }
-    }
+    if (parsed.prefs.labels !== void 0) setLabels(parsed.prefs.labels);
+    if (parsed.prefs.pinMode) setPinMode(parsed.prefs.pinMode);
     renderCollections();
-    const parts = [];
-    if (merged.added) {
-      parts.push(`Imported ${merged.added} ${merged.added === 1 ? "collection" : "collections"}`);
-    }
-    if (merged.copied) {
-      parts.push(
-        `${merged.copied} changed ${merged.copied === 1 ? "version" : "versions"} kept as ${merged.copied === 1 ? "an imported copy" : "imported copies"}`
-      );
-    }
-    if (boardText) parts.push("opened its collection");
-    if (merged.identical) {
-      parts.push(
-        `${merged.identical} unchanged ${merged.identical === 1 ? "collection was" : "collections were"} already here`
-      );
-    }
-    if (merged.skippedFull) {
-      parts.push(`${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`);
-    }
-    if (merged.skippedInvalid) {
-      parts.push(
-        `${merged.skippedInvalid} unreadable ${merged.skippedInvalid === 1 ? "entry was" : "entries were"} ignored`
-      );
-    }
-    let said = parts.join("; ");
-    if (!said) {
-      said = boardNote.trim() ? `Nothing was imported.${boardNote}` : "Nothing to import.";
-    } else {
-      said = `${said.charAt(0).toUpperCase()}${said.slice(1)}${boardNote}`;
-    }
+    const said = describeImport(merged, { boardOpened: Boolean(boardText), boardNote });
     const shownBoard = Boolean(boardText);
     if (shownBoard) toast(merged.skippedFull || boardNote ? `${said}.` : said);
     else flashCollectionsStatus(`${said}.`);

@@ -193,6 +193,7 @@ src/composer.mjs         composer, picking mode and pin actions
 src/board.mjs            pure link and collection logic: codec, colours, note parsing
 src/store.mjs            pure collection store: cleaning, limits, migration, merges
 src/geometry.mjs         pure plan geometry: SVG transforms, snapping, bubble layout
+src/files.mjs            pure export payload, import parsing and import status text
 src/plan-data.mjs        plan size and area table placeholders filled by build.mjs
 src/svg-plan.mjs         reads area labels and map size from map.svg for the build
 src/map.svg              the hand-drawn plan
@@ -204,6 +205,7 @@ test/board.test.mjs      unit tests for src/board.mjs
 test/store.test.mjs      unit tests for src/store.mjs
 test/geometry.test.mjs   unit tests for src/geometry.mjs
 test/svg-plan.test.mjs   unit tests for src/svg-plan.mjs
+test/files.test.mjs      unit tests for src/files.mjs
 test/store-fuzz.test.mjs seeded property tests for store merging and migration
 test/contracts.test.mjs  cross-file guards for DOM ids, CSS tokens, storage keys and limits
 test/docs.test.mjs       verifies README/GUIDE links, scripts and repo paths

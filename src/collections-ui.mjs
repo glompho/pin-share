@@ -20,7 +20,8 @@ import {
   toast,
   writeHash,
 } from './app.js';
-import { boardHash, cleanPins, linkIsLong } from './board.mjs';
+import { boardHash, linkIsLong } from './board.mjs';
+import { describeImport, exportPayload, parseImportFile } from './files.mjs';
 import { clearHistory } from './history.mjs';
 import {
   addCollectionToStore,
@@ -698,22 +699,14 @@ export function downloadText(filename, text) {
 
 export function exportAll() {
   const store = readCollections();
-  downloadText(
-    'pin-share-all.json',
-    JSON.stringify(
-      {
-        app: 'pin-share',
-        version: 2,
-        collections: store.items,
-        current: store.current,
-        board: state.pins.map((pin) => ({ ...pin })),
-        selected: state.selected,
-        prefs: { labels: state.labels, pinMode: state.pinMode },
-      },
-      null,
-      2,
-    ),
-  );
+  const payload = exportPayload({
+    store,
+    pins: state.pins,
+    selected: state.selected,
+    labels: state.labels,
+    pinMode: state.pinMode,
+  });
+  downloadText('pin-share-all.json', JSON.stringify(payload, null, 2));
   flashCollectionsStatus('Exported everything.');
 }
 
@@ -739,80 +732,43 @@ export function mergeCollections(incoming) {
    exported with. Import brings in everything the file carries, so there is no
    second question to answer. The old `sets` shape is still accepted. */
 export function applyImport(data) {
-  const incoming = Array.isArray(data?.collections) ? data.collections : Array.isArray(data?.sets) ? data.sets : [];
-  const merged = mergeCollections(incoming);
+  const parsed = parseImportFile(data);
+  const merged = mergeCollections(parsed.incoming);
   if (merged.failed) return;
 
   let boardText = '';
   let boardNote = '';
-  if (data && Array.isArray(data.board) && data.board.length) {
-    const pins = cleanPins(data.board);
-    if (pins.length) {
-      const selected =
-        typeof data.selected === 'number' && data.selected >= 0 && data.selected < pins.length ? data.selected : 0;
-      const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, pins);
-      if (!addedBoard.ok) {
-        boardNote =
-          addedBoard.reason === 'full'
-            ? ' The file’s collection was skipped because the list is full.'
-            : ' The file’s collection could not be saved.';
-      } else {
-        clearHistory();
-        state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
-        state.selected = selected;
-        state.details = true;
-        state.cardView = 'details';
-        state.draft = null;
-        state.moving = false;
-        state.editingIndex = null;
-        state.pendingCollectionName = '';
-        writeHash(state.pins);
-        els.collections.close();
-        render();
-        fitBase();
-        focusBoard(true);
-        boardText = ' and its board';
-      }
+  if (parsed.pins.length) {
+    const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, parsed.pins);
+    if (!addedBoard.ok) {
+      boardNote =
+        addedBoard.reason === 'full'
+          ? ' The file’s collection was skipped because the list is full.'
+          : ' The file’s collection could not be saved.';
+    } else {
+      clearHistory();
+      state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
+      state.selected = parsed.selected;
+      state.details = true;
+      state.cardView = 'details';
+      state.draft = null;
+      state.moving = false;
+      state.editingIndex = null;
+      state.pendingCollectionName = '';
+      writeHash(state.pins);
+      els.collections.close();
+      render();
+      fitBase();
+      focusBoard(true);
+      boardText = ' and its board';
     }
   }
 
-  if (data?.prefs && typeof data.prefs === 'object') {
-    if (typeof data.prefs.labels === 'boolean') setLabels(data.prefs.labels);
-    if (data.prefs.pinMode === 'pin' || data.prefs.pinMode === 'dot' || data.prefs.pinMode === 'tiny') {
-      setPinMode(data.prefs.pinMode);
-    }
-  }
+  if (parsed.prefs.labels !== undefined) setLabels(parsed.prefs.labels);
+  if (parsed.prefs.pinMode) setPinMode(parsed.prefs.pinMode);
 
   renderCollections();
-  const parts = [];
-  if (merged.added) {
-    parts.push(`Imported ${merged.added} ${merged.added === 1 ? 'collection' : 'collections'}`);
-  }
-  if (merged.copied) {
-    parts.push(
-      `${merged.copied} changed ${merged.copied === 1 ? 'version' : 'versions'} kept as ${merged.copied === 1 ? 'an imported copy' : 'imported copies'}`,
-    );
-  }
-  if (boardText) parts.push('opened its collection');
-  if (merged.identical) {
-    parts.push(
-      `${merged.identical} unchanged ${merged.identical === 1 ? 'collection was' : 'collections were'} already here`,
-    );
-  }
-  if (merged.skippedFull) {
-    parts.push(`${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`);
-  }
-  if (merged.skippedInvalid) {
-    parts.push(
-      `${merged.skippedInvalid} unreadable ${merged.skippedInvalid === 1 ? 'entry was' : 'entries were'} ignored`,
-    );
-  }
-  let said = parts.join('; ');
-  if (!said) {
-    said = boardNote.trim() ? `Nothing was imported.${boardNote}` : 'Nothing to import.';
-  } else {
-    said = `${said.charAt(0).toUpperCase()}${said.slice(1)}${boardNote}`;
-  }
+  const said = describeImport(merged, { boardOpened: Boolean(boardText), boardNote });
   const shownBoard = Boolean(boardText);
   if (shownBoard) toast(merged.skippedFull || boardNote ? `${said}.` : said);
   else flashCollectionsStatus(`${said}.`);

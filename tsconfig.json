@@ -10,5 +10,13 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["src/types.js", "src/board.mjs", "src/store.mjs", "src/geometry.mjs", "src/svg-plan.mjs", "test/**/*.mjs"]
+  "include": [
+    "src/types.js",
+    "src/board.mjs",
+    "src/store.mjs",
+    "src/geometry.mjs",
+    "src/svg-plan.mjs",
+    "src/files.mjs",
+    "test/**/*.mjs"
+  ]
 }

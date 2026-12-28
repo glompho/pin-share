@@ -33,6 +33,8 @@ the traps that have already cost time.
 - `src/geometry.mjs` — pure plan geometry shared by `build.mjs`, the app and
   the unit tests: SVG transforms, wall snapping, bubble placement and marker
   spots.
+- `src/files.mjs` — pure JSON export payload, import parsing (current and
+  legacy shapes) and import status text; unit-tested.
 - `src/plan-data.mjs` — plan dimensions and area anchors. Its two placeholder
   expressions are replaced by `build.mjs` with values generated from `map.svg`.
 - `src/svg-plan.mjs` — reads `map.svg`'s viewBox and area-label anchors for
