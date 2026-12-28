@@ -227,6 +227,12 @@ const sharePreviews = new Map();
 /** @type {Set<string>} */
 let shareCircuits = new Set();
 
+/**
+ * Per-collection share setup remembered while this page stays open.
+ * @type {Map<string, { format: 'png'|'svg'|'link', withNotes: boolean, circuits: Set<string> }>}
+ */
+const shareMemory = new Map();
+
 /** Forget inline rename, open menu and armed delete when the sheet closes. */
 export function resetSheetEditors() {
   renameId = null;
@@ -345,6 +351,15 @@ function clearSharePreviews() {
  */
 function sourcePinsFor(entry) {
   return entry.id === state.collectionId ? state.pins : entry.pins;
+}
+
+function rememberShareSetup() {
+  if (!shareEntry) return;
+  shareMemory.set(shareEntry.id, {
+    format: shareFormat,
+    withNotes: shareWithNotes,
+    circuits: new Set(shareCircuits),
+  });
 }
 
 /**
@@ -486,6 +501,7 @@ export function toggleShareCircuit(key) {
   } else {
     shareCircuits.add(key);
   }
+  rememberShareSetup();
   els.shareCardStatus.textContent = '';
   clearSharePreviews();
   renderShareCard();
@@ -494,6 +510,7 @@ export function toggleShareCircuit(key) {
 export function includeAllShareCircuits() {
   if (shareBusy || !shareEntry) return;
   shareCircuits = new Set(shareCircuitOptions(shareEntry).map((option) => option.key));
+  rememberShareSetup();
   els.shareCardStatus.textContent = '';
   clearSharePreviews();
   renderShareCard();
@@ -551,6 +568,7 @@ export function setShareFormat(format) {
   if (format !== 'png' && format !== 'svg' && format !== 'link') return;
   if (shareFormat === format) return;
   shareFormat = format;
+  rememberShareSetup();
   els.shareCardStatus.textContent = '';
   renderShareCard();
 }
@@ -561,6 +579,7 @@ export function setShareNotes(withNotes) {
   const notes = Boolean(withNotes);
   if (shareWithNotes === notes) return;
   shareWithNotes = notes;
+  rememberShareSetup();
   els.shareCardStatus.textContent = '';
   renderShareCard();
 }
@@ -569,11 +588,19 @@ export function setShareNotes(withNotes) {
 export function openShareCard(entry) {
   clearSharePreviews();
   shareEntry = entry;
-  shareFormat = 'png';
-  shareWithNotes = true;
+  const remembered = shareMemory.get(entry.id);
+  shareFormat = remembered?.format ?? 'png';
+  shareWithNotes = remembered?.withNotes ?? true;
   const circuitKeys = shareCircuitOptions(entry).map((option) => option.key);
   const activeFilter = entry.id === state.collectionId ? state.circuitFilter : null;
-  shareCircuits = new Set(activeFilter && circuitKeys.includes(activeFilter) ? [activeFilter] : circuitKeys);
+  if (activeFilter && circuitKeys.includes(activeFilter)) {
+    shareCircuits = new Set([activeFilter]);
+  } else if (remembered?.circuits.size) {
+    const restored = circuitKeys.filter((key) => remembered.circuits.has(key));
+    shareCircuits = new Set(restored.length ? restored : circuitKeys);
+  } else {
+    shareCircuits = new Set(circuitKeys);
+  }
   els.shareCardTitle.textContent = entry.name;
   els.shareCardStatus.textContent = '';
   setShareCardBusy(false);

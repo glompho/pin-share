@@ -329,7 +329,8 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   the card with **PNG / SVG / Link** tabs, a **With notes / Without notes**
   toggle and (when several exist) **Include circuits** chips. Every preview,
   link, QR and export uses only the included circuits; at least one stays on,
-  and Include all restores them. Link previews its URL and a local QR code
+  and Include all restores them. The card remembers format, notes and circuit
+  choices per collection for the current page session. Link previews its URL and a local QR code
   (notes stripped when off); selecting PNG or SVG generates both previews once
   and shows the chosen one.
   With notes is the poster with a footer QR; without notes is the map and pins

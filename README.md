@@ -80,7 +80,9 @@ it offline after the first visit.
   it without switching to that collection; where there is no share sheet it copies the link
   and confirms it in a toast. With multiple circuits, **Include circuits** chips toggle which
   circuits are included in the link and images; at least one stays included. An active
-  problems-list circuit filter pre-selects that circuit when Share opens. The Link preview
+  problems-list circuit filter pre-selects that circuit when Share opens, and each collection
+  remembers its last format, notes choice and circuit selection while the page stays open.
+  The Link preview
   shows the link length and warns there if it is over the 4000-character limit. PNG and SVG
   show a preview as soon as an image format is chosen:
   with notes is a clean white poster with the plan, pins, numbers, collection name and date,

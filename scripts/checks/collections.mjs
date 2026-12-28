@@ -483,6 +483,28 @@ export async function run(h) {
     JSON.stringify(col_shared),
   );
 
+  await rowAction(page, '.collec.is-current', 'collec__share');
+  await page.waitForSelector('#shareCard[open]');
+  await idle();
+  const rememberedCard = await readShareCard();
+  check(
+    'the share card remembers the last setup for that collection',
+    rememberedCard.tabs.map((tab) => tab.pressed).join('|') === 'false|false|true' &&
+      rememberedCard.notes.map((note) => note.pressed).join('|') === 'false|true' &&
+      rememberedCard.go === 'Share link' &&
+      rememberedCard.circuitChips.length === 3 &&
+      rememberedCard.circuitChips.every((chip) => chip.pressed === 'true') &&
+      rememberedCard.includeAllHidden,
+    JSON.stringify({
+      tabs: rememberedCard.tabs,
+      notes: rememberedCard.notes,
+      go: rememberedCard.go,
+      chips: rememberedCard.circuitChips,
+    }),
+  );
+  await page.click('#shareCard [data-share-close]');
+  await idle();
+
   await page.click('#newCollectionBtn');
   await idle();
   const col_prompt = await page.evaluate(() => {
@@ -675,6 +697,14 @@ export async function run(h) {
   await rowAction(page, '.collec:not(.is-current)', 'collec__share');
   await page.waitForSelector('#shareCard[open]');
   await idle();
+  const otherDefault = await readShareCard();
+  check(
+    'another saved collection uses its own remembered share setup',
+    otherDefault.tabs.map((tab) => tab.pressed).join('|') === 'false|false|true' &&
+      otherDefault.notes.map((note) => note.pressed).join('|') === 'false|true' &&
+      otherDefault.circuitChips.every((chip) => chip.pressed === 'true'),
+    JSON.stringify({ tabs: otherDefault.tabs, notes: otherDefault.notes }),
+  );
   await page.click('#shareCard [data-share-tab="link"]');
   await idle();
   await page.click('#shareGoBtn');
