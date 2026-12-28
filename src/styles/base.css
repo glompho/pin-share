@@ -1,9 +1,8 @@
 /* ------------------------------------------------------------------ tokens --- */
 :root {
-  /* A drafting sheet: crisp white paper on a faint survey grid, graphite ink,
-     and one safety-orange mark for the thing to act on. No warm cream, no soft
-     floating cards — panels are square-cornered notes with hard offset edges. */
-  --paper: #f2f3ef;
+  /* A clean white sheet, graphite ink, one safety-orange mark for the thing
+     to act on, and flat square-cornered panels with no drop shadow. */
+  --paper: #ffffff;
   --paper-deep: #e3e5df;
   --surface: #ffffff;
   --ink: #141517;
@@ -34,8 +33,8 @@
   --panel-border: var(--rule) solid var(--ink);
   --panel-padding: 10px 12px;
   --panel-padding-phone: 9px 11px;
-  --panel-shadow: 5px 5px 0 rgba(var(--ink-rgb), 0.14);
-  --panel-shadow-phone: 3px 3px 0 rgba(var(--ink-rgb), 0.14);
+  --panel-shadow: none;
+  --panel-shadow-phone: none;
 
   /* Fixed roles that the scheme fills in: text and controls that sit on ink,
      hairlines around accent-tinted controls, placeholders, the hatched

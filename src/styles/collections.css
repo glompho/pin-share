@@ -468,7 +468,6 @@ body.is-zoom-peek .map-tools {
   padding: 0 14px 0 11px;
   border-radius: var(--radius);
   font-size: var(--text-label);
-  box-shadow: 3px 3px 0 rgba(var(--ink-rgb), 0.18);
 }
 
 .zoom {

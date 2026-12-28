@@ -4,8 +4,6 @@
   inset: 0;
   overflow: hidden;
   background-color: var(--paper);
-  background-image: radial-gradient(circle, #c5cac2 0.75px, transparent 0.9px);
-  background-size: 18px 18px;
 }
 
 .viewport {
@@ -41,9 +39,7 @@ body.is-picking .viewport:active {
   transform-origin: 0 0;
   background: var(--surface);
   border-radius: var(--radius);
-  box-shadow:
-    0 0 0 1px var(--line-strong),
-    6px 6px 0 rgba(var(--ink-rgb), 0.1);
+  box-shadow: 0 0 0 1px var(--line-strong);
   will-change: transform;
 }
 

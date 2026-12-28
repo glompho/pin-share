@@ -157,13 +157,12 @@ dialog::backdrop {
 }
 
 #composer::backdrop {
-  background: rgba(242, 243, 239, 0.52);
+  background: rgba(255, 255, 255, 0.6);
 }
 
 #composer .sheet {
   width: 100%;
   max-height: calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  box-shadow: 5px 5px 0 rgba(var(--ink-rgb), 0.2);
 }
 
 .sheet {
@@ -177,7 +176,6 @@ dialog::backdrop {
   border: var(--rule) solid var(--ink);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 8px 8px 0 rgba(var(--ink-rgb), 0.2);
 }
 
 .sheet__head {
@@ -538,7 +536,6 @@ dialog::backdrop {
   font-size: var(--text-meta);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.18);
   opacity: 0;
   pointer-events: none;
   transition:
@@ -690,7 +687,6 @@ dialog::backdrop {
     padding: 0;
     justify-content: center;
     border-radius: var(--radius);
-    box-shadow: 3px 3px 0 rgba(var(--ink-rgb), 0.16);
     background: var(--surface);
     border-color: var(--ink);
     color: var(--ink-soft);
@@ -778,7 +774,6 @@ dialog::backdrop {
       calc(18px + env(safe-area-inset-left));
     border-radius: 6px 6px 0 0;
     border-bottom: 0;
-    box-shadow: 0 -4px 0 rgba(var(--ink-rgb), 0.12);
   }
 
   .sheet__head h2 {

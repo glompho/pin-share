@@ -204,16 +204,17 @@ Pin modes are class switches on `#markers` (`markers--dots`, `markers--tiny`,
 
 ### Visual system and interaction details
 
-Tokens in `:root` drive the drafting-sheet look:
+Tokens in `:root` drive the flat white-sheet look (`--paper` is pure white
+and the map has no survey-dot background):
 
 - `--font-hand` (Excalifont embedded in `map.svg`), `--font-mono`,
   `--font-sans`.
 - Type scale `--text-micro` (9px), `--text-label` (9.5px), `--text-meta`
   (10.5px), `--text-body` (12.5px). Use these instead of one-off label sizes.
-- Panel language `--panel-border`, `--panel-padding` (+ phone variants),
-  `--panel-shadow` (+ phone variants). The card, board note and picking bar
-  share them; use the same tokens for any new floating panel instead of new
-  shadows/padding.
+- Panel language `--panel-border`, `--panel-padding` (+ phone variants) and
+  the now-`none` `--panel-shadow` (+ phone variants). The card, board note and
+  picking bar share them; floating panels, sheets and the map stay flat with
+  no drop shadow.
 - `--rule`, `--radius`, ink/paper/accent tokens and accent-tinted hover/soft
   tokens. Circuit colours are reserved for pins.
 

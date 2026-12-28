@@ -62,6 +62,28 @@ export async function run(h) {
     panelLook.card === panelLook.note && panelLook.note === panelLook.pickbar,
     JSON.stringify(panelLook),
   );
+  const flatSheet = await page.evaluate(() => {
+    const area = getComputedStyle(document.querySelector('.map-area'));
+    const card = getComputedStyle(document.getElementById('card'));
+    const stage = getComputedStyle(document.getElementById('stage'));
+    return {
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      areaBg: area.backgroundColor,
+      areaImage: area.backgroundImage,
+      cardShadow: card.boxShadow,
+      stageShadow: stage.boxShadow,
+    };
+  });
+  check(
+    'the sheet is plain white with no dot grid and flat card and map shadows',
+    flatSheet.bodyBg === 'rgb(255, 255, 255)' &&
+      flatSheet.areaBg === 'rgb(255, 255, 255)' &&
+      flatSheet.areaImage === 'none' &&
+      flatSheet.cardShadow === 'none' &&
+      !flatSheet.stageShadow.includes('6px') &&
+      !flatSheet.stageShadow.includes('rgba'),
+    JSON.stringify(flatSheet),
+  );
 
   await page.click('#zoomFit');
   await idle();

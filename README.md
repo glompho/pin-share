@@ -39,9 +39,9 @@ it offline after the first visit.
   the note.
 - **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
   followed by Murple 25 — while a colour or number typed in the note still wins.
-- **The page is a drafting sheet.** The plan sits on a dotted survey grid in graphite ink;
-  controls are square-cornered stamped notes, labels are technical mono, and safety orange
-  marks the action to take. Circuit colours are reserved for the pins.
+- **The page is a drafting sheet.** The plan sits on a plain white sheet in graphite ink;
+  controls are flat square-cornered notes with no drop shadow, labels are technical mono,
+  and safety orange marks the action to take. Circuit colours are reserved for the pins.
 - **One margin note does the close work.** On a desktop the note at bottom-left changes with
   the job: with nothing selected it names the current collection, shows the date it was
   made and its pin count (or **Empty**), and offers **Drop a pin** or **Add pin**; click the

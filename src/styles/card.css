@@ -135,7 +135,6 @@
   border: var(--rule) solid var(--ink);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.16);
   animation: card-menu-in 0.14s ease-out both;
 }
 

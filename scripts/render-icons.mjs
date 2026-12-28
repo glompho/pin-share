@@ -23,7 +23,7 @@ try {
   for (const [name, size] of outputs) {
     await page.setViewport({ width: size, height: size, deviceScaleFactor: 1 });
     await page.setContent(
-      `<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f2f3ef}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`,
+      `<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#ffffff}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`,
       { waitUntil: 'load' },
     );
     await page.screenshot({
