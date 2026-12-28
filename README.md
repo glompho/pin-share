@@ -215,6 +215,7 @@ scripts/render-icons.mjs renders icons/ from src/icon.svg
 scripts/checks/          browser harness, result reporter + named suites (links, composer, markers, collections, mobile)
 build.mjs                bundles the modules with esbuild; inlines the page; derives labels and shell cache
 check.mjs                runs the suites in scripts/checks/ (or names passed as arguments)
+check-parallel.mjs       runs named suites in parallel isolated Chrome processes
 check-quick.mjs          browser smoke for the inner loop
 check-edge.mjs           edge cases
 check-offline.mjs        localhost app-shell checks: manifest, offline launch, update
@@ -234,7 +235,8 @@ npm test               # Node test runner finds test/*.test.mjs
 npm run test:coverage  # same, with Node's coverage report and thresholds
 npm run build
 npm run check:quick    # browser smoke, for iterating
-npm run check          # full browser suites
+npm run check          # full browser suites, sequentially
+npm run check:parallel # the same suites in parallel workers
 npm run check:edge     # edge cases
 npm run check:offline  # hosted-shell checks on localhost
 npm run check:build    # fails if index.html or the sw.js cache name is stale

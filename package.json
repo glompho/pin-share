@@ -14,12 +14,13 @@
     "test": "node --test",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=95",
     "check": "node check.mjs",
+    "check:parallel": "node check-parallel.mjs",
     "check:quick": "node check-quick.mjs",
     "check:edge": "node check-edge.mjs",
     "check:offline": "node check-offline.mjs",
     "icons": "node scripts/render-icons.mjs",
     "docs": "node check.mjs --screenshots && node check-edge.mjs --screenshots",
-    "verify": "npm run lint && npm run check:types && npm run test && npm run check:build && npm run check && npm run check:edge && npm run check:offline",
+    "verify": "npm run lint && npm run check:types && npm run test && npm run check:build && npm run check:parallel && npm run check:edge && npm run check:offline",
     "verify:quick": "npm run lint && npm run check:types && npm run test && npm run check:build && npm run check:quick"
   },
   "devDependencies": {

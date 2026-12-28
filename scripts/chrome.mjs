@@ -3,7 +3,9 @@
  *
  * If a DevTools endpoint is already listening (PIN_SHARE_CDP, defaulting to
  * http://127.0.0.1:9222) it is reused. Otherwise Chrome is launched through
- * puppeteer's installed-channel discovery, or from CHROME_PATH.
+ * puppeteer's installed-channel discovery, or from CHROME_PATH. Setting
+ * PIN_SHARE_FRESH=1 always launches a private browser, which the parallel suite
+ * runner uses so workers cannot share localStorage.
  *
  * `openBrowser` returns `{ browser, launched }`; pass that object back to
  * `closeBrowser` so an owned browser is closed but a shared one is only
@@ -44,8 +46,10 @@ async function launch() {
 }
 
 export async function openBrowser() {
-  const attached = await attach();
-  if (attached) return { browser: attached, launched: false };
+  if (process.env.PIN_SHARE_FRESH !== '1') {
+    const attached = await attach();
+    if (attached) return { browser: attached, launched: false };
+  }
   return { browser: await launch(), launched: true };
 }
 

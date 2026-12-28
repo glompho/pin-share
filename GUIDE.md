@@ -53,9 +53,11 @@ the traps that have already cost time.
 - `scripts/checks/` — browser suites in order: `links`, `composer`, `markers`,
   `collections`, `mobile`; `harness.mjs` owns the shared browser/page, waits,
   screenshots and `cardAction`/`rowAction` helpers.
-- `check.mjs` — runs those suites. `check-quick.mjs` — fast smoke loop.
-  `check-edge.mjs` — edge cases. `check-offline.mjs` — localhost shell checks.
-  `check-commits.mjs` — stale page/scratch-file check.
+- `check.mjs` — runs those suites sequentially; `check-parallel.mjs` runs them
+  in isolated child Chrome processes (`PIN_SHARE_FRESH=1` skips shared CDP, so
+  localStorage cannot leak between workers). `check-quick.mjs` — fast smoke
+  loop. `check-edge.mjs` — edge cases. `check-offline.mjs` — localhost shell
+  checks. `check-commits.mjs` — stale page/scratch-file check.
 - `test/` — Node unit tests for `board.mjs`, `store.mjs`, `geometry.mjs`,
   `svg-plan.mjs`, cross-file contracts (ids, CSS tokens, storage keys) and the
   build/shell-cache guard.
@@ -230,7 +232,9 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
 - Browser suites run via `scripts/checks/harness.mjs` and each calls
   `h.begin()` at its start, which resets storage, preferences, viewport and the
   page, so any suite can run alone (`node check.mjs links`) or in any order.
-  Add a check to the suite that owns the feature rather than a new script.
+  `npm run check:parallel` runs suites in isolated child processes, each with
+  its own Chrome; `verify` uses that for the main suites. Add a check to the
+  suite that owns the feature rather than a new script.
   They use a Chrome already on `http://127.0.0.1:9222` (`PIN_SHARE_CDP`) or
   launch one (`CHROME_PATH`), emulate reduced motion, and wait on state
   (`waitForSelector`, `idle`, `settle`) — never add fixed sleeps on the normal
