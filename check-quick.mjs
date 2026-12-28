@@ -157,7 +157,7 @@ check(
   prompt.shown && prompt.focused && prompt.value === 'New collection',
   JSON.stringify(prompt),
 );
-await page.click('#newCollectionName', { clickCount: 3 });
+await page.click('#newCollectionName', { count: 3 });
 await page.type('#newCollectionName', 'Smoke board');
 await page.keyboard.press('Enter');
 await idle();
@@ -203,7 +203,7 @@ check(
 
 await page.click('.collec.is-current .collec__inline .collec__rename-act');
 await idle();
-await page.click('.collec__rename', { clickCount: 3 });
+await page.click('.collec__rename', { count: 3 });
 await page.type('.collec__rename', 'Smoke renamed');
 await page.keyboard.press('Enter');
 await idle();

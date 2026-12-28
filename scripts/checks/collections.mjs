@@ -292,7 +292,7 @@ export async function run(h) {
   });
   check('rename happens in the row itself', col_renaming.present && col_renaming.focused, JSON.stringify(col_renaming));
 
-  await page.click('.collec__rename', { clickCount: 3 });
+  await page.click('.collec__rename', { count: 3 });
   await page.type('.collec__rename', 'Sunday session');
   await page.keyboard.press('Enter');
   await idle();
@@ -304,7 +304,7 @@ export async function run(h) {
   /* A name too long to share its line with the buttons tucks them behind ⋯. */
   await page.click('.collec.is-current .collec__inline .collec__rename-act');
   await idle();
-  await page.click('.collec__rename', { clickCount: 3 });
+  await page.click('.collec__rename', { count: 3 });
   await page.type('.collec__rename', 'W'.repeat(40));
   await page.keyboard.press('Enter');
   await idle();
@@ -933,7 +933,7 @@ export async function run(h) {
   await cardAction(other, 'editBtn');
   await other.waitForSelector('#composer[open]');
   await idleOn(other);
-  await other.click('#caption', { clickCount: 3 });
+  await other.click('#caption', { count: 3 });
   await other.type('#caption', 'From other tab');
   await other.click('#savePin');
   await idleOn(other);
@@ -1046,7 +1046,7 @@ export async function run(h) {
     await cardAction(target, 'editBtn');
     await target.waitForSelector('#composer[open]');
     await idleOn(target);
-    await target.click('#caption', { clickCount: 3 });
+    await target.click('#caption', { count: 3 });
     await target.type('#caption', caption);
     await target.click('#savePin');
     await idleOn(target);
@@ -1057,7 +1057,7 @@ export async function run(h) {
   await cardAction(page, 'editBtn');
   await page.waitForSelector('#composer[open]');
   await idle();
-  await page.click('#caption', { clickCount: 3 });
+  await page.click('#caption', { count: 3 });
   await page.type('#caption', 'My change');
 
   await editPinOn(other, 'Other tab wins');
@@ -1107,7 +1107,7 @@ export async function run(h) {
   await cardAction(page, 'editBtn');
   await page.waitForSelector('#composer[open]');
   await idle();
-  await page.click('#caption', { clickCount: 3 });
+  await page.click('#caption', { count: 3 });
   await page.type('#caption', 'My unsaved change');
   await editPinOn(other, 'Other tab wins');
   await page.bringToFront();
