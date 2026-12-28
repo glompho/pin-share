@@ -117,12 +117,14 @@ body.is-picking .viewport:active {
   z-index: 2;
 }
 
-.pin__bubble svg {
+.pin__bubble > svg {
   width: calc(26px * var(--head-scale, 1));
   height: calc(26px * var(--head-scale, 1));
 }
 
 .pin__num {
+  position: relative;
+  z-index: 1;
   font-family: var(--font-sans);
   font-weight: 750;
   font-size: calc(19px * var(--head-scale, 1));
@@ -132,6 +134,33 @@ body.is-picking .viewport:active {
   color: #fff;
   -webkit-text-stroke: 2px var(--ink);
   paint-order: stroke fill;
+}
+
+.pin.is-done .pin__num,
+.pin.is-done .pin__bubble > svg {
+  transform: translateY(calc(-5px * var(--head-scale, 1)));
+}
+
+.pin__tick {
+  position: absolute;
+  top: calc(50% + 6px * var(--head-scale, 1));
+  left: 50%;
+  z-index: 2;
+  display: block;
+  width: calc(20px * var(--head-scale, 1));
+  height: calc(20px * var(--head-scale, 1));
+  margin-left: calc(-10px * var(--head-scale, 1));
+}
+.pin__tick svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pin__tick-ink {
+  stroke: var(--ink);
+}
+.pin__tick-fill {
+  stroke: #fff;
 }
 
 .pin__stem {
@@ -259,6 +288,15 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 .markers--dots .pin__num {
   font-size: calc(15px * var(--head-scale, 1));
 }
+.markers--dots .pin.is-done .pin__num {
+  transform: translateY(calc(-6px * var(--head-scale, 1)));
+}
+.markers--dots .pin__tick {
+  top: calc(50% + 3px * var(--head-scale, 1));
+  width: calc(13px * var(--head-scale, 1));
+  height: calc(13px * var(--head-scale, 1));
+  margin-left: calc(-6.5px * var(--head-scale, 1));
+}
 .markers--dots .pin__stem,
 .markers--dots .pin__dot {
   display: none;
@@ -274,12 +312,21 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   height: calc(44px * var(--head-scale, 1));
   margin-left: calc(-22px * var(--head-scale, 1));
 }
-.markers--dense .pin__bubble svg {
+.markers--dense .pin__bubble > svg {
   width: calc(20px * var(--head-scale, 1));
   height: calc(20px * var(--head-scale, 1));
 }
 .markers--dense .pin__num {
   font-size: calc(15px * var(--head-scale, 1));
+}
+.markers--dense .pin.is-done .pin__num {
+  transform: translateY(calc(-7px * var(--head-scale, 1)));
+}
+.markers--dense .pin__tick {
+  top: calc(50% + 3px * var(--head-scale, 1));
+  width: calc(16px * var(--head-scale, 1));
+  height: calc(16px * var(--head-scale, 1));
+  margin-left: calc(-8px * var(--head-scale, 1));
 }
 .markers--dense .pin__stem {
   top: 45px;
@@ -311,8 +358,27 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-size: calc(10px * var(--head-scale, 1));
   -webkit-text-stroke: 1px var(--ink);
 }
+.markers--tiny .pin.is-done .pin__bubble {
+  top: calc(12px - 15px * var(--head-scale, 1));
+  width: calc(30px * var(--head-scale, 1));
+  height: calc(30px * var(--head-scale, 1));
+  margin-left: calc(-15px * var(--head-scale, 1));
+}
+.markers--tiny .pin.is-done .pin__num {
+  font-size: calc(10.25px * var(--head-scale, 1));
+  transform: translateY(calc(-2.6px * var(--head-scale, 1)));
+}
+.markers--tiny .pin__tick {
+  top: calc(50% + 2.5px * var(--head-scale, 1));
+  width: calc(9.25px * var(--head-scale, 1));
+  height: calc(9.25px * var(--head-scale, 1));
+  margin-left: calc(-4.625px * var(--head-scale, 1));
+}
+.markers--tiny .pin.is-done .pin__bubble > svg {
+  transform: translateY(calc(-2.6px * var(--head-scale, 1)));
+}
 
-.markers--tiny .pin__bubble svg {
+.markers--tiny .pin__bubble > svg {
   display: none;
 }
 .markers--tiny .pin__stem,

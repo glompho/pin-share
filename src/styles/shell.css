@@ -799,9 +799,15 @@ dialog::backdrop {
     height: calc(50px * var(--head-scale, 1));
     margin-left: calc(-25px * var(--head-scale, 1));
   }
-  .pin__bubble svg {
+  .pin__bubble > svg {
     width: calc(23px * var(--head-scale, 1));
     height: calc(23px * var(--head-scale, 1));
+  }
+  .pin__tick {
+    top: calc(50% + 5.5px * var(--head-scale, 1));
+    width: calc(16.25px * var(--head-scale, 1));
+    height: calc(16.25px * var(--head-scale, 1));
+    margin-left: calc(-8.125px * var(--head-scale, 1));
   }
   .pin__stem {
     top: 51px;

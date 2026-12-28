@@ -63,7 +63,9 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
   (Delete, Move, Edit).
 - **Done tick** — local progress on a saved pin: the card header check or the
   checkbox beside a problems-list row toggles `done`, the list shows the count
-  and **Clear done**, and ticks never appear in links or share output.
+  and **Clear done**, and done map markers show a white ink-outlined tick inside
+  the bubble beneath the number (tiny pins grow slightly for it). Ticks never
+  appear in links or share output.
 - **Composer** — the dialog/sheet where a pin's note, circuit and number are
   entered or edited.
 - **Picking** — placement mode: the plan dims, existing pins stop taking

@@ -516,6 +516,39 @@ export async function run(h) {
     JSON.stringify(cardDone),
   );
 
+  const mapDone = await page.evaluate(() => {
+    const donePin = document.querySelector('.pin.is-done');
+    const tick = donePin?.querySelector('.pin__tick');
+    const bubble = donePin?.querySelector('.pin__bubble');
+    const notDone = document.querySelector('.pin:not(.is-done)');
+    const tickStyle = tick ? getComputedStyle(tick) : null;
+    const strokes = tick ? [...tick.querySelectorAll('path')].map((path) => getComputedStyle(path).stroke) : [];
+    return {
+      donePins: document.querySelectorAll('.pin.is-done').length,
+      tickInside: Boolean(tick && bubble?.contains(tick)),
+      paths: tick ? tick.querySelectorAll('path').length : 0,
+      strokes,
+      width: tickStyle?.width || '',
+      height: tickStyle?.height || '',
+      shifted: donePin ? getComputedStyle(donePin.querySelector('.pin__num')).transform : '',
+      otherTick: Boolean(notDone?.querySelector('.pin__tick')),
+      label: donePin?.getAttribute('aria-label') || '',
+    };
+  });
+  check(
+    'a done pin shows the outlined tick inside its map bubble',
+    mapDone.donePins === 1 &&
+      mapDone.tickInside &&
+      mapDone.paths === 2 &&
+      mapDone.strokes.join('|') === 'rgb(20, 21, 23)|rgb(255, 255, 255)' &&
+      mapDone.width === '16px' &&
+      mapDone.height === '16px' &&
+      mapDone.shifted !== 'none' &&
+      !mapDone.otherTick &&
+      / done\.$/.test(mapDone.label),
+    JSON.stringify(mapDone),
+  );
+
   await page.click('#problemsBtn');
   await idle();
   const doneList = await page.evaluate(() => {
@@ -587,13 +620,15 @@ export async function run(h) {
       collections: store?.items.length ?? 0,
       done: rows.map((row) => row.classList.contains('is-done')),
       progressText: document.getElementById('problemDoneCount').textContent,
+      mapTicks: document.querySelectorAll('.pin.is-done .pin__tick').length,
     };
   });
   check(
     'done ticks persist across a reload without duplicating the collection',
     doneReload.collections === 1 &&
       doneReload.done.join('|') === 'true|true|false|false' &&
-      doneReload.progressText === '2 done',
+      doneReload.progressText === '2 done' &&
+      doneReload.mapTicks === 2,
     JSON.stringify(doneReload),
   );
 
@@ -624,6 +659,59 @@ export async function run(h) {
       editedDone.pressed === 'true',
     JSON.stringify(editedDone),
   );
+
+  await page.click('#pinSizeBtn');
+  await idle();
+  const dotTicks = await page.evaluate(() => {
+    const tick = document.querySelector('.pin.is-done .pin__tick');
+    const doneBubble = document.querySelector('.pin.is-done .pin__bubble');
+    const normalBubble = document.querySelector('.pin:not(.is-done) .pin__bubble');
+    return {
+      mode: document.getElementById('markers').className,
+      count: document.querySelectorAll('.pin.is-done .pin__tick').length,
+      width: tick ? getComputedStyle(tick).width : '',
+      height: tick ? getComputedStyle(tick).height : '',
+      doneWidth: doneBubble ? getComputedStyle(doneBubble).width : '',
+      normalWidth: normalBubble ? getComputedStyle(normalBubble).width : '',
+    };
+  });
+  check(
+    'done ticks stay inside the bubble in Dots mode',
+    /markers--dots/.test(dotTicks.mode) &&
+      dotTicks.count === 2 &&
+      Math.abs(Number.parseFloat(dotTicks.width) - 10.4) < 0.2 &&
+      dotTicks.width === dotTicks.height &&
+      dotTicks.doneWidth === dotTicks.normalWidth,
+    JSON.stringify(dotTicks),
+  );
+
+  await page.click('#pinSizeBtn');
+  await idle();
+  const tinyTicks = await page.evaluate(() => {
+    const tick = document.querySelector('.pin.is-done .pin__tick');
+    const doneBubble = document.querySelector('.pin.is-done .pin__bubble');
+    const normalBubble = document.querySelector('.pin:not(.is-done) .pin__bubble');
+    return {
+      mode: document.getElementById('markers').className,
+      count: document.querySelectorAll('.pin.is-done .pin__tick').length,
+      width: tick ? getComputedStyle(tick).width : '',
+      height: tick ? getComputedStyle(tick).height : '',
+      doneWidth: doneBubble ? getComputedStyle(doneBubble).width : '',
+      normalWidth: normalBubble ? getComputedStyle(normalBubble).width : '',
+    };
+  });
+  check(
+    'Tiny pins grow slightly for done and keep a smaller tick inside',
+    /markers--tiny/.test(tinyTicks.mode) &&
+      tinyTicks.count === 2 &&
+      Math.abs(Number.parseFloat(tinyTicks.width) - 7.4) < 0.2 &&
+      tinyTicks.width === tinyTicks.height &&
+      Math.abs(Number.parseFloat(tinyTicks.doneWidth) - 24) < 0.2 &&
+      Math.abs(Number.parseFloat(tinyTicks.normalWidth) - 19.2) < 0.2,
+    JSON.stringify(tinyTicks),
+  );
+  await page.click('#pinSizeBtn');
+  await idle();
 
   await page.click('#pinDoneBtn');
   await idle();

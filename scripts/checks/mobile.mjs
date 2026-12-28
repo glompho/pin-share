@@ -660,12 +660,17 @@ export async function run(h) {
       const r = el.getBoundingClientRect();
       return { w: Math.round(r.width), h: Math.round(r.height) };
     };
+    const donePin = document.querySelector('.pin.is-done');
+    const tick = donePin?.querySelector('.pin__tick');
+    const bubble = donePin?.querySelector('.pin__bubble');
     return {
       check: box(document.querySelector('#problemList .problem__check')),
       open: box(document.querySelector('#problemList .problem__open')),
       clear: box(document.getElementById('clearDoneBtn')),
       done: document.querySelectorAll('#problemList .problem.is-done').length,
       progressShown: getComputedStyle(document.getElementById('problemProgress')).display !== 'none',
+      tickInside: Boolean(tick && bubble?.contains(tick)),
+      tickWidth: tick ? getComputedStyle(tick).width : '',
     };
   });
   check(
@@ -676,7 +681,9 @@ export async function run(h) {
       doneTouch.clear.w >= 44 &&
       doneTouch.clear.h >= 44 &&
       doneTouch.done === 1 &&
-      doneTouch.progressShown,
+      doneTouch.progressShown &&
+      doneTouch.tickInside &&
+      doneTouch.tickWidth === '13px',
     JSON.stringify(doneTouch),
   );
   await page.click('#clearDoneBtn');

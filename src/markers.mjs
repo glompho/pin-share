@@ -47,6 +47,11 @@ import { selectPin } from './runtime.mjs';
 export const TAG_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
 
+/* Done tick for a map marker: an ink underlay plus a white tick on top, so the
+   outline matches the white-fill + ink-stroke weight of the number. */
+const DONE_TICK_SVG =
+  '<svg viewBox="0 0 18 18" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="pin__tick-ink" d="M4 9.5 7.3 12.8 14 5.5" stroke-width="5"/><path class="pin__tick-fill" d="M4 9.5 7.3 12.8 14 5.5" stroke-width="2.4"/></svg>';
+
 export function renderMarkers() {
   const frag = document.createDocumentFragment();
   /** @type {PinElement[]} */
@@ -117,9 +122,10 @@ export function buildPin(pin, { draft, index = null }) {
   if (!draft) {
     /** @type {HTMLButtonElement} */ (el).type = 'button';
     if (selected) el.classList.add('is-selected');
+    if (pin.done) el.classList.add('is-done');
     el.setAttribute(
       'aria-label',
-      `${look.label}${number ? ` ${number}` : ''} pin at ${area}${selected ? ', selected' : ''}.`,
+      `${look.label}${number ? ` ${number}` : ''} pin at ${area}${selected ? ', selected' : ''}${pin.done ? ', done' : ''}.`,
     );
     el.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -145,6 +151,12 @@ export function buildPin(pin, { draft, index = null }) {
     bubble.append(digits);
   } else {
     bubble.innerHTML = TAG_SVG;
+  }
+  if (pin.done) {
+    const tick = document.createElement('span');
+    tick.className = 'pin__tick';
+    tick.innerHTML = DONE_TICK_SVG;
+    bubble.append(tick);
   }
 
   const stem = document.createElement('span');

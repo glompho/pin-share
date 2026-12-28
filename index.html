@@ -737,12 +737,14 @@ body.is-picking .viewport:active {
   z-index: 2;
 }
 
-.pin__bubble svg {
+.pin__bubble > svg {
   width: calc(26px * var(--head-scale, 1));
   height: calc(26px * var(--head-scale, 1));
 }
 
 .pin__num {
+  position: relative;
+  z-index: 1;
   font-family: var(--font-sans);
   font-weight: 750;
   font-size: calc(19px * var(--head-scale, 1));
@@ -752,6 +754,33 @@ body.is-picking .viewport:active {
   color: #fff;
   -webkit-text-stroke: 2px var(--ink);
   paint-order: stroke fill;
+}
+
+.pin.is-done .pin__num,
+.pin.is-done .pin__bubble > svg {
+  transform: translateY(calc(-5px * var(--head-scale, 1)));
+}
+
+.pin__tick {
+  position: absolute;
+  top: calc(50% + 6px * var(--head-scale, 1));
+  left: 50%;
+  z-index: 2;
+  display: block;
+  width: calc(20px * var(--head-scale, 1));
+  height: calc(20px * var(--head-scale, 1));
+  margin-left: calc(-10px * var(--head-scale, 1));
+}
+.pin__tick svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pin__tick-ink {
+  stroke: var(--ink);
+}
+.pin__tick-fill {
+  stroke: #fff;
 }
 
 .pin__stem {
@@ -879,6 +908,15 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 .markers--dots .pin__num {
   font-size: calc(15px * var(--head-scale, 1));
 }
+.markers--dots .pin.is-done .pin__num {
+  transform: translateY(calc(-6px * var(--head-scale, 1)));
+}
+.markers--dots .pin__tick {
+  top: calc(50% + 3px * var(--head-scale, 1));
+  width: calc(13px * var(--head-scale, 1));
+  height: calc(13px * var(--head-scale, 1));
+  margin-left: calc(-6.5px * var(--head-scale, 1));
+}
 .markers--dots .pin__stem,
 .markers--dots .pin__dot {
   display: none;
@@ -894,12 +932,21 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   height: calc(44px * var(--head-scale, 1));
   margin-left: calc(-22px * var(--head-scale, 1));
 }
-.markers--dense .pin__bubble svg {
+.markers--dense .pin__bubble > svg {
   width: calc(20px * var(--head-scale, 1));
   height: calc(20px * var(--head-scale, 1));
 }
 .markers--dense .pin__num {
   font-size: calc(15px * var(--head-scale, 1));
+}
+.markers--dense .pin.is-done .pin__num {
+  transform: translateY(calc(-7px * var(--head-scale, 1)));
+}
+.markers--dense .pin__tick {
+  top: calc(50% + 3px * var(--head-scale, 1));
+  width: calc(16px * var(--head-scale, 1));
+  height: calc(16px * var(--head-scale, 1));
+  margin-left: calc(-8px * var(--head-scale, 1));
 }
 .markers--dense .pin__stem {
   top: 45px;
@@ -931,8 +978,27 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-size: calc(10px * var(--head-scale, 1));
   -webkit-text-stroke: 1px var(--ink);
 }
+.markers--tiny .pin.is-done .pin__bubble {
+  top: calc(12px - 15px * var(--head-scale, 1));
+  width: calc(30px * var(--head-scale, 1));
+  height: calc(30px * var(--head-scale, 1));
+  margin-left: calc(-15px * var(--head-scale, 1));
+}
+.markers--tiny .pin.is-done .pin__num {
+  font-size: calc(10.25px * var(--head-scale, 1));
+  transform: translateY(calc(-2.6px * var(--head-scale, 1)));
+}
+.markers--tiny .pin__tick {
+  top: calc(50% + 2.5px * var(--head-scale, 1));
+  width: calc(9.25px * var(--head-scale, 1));
+  height: calc(9.25px * var(--head-scale, 1));
+  margin-left: calc(-4.625px * var(--head-scale, 1));
+}
+.markers--tiny .pin.is-done .pin__bubble > svg {
+  transform: translateY(calc(-2.6px * var(--head-scale, 1)));
+}
 
-.markers--tiny .pin__bubble svg {
+.markers--tiny .pin__bubble > svg {
   display: none;
 }
 .markers--tiny .pin__stem,
@@ -2760,9 +2826,15 @@ dialog::backdrop {
     height: calc(50px * var(--head-scale, 1));
     margin-left: calc(-25px * var(--head-scale, 1));
   }
-  .pin__bubble svg {
+  .pin__bubble > svg {
     width: calc(23px * var(--head-scale, 1));
     height: calc(23px * var(--head-scale, 1));
+  }
+  .pin__tick {
+    top: calc(50% + 5.5px * var(--head-scale, 1));
+    width: calc(16.25px * var(--head-scale, 1));
+    height: calc(16.25px * var(--head-scale, 1));
+    margin-left: calc(-8.125px * var(--head-scale, 1));
   }
   .pin__stem {
     top: 51px;
@@ -8317,6 +8389,7 @@ ${qrMarkup}
 
   // src/markers.mjs
   var TAG_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
+  var DONE_TICK_SVG = '<svg viewBox="0 0 18 18" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="pin__tick-ink" d="M4 9.5 7.3 12.8 14 5.5" stroke-width="5"/><path class="pin__tick-fill" d="M4 9.5 7.3 12.8 14 5.5" stroke-width="2.4"/></svg>';
   function renderMarkers() {
     const frag = document.createDocumentFragment();
     const built = [];
@@ -8368,9 +8441,10 @@ ${qrMarkup}
     if (!draft) {
       el.type = "button";
       if (selected) el.classList.add("is-selected");
+      if (pin.done) el.classList.add("is-done");
       el.setAttribute(
         "aria-label",
-        `${look.label}${number ? ` ${number}` : ""} pin at ${area}${selected ? ", selected" : ""}.`
+        `${look.label}${number ? ` ${number}` : ""} pin at ${area}${selected ? ", selected" : ""}${pin.done ? ", done" : ""}.`
       );
       el.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -8394,6 +8468,12 @@ ${qrMarkup}
       bubble.append(digits);
     } else {
       bubble.innerHTML = TAG_SVG;
+    }
+    if (pin.done) {
+      const tick = document.createElement("span");
+      tick.className = "pin__tick";
+      tick.innerHTML = DONE_TICK_SVG;
+      bubble.append(tick);
     }
     const stem = document.createElement("span");
     stem.className = "pin__stem";

@@ -232,6 +232,18 @@ walls and remembers settled spots per pin object; **Tidy** resets that memory.
 Pin modes are class switches on `#markers` (`markers--dots`, `markers--tiny`,
 `markers--dense`). Full pins use inline spot transforms; dots/tiny use CSS.
 
+### Map done ticks
+
+A done pin gets `.pin__tick` inside `.pin__bubble` in `buildPin()`: two SVG
+paths, an ink underlay and a white tick, so the outline matches the number's
+white-fill + ink-stroke weight. The number (or tag icon) shifts up with
+`.pin.is-done`, and bubble colours stay untouched. Tick size and position are
+tuned per mode in `map.css`: 16px on full pins, 13px on mobile full pins
+(`shell.css`), 10.4px in Dots, 12.8px in dense boards, and Tiny pins grow from
+19.2px to 24px for done with a 7.4px tick. Keep the tag-icon selectors scoped
+as `.pin__bubble > svg` so tick SVGs are not resized or hidden with the icon.
+Done ticks are UI-only; links, posters and shares never read them.
+
 ### Visual system and interaction details
 
 Tokens in `:root` drive the flat white-sheet look (`--paper` is pure white

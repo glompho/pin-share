@@ -76,10 +76,12 @@ it offline after the first visit.
   other pins on the plan; tap another to switch, or tap the active chip / **All** to clear.
 - **Done ticks** - mark a pin done from the circle-check in the pin card, or from the tick
   at the left of its row in the problems list. A done row keeps its place with a filled tick
-  and a quieter title; ticking a row does not open the pin. While anything is done the list
-  shows the count and **Clear done** to reset the collection. Ticks save with the collection
-  in this browser and survive reloads, editing, moving, deleting/undo and duplicating, but
-  stay out of links, QR codes, Share and Print / PDF. Ticking is not an undo step.
+  and a quieter title; ticking a row does not open the pin. On the plan, done pins show a
+  white tick with an ink outline inside the bubble beneath the number, and tiny pins grow
+  slightly for done so it still fits. While anything is done the list shows the count and
+  **Clear done** to reset the collection. Ticks save with the collection in this browser and
+  survive reloads, editing, moving, deleting/undo and duplicating, but stay out of links, QR
+  codes, Share and Print / PDF. Ticking is not an undo step.
 - **Share & save** - **Share** on a saved collection opens its share card. Pick **PNG**,
   **SVG** or **Link**, then **With notes** or **Without notes**. Link previews the URL
   in the card with a scannable QR code — with notes or with the notes left out — and shares
