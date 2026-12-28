@@ -223,7 +223,8 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   `npm run check:build` proves both are current. Do this before every commit
   that changes source.
 - `npm test` runs every `test/*.test.mjs` via Node's test runner with no
-  browser; `npm run test:coverage` adds coverage.
+  browser; `npm run test:coverage` adds coverage and fails below 95% lines /
+  85% branches / 95% functions.
 - `npm run check:types` runs strict JSDoc checking over the pure modules and
   tests, then DOM-aware checking over the app modules (`tsconfig.ui.json`).
 - Browser suites run via `scripts/checks/harness.mjs` and each calls

@@ -12,7 +12,7 @@
     "format": "biome format --write .",
     "check:types": "tsc --noEmit && tsc -p tsconfig.ui.json --noEmit",
     "test": "node --test",
-    "test:coverage": "node --test --experimental-test-coverage",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=85 --test-coverage-functions=95",
     "check": "node check.mjs",
     "check:quick": "node check-quick.mjs",
     "check:edge": "node check-edge.mjs",

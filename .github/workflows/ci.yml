@@ -38,8 +38,8 @@ jobs:
       - name: Type check
         run: npm run check:types
 
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests and coverage gate
+        run: npm run test:coverage
 
       - name: Check built page
         run: npm run check:build

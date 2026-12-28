@@ -231,7 +231,7 @@ npm run lint           # Biome formatting and lint check
 npm run format         # rewrite files with the Biome formatter
 npm run check:types    # tsc --noEmit over pure modules, UI modules and tests
 npm test               # Node test runner finds test/*.test.mjs
-npm run test:coverage  # same, with Node's coverage report
+npm run test:coverage  # same, with Node's coverage report and thresholds
 npm run build
 npm run check:quick    # browser smoke, for iterating
 npm run check          # full browser suites
@@ -272,9 +272,9 @@ rather than animation delays, so fixed waits are not on the critical path.
 Screenshots are opt-in, so a normal test run never dirties `docs/`.
 
 The checks need Node 22.12+ and Chrome/Chromium. CI runs a fast matrix (Node 22
-and 24 on Ubuntu and Windows: lint, types, unit tests, build guard and commit
-hygiene) alongside the full `npm run verify` browser suite on Ubuntu with Node
-22, on every push and pull request.
+and 24 on Ubuntu and Windows: lint, types, unit tests with the coverage gate,
+build guard and commit hygiene) alongside the full `npm run verify` browser
+suite on Ubuntu with Node 22, on every push and pull request.
 
 `src/app.js` imports the feature modules (`markers`, `history`,
 `collections-ui`, `composer`) and the pure modules (`board`, `store`,
