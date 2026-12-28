@@ -850,10 +850,10 @@ export async function shareCollection(entry) {
   }
   const ok = await copyText(url);
   if (!ok) {
-    flashCollectionsStatus('Couldn’t copy the link — select the address bar.');
+    toast('Couldn’t copy the link — select the address bar.');
     return;
   }
-  flashCollectionsStatus(linkIsLong(url) ? 'Link copied — it’s long, some apps may truncate it.' : 'Link copied.');
+  toast(linkIsLong(url) ? 'Link copied — it’s long, some apps may truncate it.' : 'Link copied.');
 }
 
 /**

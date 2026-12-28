@@ -5614,10 +5614,10 @@ ${list.svg}
     }
     const ok = await copyText(url);
     if (!ok) {
-      flashCollectionsStatus("Couldn\u2019t copy the link \u2014 select the address bar.");
+      toast("Couldn\u2019t copy the link \u2014 select the address bar.");
       return;
     }
-    flashCollectionsStatus(linkIsLong(url) ? "Link copied \u2014 it\u2019s long, some apps may truncate it." : "Link copied.");
+    toast(linkIsLong(url) ? "Link copied \u2014 it\u2019s long, some apps may truncate it." : "Link copied.");
   }
   function urlFor(pins) {
     return `${baseUrl()}${boardHash(pins, state.selected)}`;

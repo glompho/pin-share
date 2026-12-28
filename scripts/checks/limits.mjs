@@ -262,11 +262,14 @@ export async function run(h) {
   await page.waitForSelector('#shareCard[open]');
   await idle();
   await page.click('#shareLinkBtn');
-  await page.waitForFunction(() => /long/i.test(document.getElementById('collectionsStatusText').textContent), {
-    timeout: 5000,
-  });
-  const longStatus = await page.evaluate(() => document.getElementById('collectionsStatusText').textContent);
-  check('long links warn when copied from a saved collection', /long/i.test(longStatus), longStatus);
+  await page.waitForFunction(
+    () =>
+      /long/i.test(document.getElementById('toastText').textContent) &&
+      document.getElementById('toast').classList.contains('is-on'),
+    { timeout: 5000 },
+  );
+  const longStatus = await page.evaluate(() => document.getElementById('toastText').textContent);
+  check('long links warn in a toast when copied from a saved collection', /long/i.test(longStatus), longStatus);
   await page.keyboard.press('Escape');
   await idle();
 }

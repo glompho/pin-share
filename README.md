@@ -73,7 +73,7 @@ it offline after the first visit.
   counter between them opens the list of every pin.
 - **Share & save** — **Share** on a saved collection opens its share card. **Share as link**
   shares that collection's link without switching to it; where there is no share sheet it
-  copies the link and says so in the sheet. **Share as PNG** and **Share as SVG** each offer
+  copies the link and confirms it in a toast. **Share as PNG** and **Share as SVG** each offer
   **With notes** or **Without notes**: with notes is a clean white poster with the plan, pins,
   numbers, collection name and date, and a numbered list of every pin's circuit, number, area
   and note; without notes is just the plan and pins, with no header, footer or sidebar. Files

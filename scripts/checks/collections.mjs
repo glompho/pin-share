@@ -430,14 +430,28 @@ export async function run(h) {
   await page.waitForSelector('#shareCard[open]');
   await idle();
   await page.click('#shareLinkBtn');
-  await page.waitForFunction(() => /Link copied/.test(document.getElementById('collectionsStatusText').textContent), {
-    timeout: 4000,
+  await page.waitForFunction(
+    () =>
+      /Link copied/.test(document.getElementById('toastText').textContent) &&
+      document.getElementById('toast').classList.contains('is-on'),
+    { timeout: 4000 },
+  );
+  const col_shareCopied = await page.evaluate(() => {
+    const toast = document.getElementById('toast');
+    return {
+      text: document.getElementById('toastText').textContent,
+      on: toast.classList.contains('is-on'),
+      background: getComputedStyle(toast).backgroundColor,
+      status: document.getElementById('collectionsStatusText').textContent,
+    };
   });
-  const col_shareCopied = await page.evaluate(() => document.getElementById('collectionsStatusText').textContent);
   check(
-    'saved share falls back to copying when there is no share sheet',
-    /Link copied/.test(col_shareCopied),
-    col_shareCopied,
+    'saved share falls back to copying with a dark toast confirmation',
+    /Link copied/.test(col_shareCopied.text) &&
+      col_shareCopied.on &&
+      col_shareCopied.background === 'rgb(20, 21, 23)' &&
+      col_shareCopied.status === '',
+    JSON.stringify(col_shareCopied),
   );
 
   await page.click('.collec.is-current .collec__inline .collec__rename-act');
