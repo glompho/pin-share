@@ -490,6 +490,37 @@ export async function run(h) {
     JSON.stringify(tidyToast),
   );
 
+  /* Undo in a delete toast must be easy to hit with a thumb. */
+  if (await page.evaluate(() => document.getElementById('card').hidden)) {
+    await page.click('#cardShow');
+    await idle();
+  }
+  await cardAction(page, 'deleteBtn');
+  await cardAction(page, 'deleteBtn');
+  await idle();
+  const undoHit = await page.evaluate(() => {
+    const btn = document.getElementById('toastAction');
+    const hit = getComputedStyle(btn, '::before');
+    const rect = btn.getBoundingClientRect();
+    return {
+      shown: !btn.hidden && /undo/i.test(btn.textContent),
+      w: Math.round(parseFloat(hit.width) || 0),
+      h: Math.round(parseFloat(hit.height) || 0),
+      btnW: Math.round(rect.width),
+      btnH: Math.round(rect.height),
+      pins: document.querySelectorAll('.pin').length,
+    };
+  });
+  check(
+    'mobile → the toast Undo has a 44px touch target',
+    undoHit.shown && undoHit.w >= 44 && undoHit.h >= 44 && undoHit.pins === 1,
+    JSON.stringify(undoHit),
+  );
+  await page.click('#toastAction');
+  await idle();
+  const undoRestored = await page.evaluate(() => document.querySelectorAll('.pin').length);
+  check('mobile → tapping the toast Undo puts the pin back', undoRestored === 2, String(undoRestored));
+
   /* The collections dialog is a list to choose from, so on a phone it stays a
    centred card; only the composer docks to the bottom edge, where the keyboard
    is. */

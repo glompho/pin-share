@@ -794,6 +794,16 @@ dialog::backdrop {
     position: absolute;
     inset: -9px;
   }
+  /* The toast action is a small word; give it a thumb-sized hit area without
+     making the toast taller. */
+  .toast__action {
+    position: relative;
+  }
+  .toast__action::before {
+    content: "";
+    position: absolute;
+    inset: -16px -11px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

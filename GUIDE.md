@@ -214,10 +214,10 @@ Interaction rules that are easy to break:
   apply a transform to `.pin` — its placement uses `translate(...) scale(...)`.
 - Focus rings use accent; primary/orange and dark picking-bar surfaces override
   the focus colour so the ring stays visible.
-- Phones get 44px effective touch targets on card header controls through
-  transparent `::before` hit areas, with header gaps adjusted so visuals do not
-  grow. Check `@media (pointer: coarse)` before adding pseudo-elements to those
-  buttons.
+- Phones get 44px effective touch targets on card header controls and the
+  toast's Undo action through transparent `::before` hit areas, with header
+  gaps adjusted so visuals do not grow. Check `@media (pointer: coarse)` before
+  adding pseudo-elements to those buttons.
 - Animations (`card-in`, `card-swap`, `card-menu-in`, `pin-ring-pulse`) all
   respect the global `prefers-reduced-motion` override. Browser checks run with
   reduced motion and assert state/classes, not timing.
