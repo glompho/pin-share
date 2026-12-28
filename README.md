@@ -214,8 +214,9 @@ check-edge.mjs           edge cases
 check-offline.mjs        localhost app-shell checks: manifest, offline launch, update
 check-commits.mjs        the committing habits below, as a check
 docs/                    screenshots
-.github/workflows/ci.yml  CI: install + npm run verify
+.github/workflows/ci.yml  CI: fast OS/Node matrix + full browser verify
 .gitattributes           keeps committed text LF whatever the platform
+.editorconfig            editor defaults matching the Biome style
 ```
 
 ```bash
@@ -302,7 +303,7 @@ A commit is ready when:
   belong together; two unrelated features do not.
 
 ```bash
-npm run check:commit       # stale page? scratch files left behind?
+npm run check:commit       # stale page/shell, scratch or untracked files?
 ```
 
 Write the subject as an instruction — "Settle a picked spot onto the nearest

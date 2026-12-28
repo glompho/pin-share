@@ -234,10 +234,8 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   menu labels/order (`links.mjs`), Move/Edit flows (`composer.mjs`),
   Delete/marker checks (`markers.mjs`), mobile layout/touch (`mobile.mjs`),
   collections/storage (`collections.mjs`), and edge (`check-edge.mjs`).
-- `npm run check:commit` checks for a stale page and scratch files. Commit
-  subjects are instructions ("Let Move change only the spot and Edit only the
-  details"); bodies explain why. Push after `npm run verify` passes — Pages
-  deploys from `main` without waiting for CI.
+- `npm run check:commit` checks for a stale page, shell cache, scratch files
+  and untracked files. Commit and push policy lives in README → Committing.
 
 ### Useful change checklists
 
@@ -255,13 +253,12 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
 
 ## What is intentionally current
 
-- One empty-state prompt; no centered plan hint.
-- Pin menu: Delete / Move / Edit; Move changes location only, Edit changes
-  details only, Delete asks once.
-- Tidy appears only with 2+ pins in full-pin mode, first in the tool rail.
-- Card/board-note/pickbar share one panel style; labels share one type scale;
-  colors/date counts use tabular numerals where numbers change.
+User-facing behavior and copy are described in README; this guide only keeps
+the implementation invariants that are easy to undo by accident:
+
 - Collections display their **creation** date; `savedAt` remains for last save.
+- Internal code names (`board.mjs`, `boardHash`, `data.board`) intentionally
+  keep the old name for compatibility; UI copy says **collection**.
 - The hosted shell cache name (`pinboard-shell-<hash>`) is derived by
   `build.mjs` from `index.html`, the manifest and the icons; never edit it by
   hand, just rebuild (`check:build` reports a stale `sw.js`).

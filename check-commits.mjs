@@ -9,6 +9,7 @@
  *
  * What it warns about, without failing:
  *   - scratch files (`.tmp-*`) left in the tree
+ *   - untracked files the commit does not include yet
  *
  * A warning is not an error. The point is to notice, not to forbid.
  */
@@ -37,9 +38,14 @@ try {
 }
 
 if (scoped && typeof scoped.stdout === 'string') {
-  const stray = scoped.stdout.split('\n').filter((line) => line.startsWith('!! ') && /(^|[/\\])\.tmp-/.test(line));
+  const lines = scoped.stdout.split('\n');
+  const stray = lines.filter((line) => line.startsWith('!! ') && /(^|[/\\])\.tmp-/.test(line));
   if (stray.length) {
     warnings.push(`scratch files in the tree: ${stray.map((line) => line.slice(3)).join(', ')}`);
+  }
+  const untracked = lines.filter((line) => line.startsWith('?? ')).map((line) => line.slice(3));
+  if (untracked.length) {
+    warnings.push(`untracked files not in the commit: ${untracked.join(', ')}`);
   }
 }
 
