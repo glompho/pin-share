@@ -1,10 +1,13 @@
 /**
  * Sections 3-5c: empty landing, collapsed card, the note-first composer, editing and the keyboard path.
  *
- * Run in order by check.mjs; the page and its saved state carry across suites.
+ * Each suite sets up its own page through h.begin, so it can run alone or in
+ * any order.
  */
 export async function run(h) {
-  const { page, url, resetBoard, cardAction, idle, check } = h;
+  const { page, url, resetBoard, cardAction, begin, idle, check } = h;
+
+  await begin({ snap: false });
 
   /* 3 — empty landing, on a first visit with nothing saved */
   await page.goto(url, { waitUntil: 'load' });

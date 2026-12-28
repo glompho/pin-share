@@ -1,8 +1,10 @@
 import { createHarness } from './scripts/checks/harness.mjs';
 
 const h = await createHarness();
-const { page, url, errors, check, idle, shot, settle } = h;
+const { page, url, errors, begin, check, idle, shot, settle } = h;
 const cardAction = (id) => h.cardAction(page, id);
+
+await begin({ snap: true });
 
 /* unicode + plus + html in the caption */
 const tricky = 'Crimp <b>not bold</b> & 50% + “quotes” 😀';

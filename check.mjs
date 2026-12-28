@@ -1,10 +1,10 @@
 /**
  * Full browser regression suite.
  *
- * The checks live in named suites under scripts/checks/; this file starts one
- * browser on a clean page and runs the suites in order, because later sections
- * rely on the saved state and viewport left by earlier ones. Adding a check
- * means opening the suite it belongs to, not editing this file.
+ * The checks live in named suites under scripts/checks/. Each suite resets its
+ * own storage, preferences and viewport through the harness, so it can run
+ * alone (`node check.mjs links`) or in any order. Adding a check means opening
+ * the suite it belongs to, not editing this file.
  */
 
 import * as collections from './scripts/checks/collections.mjs';
@@ -14,19 +14,19 @@ import * as links from './scripts/checks/links.mjs';
 import * as markers from './scripts/checks/markers.mjs';
 import * as mobile from './scripts/checks/mobile.mjs';
 
+const SUITES = { links, composer, markers, collections, mobile };
+const requested = process.argv.slice(2).filter((arg) => !arg.startsWith('-'));
+const unknown = requested.filter((name) => !(name in SUITES));
+if (unknown.length) {
+  console.error(`Unknown suite: ${unknown.join(', ')}. Choose from: ${Object.keys(SUITES).join(', ')}`);
+  process.exit(1);
+}
+const names = requested.length ? requested : Object.keys(SUITES);
+
 const h = await createHarness();
-const { page, url, resetBoard } = h;
-
-// Start from a clean slate: the labels preference and remembered name survive runs.
-await page.goto(url, { waitUntil: 'load' });
-await resetBoard();
-// Snapping moves a tap onto a wall; the placement checks below assert exact
-// coordinates, so they run with it off. Section 10 turns it back on.
-await page.evaluate(() => localStorage.setItem('pinboard.snap.v1', '0'));
-await page.reload({ waitUntil: 'load' });
-
-for (const suite of [links, composer, markers, collections, mobile]) {
-  await suite.run(h);
+for (const name of names) {
+  console.log(`\n# ${name}`);
+  await SUITES[name].run(h);
 }
 
 process.exit((await h.finish()) ? 1 : 0);

@@ -1,10 +1,13 @@
 /**
  * Sections 7-10: network, the phone layout and composer, undo/redo and snapping.
  *
- * Run in order by check.mjs; the page and its saved state carry across suites.
+ * Each suite sets up its own page through h.begin, so it can run alone or in
+ * any order.
  */
 export async function run(h) {
-  const { page, url, resetBoard, shot, cardAction, idle, check, errors, requests } = h;
+  const { page, url, resetBoard, shot, cardAction, begin, idle, check, errors, requests } = h;
+
+  await begin({ snap: false });
 
   /* 7 — network + console */
   const nonFile = requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:') && !u.startsWith('blob:'));

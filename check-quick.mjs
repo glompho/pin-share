@@ -4,7 +4,9 @@
 import { createHarness } from './scripts/checks/harness.mjs';
 
 const h = await createHarness();
-const { page, url, errors, requests, check, idle, nonFileRequests } = h;
+const { page, url, errors, requests, begin, check, idle, nonFileRequests } = h;
+
+await begin({ snap: false });
 
 /* Opened from disk the page must stay one file: no manifest, touch icon or
    service worker may be requested until the same build is served over HTTP. */

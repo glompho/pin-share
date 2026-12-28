@@ -57,6 +57,38 @@ export async function createHarness({
       localStorage.removeItem('pinboard.card.v1');
     });
 
+  /* Reset every saved collection and preference, then reload the page so the
+     app starts from a known state. Suites call begin() at the top, so each one
+     can run alone, in any order, or after another left drafts and viewports. */
+  const begin = async ({
+    width = 1440,
+    height = 900,
+    deviceScaleFactor = 1,
+    isMobile = false,
+    hasTouch = false,
+    snap = false,
+    labels = true,
+    card = true,
+    pinMode = 'pin',
+    target = url,
+  } = {}) => {
+    await page.setViewport({ width, height, deviceScaleFactor, isMobile, hasTouch });
+    await page.goto(url, { waitUntil: 'load' });
+    await page.evaluate(
+      (prefs) => {
+        for (const key of Object.keys(localStorage)) {
+          if (key.startsWith('pinboard.')) localStorage.removeItem(key);
+        }
+        localStorage.setItem('pinboard.snap.v1', prefs.snap ? '1' : '0');
+        localStorage.setItem('pinboard.labels.v1', prefs.labels ? '1' : '0');
+        localStorage.setItem('pinboard.card.v1', prefs.card ? '1' : '0');
+        localStorage.setItem('pinboard.pins.v1', prefs.pinMode);
+      },
+      { snap, labels, card, pinMode },
+    );
+    await page.goto(target, { waitUntil: 'load' });
+  };
+
   /* Screenshots are opt-in (npm run docs) and resolve next to the repo root, not
      the working directory, so a test run never dirties the tree. */
   const shot = async (name) => {
@@ -146,6 +178,7 @@ export async function createHarness({
     idleOn,
     idle,
     resetBoard,
+    begin,
     shot,
     cardAction,
     rowAction,

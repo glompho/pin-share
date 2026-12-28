@@ -1,10 +1,13 @@
 /**
  * Sections 6-6b: a shared board, marker placement, the problems list, selection and pin actions.
  *
- * Run in order by check.mjs; the page and its saved state carry across suites.
+ * Each suite sets up its own page through h.begin, so it can run alone or in
+ * any order.
  */
 export async function run(h) {
-  const { page, url, shot, cardAction, idle, check } = h;
+  const { page, url, shot, cardAction, begin, idle, check } = h;
+
+  await begin({ snap: false });
 
   /* 6 — coordinate-only link (no colour/note) */
   await page.goto(`${url}#pins=5600,700`, { waitUntil: 'load' });

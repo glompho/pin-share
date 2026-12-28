@@ -245,11 +245,14 @@ manifest, cache, offline launch and update; every app feature still runs from
 disk.
 
 The full suite is split into named modules under `scripts/checks/` (links, composer,
-markers, collections, mobile) that share one browser and page through
-`scripts/checks/harness.mjs`. Add a check to the suite it belongs to; the harness
-owns page setup, waits, screenshots and the shared actions, so a suite holds only
-its checks. Unit tests for the link codec include seeded random round-trips, so
-encoding edge cases are caught without starting a browser.
+markers, collections, mobile) that share one browser through
+`scripts/checks/harness.mjs`. Each suite resets its own storage, preferences,
+viewport and page via `h.begin()`, so any suite can run alone with
+`node check.mjs links` (or several names at once) as well as in the full run.
+Add a check to the suite it belongs to; the harness owns page setup, waits,
+screenshots and the shared actions, so a suite holds only its checks. Unit tests
+for the link codec include seeded random round-trips, so encoding edge cases are
+caught without starting a browser.
 
 The browser checks reuse a Chrome already listening on
 `http://127.0.0.1:9222` (override with `PIN_SHARE_CDP`); if none is running they

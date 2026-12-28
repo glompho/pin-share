@@ -214,8 +214,10 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
 - `npm run build` regenerates `index.html`; `npm run check:build` proves it is
   current. Do this before every commit that changes source.
 - `npm test` runs unit tests directly with no browser.
-- Browser suites share one page in order via `scripts/checks/harness.mjs`;
-  add a check to the suite that owns the feature rather than a new script.
+- Browser suites run via `scripts/checks/harness.mjs` and each calls
+  `h.begin()` at its start, which resets storage, preferences, viewport and the
+  page, so any suite can run alone (`node check.mjs links`) or in any order.
+  Add a check to the suite that owns the feature rather than a new script.
   They use a Chrome already on `http://127.0.0.1:9222` (`PIN_SHARE_CDP`) or
   launch one (`CHROME_PATH`), emulate reduced motion, and wait on state
   (`waitForSelector`, `idle`, `settle`) — never add fixed sleeps on the normal

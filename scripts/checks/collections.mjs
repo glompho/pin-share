@@ -1,13 +1,16 @@
 /**
  * Sections 6c-6e: saved collections, files, tab coordination, inheritance and the pin cap.
  *
- * Run in order by check.mjs; the page and its saved state carry across suites.
+ * Each suite sets up its own page through h.begin, so it can run alone or in
+ * any order.
  */
 export async function run(h) {
-  const { page, browser, url, resetBoard, shot, cardAction, rowAction, idle, idleOn, check, errors } = h;
+  const { page, browser, url, resetBoard, shot, cardAction, rowAction, begin, idle, idleOn, check, errors } = h;
   const board = ['5109,4714,murple,24,First', '3100,6200,green,7,Second', '7000,7000,wasp,,Third'].join(';');
 
-  /* 6c — collections: the board you are on is one of them */
+  await begin({ snap: false });
+
+  /* 6c - collections: the board you are on is one of them */
   await resetBoard();
   await page.goto(`${url}#pins=${board}`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');

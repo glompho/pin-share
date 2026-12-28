@@ -1,10 +1,13 @@
 /**
  * Sections 1-2d: shared links, zoom and the tool rail, pin sizes, and the card menu.
  *
- * Run in order by check.mjs; the page and its saved state carry across suites.
+ * Each suite sets up its own page through h.begin, so it can run alone or in
+ * any order.
  */
 export async function run(h) {
-  const { page, url, resetBoard, idle, check } = h;
+  const { page, url, resetBoard, begin, idle, check } = h;
+
+  await begin({ snap: false });
 
   /* 1 — a shared board link with one pin */
   await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp+by+the+ar%C3%AAtes`, { waitUntil: 'load' });
