@@ -9,10 +9,10 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createReporter } from './scripts/checks/report.mjs';
-import { closeBrowser, openBrowser } from './scripts/chrome.mjs';
+import { createReporter } from './checks/report.mjs';
+import { closeBrowser, openBrowser } from './chrome.mjs';
 
-const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)));
+const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const MOUNT = '/pin-share/';
 const indexSource = await readFile(resolve(ROOT, 'index.html'), 'utf8');
 const swSource = await readFile(resolve(ROOT, 'sw.js'), 'utf8');

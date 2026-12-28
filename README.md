@@ -194,7 +194,7 @@ src/board.mjs            pure link and collection logic: codec, colours, note pa
 src/store.mjs            pure collection store: cleaning, limits, migration, merges
 src/geometry.mjs         pure plan geometry: SVG transforms, snapping, bubble layout
 src/files.mjs            pure export payload, import parsing and import status text
-src/plan-data.mjs        plan size and area table placeholders filled by build.mjs
+src/plan-data.mjs        plan size and area table placeholders filled by scripts/build.mjs
 src/svg-plan.mjs         reads area labels and map size from map.svg for the build
 src/map.svg              the hand-drawn plan
 src/icon.svg             source drawing for the home-screen icons
@@ -209,18 +209,18 @@ test/files.test.mjs      unit tests for src/files.mjs
 test/store-fuzz.test.mjs seeded property tests for store merging and migration
 test/contracts.test.mjs  cross-file guards for DOM ids, CSS tokens, storage keys and limits
 test/docs.test.mjs       verifies README/GUIDE links, scripts and repo paths
-test/build.test.mjs      unit tests for build.mjs guards and failure paths
+test/build.test.mjs      unit tests for scripts/build.mjs guards and failure paths
 test/build-eol.test.mjs  the build guard across CRLF and LF checkouts, and the shell cache hash
 scripts/chrome.mjs       finds or launches Chrome for the browser checks
 scripts/render-icons.mjs renders icons/ from src/icon.svg
 scripts/checks/          browser harness, result reporter + named suites (links, composer, markers, collections, mobile)
-build.mjs                bundles the modules with esbuild; inlines the page; derives labels and shell cache
-check.mjs                runs the suites in scripts/checks/ (or names passed as arguments)
-check-parallel.mjs       runs named suites in parallel isolated Chrome processes
-check-quick.mjs          browser smoke for the inner loop
-check-edge.mjs           edge cases
-check-offline.mjs        localhost app-shell checks: manifest, offline launch, update
-check-commits.mjs        the committing habits below, as a check
+scripts/build.mjs         bundles the modules with esbuild; inlines the page; derives labels and shell cache
+scripts/check.mjs         runs the suites in scripts/checks/ (or names passed as arguments)
+scripts/check-parallel.mjs runs named suites in parallel isolated Chrome processes
+scripts/check-quick.mjs   browser smoke for the inner loop
+scripts/check-edge.mjs    edge cases
+scripts/check-offline.mjs localhost app-shell checks: manifest, offline launch, update
+scripts/check-commits.mjs the committing habits below, as a check
 docs/                    screenshots
 .github/workflows/ci.yml  CI: fast OS/Node matrix + full browser verify
 .gitattributes           keeps committed text LF whatever the platform
@@ -236,8 +236,7 @@ npm test               # Node test runner finds test/*.test.mjs
 npm run test:coverage  # same, with Node's coverage report and thresholds
 npm run build
 npm run check:quick    # browser smoke, for iterating
-npm run check          # full browser suites, sequentially
-npm run check:parallel # the same suites in parallel workers
+npm run check          # full browser suites in parallel workers
 npm run check:edge     # edge cases
 npm run check:offline  # hosted-shell checks on localhost
 npm run check:build    # fails if index.html or the sw.js cache name is stale
@@ -260,7 +259,7 @@ The full suite is split into named modules under `scripts/checks/` (links, compo
 markers, collections, mobile) that share one browser through
 `scripts/checks/harness.mjs`. Each suite resets its own storage, preferences,
 viewport and page via `h.begin()`, so any suite can run alone with
-`node check.mjs links` (or several names at once) as well as in the full run.
+`node scripts/check.mjs links` (or several names at once) as well as in the full run.
 Add a check to the suite it belongs to; the harness owns page setup, waits,
 screenshots and the shared actions, so a suite holds only its checks. Unit tests
 for the link codec include seeded random round-trips, so encoding edge cases are
@@ -281,7 +280,7 @@ suite on Ubuntu with Node 22, on every push and pull request.
 
 `src/app.js` imports the feature modules (`markers`, `history`,
 `collections-ui`, `composer`) and the pure modules (`board`, `store`,
-`geometry`, `plan-data`). `build.mjs` bundles that module graph with esbuild
+`geometry`, `plan-data`). `scripts/build.mjs` bundles that module graph with esbuild
 into one IIFE and inlines it into the page, while unit tests import the pure
 modules directly, so the page and the tests exercise the same code. Tests use
 Node's built-in runner: `npm test` discovers every `test/*.test.mjs`

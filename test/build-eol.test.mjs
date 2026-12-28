@@ -10,7 +10,17 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { closeSync, cpSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -41,7 +51,7 @@ function runBuild(dir, ...args) {
   const log = join(dir, 'build.log');
   const fd = openSync(log, 'w');
   try {
-    const { status } = spawnSync(process.execPath, ['build.mjs', ...args], {
+    const { status } = spawnSync(process.execPath, ['scripts/build.mjs', ...args], {
       cwd: dir,
       stdio: ['ignore', fd, fd],
     });
@@ -56,7 +66,8 @@ function makeProject() {
   /* The temp project lives under the repo so build.mjs can resolve esbuild and
      the repo's package.json; `.tmp-*` is ignored by git and check:commit. */
   const dir = mkdtempSync(join(root, '.tmp-pin-share-eol-'));
-  cpSync(join(root, 'build.mjs'), join(dir, 'build.mjs'));
+  mkdirSync(join(dir, 'scripts'), { recursive: true });
+  cpSync(join(root, 'scripts/build.mjs'), join(dir, 'scripts/build.mjs'));
   cpSync(join(root, 'package.json'), join(dir, 'package.json'));
   cpSync(join(root, 'src'), join(dir, 'src'), { recursive: true });
   cpSync(join(root, 'sw.js'), join(dir, 'sw.js'));

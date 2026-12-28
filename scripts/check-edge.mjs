@@ -1,4 +1,4 @@
-import { createHarness } from './scripts/checks/harness.mjs';
+import { createHarness } from './checks/harness.mjs';
 
 const h = await createHarness();
 const { page, url, errors, begin, check, idle, shot, settle } = h;

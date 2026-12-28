@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { generateSite, SHELL_ASSETS, STYLE_FILES } from '../build.mjs';
+import { generateSite, SHELL_ASSETS, STYLE_FILES } from '../scripts/build.mjs';
 
 const template =
   '<!doctype html><html><head><style><!--STYLES--></style></head><body><!--MAP--><script><!--SCRIPT--></script></body></html>';

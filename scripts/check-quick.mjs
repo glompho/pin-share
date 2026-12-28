@@ -1,7 +1,7 @@
 /* A short browser smoke suite for the inner development loop. It covers the
    paths that break most often, without the full regression matrix; `npm run
    verify` remains the gate before pushing. */
-import { createHarness } from './scripts/checks/harness.mjs';
+import { createHarness } from './checks/harness.mjs';
 
 const h = await createHarness();
 const { page, url, errors, requests, begin, check, idle, nonFileRequests } = h;

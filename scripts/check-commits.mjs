@@ -14,15 +14,17 @@
  * A warning is not an error. The point is to notice, not to forbid.
  */
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const problems = [];
 const warnings = [];
 
-/* `node build.mjs --check` compares the built page with what the sources would
+/* `npm run check:build` compares the built page with what the sources would
    produce. It writes nothing, so this is safe to run at any moment. */
-const build = spawnSync(process.execPath, ['build.mjs', '--check'], { stdio: 'ignore' });
+const buildScript = fileURLToPath(new URL('./build.mjs', import.meta.url));
+const build = spawnSync(process.execPath, [buildScript, '--check'], { stdio: 'ignore' });
 if (build.status !== 0) {
-  problems.push('the built page or shell cache is stale — run `node build.mjs`.');
+  problems.push('the built page or shell cache is stale — run `npm run build`.');
 }
 
 /* git writes to a file rather than stdout: capturing a pipe is refused by some

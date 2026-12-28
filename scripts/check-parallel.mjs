@@ -6,6 +6,9 @@
  * and printed in suite order to keep failures readable.
  */
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const CHECK = fileURLToPath(new URL('./check.mjs', import.meta.url));
 
 const SUITES = ['links', 'composer', 'markers', 'collections', 'mobile'];
 const args = process.argv.slice(2);
@@ -25,7 +28,7 @@ const codes = [];
 
 function runSuite(name, index) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ['check.mjs', name, ...flags], {
+    const child = spawn(process.execPath, [CHECK, name, ...flags], {
       env: { ...process.env, PIN_SHARE_FRESH: '1' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });

@@ -2,7 +2,7 @@
  * Builds the single-file page: index.html = template + styles + bundled script +
  * the hand-drawn plan.
  *
- *   node build.mjs
+ *   node scripts/build.mjs
  *
  * Everything is inlined rather than linked so the page is one portable file —
  * no server, no assets, no build step for whoever receives it. The SVG already
@@ -20,9 +20,9 @@ import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as esbuild } from 'esbuild';
-import { readAreaLabels } from './src/svg-plan.mjs';
+import { readAreaLabels } from '../src/svg-plan.mjs';
 
-const DEFAULT_ROOT = fileURLToPath(new URL('.', import.meta.url));
+const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 /* The hosted shell caches these files beside index.html. */
 export const SHELL_ASSETS = [
@@ -210,11 +210,11 @@ async function main() {
   if (process.argv.includes('--check')) {
     let stale = false;
     if (withoutEol(readIfExists(site.indexPath)) !== withoutEol(site.html)) {
-      console.error('index.html is out of date — run `node build.mjs`.');
+      console.error('index.html is out of date — run `npm run build`.');
       stale = true;
     }
     if (withoutEol(readIfExists(site.swPath)) !== withoutEol(site.swExpected)) {
-      console.error('sw.js cache name is out of date — run `node build.mjs`.');
+      console.error('sw.js cache name is out of date — run `npm run build`.');
       stale = true;
     }
     if (stale) {

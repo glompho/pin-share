@@ -30,19 +30,19 @@ the traps that have already cost time.
   `readBoard`, `boardHash`, limits. Unit-tested directly.
 - `src/store.mjs` — pure collection store: cleaning, limits, migration,
   merging and import conflicts. Unit-tested directly.
-- `src/geometry.mjs` — pure plan geometry shared by `build.mjs`, the app and
+- `src/geometry.mjs` — pure plan geometry shared by `scripts/build.mjs`, the app and
   the unit tests: SVG transforms, wall snapping, bubble placement and marker
   spots.
 - `src/files.mjs` — pure JSON export payload, import parsing (current and
   legacy shapes) and import status text; unit-tested.
 - `src/plan-data.mjs` — plan dimensions and area anchors. Its two placeholder
-  expressions are replaced by `build.mjs` with values generated from `map.svg`.
+  expressions are replaced by `scripts/build.mjs` with values generated from `map.svg`.
 - `src/svg-plan.mjs` — reads `map.svg`'s viewBox and area-label anchors for
   the build; unit-tested with small fixture SVGs.
-- `src/map.svg` — source of the plan. `build.mjs` reads its text labels to
+- `src/map.svg` — source of the plan. `scripts/build.mjs` reads its text labels to
   generate the area-name table and map dimensions, and uses `--ink` from the
   stylesheet so the drawing and chrome stay in step.
-- `build.mjs` — exports `generateSite()` (the pure assemble step) and its CLI
+- `scripts/build.mjs` — exports `generateSite()` (the pure assemble step) and its CLI
   bundles `src/app.js` and its module imports with esbuild into one IIFE,
   inlines that with the template, styles and map into `index.html`, and derives
   the `sw.js` cache name. **Never edit `index.html` by hand.** Run
@@ -50,15 +50,15 @@ the traps that have already cost time.
   rebuilt page.
 - `index.html` — generated single-file page (the only file a recipient needs).
 - `sw.js`, `manifest.webmanifest`, `icons/` — hosted install/offline shell.
-  `build.mjs` rewrites `sw.js`'s `CACHE` name from the shell contents.
+  `scripts/build.mjs` rewrites `sw.js`'s `CACHE` name from the shell contents.
 - `scripts/checks/` — browser suites in order: `links`, `composer`, `markers`,
   `collections`, `mobile`; `harness.mjs` owns the shared browser/page, waits,
   screenshots and `cardAction`/`rowAction` helpers.
-- `check.mjs` — runs those suites sequentially; `check-parallel.mjs` runs them
+- `scripts/check.mjs` — runs those suites sequentially; `scripts/check-parallel.mjs` runs them
   in isolated child Chrome processes (`PIN_SHARE_FRESH=1` skips shared CDP, so
-  localStorage cannot leak between workers). `check-quick.mjs` — fast smoke
-  loop. `check-edge.mjs` — edge cases. `check-offline.mjs` — localhost shell
-  checks. `check-commits.mjs` — stale page/scratch-file check.
+  localStorage cannot leak between workers). `scripts/check-quick.mjs` — fast smoke
+  loop. `scripts/check-edge.mjs` — edge cases. `scripts/check-offline.mjs` — localhost shell
+  checks. `scripts/check-commits.mjs` — stale page/scratch-file check.
 - `test/` — Node unit tests for `board.mjs`, `store.mjs`, `geometry.mjs`,
   `svg-plan.mjs`, `files.mjs`, store fuzzing, build failure paths, cross-file
   contracts (ids, CSS tokens, storage keys), docs references and the
@@ -166,7 +166,7 @@ Other invariants:
 ### Map and markers
 
 `map.svg` is the source of truth for plan drawing, dimensions and area label
-anchors. `build.mjs` derives `MAP` and `AREAS` from it; update the drawing and
+anchors. `scripts/build.mjs` derives `MAP` and `AREAS` from it; update the drawing and
 rebuild when labels/areas move. Bubble placement (`placeBubbles`,
 `bubbleCandidates`, etc.) keeps numbered heads from overlapping each other or
 walls and remembers settled spots per pin object; **Tidy** resets that memory.
@@ -233,10 +233,10 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   tests, then DOM-aware checking over the app modules (`tsconfig.ui.json`).
 - Browser suites run via `scripts/checks/harness.mjs` and each calls
   `h.begin()` at its start, which resets storage, preferences, viewport and the
-  page, so any suite can run alone (`node check.mjs links`) or in any order.
-  `npm run check:parallel` runs suites in isolated child processes, each with
-  its own Chrome; `verify` uses that for the main suites. Add a check to the
-  suite that owns the feature rather than a new script.
+  page, so any suite can run alone (`node scripts/check.mjs links`) or in any
+  order. `npm run check` runs suites in isolated child processes, each with its
+  own Chrome; `verify` uses that for the main suites. Add a check to the suite
+  that owns the feature rather than a new script.
   They use a Chrome already on `http://127.0.0.1:9222` (`PIN_SHARE_CDP`) or
   launch one (`CHROME_PATH`), emulate reduced motion, and wait on state
   (`waitForSelector`, `idle`, `settle`) — never add fixed sleeps on the normal
@@ -247,7 +247,7 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
 - When changing UI text/behavior, update the assertions in the owning suite:
   menu labels/order (`links.mjs`), Move/Edit flows (`composer.mjs`),
   Delete/marker checks (`markers.mjs`), mobile layout/touch (`mobile.mjs`),
-  collections/storage (`collections.mjs`), and edge (`check-edge.mjs`).
+  collections/storage (`collections.mjs`), and edge (`scripts/check-edge.mjs`).
 - `npm run check:commit` checks for a stale page, shell cache, scratch files
   and untracked files. Commit and push policy lives in README → Committing.
 
@@ -274,5 +274,5 @@ the implementation invariants that are easy to undo by accident:
 - Internal code names (`board.mjs`, `boardHash`, `data.board`) intentionally
   keep the old name for compatibility; UI copy says **collection**.
 - The hosted shell cache name (`pinboard-shell-<hash>`) is derived by
-  `build.mjs` from `index.html`, the manifest and the icons; never edit it by
+  `scripts/build.mjs` from `index.html`, the manifest and the icons; never edit it by
   hand, just rebuild (`check:build` reports a stale `sw.js`).
