@@ -571,7 +571,9 @@ export function openShareCard(entry) {
   shareEntry = entry;
   shareFormat = 'png';
   shareWithNotes = true;
-  shareCircuits = new Set(shareCircuitOptions(entry).map((option) => option.key));
+  const circuitKeys = shareCircuitOptions(entry).map((option) => option.key);
+  const activeFilter = entry.id === state.collectionId ? state.circuitFilter : null;
+  shareCircuits = new Set(activeFilter && circuitKeys.includes(activeFilter) ? [activeFilter] : circuitKeys);
   els.shareCardTitle.textContent = entry.name;
   els.shareCardStatus.textContent = '';
   setShareCardBusy(false);

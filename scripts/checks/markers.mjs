@@ -5,7 +5,7 @@
  * any order.
  */
 export async function run(h) {
-  const { page, url, shot, cardAction, begin, idle, check, resetBoard } = h;
+  const { page, url, shot, cardAction, rowAction, begin, idle, check, resetBoard } = h;
 
   await begin({ snap: false });
 
@@ -440,4 +440,30 @@ export async function run(h) {
       clearedFilter.pinOpacity.every((opacity) => Number(opacity) === 1),
     JSON.stringify(clearedFilter),
   );
+
+  await page.click('#circuitFilter [data-filter="green"]');
+  await idle();
+  await page.click('#savedBtn');
+  await page.waitForSelector('#collections[open]');
+  await idle();
+  await rowAction(page, '.collec.is-current', 'collec__share');
+  await page.waitForSelector('#shareCard[open]');
+  await idle();
+  const carriedFilter = await page.evaluate(() => ({
+    shown: !document.getElementById('shareCircuits').hidden,
+    chips: [...document.querySelectorAll('#shareCircuitChips [data-share-circuit]')].map((button) => ({
+      key: button.dataset.shareCircuit,
+      pressed: button.getAttribute('aria-pressed'),
+    })),
+    includeAllHidden: document.getElementById('shareCircuitsAll').hidden,
+  }));
+  check(
+    'an active problems-list filter pre-selects that circuit in Share',
+    carriedFilter.shown &&
+      carriedFilter.chips.map((chip) => chip.pressed).join('|') === 'false|true|false' &&
+      !carriedFilter.includeAllHidden,
+    JSON.stringify(carriedFilter),
+  );
+  await page.click('#shareCard [data-share-close]');
+  await idle();
 }

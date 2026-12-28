@@ -20,6 +20,10 @@ are implemented.
 
 ## Deliberately not doing
 
+- **Free-text search in the problems list** — consciously not doing. The
+  circuit summary/filter chips cover the common case without adding another
+  field to the small card; revisit only if circuit filtering still leaves lists
+  too long.
 - **Live pin dragging on the plan** — consciously rejected. Dragging a pin
   directly conflicts with panning and pinching the plan on touch screens, which
   is a worse trade than the extra **Move** step. Keep the explicit **Move** →
