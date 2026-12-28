@@ -1,9 +1,15 @@
+// @ts-check
 /**
  * Collections and their browser storage.
  *
  * No DOM. `build.mjs` inlines this file beside `board.mjs`, and the unit tests
  * import it directly, so cleaning, limits, migration and merges are exercised
  * without a browser.
+ *
+ * @typedef {import('./types.js').Pin} Pin
+ * @typedef {import('./types.js').Collection} Collection
+ * @typedef {import('./types.js').Store} Store
+ * @typedef {import('./types.js').KeyValueStorage} KeyValueStorage
  */
 import { boardHash, cleanPins } from './board.mjs';
 
@@ -14,58 +20,90 @@ export const NEW_NAME = 'New collection';
 export const LINK_NAME = 'Shared collection';
 export const IMPORTED_COLLECTION_NAME = 'Imported collection';
 
+/** @param {Pin[]} pins @returns {Pin[]} */
 const copyPins = (pins) => pins.map((pin) => ({ ...pin }));
 
+/** @returns {KeyValueStorage|null} */
 function defaultStorage() {
   try {
-    return globalThis.localStorage || null;
+    const host = /** @type {typeof globalThis & { localStorage?: KeyValueStorage }} */ (globalThis);
+    return host.localStorage || null;
   } catch {
     return null;
   }
 }
 
+/**
+ * @param {unknown} entry
+ * @returns {Collection|null}
+ */
 export function cleanCollection(entry) {
   if (!entry || typeof entry !== 'object') return null;
-  const id = String(entry.id || '');
+  const candidate = /** @type {Record<string, unknown>} */ (entry);
+  const id = String(candidate.id || '');
   if (!id) return null;
-  const savedAt = Number(entry.savedAt) || 0;
+  const savedAt = Number(candidate.savedAt) || 0;
+  /** @type {Collection} */
   const keep = {
     id,
-    name: String(entry.name || 'Untitled').slice(0, 40),
+    name: String(candidate.name || 'Untitled').slice(0, 40),
     savedAt,
     /* Older records predate the creation date; their last-saved stamp is the
        best creation date they have. */
-    createdAt: Number(entry.createdAt) || savedAt,
+    createdAt: Number(candidate.createdAt) || savedAt,
     /* A collection may be empty: a new one starts that way, and clearing the
        board leaves one behind rather than deleting it. */
-    pins: cleanPins(entry.pins),
+    pins: cleanPins(candidate.pins),
   };
   /* A changed version imported under an id already held is kept as a copy.
      Remember which original it came from so importing the same file again
      recognises its own copy instead of making a new one each time. */
-  if (typeof entry.importedFrom === 'string' && entry.importedFrom) {
-    keep.importedFrom = entry.importedFrom.slice(0, 80);
+  if (typeof candidate.importedFrom === 'string' && candidate.importedFrom) {
+    keep.importedFrom = candidate.importedFrom.slice(0, 80);
   }
-  if (typeof entry.importedVersion === 'string' && entry.importedVersion) {
-    keep.importedVersion = entry.importedVersion.slice(0, 16);
+  if (typeof candidate.importedVersion === 'string' && candidate.importedVersion) {
+    keep.importedVersion = candidate.importedVersion.slice(0, 16);
   }
   return keep;
 }
 
+/**
+ * @param {unknown} value
+ * @returns {Store}
+ */
 export function cleanStore(value) {
-  const items = Array.isArray(value?.items)
-    ? value.items.map(cleanCollection).filter(Boolean).slice(0, MAX_COLLECTIONS)
-    : [];
-  const current = items.some((entry) => entry.id === value.current) ? value.current : items[0] ? items[0].id : null;
+  const candidate = value && typeof value === 'object' ? /** @type {Record<string, unknown>} */ (value) : {};
+  /** @type {Collection[]} */
+  const items = [];
+  if (Array.isArray(candidate.items)) {
+    for (const raw of candidate.items) {
+      const entry = cleanCollection(raw);
+      if (!entry) continue;
+      items.push(entry);
+      if (items.length === MAX_COLLECTIONS) break;
+    }
+  }
+  const wanted = typeof candidate.current === 'string' ? candidate.current : null;
+  const current = wanted && items.some((entry) => entry.id === wanted) ? wanted : items[0] ? items[0].id : null;
   return { current, items };
 }
 
+/**
+ * @param {Store} store
+ * @param {string|null} id
+ * @returns {Collection|null}
+ */
 export function collectionById(store, id) {
   return store.items.find((entry) => entry.id === id) || null;
 }
 
 /* Rows are told apart by name, so a name already in use gains a number rather
    than repeating silently. */
+/**
+ * @param {string} base
+ * @param {Collection[]} items
+ * @returns {string}
+ */
 export function uniqueName(base, items) {
   const taken = new Set(items.map((entry) => entry.name));
   if (!taken.has(base)) return base;
@@ -76,6 +114,10 @@ export function uniqueName(base, items) {
   return base.slice(0, 40);
 }
 
+/**
+ * @param {Collection[]} [items]
+ * @returns {string}
+ */
 export function newId(items = []) {
   const taken = new Set(items.map((entry) => entry.id));
   let id = '';
@@ -85,13 +127,25 @@ export function newId(items = []) {
   return id;
 }
 
+/**
+ * @param {Collection|null|undefined} a
+ * @param {Collection|null|undefined} b
+ * @returns {boolean}
+ */
 export function samePins(a, b) {
-  return Boolean(a && b) && a.pins.length === b.pins.length && boardHash(a.pins, 0) === boardHash(b.pins, 0);
+  if (!a || !b) return false;
+  return a.pins.length === b.pins.length && boardHash(a.pins, 0) === boardHash(b.pins, 0);
 }
 
 /* Compare what a person would call the collection's contents. savedAt and
    createdAt do not change what is inside it. */
+/**
+ * @param {Collection|null|undefined} a
+ * @param {Collection|null|undefined} b
+ * @returns {boolean}
+ */
 export function sameCollection(a, b) {
+  if (!a || !b) return false;
   return samePins(a, b) && a.name === b.name;
 }
 
@@ -99,6 +153,10 @@ export function sameCollection(a, b) {
    an imported copy lets a later import recognise the version it came from even
    after the copy itself has been edited. FNV-1a is enough for identity here;
    this is not a security boundary. */
+/**
+ * @param {Collection} entry
+ * @returns {string}
+ */
 function sourceVersion(entry) {
   const text = `${entry.name}\n${boardHash(entry.pins, 0)}`;
   let hash = 0x811c9dc5;
@@ -109,6 +167,11 @@ function sourceVersion(entry) {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
+/**
+ * @param {Store} store
+ * @param {KeyValueStorage|null} [storage]
+ * @returns {boolean}
+ */
 export function writeCollections(store, storage = defaultStorage()) {
   if (!storage) return false;
   try {
@@ -122,6 +185,10 @@ export function writeCollections(store, storage = defaultStorage()) {
 /* The old shape was a bare array of "sets". Adopt it once so nobody loses what
    they had saved before the names changed. The old key is removed only after
    the new value was written, so a failed migration can be retried. */
+/**
+ * @param {KeyValueStorage} storage
+ * @returns {Store}
+ */
 function migrateLegacy(storage) {
   try {
     const raw = JSON.parse(storage.getItem(LEGACY_SAVED_KEY) || '[]');
@@ -134,6 +201,10 @@ function migrateLegacy(storage) {
   }
 }
 
+/**
+ * @param {KeyValueStorage|null} [storage]
+ * @returns {Store}
+ */
 export function readCollections(storage = defaultStorage()) {
   if (!storage) return { current: null, items: [] };
   try {
@@ -151,6 +222,13 @@ export function readCollections(storage = defaultStorage()) {
 /* Add a collection to a copy of the store. At the limit it refuses rather than
    evicting the oldest: the caller can then tell the user and leave everything
    that is already saved alone. */
+/**
+ * @param {Store} store
+ * @param {string} name
+ * @param {Pin[]} pins
+ * @param {{ makeCurrent?: boolean, now?: number }} [options]
+ * @returns {{ ok: boolean, reason?: string, store: Store, entry: Collection|null }}
+ */
 export function addCollectionToStore(store, name, pins, { makeCurrent = true, now = Date.now() } = {}) {
   if (store.items.length >= MAX_COLLECTIONS) {
     return { ok: false, reason: 'full', store, entry: null };
@@ -173,6 +251,13 @@ export function addCollectionToStore(store, name, pins, { makeCurrent = true, no
 
 /* Edit the named collection, never whichever one another tab last selected.
    Returns the unchanged store and a null entry when the collection is gone. */
+/**
+ * @param {Store} store
+ * @param {string|null} id
+ * @param {Pin[]} pins
+ * @param {number} [now]
+ * @returns {{ store: Store, entry: Collection|null }}
+ */
 export function savePinsInStore(store, id, pins, now = Date.now()) {
   const found = collectionById(store, id);
   if (!found) return { store, entry: null };
@@ -186,6 +271,12 @@ export function savePinsInStore(store, id, pins, now = Date.now()) {
   };
 }
 
+/**
+ * @param {Store} store
+ * @param {string|null} id
+ * @param {unknown} name
+ * @returns {{ store: Store, entry: Collection|null }}
+ */
 export function renameInStore(store, id, name) {
   const clean = String(name || '')
     .trim()
@@ -202,6 +293,11 @@ export function renameInStore(store, id, name) {
   };
 }
 
+/**
+ * @param {Store} store
+ * @param {string} id
+ * @returns {{ store: Store, entry: Collection|null, index: number }}
+ */
 export function removeFromStore(store, id) {
   const index = store.items.findIndex((entry) => entry.id === id);
   if (index < 0) return { store, entry: null, index: -1 };
@@ -214,6 +310,12 @@ export function removeFromStore(store, id) {
   return { store: { current, items }, entry, index };
 }
 
+/**
+ * @param {Store} store
+ * @param {Collection} entry
+ * @param {number} index
+ * @returns {{ ok: boolean, reason?: string, store: Store }}
+ */
 export function restoreToStore(store, entry, index) {
   if (store.items.some((item) => item.id === entry.id)) {
     return { ok: false, reason: 'exists', store };
@@ -236,7 +338,13 @@ export function restoreToStore(store, entry, index) {
    - A new collection whose name is taken is numbered by uniqueName.
    Anything over the limit is counted and reported, never silently dropped from
    the store. */
+/**
+ * @param {Store} store
+ * @param {unknown[]} incoming
+ * @returns {{ store: Store, added: number, copied: number, identical: number, skippedFull: number, skippedInvalid: number }}
+ */
 export function mergeIntoStore(store, incoming) {
+  /** @type {Collection[]} */
   const items = store.items.slice();
   let added = 0;
   let copied = 0;

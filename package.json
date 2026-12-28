@@ -10,6 +10,7 @@
     "check:commit": "node check-commits.mjs",
     "lint": "biome check .",
     "format": "biome format --write .",
+    "check:types": "tsc --noEmit",
     "test": "node test/board.test.mjs && node test/store.test.mjs && node test/build-eol.test.mjs",
     "check": "node check.mjs",
     "check:quick": "node check-quick.mjs",
@@ -17,12 +18,14 @@
     "check:offline": "node check-offline.mjs",
     "icons": "node scripts/render-icons.mjs",
     "docs": "node check.mjs --screenshots && node check-edge.mjs --screenshots",
-    "verify": "npm run lint && npm run test && npm run check:build && npm run check && npm run check:edge && npm run check:offline",
-    "verify:quick": "npm run lint && npm run test && npm run check:build && npm run check:quick"
+    "verify": "npm run lint && npm run check:types && npm run test && npm run check:build && npm run check && npm run check:edge && npm run check:offline",
+    "verify:quick": "npm run lint && npm run check:types && npm run test && npm run check:build && npm run check:quick"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
-    "puppeteer-core": "24.43.1"
+    "@types/node": "22.20.8",
+    "puppeteer-core": "24.43.1",
+    "typescript": "7.1.2"
   },
   "engines": {
     "node": ">=20"

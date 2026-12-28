@@ -19,15 +19,36 @@ import {
   writeCollections,
 } from '../src/store.mjs';
 
+/**
+ * @typedef {import('../src/types.js').Pin} Pin
+ * @typedef {import('../src/types.js').Collection} Collection
+ * @typedef {import('../src/types.js').KeyValueStorage} KeyValueStorage
+ */
+
+/**
+ * @param {number} [x]
+ * @param {string} [caption]
+ * @returns {Pin}
+ */
 const pin = (x = 0.5, caption = '') => ({ x, y: 0.5, colour: 'blue', number: '1', caption });
+/**
+ * @param {string} id
+ * @param {string} name
+ * @param {Pin[]} [pins]
+ * @returns {Collection}
+ */
 const collection = (id, name, pins = [pin()]) => ({ id, name, savedAt: 1, createdAt: 1, pins });
 
+/**
+ * @param {Record<string, string>} [initial]
+ * @returns {KeyValueStorage & { data: Map<string, string> }}
+ */
 function memoryStorage(initial = {}) {
   const data = new Map(Object.entries(initial));
   return {
     data,
     getItem(key) {
-      return data.has(key) ? data.get(key) : null;
+      return data.has(key) ? (data.get(key) ?? null) : null;
     },
     setItem(key, value) {
       data.set(key, String(value));
@@ -62,15 +83,18 @@ test('cleanCollection keeps the valid fields and caps text and pins', () => {
 
 test('createdAt survives saves and falls back to savedAt for old records', () => {
   const legacy = cleanCollection({ id: 'old', name: 'Old', savedAt: 77, pins: [] });
+  assert.ok(legacy);
   assert.equal(legacy.createdAt, 77);
   assert.equal(legacy.savedAt, 77);
 
   const store = { current: 'a', items: [collection('a', 'Alpha', [])] };
   const saved = savePinsInStore(store, 'a', [pin(0.8, 'Edited')], 999);
+  assert.ok(saved.entry);
   assert.equal(saved.entry.createdAt, 1);
   assert.equal(saved.entry.savedAt, 999);
 
   const added = addCollectionToStore(store, 'Beta', [], { now: 42 });
+  assert.ok(added.entry);
   assert.equal(added.entry.createdAt, 42);
   assert.equal(added.entry.savedAt, 42);
 });
@@ -104,9 +128,13 @@ test('a store round-trips through storage and survives broken JSON', () => {
 
 test('a write that throws reports failure instead of claiming success', () => {
   const storage = {
+    getItem() {
+      return null;
+    },
     setItem() {
       throw new Error('quota');
     },
+    removeItem() {},
   };
   assert.equal(writeCollections({ current: null, items: [] }, storage), false);
   assert.equal(writeCollections({ current: null, items: [] }, null), false);
@@ -133,6 +161,7 @@ test('adding a collection makes it current on a copy of the store', () => {
   const store = { current: 'a', items: [collection('a', 'Alpha')] };
   const result = addCollectionToStore(store, 'Alpha', [pin(0.2)], { now: 42 });
   assert.equal(result.ok, true);
+  assert.ok(result.entry);
   assert.equal(store.items.length, 1, 'the input store is untouched');
   assert.equal(result.store.items.length, 2);
   assert.equal(result.store.current, result.entry.id);
@@ -161,10 +190,14 @@ test('saving edits the named collection, not whatever is current', () => {
     items: [collection('a', 'Alpha', []), collection('b', 'Beta', [])],
   };
   const saved = savePinsInStore(store, 'a', [pin(0.25, 'A')], 99);
+  const savedA = saved.store.items.find((entry) => entry.id === 'a');
+  const savedB = saved.store.items.find((entry) => entry.id === 'b');
+  assert.ok(savedA);
+  assert.ok(savedB);
   assert.equal(saved.store.current, 'b', 'the current pointer is left alone');
-  assert.equal(saved.store.items.find((entry) => entry.id === 'a').pins[0].caption, 'A');
-  assert.equal(saved.store.items.find((entry) => entry.id === 'a').savedAt, 99);
-  assert.equal(saved.store.items.find((entry) => entry.id === 'b').pins.length, 0);
+  assert.equal(savedA.pins[0]?.caption, 'A');
+  assert.equal(savedA.savedAt, 99);
+  assert.equal(savedB.pins.length, 0);
   assert.equal(store.items[0].pins.length, 0, 'the input store is untouched');
 });
 
@@ -179,6 +212,7 @@ test('renaming rejects an empty name and keeps the trimmed value', () => {
   const store = { current: 'a', items: [collection('a', 'Alpha')] };
   assert.equal(renameInStore(store, 'a', '   ').entry, null);
   const renamed = renameInStore(store, 'a', '  Sunday  ');
+  assert.ok(renamed.entry);
   assert.equal(renamed.entry.name, 'Sunday');
   assert.equal(renamed.store.items[0].name, 'Sunday');
   assert.equal(store.items[0].name, 'Alpha');
@@ -190,6 +224,7 @@ test('removing the current collection chooses its neighbour', () => {
     items: [collection('a', 'A'), collection('b', 'B'), collection('c', 'C')],
   };
   const removed = removeFromStore(store, 'b');
+  assert.ok(removed.entry);
   assert.equal(removed.entry.name, 'B');
   assert.equal(removed.index, 1);
   assert.equal(removed.store.current, 'c');
@@ -242,7 +277,7 @@ test('importing the same file again adds nothing', () => {
   assert.equal(merged.skippedFull, 0);
   assert.equal(merged.store.current, 'a');
   assert.ok(merged.store.items.some((entry) => entry.id === 'b'));
-  assert.equal(merged.store.items.find((entry) => entry.id === 'a').name, 'Alpha');
+  assert.equal(merged.store.items.find((entry) => entry.id === 'a')?.name, 'Alpha');
 
   const again = mergeIntoStore(merged.store, [collection('b', 'Beta', [pin(0.3)])]);
   assert.equal(again.added, 0);
@@ -258,14 +293,15 @@ test('a changed version under a held id is kept as a copy, not skipped', () => {
   assert.equal(merged.added, 0);
   assert.equal(merged.copied, 1);
   const copy = merged.store.items.find((entry) => entry.id !== 'a');
+  assert.ok(copy);
   assert.equal(copy.name, 'Sunday (imported)');
   assert.equal(copy.createdAt, 55);
-  assert.equal(copy.pins[0].caption, 'New');
+  assert.equal(copy.pins[0]?.caption, 'New');
   assert.equal(copy.importedFrom, 'a');
-  assert.match(copy.importedVersion, /^[0-9a-f]{8}$/);
+  assert.match(copy.importedVersion ?? '', /^[0-9a-f]{8}$/);
   assert.notEqual(copy.id, 'a');
   assert.equal(
-    merged.store.items.find((entry) => entry.id === 'a').pins[0].caption,
+    merged.store.items.find((entry) => entry.id === 'a')?.pins[0]?.caption,
     'Old',
     'the version already held is untouched',
   );
@@ -298,8 +334,9 @@ test('a name-only change under a held id is kept, not skipped', () => {
   assert.equal(merged.copied, 1);
   assert.equal(merged.identical, 0);
   const copy = merged.store.items.find((entry) => entry.id !== 'a');
+  assert.ok(copy);
   assert.equal(copy.name, 'Monday (imported)');
-  assert.equal(merged.store.items.find((entry) => entry.id === 'a').name, 'Sunday');
+  assert.equal(merged.store.items.find((entry) => entry.id === 'a')?.name, 'Sunday');
 
   const again = mergeIntoStore(merged.store, [renamed]);
   assert.equal(again.identical, 1);
@@ -322,14 +359,14 @@ test('re-importing a source version still matches its copy after the copy is edi
   assert.equal(again.copied, 0);
   assert.equal(again.identical, 1);
   assert.equal(again.store.items.length, 2);
-  assert.equal(again.store.items.find((entry) => entry.id !== 'a').pins[0].caption, 'Edited locally');
+  assert.equal(again.store.items.find((entry) => entry.id !== 'a')?.pins[0]?.caption, 'Edited locally');
 });
 
 test('an imported new collection with a taken name is numbered', () => {
   const store = { current: 'a', items: [collection('a', 'Sunday')] };
   const merged = mergeIntoStore(store, [collection('other', 'Sunday', [pin(0.3)])]);
   assert.equal(merged.added, 1);
-  assert.equal(merged.store.items.find((entry) => entry.id === 'other').name, 'Sunday 2');
+  assert.equal(merged.store.items.find((entry) => entry.id === 'other')?.name, 'Sunday 2');
 });
 
 test('merging at the limit reports what did not fit and keeps every saved collection', () => {

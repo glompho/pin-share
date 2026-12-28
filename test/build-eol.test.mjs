@@ -29,6 +29,11 @@ const SOURCES = [
 
 /* Build output goes to a log file rather than a pipe, so this works even where
    spawning a child with piped stdio is not allowed. */
+/**
+ * @param {string} dir
+ * @param {...string} args
+ * @returns {{ status: number | null, output: string }}
+ */
 function runBuild(dir, ...args) {
   const log = join(dir, 'build.log');
   const fd = openSync(log, 'w');
@@ -43,6 +48,7 @@ function runBuild(dir, ...args) {
   }
 }
 
+/** @returns {string} */
 function makeProject() {
   const dir = mkdtempSync(join(tmpdir(), 'pin-share-eol-'));
   cpSync(join(root, 'build.mjs'), join(dir, 'build.mjs'));
@@ -50,17 +56,32 @@ function makeProject() {
   return dir;
 }
 
+/** @param {string} text @returns {string} */
 const toCrlf = (text) => text.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n');
+/** @param {string} text @returns {string} */
 const toLf = (text) => text.replace(/\r\n/g, '\n');
+/**
+ * @param {string} path
+ * @param {(text: string) => string} transform
+ * @returns {void}
+ */
 const rewrite = (path, transform) => writeFileSync(path, transform(readFileSync(path, 'utf8')));
 
 /* How many of the page's lines end CRLF, and how many lines it has. */
+/**
+ * @param {string} text
+ * @returns {{ total: number, crlf: number }}
+ */
 function endings(text) {
   const lines = text.split('\n');
   lines.pop(); // the empty tail after the final newline
   return { total: lines.length, crlf: lines.filter((line) => line.endsWith('\r')).length };
 }
 
+/**
+ * @param {(dir: string) => void} body
+ * @returns {void}
+ */
 function withProject(body) {
   const dir = makeProject();
   try {

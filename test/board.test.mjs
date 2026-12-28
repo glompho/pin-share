@@ -37,8 +37,8 @@ test('the circuit catalogue is complete', () => {
 });
 
 test('colourFor finds a circuit and rejects everything else', () => {
-  assert.equal(colourFor('murple').label, 'Murple');
-  assert.equal(colourFor('irn-bru').label, 'Irn Bru');
+  assert.equal(colourFor('murple')?.label, 'Murple');
+  assert.equal(colourFor('irn-bru')?.label, 'Irn Bru');
   assert.equal(colourFor('nope'), null);
   assert.equal(colourFor(''), null);
   assert.equal(colourFor(undefined), null);
@@ -189,6 +189,10 @@ test('cleanPins caps at 40 pins', () => {
 /* Property-style checks over deterministic random boards: any board that can
    exist in a link must survive boardHash → readBoard unchanged, and parsing
    random garbage must always settle to pins that are themselves stable. */
+/**
+ * @param {number} seed
+ * @returns {() => number}
+ */
 const seeded = (seed) => {
   let state = seed >>> 0;
   return () => {
@@ -202,6 +206,11 @@ const seeded = (seed) => {
 
 test('random boards round-trip through boardHash and readBoard', () => {
   const random = seeded(0x51a7c0de);
+  /**
+   * @template T
+   * @param {T[]} list
+   * @returns {T}
+   */
   const pick = (list) => list[Math.floor(random() * list.length)];
   const captionChars = ['a', 'Z', ' ', '-', '+', '%', '&', '=', ';', ',', '#', '?', '<', '>', 'é', '😀', '中'];
   const colours = [...COLOURS.map((colour) => colour.id), null];
