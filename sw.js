@@ -5,7 +5,7 @@
    navigation serves the cached page immediately and refreshes it in the
    background for the next launch; nothing reloads the running page. */
 
-const CACHE = 'pinboard-shell-34b2fc921b';
+const CACHE = 'pinboard-shell-41b2891433';
 const CACHE_PREFIX = 'pinboard-shell-';
 
 const scope = new URL('./', self.location).href;

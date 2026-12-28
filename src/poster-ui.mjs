@@ -12,6 +12,7 @@ import { buildPoster, posterFileName } from './poster.mjs';
  * @typedef {import('./types.js').Pin} Pin
  * @typedef {'png'|'svg'} PosterFormat
  * @typedef {{ poster: { svg: string, width: number, height: number }, input: { title: string } }} PosterBuild
+ * @typedef {{ url: string, width: number, height: number, svgBytes: number, pngEstimateBytes: number }} PosterPreview
  */
 
 /**
@@ -140,16 +141,24 @@ function posterFor(entry, withNotes) {
 }
 
 /**
- * Build a small SVG preview for the share card. The caller owns and revokes
- * the returned object URL.
+ * Build a small SVG preview for the share card, plus an approximate PNG size
+ * for comparison. The PNG estimate uses the rough ratio measured from this
+ * line-art poster's PNG exports; the caller owns and revokes the URL.
  *
  * @param {Collection} entry
  * @param {{ withNotes?: boolean }} [options]
- * @returns {string}
+ * @returns {PosterPreview}
  */
-export function posterPreviewUrl(entry, { withNotes = true } = {}) {
+export function posterPreview(entry, { withNotes = true } = {}) {
   const { poster } = posterFor(entry, withNotes);
-  return URL.createObjectURL(new Blob([poster.svg], { type: 'image/svg+xml;charset=utf-8' }));
+  const blob = new Blob([poster.svg], { type: 'image/svg+xml;charset=utf-8' });
+  return {
+    url: URL.createObjectURL(blob),
+    width: poster.width,
+    height: poster.height,
+    svgBytes: blob.size,
+    pngEstimateBytes: Math.round(blob.size * 7.3),
+  };
 }
 
 /**

@@ -78,11 +78,12 @@ it offline after the first visit.
   toast. PNG and SVG show a preview as soon as an image format is chosen: with notes is a
   clean white poster with the plan, pins, numbers, collection name and date, and a numbered
   list of every pin's circuit, number, area and note; without notes is just the plan and
-  pins, with no header, footer or sidebar. Files go to the phone's share sheet when the
-  browser can share files, otherwise they download. The card follows the current Places and
-  pin size choices. The **Saved** rail button carries a share mark and is labelled “Saved
-  collections — share or manage”; pressing it opens **Share & save**. Dates from another
-  year include the year, and hovering a date shows the full date.
+  pins, with no header, footer or sidebar. The preview shows the approximate file size of each
+  image format so the SVG's much smaller size is clear. Files go to the phone's share sheet
+  when the browser can share files, otherwise they download. The card follows the current
+  Places and pin size choices. The **Saved** rail button carries a share mark and is labelled
+  “Saved collections — share or manage”; pressing it opens **Share & save**. Dates from
+  another year include the year, and hovering a date shows the full date.
 - **Install and offline** — on the hosted site the page can be added to a home screen and
   opened like an app. After the first visit it opens without a connection, including a
   collection link that has never been seen before. A new version downloads quietly behind the

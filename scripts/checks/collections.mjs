@@ -8,6 +8,10 @@
 export async function run(h) {
   const { page, url, resetBoard, shot, cardAction, rowAction, begin, idle, check } = h;
   const board = ['5109,4714,murple,24,First', '3100,6200,green,7,Second', '7000,7000,wasp,,Third'].join(';');
+  const sizesIn = (text) => ({
+    png: Number(/PNG ~([\d.]+) KB/.exec(text)?.[1] || 0),
+    svg: Number(/SVG ~([\d.]+) KB/.exec(text)?.[1] || 0),
+  });
 
   await begin({ snap: false });
 
@@ -186,6 +190,7 @@ export async function run(h) {
         })),
         go: document.getElementById('shareGoBtn').textContent.trim(),
         hint: document.getElementById('shareCardHint').textContent,
+        fileSize: document.getElementById('shareFileSize').textContent,
         imageShown: !document.getElementById('sharePreviewImage').hidden,
         linkShown: !link.hidden,
         imageAlt: image.alt,
@@ -200,6 +205,7 @@ export async function run(h) {
       };
     });
   const shareCard = await readShareCard();
+  const shareCardSizes = sizesIn(shareCard.fileSize);
   check(
     'Share opens a card with PNG, SVG and Link tabs and a with/without notes toggle',
     shareCard.open &&
@@ -215,12 +221,14 @@ export async function run(h) {
       shareCard.imageWidth === 1400 &&
       shareCard.imageSrc.startsWith('blob:') &&
       shareCard.imageAlt.includes('with notes') &&
+      /^Approx file size: PNG ~\d+ KB · SVG ~\d+ KB$/.test(shareCard.fileSize) &&
+      shareCardSizes.png > shareCardSizes.svg * 3 &&
       shareCard.collectionsOpen &&
       !shareCard.oldImageRow &&
       shareCard.focus === 'png' &&
       shareCard.width <= 400 &&
       shareCard.inside,
-    JSON.stringify(shareCard),
+    JSON.stringify({ ...shareCard, sizes: shareCardSizes }),
   );
   await shot('share.png');
 
@@ -233,6 +241,7 @@ export async function run(h) {
     { timeout: 4000 },
   );
   const shareCardNoNotes = await readShareCard();
+  const noNotesSizes = sizesIn(shareCardNoNotes.fileSize);
   check(
     'choosing an image generates its notes and map-only previews',
     shareCardNoNotes.imageShown &&
@@ -241,10 +250,22 @@ export async function run(h) {
       shareCardNoNotes.imageSrc !== shareCard.imageSrc &&
       shareCardNoNotes.imageAlt.includes('without notes') &&
       /Just the map and pins/.test(shareCardNoNotes.hint) &&
-      shareCardNoNotes.go === 'Share PNG',
+      shareCardNoNotes.go === 'Share PNG' &&
+      /^Approx file size: PNG ~\d+ KB · SVG ~\d+ KB$/.test(shareCardNoNotes.fileSize) &&
+      noNotesSizes.png > noNotesSizes.svg * 3 &&
+      noNotesSizes.svg !== shareCardSizes.svg,
     JSON.stringify({
-      before: { src: shareCard.imageSrc, width: shareCard.imageWidth },
-      after: { src: shareCardNoNotes.imageSrc, width: shareCardNoNotes.imageWidth, hint: shareCardNoNotes.hint },
+      before: {
+        src: shareCard.imageSrc,
+        width: shareCard.imageWidth,
+        size: shareCard.fileSize,
+      },
+      after: {
+        src: shareCardNoNotes.imageSrc,
+        width: shareCardNoNotes.imageWidth,
+        hint: shareCardNoNotes.hint,
+        size: shareCardNoNotes.fileSize,
+      },
     }),
   );
   await page.click('#shareCard [data-share-notes="true"]');
@@ -261,13 +282,16 @@ export async function run(h) {
   await page.click('#shareCard [data-share-tab="svg"]');
   await idle();
   const shareCardSvg = await readShareCard();
+  const svgSizes = sizesIn(shareCardSvg.fileSize);
   check(
-    'choosing SVG keeps the image preview and changes the action to Share SVG',
+    'choosing SVG keeps the image preview, puts SVG size first and changes the action to Share SVG',
     shareCardSvg.tabs.map((tab) => tab.pressed).join('|') === 'false|true|false' &&
       shareCardSvg.go === 'Share SVG' &&
       shareCardSvg.imageShown &&
-      !shareCardSvg.linkShown,
-    JSON.stringify({ tabs: shareCardSvg.tabs, go: shareCardSvg.go }),
+      !shareCardSvg.linkShown &&
+      /^Approx file size: SVG ~\d+ KB · PNG ~\d+ KB$/.test(shareCardSvg.fileSize) &&
+      svgSizes.png > svgSizes.svg * 3,
+    JSON.stringify({ tabs: shareCardSvg.tabs, go: shareCardSvg.go, size: shareCardSvg.fileSize }),
   );
 
   await page.click('#shareCard [data-share-tab="link"]');
@@ -280,6 +304,7 @@ export async function run(h) {
       !linkCard.imageShown &&
       linkCard.linkShown &&
       /Link to this collection, with its notes/.test(linkCard.hint) &&
+      linkCard.fileSize === '' &&
       linkCard.linkText.includes('#pins=') &&
       linkCard.linkText.includes('First') &&
       linkCard.linkText.includes('Third'),

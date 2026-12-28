@@ -475,6 +475,15 @@
   background: #fff;
 }
 
+.share-preview__size {
+  min-height: 15px;
+  margin: -6px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--muted);
+  text-align: center;
+}
+
 .share-link-preview {
   align-self: flex-start;
   width: 100%;

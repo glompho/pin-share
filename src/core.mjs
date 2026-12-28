@@ -86,6 +86,7 @@ export const els = {
   sharePreviewImage: $('sharePreviewImage'),
   sharePreviewImg: /** @type {HTMLImageElement} */ ($('sharePreviewImg')),
   shareLinkPreview: $('shareLinkPreview'),
+  shareFileSize: $('shareFileSize'),
   shareGoBtn: $('shareGoBtn'),
   importBtn: $('importBtn'),
   exportAllBtn: $('exportAllBtn'),

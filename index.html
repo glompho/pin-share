@@ -1463,6 +1463,15 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   background: #fff;
 }
 
+.share-preview__size {
+  min-height: 15px;
+  margin: -6px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--muted);
+  text-align: center;
+}
+
 .share-link-preview {
   align-self: flex-start;
   width: 100%;
@@ -2856,6 +2865,7 @@ dialog::backdrop {
       </div>
       <p class="share-link-preview" id="shareLinkPreview" hidden></p>
     </div>
+    <p class="share-preview__size" id="shareFileSize" aria-live="polite"></p>
 
     <div class="share-actions">
       <button type="button" class="share-go-btn" id="shareGoBtn">Share PNG</button>
@@ -3334,6 +3344,7 @@ dialog::backdrop {
       $("sharePreviewImg")
     ),
     shareLinkPreview: $("shareLinkPreview"),
+    shareFileSize: $("shareFileSize"),
     shareGoBtn: $("shareGoBtn"),
     importBtn: $("importBtn"),
     exportAllBtn: $("exportAllBtn"),
@@ -5086,9 +5097,16 @@ ${list.svg}
     });
     return { poster, input };
   }
-  function posterPreviewUrl(entry, { withNotes = true } = {}) {
+  function posterPreview(entry, { withNotes = true } = {}) {
     const { poster } = posterFor(entry, withNotes);
-    return URL.createObjectURL(new Blob([poster.svg], { type: "image/svg+xml;charset=utf-8" }));
+    const blob = new Blob([poster.svg], { type: "image/svg+xml;charset=utf-8" });
+    return {
+      url: URL.createObjectURL(blob),
+      width: poster.width,
+      height: poster.height,
+      svgBytes: blob.size,
+      pngEstimateBytes: Math.round(blob.size * 7.3)
+    };
   }
   async function exportPoster(entry, { format = "png", withNotes = true, shareText = "" } = {}) {
     const { poster, input } = posterFor(entry, withNotes);
@@ -5215,7 +5233,7 @@ ${list.svg}
   var shareBusy = false;
   var shareFormat = "png";
   var shareWithNotes = true;
-  var sharePreviewUrls = /* @__PURE__ */ new Map();
+  var sharePreviews = /* @__PURE__ */ new Map();
   function resetSheetEditors() {
     renameId = null;
     openMenuId = null;
@@ -5295,8 +5313,8 @@ ${list.svg}
     }
   }
   function clearSharePreviews() {
-    for (const url of sharePreviewUrls.values()) URL.revokeObjectURL(url);
-    sharePreviewUrls.clear();
+    for (const preview of sharePreviews.values()) URL.revokeObjectURL(preview.url);
+    sharePreviews.clear();
     els.sharePreviewImg.removeAttribute("src");
   }
   function pinsForShare(entry, withNotes) {
@@ -5308,12 +5326,16 @@ ${list.svg}
     const current = entry.id === state.collectionId;
     return current ? urlFor(pins) : `${baseUrl()}${boardHash(pins, null)}`;
   }
-  function previewUrlFor(entry, withNotes) {
-    const cached = sharePreviewUrls.get(withNotes);
+  function previewFor(entry, withNotes) {
+    const cached = sharePreviews.get(withNotes);
     if (cached) return cached;
-    const url = posterPreviewUrl(entry, { withNotes });
-    sharePreviewUrls.set(withNotes, url);
-    return url;
+    const preview = posterPreview(entry, { withNotes });
+    sharePreviews.set(withNotes, preview);
+    return preview;
+  }
+  function approxFileSize(bytes) {
+    if (bytes >= 1024 * 1024) return `~${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `~${Math.max(1, Math.round(bytes / 1024))} KB`;
   }
   function shareHintText() {
     if (shareFormat === "link") {
@@ -5339,14 +5361,18 @@ ${list.svg}
     els.sharePreviewImage.hidden = !isImage;
     els.shareLinkPreview.hidden = isImage;
     if (isImage) {
-      const url = previewUrlFor(shareEntry, shareWithNotes);
-      previewUrlFor(shareEntry, !shareWithNotes);
-      els.sharePreviewImg.src = url;
+      const current = previewFor(shareEntry, shareWithNotes);
+      previewFor(shareEntry, !shareWithNotes);
+      els.sharePreviewImg.src = current.url;
       els.sharePreviewImg.alt = `Preview of ${shareEntry.name} with${shareWithNotes ? "" : "out"} notes`;
+      const png = `PNG ${approxFileSize(current.pngEstimateBytes)}`;
+      const svg = `SVG ${approxFileSize(current.svgBytes)}`;
+      els.shareFileSize.textContent = `Approx file size: ${shareFormat === "svg" ? `${svg} \xB7 ${png}` : `${png} \xB7 ${svg}`}`;
     } else {
       els.sharePreviewImg.removeAttribute("src");
       els.sharePreviewImg.alt = "";
       els.shareLinkPreview.textContent = shareLinkFor(shareEntry, shareWithNotes);
+      els.shareFileSize.textContent = "";
     }
   }
   function setShareFormat(format) {

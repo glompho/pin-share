@@ -158,6 +158,7 @@
  * @property {HTMLDivElement} sharePreviewImage
  * @property {HTMLImageElement} sharePreviewImg
  * @property {HTMLParagraphElement} shareLinkPreview
+ * @property {HTMLParagraphElement} shareFileSize
  * @property {HTMLButtonElement} shareGoBtn
  * @property {HTMLButtonElement} importBtn
  * @property {HTMLButtonElement} exportAllBtn

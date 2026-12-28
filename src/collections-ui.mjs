@@ -24,7 +24,7 @@ import {
   saveCurrentCollection,
   writeStore,
 } from './persistence.mjs';
-import { exportPoster, posterPreviewUrl } from './poster-ui.mjs';
+import { exportPoster, posterPreview } from './poster-ui.mjs';
 import {
   centreOn,
   closeCardMenu,
@@ -209,8 +209,8 @@ let shareFormat = 'png';
 
 let shareWithNotes = true;
 
-/** @type {Map<boolean, string>} */
-const sharePreviewUrls = new Map();
+/** @type {Map<boolean, import('./poster-ui.mjs').PosterPreview>} */
+const sharePreviews = new Map();
 
 /** Forget inline rename, open menu and armed delete when the sheet closes. */
 export function resetSheetEditors() {
@@ -318,8 +318,8 @@ function setShareCardBusy(on) {
 }
 
 function clearSharePreviews() {
-  for (const url of sharePreviewUrls.values()) URL.revokeObjectURL(url);
-  sharePreviewUrls.clear();
+  for (const preview of sharePreviews.values()) URL.revokeObjectURL(preview.url);
+  sharePreviews.clear();
   els.sharePreviewImg.removeAttribute('src');
 }
 
@@ -347,14 +347,23 @@ function shareLinkFor(entry, withNotes) {
 /**
  * @param {Collection} entry
  * @param {boolean} withNotes
+ * @returns {import('./poster-ui.mjs').PosterPreview}
+ */
+function previewFor(entry, withNotes) {
+  const cached = sharePreviews.get(withNotes);
+  if (cached) return cached;
+  const preview = posterPreview(entry, { withNotes });
+  sharePreviews.set(withNotes, preview);
+  return preview;
+}
+
+/**
+ * @param {number} bytes
  * @returns {string}
  */
-function previewUrlFor(entry, withNotes) {
-  const cached = sharePreviewUrls.get(withNotes);
-  if (cached) return cached;
-  const url = posterPreviewUrl(entry, { withNotes });
-  sharePreviewUrls.set(withNotes, url);
-  return url;
+function approxFileSize(bytes) {
+  if (bytes >= 1024 * 1024) return `~${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `~${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
 /** @returns {string} */
@@ -390,14 +399,18 @@ function renderShareCard() {
   if (isImage) {
     /* Generate both notes variants as soon as an image format is chosen, so
        the preview is ready and switching notes is instant. */
-    const url = previewUrlFor(shareEntry, shareWithNotes);
-    previewUrlFor(shareEntry, !shareWithNotes);
-    els.sharePreviewImg.src = url;
+    const current = previewFor(shareEntry, shareWithNotes);
+    previewFor(shareEntry, !shareWithNotes);
+    els.sharePreviewImg.src = current.url;
     els.sharePreviewImg.alt = `Preview of ${shareEntry.name} with${shareWithNotes ? '' : 'out'} notes`;
+    const png = `PNG ${approxFileSize(current.pngEstimateBytes)}`;
+    const svg = `SVG ${approxFileSize(current.svgBytes)}`;
+    els.shareFileSize.textContent = `Approx file size: ${shareFormat === 'svg' ? `${svg} · ${png}` : `${png} · ${svg}`}`;
   } else {
     els.sharePreviewImg.removeAttribute('src');
     els.sharePreviewImg.alt = '';
     els.shareLinkPreview.textContent = shareLinkFor(shareEntry, shareWithNotes);
+    els.shareFileSize.textContent = '';
   }
 }
 
