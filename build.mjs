@@ -24,7 +24,19 @@ import { readAreaLabels } from './src/svg-plan.mjs';
 
 const here = new URL('.', import.meta.url);
 const templateUrl = new URL('src/index.template.html', here);
-const cssUrl = new URL('src/styles.css', here);
+const STYLE_FILES = [
+  'src/styles/tokens.css',
+  'src/styles/base.css',
+  'src/styles/card.css',
+  'src/styles/panels.css',
+  'src/styles/map.css',
+  'src/styles/card-list.css',
+  'src/styles/collections.css',
+  'src/styles/chrome.css',
+  'src/styles/picking.css',
+  'src/styles/dialogs.css',
+  'src/styles/responsive.css',
+];
 const jsUrl = new URL('src/app.js', here);
 const planDataUrl = new URL('src/plan-data.mjs', here);
 const mapUrl = new URL('src/map.svg', here);
@@ -41,7 +53,7 @@ const SHELL_ASSETS = [
 ];
 
 const template = readFileSync(templateUrl, 'utf8');
-const css = readFileSync(cssUrl, 'utf8');
+const css = STYLE_FILES.map((file) => readFileSync(new URL(file, here), 'utf8')).join('');
 
 let svg = readFileSync(mapUrl, 'utf8')
   .replace(/^<\?xml[\s\S]*?\?>\s*/, '')
@@ -55,7 +67,7 @@ svg = svg.replace(/^<svg\b/, '<svg aria-hidden="true" focusable="false"');
    stylesheet so the drawing and the controls around it cannot drift apart.
    Excalidraw exports the same #1e1e1e for every stroke and label. */
 const inkMatch = /--ink:\s*(#[0-9a-fA-F]{3,8})/.exec(css);
-if (!inkMatch) throw new Error('styles.css has no --ink token to draw the plan in');
+if (!inkMatch) throw new Error('src/styles/tokens.css has no --ink token to draw the plan in');
 const MAP_INK = inkMatch[1];
 svg = svg.replace(/#1e1e1e/gi, MAP_INK);
 
@@ -179,7 +191,8 @@ if (swSource !== swExpected) writeFileSync(swUrl, swExpected);
 const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
 console.log(`map.svg      ${kb(statSync(mapUrl).size)}`);
 console.log(`areas        ${plan.areas.length} labels from map.svg`);
-console.log(`styles.css   ${kb(statSync(cssUrl).size)}`);
+const cssBytes = STYLE_FILES.reduce((sum, file) => sum + statSync(new URL(file, here)).size, 0);
+console.log(`styles       ${kb(cssBytes)} from ${STYLE_FILES.length} files`);
 console.log(`script       ${kb(Buffer.byteLength(script))} from src/app.js + modules`);
 console.log(`index.html   ${kb(statSync(outUrl).size)} · one file, no requests`);
 console.log(`sw.js        ${cacheName}`);

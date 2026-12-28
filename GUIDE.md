@@ -13,7 +13,9 @@ the traps that have already cost time.
 
 - `src/index.template.html` — markup. Built placeholders are `<!--MAP-->`,
   `<!--STYLES-->` and `<!--SCRIPT-->`.
-- `src/styles.css` — all styles, tokens, responsive rules and animations.
+- `src/styles/` — stylesheet partials concatenated in build order: `tokens`,
+  `base`, `card`, `panels`, `map`, `card-list`, `collections`, `chrome`,
+  `picking`, `dialogs`, `responsive`.
 - `src/app.js` — the app shell and module graph entry: state, DOM refs,
   camera/view, gestures, render orchestration, card/selection, display prefs,
   toasts and boot/bind. It imports the feature modules below.
@@ -109,7 +111,7 @@ plan even next to a pin. `startPicking`/`stopPicking` own the pickbar and aim
 preview. The menu is anchored **above** the card (`bottom: calc(100% + 6px)`),
 not below its header — below runs off the bottom of the viewport. Its caret is
 positioned for both desktop and coarse-pointer header spacing (see
-`@media (pointer: coarse)` in `styles.css`).
+`@media (pointer: coarse)` in `src/styles/`).
 
 **Tidy** is a board-level action but only useful with full pins. It is the
 first child of `.map-tools` (top of the desktop rail, left of the phone row) so

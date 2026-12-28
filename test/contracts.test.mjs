@@ -72,8 +72,11 @@ test('index.template.html has no duplicate static ids', () => {
   assert.deepEqual(duplicates, [], `duplicate ids in template: ${duplicates.join(', ')}`);
 });
 
-test('every CSS custom property referenced by styles.css is defined in CSS or by JS', () => {
-  const css = readSource('src/styles.css');
+test('every CSS custom property referenced by the styles is defined in CSS or by JS', () => {
+  const css = readdirSync(join(root, 'src/styles'))
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => readSource(`src/styles/${name}`))
+    .join('\n');
   const referenced = new Set(allMatches(css, /var\(\s*(--[A-Za-z0-9_-]+)/g));
   const declared = new Set(allMatches(css, /(--[A-Za-z0-9_-]+)\s*:/g));
   const setByJs = new Set();

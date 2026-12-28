@@ -1,0 +1,429 @@
+/* ---------------------------------------------------------------- dialog --- */
+dialog {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  max-width: none;
+  max-height: none;
+}
+
+dialog::backdrop {
+  background: rgba(20, 21, 23, 0.35);
+}
+
+/* On a desktop the composer is the same margin note as the card, in the same
+   place: the plan stays visible behind a sheet of tracing-paper wash. */
+#composer[open] {
+  inset: auto auto 18px 18px;
+  width: min(356px, calc(100vw - 36px));
+  margin: 0;
+}
+
+#composer::backdrop {
+  background: rgba(242, 243, 239, 0.52);
+}
+
+#composer .sheet {
+  width: 100%;
+  max-height: calc(100dvh - 36px);
+  box-shadow: 5px 5px 0 rgba(var(--ink-rgb), 0.2);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(430px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 22px 22px 18px;
+  overflow-y: auto;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 8px 8px 0 rgba(var(--ink-rgb), 0.2);
+}
+
+.sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+}
+
+.sheet__head h2 {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 0.95;
+}
+
+.sheet__where {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 9px 0 0;
+  padding: 3px 8px 3px 6px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  color: var(--muted);
+}
+.sheet__where svg {
+  width: 12px;
+  height: 12px;
+}
+.sheet__where.is-snapped {
+  border-style: solid;
+  border-color: var(--accent);
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field__label .optional {
+  font-size: var(--text-micro);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--faint);
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: var(--rule) solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.field textarea {
+  min-height: 62px;
+  resize: vertical;
+}
+
+/* The note is the one thing to fill in. Everything else is a token below it,
+   opened only when the note did not already say it. */
+.field--note textarea {
+  min-height: 88px;
+  padding: 11px 12px;
+  border-color: var(--ink);
+  background: var(--surface);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.meta-chip {
+  display: flex;
+  flex: 1 1 132px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 8px 11px 9px;
+  border: var(--rule) solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--sunken);
+  color: var(--ink);
+  text-align: left;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+.meta-chip:hover {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+.meta-chip[aria-expanded="true"] {
+  border-color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+
+.meta-chip__key {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.meta-chip.is-detected .meta-chip__key {
+  color: var(--accent-deep);
+}
+.meta-chip.is-detected .meta-chip__key::after {
+  content: " · note";
+}
+
+.meta-chip__value {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-body);
+  font-weight: 650;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#numberChip .meta-chip__value {
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-chip__disc {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--chip-bg, var(--ink-soft));
+  background-origin: border-box;
+}
+
+.meta-pop {
+  padding: 10px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.meta-pop--number {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.field__hint {
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  color: var(--accent-deep);
+}
+
+#composer .sheet {
+  gap: 14px;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--placeholder);
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.numrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.numrow input {
+  width: 84px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.numrow .field__hint {
+  margin: 0;
+}
+
+/* colours */
+.colours {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.colour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 1px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+.colour:hover {
+  background: var(--paper-deep);
+}
+.colour.is-selected {
+  border-color: var(--ink);
+  background: var(--sunken);
+}
+
+.colour__disc {
+  width: 36px;
+  height: 36px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--swatch-bg, var(--paper-deep));
+  background-origin: border-box;
+  box-shadow: inset 0 0 0 1px rgba(60, 45, 20, 0.14);
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.colour:hover .colour__disc {
+  transform: translateY(-1px);
+}
+.colour.is-selected .colour__disc {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(var(--surface-rgb), 0.6);
+}
+
+.colour--none .colour__disc {
+  border: 2px solid var(--line-strong);
+  background: repeating-linear-gradient(135deg, var(--hatch-a) 0 5px, var(--hatch-b) 5px 10px);
+}
+
+.colour__label {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--muted);
+  text-align: center;
+}
+.colour.is-selected .colour__label {
+  color: var(--ink);
+}
+
+.colour-hint {
+  margin: 7px 2px 0;
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  color: var(--accent-deep);
+}
+
+.sheet__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: -4px 0 0;
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  color: var(--faint);
+}
+.sheet__hint svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+}
+
+.sheet__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+/* ----------------------------------------------------------------- toast --- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translate(-50%, 12px);
+  padding: 9px 14px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--on-dark-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+
+.toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast__action {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent-soft);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  pointer-events: auto;
+}
+
+.toast__action:hover {
+  color: #fff;
+}

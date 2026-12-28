@@ -43,7 +43,8 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
   --accent-deep: #9c3b00;
   --accent-soft: #fdf0e2;
   --accent-soft-hover: #f8e1c9;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-hand: "Excalifont", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
   /* One small type scale for interface labels and controls. */
@@ -78,10 +79,16 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
   --ink-rgb: 20, 21, 23;
   --surface-rgb: 255, 255, 255;
 }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
-*, *::before, *::after { box-sizing: border-box; }
-
-html, body { height: 100%; }
+html,
+body {
+  height: 100%;
+}
 
 body {
   margin: 0;
@@ -94,20 +101,39 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-[hidden] { display: none !important; }
+[hidden] {
+  display: none !important;
+}
 
-button, input, textarea, select { font: inherit; color: inherit; }
-button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
 
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 /* Every control answers a press the same way, apart from pins, whose own
    transform places them on the plan. */
-button:not(.pin):not(:disabled):active { transform: translateY(1px); }
+button:not(.pin):not(:disabled):active {
+  transform: translateY(1px);
+}
 .btn--primary:focus-visible,
-.collections__ask-actions .is-primary:focus-visible { outline-color: var(--ink); }
-.pickbar button:focus-visible { outline-color: var(--on-dark); }
-
+.collections__ask-actions .is-primary:focus-visible {
+  outline-color: var(--ink);
+}
+.pickbar button:focus-visible {
+  outline-color: var(--on-dark);
+}
 /* -------------------------------------------------------------------- card --- */
 .card {
   position: absolute;
@@ -124,15 +150,23 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
 }
 
 @keyframes card-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 @keyframes card-swap {
-  from { opacity: 0.15; transform: translateY(2px); }
+  from {
+    opacity: 0.15;
+    transform: translateY(2px);
+  }
 }
 
 .card__names.is-swapping,
-.card__note.is-swapping { animation: card-swap 0.2s ease-out both; }
+.card__note.is-swapping {
+  animation: card-swap 0.2s ease-out both;
+}
 
 .card__head {
   display: flex;
@@ -153,7 +187,10 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
 }
 
 /* The name gives way to the stepper rather than wrapping itself. */
-.card__names { flex: 1 1 auto; min-width: 0; }
+.card__names {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
 .card__title {
   overflow: hidden;
@@ -178,11 +215,19 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   border-radius: var(--radius);
   background: transparent;
   color: var(--muted);
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
-.card__hide:hover { background: var(--paper-deep); color: var(--ink); }
-.card__hide svg { width: 15px; height: 15px; }
+.card__hide:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.card__hide svg {
+  width: 15px;
+  height: 15px;
+}
 
 .card__area {
   margin: 2px 0 0;
@@ -209,7 +254,10 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
 
 /* Delete, Move and Edit are occasional pin actions, so they sit in a small menu
    beside the card's chevron instead of a permanent footer row. */
-.card__menu-btn[aria-expanded="true"] { background: var(--paper-deep); color: var(--ink); }
+.card__menu-btn[aria-expanded="true"] {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
 
 .card__menu {
   position: absolute;
@@ -243,7 +291,10 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
 }
 
 @keyframes card-menu-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 .card__menu-act {
@@ -261,8 +312,14 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   color: var(--ink-soft);
   white-space: nowrap;
 }
-.card__menu-act:hover { background: var(--paper-deep); color: var(--ink); }
-.card__menu-delete.is-armed { background: var(--accent-soft); color: var(--accent-deep); }
+.card__menu-act:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.card__menu-delete.is-armed {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
 
 /* --------------------------------------------------------- card stepper --- */
 .card__step {
@@ -275,11 +332,20 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   border-radius: var(--radius);
   background: transparent;
   color: var(--muted);
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
-.card__step:hover { background: var(--paper-deep); color: var(--ink); }
-.card__step svg { width: 14px; height: 14px; }
+.card__step:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.card__step svg {
+  width: 14px;
+  height: 14px;
+}
 
 /* The pin counter doubles as the problems-list toggle. It stays in the card
    head when the card is showing the list, so the toggle never vanishes. */
@@ -300,20 +366,35 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   letter-spacing: 0.02em;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.card__pos:hover { background: var(--paper-deep); color: var(--ink); }
-.card__pos svg { width: 13px; height: 13px; }
+.card__pos:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.card__pos svg {
+  width: 13px;
+  height: 13px;
+}
 .card__pos[aria-pressed="true"] {
   border-color: var(--line-strong);
   background: var(--surface);
   color: var(--ink);
 }
 
-.card__headnav { display: flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
-.card__headnav .card__hide { margin-left: 0; }
-
+.card__headnav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.card__headnav .card__hide {
+  margin-left: 0;
+}
 /* -------------------------------------------------------------- board note --- */
 /* The panel's quiet state: which board this is, and the one thing to do next. */
 .board-note {
@@ -366,7 +447,10 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   font-size: 12px;
   box-shadow: none;
 }
-.board-note__add svg { width: 15px; height: 15px; }
+.board-note__add svg {
+  width: 15px;
+  height: 15px;
+}
 
 /* ---------------------------------------------------------------- buttons --- */
 .btn {
@@ -382,17 +466,39 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.16s ease;
 }
 
-.btn svg { width: 17px; height: 17px; flex: none; }
-.btn:active { transform: translateY(1px); }
+.btn svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.btn:active {
+  transform: translateY(1px);
+}
 
-.btn--primary { background: var(--accent); border-color: var(--ink); color: #fff; }
-.btn--primary:hover { background: var(--accent-deep); }
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--ink);
+  color: #fff;
+}
+.btn--primary:hover {
+  background: var(--accent-deep);
+}
 
-.btn--quiet { border-color: transparent; background: transparent; color: var(--muted); }
-.btn--quiet:hover { background: var(--paper-deep); color: var(--ink); }
+.btn--quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.btn--quiet:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
 
 .iconbtn {
   display: grid;
@@ -403,14 +509,30 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink-soft);
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
-.iconbtn:hover { background: var(--paper-deep); color: var(--ink); }
-.iconbtn svg { width: 17px; height: 17px; }
-.iconbtn .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
-.iconbtn[aria-pressed="false"] .eye-slash { opacity: 1; }
-.iconbtn[aria-pressed="false"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
-
+.iconbtn:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.iconbtn svg {
+  width: 17px;
+  height: 17px;
+}
+.iconbtn .eye-slash {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.iconbtn[aria-pressed="false"] .eye-slash {
+  opacity: 1;
+}
+.iconbtn[aria-pressed="false"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
 /* -------------------------------------------------------------------- map --- */
 .map-area {
   position: fixed;
@@ -430,7 +552,9 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
   -webkit-tap-highlight-color: transparent;
 }
 
-.viewport:active { cursor: grabbing; }
+.viewport:active {
+  cursor: grabbing;
+}
 
 .viewport:focus-visible {
   outline: 2px solid var(--accent);
@@ -439,7 +563,9 @@ button:not(.pin):not(:disabled):active { transform: translateY(1px); }
 }
 
 body.is-picking .viewport,
-body.is-picking .viewport:active { cursor: crosshair; }
+body.is-picking .viewport:active {
+  cursor: crosshair;
+}
 
 .stage {
   position: absolute;
@@ -450,11 +576,15 @@ body.is-picking .viewport:active { cursor: crosshair; }
   transform-origin: 0 0;
   background: var(--surface);
   border-radius: var(--radius);
-  box-shadow: 0 0 0 1px var(--line-strong), 6px 6px 0 rgba(var(--ink-rgb), 0.1);
+  box-shadow:
+    0 0 0 1px var(--line-strong),
+    6px 6px 0 rgba(var(--ink-rgb), 0.1);
   will-change: transform;
 }
 
-.stage.is-animating { transition: transform 0.6s cubic-bezier(0.22, 0.82, 0.24, 1); }
+.stage.is-animating {
+  transition: transform 0.6s cubic-bezier(0.22, 0.82, 0.24, 1);
+}
 
 .plan {
   position: absolute;
@@ -468,10 +598,20 @@ body.is-picking .viewport:active { cursor: crosshair; }
   -webkit-user-select: none;
 }
 
-.plan svg, .plan > svg { display: block; width: 100%; height: 100%; border-radius: 1px; }
+.plan svg,
+.plan > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 1px;
+}
 
-.plan text { transition: opacity 0.22s ease; }
-.stage.labels-off .plan text { opacity: 0; }
+.plan text {
+  transition: opacity 0.22s ease;
+}
+.stage.labels-off .plan text {
+  opacity: 0;
+}
 
 /* --------------------------------------------------------------- markers --- */
 /* Numbered heads always use the small size; --head-scale keeps the one knob
@@ -517,7 +657,10 @@ body.is-picking .viewport:active { cursor: crosshair; }
   z-index: 2;
 }
 
-.pin__bubble svg { width: calc(26px * var(--head-scale, 1)); height: calc(26px * var(--head-scale, 1)); }
+.pin__bubble svg {
+  width: calc(26px * var(--head-scale, 1));
+  height: calc(26px * var(--head-scale, 1));
+}
 
 .pin__num {
   font-family: var(--font-sans);
@@ -551,7 +694,9 @@ body.is-picking .viewport:active { cursor: crosshair; }
   margin-left: -4.5px;
   border-radius: 50%;
   background: var(--pin-bg, var(--accent));
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ink);
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3px var(--ink);
   z-index: 3;
 }
 
@@ -565,16 +710,25 @@ body.is-picking .viewport:active { cursor: crosshair; }
 }
 
 .pin:hover .pin__bubble,
-.pin:focus-visible .pin__bubble { transform: scale(1.06); }
+.pin:focus-visible .pin__bubble {
+  transform: scale(1.06);
+}
 
-.pin:focus-visible { outline: none; }
+.pin:focus-visible {
+  outline: none;
+}
 .pin:focus-visible .pin__bubble {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.pin--draft { opacity: 0.55; pointer-events: none; }
-.pin--draft .pin__bubble { border-style: dashed; }
+.pin--draft {
+  opacity: 0.55;
+  pointer-events: none;
+}
+.pin--draft .pin__bubble {
+  border-style: dashed;
+}
 
 /* While a spot is being picked, existing pins stop being targets: they let the
    tap land on the plan instead of hijacking it to select (or hover) a pin the
@@ -589,24 +743,35 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   outline: none;
 }
 
-.pin.is-selected { z-index: 40; }
+.pin.is-selected {
+  z-index: 40;
+}
 .pin.is-selected .pin__bubble {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
-  box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0.16), 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
+  box-shadow:
+    0 0 0 7px rgba(var(--accent-rgb), 0.16),
+    0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
 }
 
 @keyframes pin-ring-pulse {
-  0%, 100% {
+  0%,
+  100% {
     outline-offset: 3px;
-    box-shadow: 0 0 0 7px rgba(var(--accent-rgb), 0.16), 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
+    box-shadow:
+      0 0 0 7px rgba(var(--accent-rgb), 0.16),
+      0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
   }
   45% {
     outline-offset: 5px;
-    box-shadow: 0 0 0 11px rgba(var(--accent-rgb), 0.24), 0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
+    box-shadow:
+      0 0 0 11px rgba(var(--accent-rgb), 0.24),
+      0 8px 16px -10px rgba(var(--shadow-rgb), 0.75);
   }
 }
-.pin.is-selected.is-pulsed .pin__bubble { animation: pin-ring-pulse 0.45s ease-out both; }
+.pin.is-selected.is-pulsed .pin__bubble {
+  animation: pin-ring-pulse 0.45s ease-out both;
+}
 
 /* Dots: one circle per pin, centred on the spot, no stem or anchor. The box is
    a little wider than the circle so the touch target stays comfortable. */
@@ -625,17 +790,38 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   border-width: 2.5px;
 }
 
-.markers--dots .pin__num { font-size: calc(15px * var(--head-scale, 1)); }
+.markers--dots .pin__num {
+  font-size: calc(15px * var(--head-scale, 1));
+}
 .markers--dots .pin__stem,
-.markers--dots .pin__dot { display: none; }
+.markers--dots .pin__dot {
+  display: none;
+}
 
 /* Past a handful of pins, shrink them so the plan stays readable. */
-.markers--dense .pin { width: 50px; height: 68px; }
-.markers--dense .pin__bubble { width: calc(44px * var(--head-scale, 1)); height: calc(44px * var(--head-scale, 1)); margin-left: calc(-22px * var(--head-scale, 1)); }
-.markers--dense .pin__bubble svg { width: calc(20px * var(--head-scale, 1)); height: calc(20px * var(--head-scale, 1)); }
-.markers--dense .pin__num { font-size: calc(15px * var(--head-scale, 1)); }
-.markers--dense .pin__stem { top: 45px; height: 14px; }
-.markers--dense .pin__dot { bottom: 2px; }
+.markers--dense .pin {
+  width: 50px;
+  height: 68px;
+}
+.markers--dense .pin__bubble {
+  width: calc(44px * var(--head-scale, 1));
+  height: calc(44px * var(--head-scale, 1));
+  margin-left: calc(-22px * var(--head-scale, 1));
+}
+.markers--dense .pin__bubble svg {
+  width: calc(20px * var(--head-scale, 1));
+  height: calc(20px * var(--head-scale, 1));
+}
+.markers--dense .pin__num {
+  font-size: calc(15px * var(--head-scale, 1));
+}
+.markers--dense .pin__stem {
+  top: 45px;
+  height: 14px;
+}
+.markers--dense .pin__dot {
+  bottom: 2px;
+}
 
 /* Tiny pins: a numbered dot at each pin's exact spot, with no stem or tip. It
    is the smallest view — just enough room for the number. Kept after the dense
@@ -660,10 +846,13 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   -webkit-text-stroke: 1px var(--ink);
 }
 
-.markers--tiny .pin__bubble svg { display: none; }
+.markers--tiny .pin__bubble svg {
+  display: none;
+}
 .markers--tiny .pin__stem,
-.markers--tiny .pin__dot { display: none; }
-
+.markers--tiny .pin__dot {
+  display: none;
+}
 /* ------------------------------------------------------------ card list --- */
 .problem-list {
   display: flex;
@@ -688,8 +877,13 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   text-align: left;
 }
 
-.problem:hover { background: var(--sunken); }
-.problem.is-selected { background: var(--sunken); box-shadow: inset 3px 0 0 var(--accent); }
+.problem:hover {
+  background: var(--sunken);
+}
+.problem.is-selected {
+  background: var(--sunken);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
 
 .problem__disc {
   flex: none;
@@ -701,7 +895,11 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   background-origin: border-box;
 }
 
-.problem__body { display: flex; flex-direction: column; min-width: 0; }
+.problem__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 
 .problem__title {
   overflow: hidden;
@@ -720,7 +918,6 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   text-transform: uppercase;
   color: var(--faint);
 }
-
 /* --------------------------------------------------------- collections --- */
 /* Two classes so this wins over the base `.sheet` further down the file. */
 .sheet.sheet--collections {
@@ -769,10 +966,16 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
 
 /* Compact rows wrap their menu below; rows with room keep everything on one
    line and show the actions directly. */
-.collec.is-compact { flex-wrap: wrap; }
+.collec.is-compact {
+  flex-wrap: wrap;
+}
 .collec:not(.is-compact) .collec__more,
-.collec:not(.is-compact) .collec__menu { display: none; }
-.collec.is-compact .collec__inline { display: none; }
+.collec:not(.is-compact) .collec__menu {
+  display: none;
+}
+.collec.is-compact .collec__inline {
+  display: none;
+}
 
 .collec__inline {
   display: flex;
@@ -781,12 +984,21 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   gap: 6px;
 }
 
-.collec:hover { background: var(--sunken); border-color: var(--line); }
+.collec:hover {
+  background: var(--sunken);
+  border-color: var(--line);
+}
 
 /* The current collection is where edits are going: it reads as a place, not an
    action, so it keeps a tint, a left rule and a badge. */
-.collec.is-current { background: var(--accent-soft); border-color: var(--accent-line); box-shadow: inset 3px 0 0 var(--accent); }
-.collec.is-current:hover { background: var(--accent-soft); }
+.collec.is-current {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.collec.is-current:hover {
+  background: var(--accent-soft);
+}
 
 .collec__body {
   display: flex;
@@ -800,7 +1012,9 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   text-align: left;
   color: inherit;
 }
-.collec__body:hover .collec__name { color: var(--accent-deep); }
+.collec__body:hover .collec__name {
+  color: var(--accent-deep);
+}
 
 .collec__name {
   overflow: hidden;
@@ -818,7 +1032,9 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.collec.is-current .collec__meta { color: var(--accent-deep); }
+.collec.is-current .collec__meta {
+  color: var(--accent-deep);
+}
 
 .collec__badge {
   flex: none;
@@ -849,8 +1065,14 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   height: 26px;
   border-radius: var(--radius);
 }
-.collec__more:hover { background: var(--paper-deep); color: var(--ink-soft); }
-.collec__more[aria-expanded="true"] { background: var(--paper-deep); color: var(--ink); }
+.collec__more:hover {
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+}
+.collec__more[aria-expanded="true"] {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
 
 .collec__menu {
   display: flex;
@@ -871,13 +1093,24 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-weight: 600;
   color: var(--ink-soft);
 }
-.collec__act:hover { background: var(--paper-deep); }
+.collec__act:hover {
+  background: var(--paper-deep);
+}
 
 /* Keep the armed label the same width as Delete so arming never changes
    whether the row fits on one line. */
-.collec__delete { min-width: 62px; }
-.collec__delete:hover { color: var(--accent-deep); border-color: var(--accent); }
-.collec__delete.is-armed { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
+.collec__delete {
+  min-width: 62px;
+}
+.collec__delete:hover {
+  color: var(--accent-deep);
+  border-color: var(--accent);
+}
+.collec__delete.is-armed {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
 
 /* Renaming happens in the row itself, so the name never leaves its place. */
 .collec__rename {
@@ -890,7 +1123,10 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-size: var(--text-body);
   font-weight: 650;
 }
-.collec__rename:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.collec__rename:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 
 .collections__empty {
   margin: 0;
@@ -981,7 +1217,11 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   background: var(--accent-soft);
 }
 
-.collections__ask-actions { display: flex; gap: 7px; justify-content: flex-end; }
+.collections__ask-actions {
+  display: flex;
+  gap: 7px;
+  justify-content: flex-end;
+}
 
 .collections__ask-actions button {
   height: 29px;
@@ -994,13 +1234,17 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-weight: 600;
   color: var(--ink-soft);
 }
-.collections__ask-actions button:hover { background: var(--paper-deep); }
+.collections__ask-actions button:hover {
+  background: var(--paper-deep);
+}
 .collections__ask-actions .is-primary {
   background: var(--accent);
   border-color: var(--accent-deep);
   color: #fff;
 }
-.collections__ask-actions .is-primary:hover { background: var(--accent-deep); }
+.collections__ask-actions .is-primary:hover {
+  background: var(--accent-deep);
+}
 
 /* Naming a new collection is a neutral question, not a destructive one. */
 .collections__ask--name {
@@ -1026,8 +1270,10 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-weight: 650;
   color: var(--ink);
 }
-.collections__ask--name input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-
+.collections__ask--name input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 /* --------------------------------------------------------------- chrome --- */
 .map-tools {
   position: absolute;
@@ -1049,7 +1295,9 @@ body.is-zoom-peek .map-tools {
 }
 
 #pinSizeBtn[data-mode="dot"],
-#pinSizeBtn[data-mode="tiny"] { color: var(--ink); }
+#pinSizeBtn[data-mode="tiny"] {
+  color: var(--ink);
+}
 
 .map-tool {
   display: inline-flex;
@@ -1065,11 +1313,22 @@ body.is-zoom-peek .map-tools {
   font-size: var(--text-label);
   font-weight: 600;
   letter-spacing: 0.02em;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
-.map-tool:hover { background: var(--paper-deep); }
-.map-tool.has-warning { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-deep); }
-.map-tool.has-warning:hover { background: var(--accent-soft-hover); }
+.map-tool:hover {
+  background: var(--paper-deep);
+}
+.map-tool.has-warning {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.map-tool.has-warning:hover {
+  background: var(--accent-soft-hover);
+}
 .map-tool.has-warning::after {
   content: "";
   width: 6px;
@@ -1078,11 +1337,25 @@ body.is-zoom-peek .map-tools {
   border-radius: 50%;
   background: var(--accent);
 }
-.map-tool svg { width: 16px; height: 16px; }
-.map-tool .eye-slash { opacity: 0; transition: opacity 0.15s ease; }
-.map-tool[aria-pressed="false"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-deep); }
-.map-tool[aria-pressed="false"]:hover { background: var(--accent-soft-hover); }
-.map-tool[aria-pressed="false"] .eye-slash { opacity: 1; }
+.map-tool svg {
+  width: 16px;
+  height: 16px;
+}
+.map-tool .eye-slash {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.map-tool[aria-pressed="false"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
+.map-tool[aria-pressed="false"]:hover {
+  background: var(--accent-soft-hover);
+}
+.map-tool[aria-pressed="false"] .eye-slash {
+  opacity: 1;
+}
 
 /* Undo and redo sit together as one small pair. With nothing to undo the
    buttons stay in place but go quiet, so the tool row never jumps. */
@@ -1101,7 +1374,9 @@ body.is-zoom-peek .map-tools {
   background: var(--surface);
 }
 
-.map-tool:disabled:hover { background: var(--surface); }
+.map-tool:disabled:hover {
+  background: var(--surface);
+}
 
 /* On a desktop the collapsed card floats bottom-left, clear of the tool stack;
    on a phone it is just another tool (see the responsive section). */
@@ -1126,7 +1401,9 @@ body.is-zoom-peek .map-tools {
   border-radius: var(--radius);
   background: var(--surface);
   overflow: hidden;
-  transition: opacity 0.18s ease, transform 0.18s ease;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
 }
 
 /* At fit the zoom column is pointless, so it is tucked away; a gesture that
@@ -1148,10 +1425,17 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   color: var(--ink-soft);
   transition: background 0.14s ease;
 }
-.zoom button:last-child { border-bottom: 0; }
-.zoom button:hover { background: var(--paper-deep); color: var(--ink); }
-.zoom button svg { width: 17px; height: 17px; }
-
+.zoom button:last-child {
+  border-bottom: 0;
+}
+.zoom button:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.zoom button svg {
+  width: 17px;
+  height: 17px;
+}
 /* --------------------------------------------------------------- picking --- */
 
 /* The live landing preview, shown under a held pointer while picking. It sits
@@ -1180,7 +1464,9 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   border: 2.5px solid var(--surface);
   border-radius: 50%;
   background: var(--muted);
-  box-shadow: 0 0 0 1.5px var(--ink), 0 2px 6px -2px rgba(var(--ink-rgb), 0.6);
+  box-shadow:
+    0 0 0 1.5px var(--ink),
+    0 2px 6px -2px rgba(var(--ink-rgb), 0.6);
 }
 
 /* Snapped: an accent-ringed dot, with a leader back to where the press landed. */
@@ -1189,7 +1475,9 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   height: 18px;
   margin: -9px 0 0 -9px;
   background: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-deep), 0 0 0 7px rgba(var(--accent-rgb), 0.18);
+  box-shadow:
+    0 0 0 2px var(--accent-deep),
+    0 0 0 7px rgba(var(--accent-rgb), 0.18);
 }
 
 /* The leader is drawn as a hairline from the centre, towards the pressed spot. */
@@ -1255,7 +1543,9 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
-.pickbar button:hover { background: var(--on-dark-hover); }
+.pickbar button:hover {
+  background: var(--on-dark-hover);
+}
 
 /* The snap switch lives in the picking bar: it only means anything while a
    spot is being chosen, and the label says whether it is on or off. */
@@ -1265,13 +1555,17 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   gap: 5px;
   padding: 0 10px 0 8px;
 }
-.pickbar__snap svg { width: 14px; height: 14px; }
+.pickbar__snap svg {
+  width: 14px;
+  height: 14px;
+}
 .pickbar__snap[aria-pressed="true"] {
   background: var(--accent);
   color: #fff;
 }
-.pickbar__snap[aria-pressed="true"]:hover { background: var(--accent-deep); }
-
+.pickbar__snap[aria-pressed="true"]:hover {
+  background: var(--accent-deep);
+}
 /* ---------------------------------------------------------------- dialog --- */
 dialog {
   border: 0;
@@ -1282,7 +1576,9 @@ dialog {
   max-height: none;
 }
 
-dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
+dialog::backdrop {
+  background: rgba(20, 21, 23, 0.35);
+}
 
 /* On a desktop the composer is the same margin note as the card, in the same
    place: the plan stays visible behind a sheet of tracing-paper wash. */
@@ -1292,7 +1588,9 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   margin: 0;
 }
 
-#composer::backdrop { background: rgba(242, 243, 239, 0.52); }
+#composer::backdrop {
+  background: rgba(242, 243, 239, 0.52);
+}
 
 #composer .sheet {
   width: 100%;
@@ -1352,7 +1650,10 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   font-weight: 600;
   color: var(--muted);
 }
-.sheet__where svg { width: 12px; height: 12px; }
+.sheet__where svg {
+  width: 12px;
+  height: 12px;
+}
 .sheet__where.is-snapped {
   border-style: solid;
   border-color: var(--accent);
@@ -1360,7 +1661,12 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   background: var(--accent-soft);
 }
 
-.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
 
 .field__label {
   display: flex;
@@ -1393,10 +1699,15 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   font-size: 13px;
   line-height: 1.4;
   color: var(--ink);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
-.field textarea { min-height: 62px; resize: vertical; }
+.field textarea {
+  min-height: 62px;
+  resize: vertical;
+}
 
 /* The note is the one thing to fill in. Everything else is a token below it,
    opened only when the note did not already say it. */
@@ -1428,9 +1739,14 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   background: var(--sunken);
   color: var(--ink);
   text-align: left;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
-.meta-chip:hover { border-color: var(--ink); background: var(--surface); }
+.meta-chip:hover {
+  border-color: var(--ink);
+  background: var(--surface);
+}
 .meta-chip[aria-expanded="true"] {
   border-color: var(--ink);
   background: var(--surface);
@@ -1445,8 +1761,12 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   text-transform: uppercase;
   color: var(--faint);
 }
-.meta-chip.is-detected .meta-chip__key { color: var(--accent-deep); }
-.meta-chip.is-detected .meta-chip__key::after { content: " · note"; }
+.meta-chip.is-detected .meta-chip__key {
+  color: var(--accent-deep);
+}
+.meta-chip.is-detected .meta-chip__key::after {
+  content: " · note";
+}
 
 .meta-chip__value {
   display: flex;
@@ -1495,10 +1815,14 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   color: var(--accent-deep);
 }
 
-#composer .sheet { gap: 14px; }
+#composer .sheet {
+  gap: 14px;
+}
 
 .field input::placeholder,
-.field textarea::placeholder { color: var(--placeholder); }
+.field textarea::placeholder {
+  color: var(--placeholder);
+}
 
 .field input:focus,
 .field textarea:focus {
@@ -1523,7 +1847,9 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   font-variant-numeric: tabular-nums;
 }
 
-.numrow .field__hint { margin: 0; }
+.numrow .field__hint {
+  margin: 0;
+}
 
 /* colours */
 .colours {
@@ -1541,10 +1867,17 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: transparent;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
-.colour:hover { background: var(--paper-deep); }
-.colour.is-selected { border-color: var(--ink); background: var(--sunken); }
+.colour:hover {
+  background: var(--paper-deep);
+}
+.colour.is-selected {
+  border-color: var(--ink);
+  background: var(--sunken);
+}
 
 .colour__disc {
   width: 36px;
@@ -1554,10 +1887,17 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   background: var(--swatch-bg, var(--paper-deep));
   background-origin: border-box;
   box-shadow: inset 0 0 0 1px rgba(60, 45, 20, 0.14);
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
-.colour:hover .colour__disc { transform: translateY(-1px); }
-.colour.is-selected .colour__disc { border-color: var(--ink); box-shadow: inset 0 0 0 1px rgba(var(--surface-rgb), 0.6); }
+.colour:hover .colour__disc {
+  transform: translateY(-1px);
+}
+.colour.is-selected .colour__disc {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(var(--surface-rgb), 0.6);
+}
 
 .colour--none .colour__disc {
   border: 2px solid var(--line-strong);
@@ -1572,7 +1912,9 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   color: var(--muted);
   text-align: center;
 }
-.colour.is-selected .colour__label { color: var(--ink); }
+.colour.is-selected .colour__label {
+  color: var(--ink);
+}
 
 .colour-hint {
   margin: 7px 2px 0;
@@ -1590,7 +1932,12 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   line-height: 1.45;
   color: var(--faint);
 }
-.sheet__hint svg { flex: none; width: 13px; height: 13px; margin-top: 1px; }
+.sheet__hint svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+}
 
 .sheet__foot {
   display: flex;
@@ -1623,10 +1970,15 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.18);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.22s ease, transform 0.22s ease;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
 }
 
-.toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
 
 .toast__action {
   padding: 0;
@@ -1640,8 +1992,9 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
   pointer-events: auto;
 }
 
-.toast__action:hover { color: #fff; }
-
+.toast__action:hover {
+  color: #fff;
+}
 /* -------------------------------------------------------------- responsive --- */
 @media (max-width: 920px) {
   .card,
@@ -1667,8 +2020,12 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     width: auto;
     max-width: none;
   }
-  .board-note__name { font-size: 20px; }
-  .board-note__add { height: 36px; }
+  .board-note__name {
+    font-size: 20px;
+  }
+  .board-note__add {
+    height: 36px;
+  }
 
   .map-tools {
     right: 12px;
@@ -1681,22 +2038,43 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     gap: 6px;
   }
   body.is-zoomed .map-tools,
-  body.is-zoom-peek .map-tools { padding-bottom: 0; }
+  body.is-zoom-peek .map-tools {
+    padding-bottom: 0;
+  }
 
-  .map-tool { height: 38px; padding: 0 11px 0 9px; font-size: var(--text-label); }
-  .map-tool span { display: none; }
+  .map-tool {
+    height: 38px;
+    padding: 0 11px 0 9px;
+    font-size: var(--text-label);
+  }
+  .map-tool span {
+    display: none;
+  }
 
   /* With its label hidden, an icon-only tool squares up like the other icons. */
-  .map-tool--icon { width: 38px; padding: 0; justify-content: center; }
+  .map-tool--icon {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
 
   /* On a phone the card competes with the plan for the screen, so it carries
      two rows and the note: smaller type, tighter gaps, and the note's box
      trimmed rather than dropped — the words still need to be readable. */
-  .card__head { gap: 0 8px; }
-  .card__disc { width: 22px; height: 22px; }
-  .card__area { margin-top: 2px; }
+  .card__head {
+    gap: 0 8px;
+  }
+  .card__disc {
+    width: 22px;
+    height: 22px;
+  }
+  .card__area {
+    margin-top: 2px;
+  }
 
-  .card__pos { padding: 0 3px; }
+  .card__pos {
+    padding: 0 3px;
+  }
 
   .card__note {
     margin: 7px 0 0;
@@ -1724,7 +2102,9 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
 
   /* The icon is the label on a phone: the card's own glyph, with the words left
      to the tooltip and the accessible name. */
-  .map-tool.card-show span { display: none; }
+  .map-tool.card-show span {
+    display: none;
+  }
 
   /* On a phone the zoom buttons move to the top right, out of the card's way;
      the rest of the tools stay docked above the card. */
@@ -1736,8 +2116,15 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     flex-direction: row;
     border-radius: var(--radius);
   }
-  .zoom button { width: 40px; height: 40px; border-right: 1px solid var(--line); border-bottom: 0; }
-  .zoom button:last-child { border-right: 0; }
+  .zoom button {
+    width: 40px;
+    height: 40px;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+  }
+  .zoom button:last-child {
+    border-right: 0;
+  }
 
   .pickbar {
     left: 50%;
@@ -1746,15 +2133,25 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     transform: translateX(-50%);
   }
 
-  .toast { bottom: calc(var(--chrome-h) + 24px); }
+  .toast {
+    bottom: calc(var(--chrome-h) + 24px);
+  }
 }
 
 /* The narrowest phones get a tighter row so the labelled Details button still
    shares the line with the other five controls instead of wrapping onto two. */
 @media (max-width: 380px) {
-  .map-tools { gap: 4px; }
-  .map-tool { height: 36px; padding: 0 9px 0 7px; }
-  .map-tool--icon { width: 36px; padding: 0; }
+  .map-tools {
+    gap: 4px;
+  }
+  .map-tool {
+    height: 36px;
+    padding: 0 9px 0 7px;
+  }
+  .map-tool--icon {
+    width: 36px;
+    padding: 0;
+  }
 }
 
 @media (max-width: 600px) {
@@ -1762,7 +2159,12 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
      The collections dialog is a list to read and choose from, so it stays a
      centred card like it is on a desktop — docking it to the bottom edge left
      it looking pushed off-centre, with squared lower corners. */
-  #composer[open] { inset: auto 0 0 0; width: 100%; margin: 0; max-width: none; }
+  #composer[open] {
+    inset: auto 0 0 0;
+    width: 100%;
+    margin: 0;
+    max-width: none;
+  }
 
   #composer .sheet {
     width: 100%;
@@ -1773,23 +2175,48 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
     box-shadow: 0 -4px 0 rgba(var(--ink-rgb), 0.12);
   }
 
-  .sheet__head h2 { font-size: 31px; }
+  .sheet__head h2 {
+    font-size: 31px;
+  }
 
-  .sheet--collections { max-height: 84dvh; }
-  .collections { max-height: 34dvh; }
-  .problem-list { max-height: 32dvh; }
+  .sheet--collections {
+    max-height: 84dvh;
+  }
+  .collections {
+    max-height: 34dvh;
+  }
+  .problem-list {
+    max-height: 32dvh;
+  }
 
-  .pin { width: 56px; height: 76px; }
-  .pin__bubble { width: calc(50px * var(--head-scale, 1)); height: calc(50px * var(--head-scale, 1)); margin-left: calc(-25px * var(--head-scale, 1)); }
-  .pin__bubble svg { width: calc(23px * var(--head-scale, 1)); height: calc(23px * var(--head-scale, 1)); }
-  .pin__stem { top: 51px; height: 18px; }
+  .pin {
+    width: 56px;
+    height: 76px;
+  }
+  .pin__bubble {
+    width: calc(50px * var(--head-scale, 1));
+    height: calc(50px * var(--head-scale, 1));
+    margin-left: calc(-25px * var(--head-scale, 1));
+  }
+  .pin__bubble svg {
+    width: calc(23px * var(--head-scale, 1));
+    height: calc(23px * var(--head-scale, 1));
+  }
+  .pin__stem {
+    top: 51px;
+    height: 18px;
+  }
 }
 
 @media (pointer: coarse) {
   /* Keep the visual buttons the same size, but let each one answer a tap
      within a 44px target. The spacing leaves room for them to meet cleanly. */
-  .card__headnav { gap: 10px; }
-  .card__menu::after { right: 47px; }
+  .card__headnav {
+    gap: 10px;
+  }
+  .card__menu::after {
+    right: 47px;
+  }
   .card__step::before,
   .card__hide::before,
   .card__pos::before {
@@ -1800,7 +2227,9 @@ dialog::backdrop { background: rgba(20, 21, 23, 0.35); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;

@@ -52,13 +52,5 @@
         "organizeImports": "on"
       }
     }
-  },
-  "overrides": [
-    {
-      "includes": ["**/*.css"],
-      "formatter": {
-        "enabled": false
-      }
-    }
-  ]
+  }
 }

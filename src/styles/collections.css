@@ -1,0 +1,356 @@
+/* --------------------------------------------------------- collections --- */
+/* Two classes so this wins over the base `.sheet` further down the file. */
+.sheet.sheet--collections {
+  width: min(460px, calc(100vw - 32px));
+  gap: 12px;
+}
+
+.collections__lead {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--muted);
+}
+
+.collections__warning {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: var(--text-meta);
+  line-height: 1.4;
+}
+
+/* --------------------------------------------------------------- the list --- */
+.collections {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(38vh, 300px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.collec {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+/* Compact rows wrap their menu below; rows with room keep everything on one
+   line and show the actions directly. */
+.collec.is-compact {
+  flex-wrap: wrap;
+}
+.collec:not(.is-compact) .collec__more,
+.collec:not(.is-compact) .collec__menu {
+  display: none;
+}
+.collec.is-compact .collec__inline {
+  display: none;
+}
+
+.collec__inline {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.collec:hover {
+  background: var(--sunken);
+  border-color: var(--line);
+}
+
+/* The current collection is where edits are going: it reads as a place, not an
+   action, so it keeps a tint, a left rule and a badge. */
+.collec.is-current {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.collec.is-current:hover {
+  background: var(--accent-soft);
+}
+
+.collec__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+}
+.collec__body:hover .collec__name {
+  color: var(--accent-deep);
+}
+
+.collec__name {
+  overflow: hidden;
+  font-size: var(--text-body);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.collec__meta {
+  overflow: hidden;
+  font-size: var(--text-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.collec.is-current .collec__meta {
+  color: var(--accent-deep);
+}
+
+.collec__badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 1px;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.collec__more,
+.collec__act {
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.collec__more {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius);
+}
+.collec__more:hover {
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+}
+.collec__more[aria-expanded="true"] {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+.collec__menu {
+  display: flex;
+  gap: 6px;
+  flex-basis: 100%;
+  justify-content: flex-end;
+  padding-top: 6px;
+}
+
+.collec__act {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.collec__act:hover {
+  background: var(--paper-deep);
+}
+
+/* Keep the armed label the same width as Delete so arming never changes
+   whether the row fits on one line. */
+.collec__delete {
+  min-width: 62px;
+}
+.collec__delete:hover {
+  color: var(--accent-deep);
+  border-color: var(--accent);
+}
+.collec__delete.is-armed {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}
+
+/* Renaming happens in the row itself, so the name never leaves its place. */
+.collec__rename {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  border: var(--rule) solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-body);
+  font-weight: 650;
+}
+.collec__rename:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.collections__empty {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--faint);
+}
+
+.collections__status {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 14px;
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-deep);
+}
+
+.collections__undo {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ------------------------------------------------------------- the actions --- */
+.collections__make,
+.collections__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.collections__make button,
+.collections__files button {
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.collections__make button:hover,
+.collections__files button:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+.collections__make button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+/* Files sit in their own band: they move collections between devices, which is
+   a different job from anything above. */
+.collections__files {
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.collections__label {
+  margin-right: 2px;
+  font-size: var(--text-micro);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* A question asked in place, rather than in a dialog on top of a dialog. */
+.collections__ask {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--accent);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.collections__ask-actions {
+  display: flex;
+  gap: 7px;
+  justify-content: flex-end;
+}
+
+.collections__ask-actions button {
+  height: 29px;
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.collections__ask-actions button:hover {
+  background: var(--paper-deep);
+}
+.collections__ask-actions .is-primary {
+  background: var(--accent);
+  border-color: var(--accent-deep);
+  color: #fff;
+}
+.collections__ask-actions .is-primary:hover {
+  background: var(--accent-deep);
+}
+
+/* Naming a new collection is a neutral question, not a destructive one. */
+.collections__ask--name {
+  border-color: var(--line-strong);
+  border-left-color: var(--ink);
+  background: var(--sunken);
+}
+.collections__ask--name label {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.collections__ask--name input {
+  height: 34px;
+  padding: 0 10px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-body);
+  font-weight: 650;
+  color: var(--ink);
+}
+.collections__ask--name input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

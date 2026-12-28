@@ -1,0 +1,138 @@
+/* -------------------------------------------------------------- board note --- */
+/* The panel's quiet state: which board this is, and the one thing to do next. */
+.board-note {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: min(330px, calc(100vw - 36px));
+  padding: var(--panel-padding);
+  border: var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+  animation: card-in 0.2s ease both;
+}
+
+.board-note__title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.board-note__eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-deep);
+}
+
+.board-note__name {
+  overflow: hidden;
+  font-family: var(--font-hand);
+  font-size: 23px;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-note__add {
+  flex: none;
+  height: 38px;
+  padding: 0 12px 0 10px;
+  font-size: 12px;
+  box-shadow: none;
+}
+.board-note__add svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------------------------------------------------------------- buttons --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 15px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.btn svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--ink);
+  color: #fff;
+}
+.btn--primary:hover {
+  background: var(--accent-deep);
+}
+
+.btn--quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+.btn--quiet:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+.iconbtn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-soft);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.iconbtn:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.iconbtn svg {
+  width: 17px;
+  height: 17px;
+}
+.iconbtn .eye-slash {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.iconbtn[aria-pressed="false"] .eye-slash {
+  opacity: 1;
+}
+.iconbtn[aria-pressed="false"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-deep);
+}

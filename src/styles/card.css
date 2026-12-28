@@ -1,0 +1,261 @@
+/* -------------------------------------------------------------------- card --- */
+.card {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 40;
+  width: min(300px, calc(100vw - 36px));
+  padding: var(--panel-padding);
+  border: var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+  animation: card-in 0.2s ease both;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes card-swap {
+  from {
+    opacity: 0.15;
+    transform: translateY(2px);
+  }
+}
+
+.card__names.is-swapping,
+.card__note.is-swapping {
+  animation: card-swap 0.2s ease-out both;
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.card__disc {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--pin-bg, var(--ink-soft));
+  background-origin: border-box;
+  box-shadow: inset 0 0 0 2px rgba(var(--surface-rgb), 0.5);
+}
+
+/* The name gives way to the stepper rather than wrapping itself. */
+.card__names {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.card__title {
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card__hide {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.card__hide:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.card__hide svg {
+  width: 15px;
+  height: 15px;
+}
+
+.card__area {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.card__note {
+  margin: 9px 0 0;
+  padding: 7px 9px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--sunken);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Delete, Move and Edit are occasional pin actions, so they sit in a small menu
+   beside the card's chevron instead of a permanent footer row. */
+.card__menu-btn[aria-expanded="true"] {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+.card__menu {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 116px;
+  padding: 4px;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 rgba(var(--ink-rgb), 0.16);
+  animation: card-menu-in 0.14s ease-out both;
+}
+
+/* The little diamond joins the menu to its ⋯ button, which sits just left of
+   the chevron. */
+.card__menu::after {
+  content: "";
+  position: absolute;
+  right: 40px;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  border-right: var(--rule) solid var(--ink);
+  border-bottom: var(--rule) solid var(--ink);
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+
+@keyframes card-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.card__menu-act {
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 1px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.card__menu-act:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.card__menu-delete.is-armed {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+/* --------------------------------------------------------- card stepper --- */
+.card__step {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.card__step:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.card__step svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The pin counter doubles as the problems-list toggle. It stays in the card
+   head when the card is showing the list, so the toggle never vanishes. */
+.card__pos {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 44px;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.card__pos:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.card__pos svg {
+  width: 13px;
+  height: 13px;
+}
+.card__pos[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.card__headnav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.card__headnav .card__hide {
+  margin-left: 0;
+}

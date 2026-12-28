@@ -1,0 +1,55 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--paper);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Every control answers a press the same way, apart from pins, whose own
+   transform places them on the plan. */
+button:not(.pin):not(:disabled):active {
+  transform: translateY(1px);
+}
+.btn--primary:focus-visible,
+.collections__ask-actions .is-primary:focus-visible {
+  outline-color: var(--ink);
+}
+.pickbar button:focus-visible {
+  outline-color: var(--on-dark);
+}
