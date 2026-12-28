@@ -7,7 +7,7 @@
  * @typedef {{ entry: Collection, index: number }} CollectionsUndo
  * @typedef {{ keepUndo?: boolean }} StatusOptions
  */
-import { boardHash, linkIsLong } from './board.mjs';
+import { boardHash, linkIsLong, linkLengthNotice } from './board.mjs';
 import { baseUrl, cap, clearEditingState, els, nearestArea, resetLoadedBoardState, state, writeHash } from './core.mjs';
 import { copyText, saveProblem, setSaveProblem, toast } from './feedback.mjs';
 import { describeImport, exportPayload, parseImportFile } from './files.mjs';
@@ -406,6 +406,7 @@ function renderShareCard() {
     els.sharePreviewImg.alt = `Preview of ${shareEntry.name} with${shareWithNotes ? '' : 'out'} notes`;
     const png = `PNG ${approxFileSize(current.pngEstimateBytes)}`;
     const svg = `SVG ${approxFileSize(current.svgBytes)}`;
+    els.shareFileSize.classList.remove('is-warning');
     els.shareFileSize.textContent = `Approx file size: ${shareFormat === 'svg' ? `${svg} · ${png}` : `${png} · ${svg}`}`;
   } else {
     els.sharePreviewImg.removeAttribute('src');
@@ -417,7 +418,9 @@ function renderShareCard() {
     });
     els.shareLinkQr.innerHTML = qr;
     els.shareLinkQr.hidden = !qr;
-    els.shareFileSize.textContent = '';
+    const long = linkIsLong(link);
+    els.shareFileSize.classList.toggle('is-warning', long);
+    els.shareFileSize.textContent = linkLengthNotice(link);
   }
 }
 

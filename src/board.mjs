@@ -126,33 +126,73 @@ export function decodeField(value) {
 }
 
 /* The board codec: one section per circuit, e.g.
-   #u=5109,4714,24,Nice+crimp&g=3100,6200,,The+good+crimp&sel=1
-   The section key is the circuit's one-letter code; inside a section each pin
-   is x,y,number,note. Off-piste has its own `o` section. */
+   #u=3xl,3o2,o,Nice+crimp&g=2ln,4xw,,The+good+crimp&sel=1
+   Sections are keyed by a circuit's one-letter code; inside a section each pin
+   is x,y,number,note with coordinates and numbers in base36 (a leading-zero
+   number keeps its digits behind a `~`). Off-piste has its own `o` section. */
 const INTEGER = /^-?\d+$/;
+const BASE36 = /^[0-9a-z]+$/i;
 const COLOUR_BY_CODE = new Map(COLOURS.map((colour) => [colour.code, colour.id]));
 
 /**
+ * @param {number} value
+ * @returns {string}
+ */
+function encodeCoord(value) {
+  const scaled = Math.max(0, Math.min(SCALE, Math.round(value * SCALE)));
+  return scaled.toString(36);
+}
+
+/**
+ * @param {string} value
+ * @returns {number|null}
+ */
+function decodeCoord(value) {
+  if (!BASE36.test(value)) return null;
+  const scaled = Number.parseInt(value, 36);
+  if (!Number.isFinite(scaled)) return null;
+  return clamp01(scaled / SCALE);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
+function encodeNumber(value) {
+  const digits = cleanNumber(value);
+  if (!digits) return '';
+  if (digits.length > 1 && digits.startsWith('0')) return `~${digits}`;
+  return Number.parseInt(digits, 10).toString(36);
+}
+
+/**
+ * @param {string} value
+ * @returns {string}
+ */
+function decodeNumber(value) {
+  if (!value) return '';
+  if (value.startsWith('~')) return cleanNumber(value.slice(1));
+  if (!BASE36.test(value)) return '';
+  const number = Number.parseInt(value, 36);
+  if (!Number.isFinite(number)) return '';
+  return cleanNumber(String(number));
+}
+
+/**
  * @param {Pin[]} pins
- * @param {string[]} fields
+ * @param {number} x
+ * @param {number} y
  * @param {string|null} colour
- * @param {string|undefined} numberField
+ * @param {string} number
  * @param {string|undefined} noteField
  * @returns {void}
  */
-function pushPin(pins, fields, colour, numberField, noteField) {
-  if (fields.length < 2) return;
-  /* Number('') and Number('0x10') both produce a number, but neither is a
-     coordinate the link format describes. Reject them before clamping. */
-  if (!INTEGER.test(fields[0]) || !INTEGER.test(fields[1])) return;
-  const x = Number(fields[0]);
-  const y = Number(fields[1]);
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+function pushPin(pins, x, y, colour, number, noteField) {
   pins.push({
-    x: clamp01(x / SCALE),
-    y: clamp01(y / SCALE),
+    x: clamp01(x),
+    y: clamp01(y),
     colour,
-    number: cleanNumber(numberField || ''),
+    number: cleanNumber(number),
     caption: decodeField(noteField || '')
       .trim()
       .slice(0, MAX_NOTE),
@@ -174,8 +214,14 @@ function readLegacyBoard(raw) {
     if (!tuple) continue;
     const fields = tuple.split(',');
     if (fields.length < 2) continue;
+    /* Number('') and Number('0x10') both produce a number, but neither is a
+       coordinate the legacy link format describes. Reject them before clamping. */
+    if (!INTEGER.test(fields[0]) || !INTEGER.test(fields[1])) continue;
+    const x = Number(fields[0]);
+    const y = Number(fields[1]);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
     const colour = colourFor(fields[2] || '');
-    pushPin(pins, fields, colour ? colour.id : null, fields[3], fields[4]);
+    pushPin(pins, x / SCALE, y / SCALE, colour ? colour.id : null, cleanNumber(fields[3] || ''), fields[4]);
     if (pins.length >= MAX_PINS) break;
   }
   return pins;
@@ -204,7 +250,11 @@ export function readBoard(hash) {
     for (const tuple of value.split(';')) {
       if (!tuple) continue;
       const fields = tuple.split(',');
-      pushPin(pins, fields, colour ?? null, fields[2], fields[3]);
+      if (fields.length < 2) continue;
+      const x = decodeCoord(fields[0]);
+      const y = decodeCoord(fields[1]);
+      if (x === null || y === null) continue;
+      pushPin(pins, x, y, colour ?? null, decodeNumber(fields[2] || ''), fields[3]);
       if (pins.length >= MAX_PINS) return pins;
     }
   }
@@ -256,10 +306,11 @@ export function boardHash(pins, selected) {
       if (index === selected) selectedIndex = serializedIndex;
       serializedIndex += 1;
       /** @type {string[]} */
-      const fields = [String(Math.round(pin.x * SCALE)), String(Math.round(pin.y * SCALE))];
-      if (pin.number) fields.push(pin.number);
+      const fields = [encodeCoord(pin.x), encodeCoord(pin.y)];
+      const number = encodeNumber(pin.number);
+      if (number) fields.push(number);
       if (pin.caption) {
-        if (!pin.number) fields.push('');
+        if (!number) fields.push('');
         fields.push(encodeField(pin.caption));
       }
       return fields.join(',');
@@ -277,6 +328,20 @@ export function boardHash(pins, selected) {
  */
 export function linkIsLong(url) {
   return String(url).length > MAX_HASH;
+}
+
+/**
+ * Short human-readable link length for the share card, with the long-link
+ * warning built in.
+ *
+ * @param {unknown} url
+ * @returns {string}
+ */
+export function linkLengthNotice(url) {
+  const length = String(url || '').length;
+  return length > MAX_HASH
+    ? `Long link: ${length} characters — some apps may truncate it`
+    : `Link length: ${length} characters`;
 }
 
 /* Saved sets are stored as plain objects; keep only the valid ones. */

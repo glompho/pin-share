@@ -12,6 +12,7 @@ import {
   detectNumber,
   encodeField,
   linkIsLong,
+  linkLengthNotice,
   MAX_HASH,
   MAX_PINS,
   nextNumber,
@@ -99,15 +100,18 @@ test('caption fields round-trip through encode/decode', () => {
 });
 
 test('readBoard decodes the compact per-circuit link', () => {
-  assert.deepEqual(readBoard('#u=5109,4714,24,Nice+crimp;4500,5000,25&g=3100,6200,,The+good+crimp&o=1,2,3&sel=1'), [
+  assert.deepEqual(readBoard('#u=3xx,3my,o,Nice+crimp;3h0,3uw,p&g=2e4,4s8,,The+good+crimp&o=1,2,3&sel=1'), [
     { x: 0.5109, y: 0.4714, colour: 'murple', number: '24', caption: 'Nice crimp' },
     { x: 0.45, y: 0.5, colour: 'murple', number: '25', caption: '' },
     { x: 0.31, y: 0.62, colour: 'green', number: '', caption: 'The good crimp' },
     { x: 0.0001, y: 0.0002, colour: null, number: '3', caption: '' },
   ]);
-  assert.equal(readBoard('u=5109,4714,24,Nice+crimp').length, 1, 'a hash without # still reads');
-  assert.deepEqual(readBoard('#x=5109,4714,24,Nope'), [], 'unknown section codes are ignored');
-  assert.deepEqual(readBoard('#u=5109,4714&g=abc,def'), [
+  assert.deepEqual(readBoard('#u=3xx,3my,~007,Leading+zero'), [
+    { x: 0.5109, y: 0.4714, colour: 'murple', number: '007', caption: 'Leading zero' },
+  ]);
+  assert.equal(readBoard('u=3xx,3my,o,Nice+crimp').length, 1, 'a hash without # still reads');
+  assert.deepEqual(readBoard('#x=3xx,3my,o,Nope'), [], 'unknown section codes are ignored');
+  assert.deepEqual(readBoard('#u=3xx,3my&g=3xx,'), [
     { x: 0.5109, y: 0.4714, colour: 'murple', number: '', caption: '' },
   ]);
 });
@@ -165,8 +169,8 @@ test('readSelected reads the optional selection', () => {
 
 test('boardHash omits the selection for the first pin', () => {
   const pin = { x: 0.5109, y: 0.4714, colour: 'murple', number: '24', caption: 'Nice crimp' };
-  assert.equal(boardHash([pin], 0), '#u=5109,4714,24,Nice+crimp');
-  assert.equal(boardHash([pin], 1), '#u=5109,4714,24,Nice+crimp', 'a single pin has no sel');
+  assert.equal(boardHash([pin], 0), '#u=3xx,3my,o,Nice+crimp');
+  assert.equal(boardHash([pin], 1), '#u=3xx,3my,o,Nice+crimp', 'a single pin has no sel');
 });
 
 test('boardHash groups pins into circuit sections and maps the selection', () => {
@@ -177,7 +181,7 @@ test('boardHash groups pins into circuit sections and maps the selection', () =>
     { x: 0.7, y: 0.8, colour: null, number: '', caption: '' },
   ];
   const hash = boardHash(pins, 2);
-  assert.equal(hash, '#b=1000,2000,1;5000,6000,2,second&g=3000,4000,,note&o=7000,8000&sel=1');
+  assert.equal(hash, '#b=rs,1jk,1;3uw,4mo,2,second&g=2bc,334,,note&o=5eg,668&sel=1');
   const decoded = readBoard(hash);
   assert.deepEqual(
     decoded.map((pin) => [pin.colour, pin.number, pin.caption]),
@@ -198,10 +202,7 @@ test('a board round-trips through boardHash and readBoard', () => {
     { x: 0, y: 1, colour: null, number: '', caption: '' },
   ];
   const hash = boardHash(pins, 1);
-  assert.match(
-    hash,
-    /#i=1234,5678,009,Crimp\+%26\+50%25\+%2B\+%E2%80%9Cquotes%E2%80%9D\+%F0%9F%98%80&o=0,10000&sel=1$/,
-  );
+  assert.match(hash, /#i=ya,4dq,~009,Crimp\+%26\+50%25\+%2B\+%E2%80%9Cquotes%E2%80%9D\+%F0%9F%98%80&o=0,7ps&sel=1$/);
   assert.deepEqual(readBoard(hash), pins);
   assert.equal(readSelected(hash, 2), 1);
 });
@@ -209,6 +210,8 @@ test('a board round-trips through boardHash and readBoard', () => {
 test('linkIsLong measures the final URL', () => {
   assert.equal(linkIsLong('x'.repeat(MAX_HASH)), false);
   assert.equal(linkIsLong('x'.repeat(MAX_HASH + 1)), true);
+  assert.equal(linkLengthNotice('x'.repeat(80)), 'Link length: 80 characters');
+  assert.match(linkLengthNotice('x'.repeat(MAX_HASH + 1)), /^Long link: 4001 characters — some apps may truncate it$/);
 });
 
 test('cleanPins keeps only valid saved pins', () => {

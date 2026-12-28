@@ -133,7 +133,7 @@ try {
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 
-  const boardHash = '#u=5109,4714,24,Offline+launch&g=3100,6200,7,Second';
+  const boardHash = '#u=3xx,3my,o,Offline+launch&g=2e4,4s8,7,Second';
   await page.goto(`${appUrl}${boardHash}`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
 
@@ -252,7 +252,7 @@ try {
   watch(offline);
   await offline.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await offline.setOfflineMode(true);
-  const offlineHash = '#b=1000,2000,1,Offline+only';
+  const offlineHash = '#b=rs,1jk,1,Offline+only';
   await offline.goto(`${appUrl}${offlineHash}`, { waitUntil: 'load' });
   await offline.waitForSelector('.pin');
   const fromCache = await offline.evaluate(() => ({

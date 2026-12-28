@@ -12,6 +12,7 @@ export async function run(h) {
     png: Number(/PNG ~([\d.]+) KB/.exec(text)?.[1] || 0),
     svg: Number(/SVG ~([\d.]+) KB/.exec(text)?.[1] || 0),
   });
+  const linkLengthIn = (text) => Number(/^Link length: (\d+) characters$/.exec(text)?.[1] || 0);
 
   await begin({ snap: false });
 
@@ -299,6 +300,7 @@ export async function run(h) {
   await page.click('#shareCard [data-share-tab="link"]');
   await idle();
   const linkCard = await readShareCard();
+  const withNotesLength = linkLengthIn(linkCard.fileSize);
   check(
     'choosing Link shows a preview of the link with notes',
     linkCard.tabs.map((tab) => tab.pressed).join('|') === 'false|false|true' &&
@@ -306,22 +308,27 @@ export async function run(h) {
       !linkCard.imageShown &&
       linkCard.linkShown &&
       /Link to this collection, with its notes/.test(linkCard.hint) &&
-      linkCard.fileSize === '' &&
+      /^Link length: \d+ characters$/.test(linkCard.fileSize) &&
+      withNotesLength > 0 &&
       /#[a-z]=/.test(linkCard.linkText) &&
       linkCard.linkText.includes('#u=') &&
       linkCard.linkText.includes('First') &&
       linkCard.linkText.includes('Third') &&
       linkCard.linkQr &&
       linkCard.linkQrLabel.includes('with notes'),
-    JSON.stringify({ go: linkCard.go, hint: linkCard.hint, link: linkCard.linkText }),
+    JSON.stringify({ go: linkCard.go, hint: linkCard.hint, size: linkCard.fileSize, link: linkCard.linkText }),
   );
   await page.click('#shareCard [data-share-notes="false"]');
   await idle();
   const linkNoNotesCard = await readShareCard();
+  const noNotesLength = linkLengthIn(linkNoNotesCard.fileSize);
   check(
     'Link without notes previews the same pins with the notes left out',
     linkNoNotesCard.linkShown &&
       /left out/.test(linkNoNotesCard.hint) &&
+      /^Link length: \d+ characters$/.test(linkNoNotesCard.fileSize) &&
+      noNotesLength > 0 &&
+      noNotesLength < withNotesLength &&
       linkNoNotesCard.linkText.includes('#u=') &&
       !linkNoNotesCard.linkText.includes('First') &&
       !linkNoNotesCard.linkText.includes('Second') &&
@@ -329,7 +336,7 @@ export async function run(h) {
       linkNoNotesCard.linkText.length < linkCard.linkText.length &&
       linkNoNotesCard.linkQr &&
       linkNoNotesCard.linkQrLabel.includes('without notes'),
-    JSON.stringify({ hint: linkNoNotesCard.hint, link: linkNoNotesCard.linkText }),
+    JSON.stringify({ hint: linkNoNotesCard.hint, size: linkNoNotesCard.fileSize, link: linkNoNotesCard.linkText }),
   );
   await page.click('#shareGoBtn');
   await page.waitForFunction(() => window.__shared !== null, { timeout: 4000 });

@@ -483,6 +483,10 @@
   color: var(--muted);
   text-align: center;
 }
+.share-preview__size.is-warning {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
 
 .share-link-preview {
   display: flex;

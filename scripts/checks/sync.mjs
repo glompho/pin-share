@@ -132,7 +132,7 @@ export async function run(h) {
     'an edit in the other tab refreshes this board and its link',
     refreshed.caption === 'From other tab' &&
       refreshed.pins === 1 &&
-      /^#p=5000,5000,4,From\+other\+tab(?:&|$)/.test(refreshed.hash),
+      /^#p=3uw,3uw,4,From\+other\+tab(?:&|$)/.test(refreshed.hash),
     JSON.stringify(refreshed),
   );
   check(

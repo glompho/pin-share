@@ -75,7 +75,8 @@ it offline after the first visit.
   **SVG** or **Link**, then **With notes** or **Without notes**. Link previews the URL
   in the card with a scannable QR code — with notes or with the notes left out — and shares
   it without switching to that collection; where there is no share sheet it copies the link
-  and confirms it in a toast. PNG and SVG show a preview as soon as an image format is chosen:
+  and confirms it in a toast. The Link preview shows the link length and warns there if it is
+  over the 4000-character limit. PNG and SVG show a preview as soon as an image format is chosen:
   with notes is a clean white poster with the plan, pins, numbers, collection name and date,
   a numbered list of every pin's circuit, number, area and note, and a small **Scan to open**
   QR in the footer; without notes is just the plan and pins, with no header, footer or
@@ -167,7 +168,7 @@ and the sheets keep clear of notches and the home bar. The composer becomes a sh
 ## The link
 
 ```
-https://glompho.github.io/pin-share/#u=5109,4714,24,Nice+crimp&g=3100,6200,,The+good+crimp&sel=1
+https://glompho.github.io/pin-share/#u=3xx,3my,o,Nice+crimp&g=2e4,4s8,,The+good+crimp&sel=1
 ```
 
 The link keeps one section per circuit, so the colour is written once per circuit. Section
@@ -179,14 +180,14 @@ Inside a section, each pin is `x,y,number,note`:
 
 | field | value |
 | --- | --- |
-| `x,y` | **required.** Integers 0–10000 across/down the plan. |
-| `number` | 1–4 digits, or empty. |
+| `x,y` | **required.** Base36 integers `0`–`7ps` (0–10000) across/down the plan. |
+| `number` | Base36 (e.g. `o` = 24); leading zeros sit behind `~` (`~007`), or empty. |
 | `note` | Percent-encoded (spaces as `+`), up to 140 characters, or empty. |
 
-Trailing empty fields are omitted, so `5109,4714` is a bare pin, `5109,4714,24` has a
-number only, and `3100,6200,,The+good+crimp` has a note but no number. The optional
-`&sel=N` (0-based, in the section-ordered list) records which pin is selected. It is
-omitted when the first pin is selected, so older selections open on the first pin.
+Trailing empty fields are omitted, so `3xx,3my` is a bare pin, `3xx,3my,o` has a number
+only, and `2e4,4s8,,The+good+crimp` has a note but no number. The optional `&sel=N`
+(0-based, in the section-ordered list) records which pin is selected. It is omitted when the
+first pin is selected, so older selections open on the first pin.
 
 The full reference for the link, localStorage and export JSON lives in [docs/data-formats.md](docs/data-formats.md).
 

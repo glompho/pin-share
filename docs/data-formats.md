@@ -37,13 +37,13 @@ The link codec in [src/board.mjs](../src/board.mjs) writes one section per circu
 the colour named once in the section key:
 
 ```text
-#u=5109,4714,24,Nice+crimp&g=3100,6200,,The+good+crimp&sel=1
+#u=3xx,3my,o,Nice+crimp&g=2e4,4s8,,The+good+crimp&sel=1
 ```
 
 Example (from the README):
 
 ```text
-https://glompho.github.io/pin-share/#u=5109,4714,24,Nice+crimp&g=3100,6200,,The+good+crimp&sel=1
+https://glompho.github.io/pin-share/#u=3xx,3my,o,Nice+crimp&g=2e4,4s8,,The+good+crimp&sel=1
 ```
 
 ### Sections and tuples
@@ -54,21 +54,24 @@ https://glompho.github.io/pin-share/#u=5109,4714,24,Nice+crimp&g=3100,6200,,The+
 - A section holds pins of that one colour. Sections appear in the order each colour first
   appears in the board; pins keep their relative order inside their section.
 - Inside a section each pin is `x,y,number,note`:
-  - `x,y` are required decimal integers in `0–10000`.
-  - `number` is optional digits, capped at 4 (`cleanNumber`); leave the field empty when
-    there is no number but a note follows: `x,y,,note`.
+  - `x,y` are required base36 integers in decimal `0–10000` (`0`–`7ps`), clamped after
+    decoding. Both digits and letters are accepted; negative, fractional, plus-signed and
+    whitespace coordinates are rejected.
+  - `number` is optional base36 (`o` = 24, up to `7pr` = 9999). A number with leading zeros
+    is written as `~` plus its decimal digits (`007` → `~007`) so the zeros survive; leave
+    the field empty when a note follows with no number: `x,y,,note`.
   - `note` is optional, URL-encoded with `encodeField()`/`decodeField()`, trimmed and capped
-    at 140 characters. Trailing empty fields are omitted, so `x,y` and `x,y,24` are valid
+    at 140 characters. Trailing empty fields are omitted, so `x,y` and `x,y,o` are valid
     bare/number-only pins.
 - `MAX_PINS = 40`: `readBoard()` stops after 40 valid pins across all sections.
 - `MAX_NOTE = 140`: notes are sliced to 140 characters.
 - `MAX_HASH = 4000`: `linkIsLong(url)` warns when the final shared URL exceeds
   4000 characters. It is a copy/share warning, not a hard cap on reading a link.
-- Coordinates are decimal integers (`^-?\d+$`) in `0–10000`, divided by `SCALE`
-  (`10000`) and clamped to `0–1`. Out-of-range integers still parse and clamp;
-  blanks, fractions, exponents, hex, leading `+` and whitespace do not parse.
-- A tuple with fewer than 2 fields, or non-integer coordinates, is skipped. Missing `#`,
-  an empty hash, or unrelated hash content yields `[]`.
+- Coordinates are base36 integers decoded with `parseInt(value, 36)` and divided by `SCALE`
+  (`10000`) and clamped to `0–1`. Out-of-range values still parse and clamp; blanks,
+  fractions, signs and whitespace do not parse in the section format.
+- A tuple with fewer than 2 fields, or invalid coordinates, is skipped. Missing `#`, an
+  empty hash, or unrelated hash content yields `[]`.
 - The note is URL-encoded with `encodeField()` and decoded with `decodeField()`.
   `encodeField(value)` is `encodeURIComponent(String(value))` with `%20` changed
   to `+`; `decodeField(value)` changes `+` back to `%20`, then decodes. A
@@ -81,8 +84,9 @@ decodeField('%E0%A4%A')   // ''
 ```
 
 - Legacy `#pins=x,y,colour,number,note;…` links are still read while the app is in
-  development, with the same clamping/cleaning rules; unknown legacy colours become
-  `null` (Off-piste). Every new link is written in the section format.
+  development, using decimal coordinates/numbers and the same clamping/cleaning rules;
+  unknown legacy colours become `null` (Off-piste). Every new link is written in the
+  base36 section format.
 - Links in the old `#p=...` shape no longer load: only circuit sections, `sel=`
   and legacy `pins=` are read.
 - Empty boards produce no hash from `boardHash()`; writes use `history.replaceState` (with a
@@ -90,7 +94,7 @@ decodeField('%E0%A4%A')   // ''
   order and maps the selected index onto that grouped order:
 
 ```text
-#b=1000,2000,1;5000,6000,2,second&g=3000,4000,,note&o=7000,8000&sel=1
+#b=rs,1jk,1;3uw,4mo,2,second&g=2bc,334,,note&o=5eg,668&sel=1
 ```
 
 ### Circuits and Off-piste
@@ -312,9 +316,9 @@ collections without changing `current` or evicting anything:
 - **Invalid entries are reported/skipped**, not repaired into place: invalid URL
   tuples are ignored, invalid saved pins are dropped by `cleanPins()`, and
   collections without an id are counted as `skippedInvalid` on import.
-- **Coordinates have two scales:** URL integers `0–10000`; storage/export
-  normalised `0–1`. `readBoard()` clamps after division; `cleanPins()` clamps
-  normalised values.
+- **Coordinates have two scales:** URL base36 integers `0–7ps` (`0–10000`); storage/export
+  normalised `0–1`. `readBoard()` clamps after decoding; `cleanPins()` clamps
+  normalised values. Legacy `#pins=` links still use decimal coordinates.
 - **`MAX_HASH = 4000` is a share-copy warning**, not a parser limit.
 - **Selection omission is deliberate:** `boardHash()` maps the selected pin
   into the section-grouped order and omits `sel=0` (and invalid selections), so

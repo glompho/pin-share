@@ -120,7 +120,8 @@ piece of state, check whether it needs a line in `render()` and in every reset
 path (undo, import, collection switch, hash change, composer close).
 
 The URL hash is `#u=x,y,number,note;…&g=…&o=…&sel=N` — one section per
-circuit, keyed by its single-letter code (see `board.mjs`).
+circuit, keyed by its single-letter code, with coordinates and numbers in
+base36 (see `board.mjs`).
 `writeHash()` uses `history.replaceState`; `hashchange` adopts a pasted link as
 a collection of its own. `commit(label)` snapshots `pins` + `selected` before
 every board edit for undo/redo; call it before mutating the board, then

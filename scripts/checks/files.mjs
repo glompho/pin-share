@@ -441,7 +441,7 @@ export async function run(h) {
     'import brings in the board and settings too',
     col_importedAll.names.includes('Imported three') &&
       col_importedAll.names.includes('Imported collection') &&
-      /^#w=7000,7000,7,Wasp\+7$/.test(col_importedAll.hash) &&
+      /^#w=5eg,5eg,7,Wasp\+7$/.test(col_importedAll.hash) &&
       col_importedAll.labelsPressed === 'false' &&
       col_importedAll.mode === 'dot',
     JSON.stringify(col_importedAll),

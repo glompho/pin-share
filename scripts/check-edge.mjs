@@ -8,7 +8,7 @@ await begin({ snap: true });
 
 /* unicode + plus + html in the caption */
 const tricky = 'Crimp <b>not bold</b> & 50% + “quotes” 😀';
-const hash = `#i=8750,8600,,${encodeURIComponent(tricky).replace(/%20/g, '+')}`;
+const hash = `#i=6r2,6mw,,${encodeURIComponent(tricky).replace(/%20/g, '+')}`;
 await page.goto(url + hash, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const escaped = await page.evaluate(() => ({
@@ -39,7 +39,7 @@ check(
 );
 
 /* unknown colour is ignored, coordinate is clamped */
-await page.goto(`${url}#o=99999,-200`, { waitUntil: 'load' });
+await page.goto(`${url}#o=zzz,0`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 const weird = await page.evaluate(() => ({
   transform: document.querySelector('.pin').style.cssText,
@@ -51,7 +51,7 @@ check('the off-piste section draws a pin', weird.x === '100%' && weird.y === '0%
 check('the off-piste section title is Off-piste', weird.title === 'Off-piste', weird.title);
 
 /* deleting takes two clicks and clears the collection */
-await page.goto(`${url}#u=5109,4714,,Hello`, { waitUntil: 'load' });
+await page.goto(`${url}#u=3xx,3my,,Hello`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await cardAction('deleteBtn');
 const armed = await page.evaluate(() => document.getElementById('deleteBtn').textContent);

@@ -52,7 +52,8 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
   from it; explicit colour or number choices always win.
 - **Link / hash** — the shareable URL after `#`, shaped
   `#u=x,y,number,note&g=…&sel=N`: one section per circuit code (`b`,`g`,`p`,`r`,
-  `i`,`m`,`w`,`u`,`y`, and `o` for off-piste). Never sent to a server.
+  `i`,`m`,`w`,`u`,`y`, and `o` for off-piste), with base36 coordinates and
+  numbers. Never sent to a server.
 - **Board note** — the bottom-left margin panel shown when nothing is selected;
   it names the current collection and offers **Drop a pin** / **Add pin**.
 - **Pin card** — the card for the selected pin: details, or the list of all

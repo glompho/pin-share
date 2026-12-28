@@ -461,8 +461,8 @@ export async function run(h) {
     };
     return {
       hash,
-      x: Number(fields[0]) / 10000,
-      y: Number(fields[1]) / 10000,
+      x: Number.parseInt(fields[0], 36) / 10000,
+      y: Number.parseInt(fields[1], 36) / 10000,
       colour: codes[heading] ?? '',
       number: fields[2] || '',
       caption: fields[3] ? decodeURIComponent(fields[3].replace(/\+/g, '%20')) : '',
@@ -543,7 +543,7 @@ export async function run(h) {
   const [detectedCode, detectedPayload = ''] = detectedHash.replace(/^#/, '').split('=');
   const detectedFields = detectedPayload.split('&')[0].split(';')[0].split(',');
   check('detected colour travels in the link', detectedCode === 'i', detectedHash);
-  check('detected number travels in the link', detectedFields[2] === '24', detectedHash);
+  check('detected number travels in the link', detectedFields[2] === 'o', detectedHash);
   const numbered = await page.evaluate(() => ({
     title: document.getElementById('spotTitle').textContent,
     pinNumber: document.querySelector('.pin .pin__num')?.textContent || '',
@@ -737,8 +737,8 @@ export async function run(h) {
       .split(',');
     return {
       hash: location.hash,
-      x: Number(fields[0]) / 10000,
-      y: Number(fields[1]) / 10000,
+      x: Number.parseInt(fields[0], 36) / 10000,
+      y: Number.parseInt(fields[1], 36) / 10000,
       caption: document.getElementById('spotCaption').textContent,
       title: document.getElementById('spotTitle').textContent,
       composerOpen: document.getElementById('composer').open,
@@ -792,8 +792,8 @@ export async function run(h) {
       .split(',');
     return {
       hash: location.hash,
-      x: Number(fields[0]) / 10000,
-      y: Number(fields[1]) / 10000,
+      x: Number.parseInt(fields[0], 36) / 10000,
+      y: Number.parseInt(fields[1], 36) / 10000,
       caption: document.getElementById('spotCaption').textContent,
       pickbar: !document.getElementById('pickbar').hidden,
     };

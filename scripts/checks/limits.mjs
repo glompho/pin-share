@@ -205,7 +205,7 @@ export async function run(h) {
   await page.click('#savePin');
   await idle();
   const chained = await page.evaluate(() => location.hash);
-  check('the chain writes both pins', /^#u=[^&]*24,First;[^&]*25(?:&|$)/.test(chained), chained);
+  check('the chain writes both pins', /^#u=[^&]*,o,First;[^&]*,p(?:&|$)/.test(chained), chained);
 
   await addPinAt(0.55, 0.45);
   const third = await draftValues();
@@ -263,6 +263,15 @@ export async function run(h) {
   await idle();
   await page.click('#shareCard [data-share-tab="link"]');
   await idle();
+  const liveLong = await page.evaluate(() => ({
+    text: document.getElementById('shareFileSize').textContent,
+    warning: document.getElementById('shareFileSize').classList.contains('is-warning'),
+  }));
+  check(
+    'the Link preview warns before sharing when the link is long',
+    /^Long link: \d+ characters — some apps may truncate it$/.test(liveLong.text) && liveLong.warning,
+    JSON.stringify(liveLong),
+  );
   await page.click('#shareGoBtn');
   await page.waitForFunction(
     () =>
