@@ -223,7 +223,8 @@ npm ci
 npm run lint           # Biome formatting and lint check
 npm run format         # rewrite files with the Biome formatter
 npm run check:types    # tsc --noEmit over JSDoc-typed modules and tests
-npm test               # 48 unit tests, no browser needed
+npm test               # Node test runner finds test/*.test.mjs
+npm run test:coverage  # same, with Node's coverage report
 npm run build
 npm run check:quick    # 15 browser smoke checks, for iterating
 npm run check          # 290 browser checks
@@ -271,7 +272,9 @@ push and pull request.
 `src/composer.mjs`) are inlined into the page at build time at their markers in
 `src/app.js` (with their imports and `export` keywords stripped). The pure
 modules are also imported directly by the unit tests, so the page and the tests
-exercise the same code.
+exercise the same code. Tests use Node's built-in runner: `npm test` discovers
+every `test/*.test.mjs` automatically, and `npm run test:coverage` adds
+coverage.
 
 The area names, the map dimensions and the label anchors are generated from
 `src/map.svg` at build time, so the drawing is the source of truth: move a
@@ -288,7 +291,7 @@ A commit is ready when:
 
 - **The page is rebuilt.** `index.html` is generated, so a commit that changes a
   source without rebuilding ships a page that disagrees with it. `npm run
-  check:build` proves it.
+  check:build` proves both the page and `sw.js`'s cache name are current.
 - **Its tests pass.** `npm test` always. While iterating, `npm run check:quick`
   gives fast browser feedback; before pushing a page change, run `npm run verify`
   (or both `npm run check` and `npm run check:edge`). If the browser checks

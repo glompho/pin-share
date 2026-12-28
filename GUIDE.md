@@ -217,7 +217,8 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
 - `npm run build` regenerates `index.html` and the shell cache name in `sw.js`;
   `npm run check:build` proves both are current. Do this before every commit
   that changes source.
-- `npm test` runs unit tests directly with no browser.
+- `npm test` runs every `test/*.test.mjs` via Node's test runner with no
+  browser; `npm run test:coverage` adds coverage.
 - Browser suites run via `scripts/checks/harness.mjs` and each calls
   `h.begin()` at its start, which resets storage, preferences, viewport and the
   page, so any suite can run alone (`node check.mjs links`) or in any order.
