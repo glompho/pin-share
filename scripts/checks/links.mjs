@@ -80,8 +80,7 @@ export async function run(h) {
       flatSheet.areaBg === 'rgb(255, 255, 255)' &&
       flatSheet.areaImage === 'none' &&
       flatSheet.cardShadow === 'none' &&
-      !flatSheet.stageShadow.includes('6px') &&
-      !flatSheet.stageShadow.includes('rgba'),
+      flatSheet.stageShadow === 'none',
     JSON.stringify(flatSheet),
   );
 
