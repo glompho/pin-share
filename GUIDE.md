@@ -14,9 +14,18 @@ the traps that have already cost time.
 - `src/index.template.html` — markup. Built placeholders are `<!--MAP-->`,
   `<!--STYLES-->` and `<!--SCRIPT-->`.
 - `src/styles.css` — all styles, tokens, responsive rules and animations.
-- `src/app.js` — UI, state, events, canvas-like map interactions, collections
-  screen, import/export and keyboard handling. The pure modules are inlined at
-  their `/*BOARD*/` and `/*STORE*/` markers.
+- `src/app.js` — the app shell: state, DOM refs, camera/view, gestures, render
+  orchestration, card/selection, display prefs, toasts and boot/bind. The
+  modules marked `/*BOARD*/`, `/*STORE*/`, `/*GEOMETRY*/`, `/*MARKERS*/`,
+  `/*HISTORY*/`, `/*COLLECTIONS*/` and `/*COMPOSER*/` are inlined into it at
+  build time.
+- `src/markers.mjs` — marker DOM (`buildPin`, `renderMarkers`), wall grid,
+  bubble placement and Tidy. Inlined into `app.js`; reads `state`/`els`.
+- `src/history.mjs` — undo/redo snapshots and stack controls. Inlined.
+- `src/collections-ui.mjs` — collection saving, the Share & save sheet,
+  cross-tab sync, import/export, sharing and copying. Inlined.
+- `src/composer.mjs` — the composer editor, picking flow, pin move/edit/delete
+  actions and cursor preview. Inlined.
 - `src/board.mjs` — pure pin/link logic: circuit catalogue, note parsing,
   `readBoard`, `boardHash`, limits. Unit-tested directly.
 - `src/store.mjs` — pure collection store: cleaning, limits, migration,
@@ -29,10 +38,10 @@ the traps that have already cost time.
 - `src/map.svg` — source of the plan. `build.mjs` reads its text labels to
   generate the area-name table and map dimensions, and uses `--ink` from the
   stylesheet so the drawing and chrome stay in step.
-- `build.mjs` — inlines the sources (through the `/*BOARD*/`, `/*STORE*/`,
-  `/*GEOMETRY*/` and later module markers in `app.js`) into `index.html`.
-  **Never edit `index.html` by hand.** Run `npm run build` after source changes;
-  never commit a source change without the rebuilt page.
+- `build.mjs` — inlines the module sources through their markers in `app.js`
+  (see the `MODULES` list) into `index.html`. **Never edit `index.html` by
+  hand.** Run `npm run build` after source changes; never commit a source change
+  without the rebuilt page.
 - `index.html` — generated single-file page (the only file a recipient needs).
 - `sw.js`, `manifest.webmanifest`, `icons/` — hosted install/offline shell.
 - `scripts/checks/` — browser suites in order: `links`, `composer`, `markers`,

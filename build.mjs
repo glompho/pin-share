@@ -85,6 +85,30 @@ const MODULES = [
     label: 'geometry.mjs',
     expected: ['parseTransform', 'nearestWallPoint', 'bubbleCandidates'],
   },
+  {
+    marker: '/*MARKERS*/',
+    path: 'src/markers.mjs',
+    label: 'markers.mjs',
+    expected: ['renderMarkers', 'placeBubbles', 'buildWalls'],
+  },
+  {
+    marker: '/*HISTORY*/',
+    path: 'src/history.mjs',
+    label: 'history.mjs',
+    expected: ['commit', 'applySnapshot', 'refreshUndoControls'],
+  },
+  {
+    marker: '/*COLLECTIONS*/',
+    path: 'src/collections-ui.mjs',
+    label: 'collections-ui.mjs',
+    expected: ['renderCollections', 'applyImport', 'shareCollection'],
+  },
+  {
+    marker: '/*COMPOSER*/',
+    path: 'src/composer.mjs',
+    label: 'composer.mjs',
+    expected: ['openComposer', 'submitPin', 'startPicking'],
+  },
 ];
 const asInlineModule = (source) =>
   source
@@ -145,6 +169,6 @@ const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
 console.log(`map.svg      ${kb(statSync(mapUrl).size)}`);
 console.log(`areas        ${plan.areas.length} labels from map.svg`);
 console.log(`styles.css   ${kb(statSync(cssUrl).size)}`);
-for (const item of MODULES) console.log(`${item.label.padEnd(12)} ${kb(statSync(new URL(item.path, here)).size)}`);
+for (const item of MODULES) console.log(`${item.label.padEnd(18)} ${kb(statSync(new URL(item.path, here)).size)}`);
 console.log(`app.js       ${kb(statSync(jsUrl).size)}`);
 console.log(`index.html   ${kb(statSync(outUrl).size)} · one file, no requests`);

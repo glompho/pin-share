@@ -1,0 +1,394 @@
+/*
+ * Marker rendering, wall-aware bubble placement and the wall grid.
+ *
+ * build.mjs strips the export keywords and inlines this file into app.js at
+ * its matching marker; the declarations share the app IIFE's scope.
+ */
+
+export const TAG_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
+
+export function renderMarkers() {
+  const frag = document.createDocumentFragment();
+  const built = [];
+  state.pins.forEach((pin, index) => {
+    const el = buildPin(pin, { draft: false, index });
+    el.__pin = pin;
+    built.push(el);
+    frag.append(el);
+  });
+  let draftEl = null;
+  if (state.draft) {
+    draftEl = buildPin(
+      {
+        x: state.draft.x,
+        y: state.draft.y,
+        colour: state.draft.colour,
+        number: state.draft.number,
+      },
+      { draft: true },
+    );
+    frag.append(draftEl);
+  }
+  if (pulsedPin && state.selected !== null && built[state.selected] && built[state.selected].__pin === pulsedPin) {
+    built[state.selected].classList.add('is-pulsed');
+  }
+  els.markers.replaceChildren(frag);
+
+  /* Put every remembered marker back before the next paint. Rebuilding the
+     nodes is unavoidable (selection changes classes), but this way a pin's
+     bubble never flickers to its default spot first. Dots/tiny modes use
+     their own CSS, so only full pins carry the inline offsets. */
+  if (state.pinMode === 'pin') {
+    for (const el of built) {
+      const spot = bubbleSpots.get(el.__pin);
+      if (spot) applySpot(el, spot);
+    }
+    /* Give the draft preview a normal spot too, so its stem meets the head
+       at any head size. */
+    if (draftEl) applySpot(draftEl, { angle: 0, scale: 1 });
+    /* Position every marker that lacks a spot before the next paint, so a new
+       or edited pin never flashes at its default spot first. placeBubbles
+       re-checks the remembered spots and only moves what it has to. */
+    placeBubbles();
+  }
+}
+
+export function buildPin(pin, { draft, index }) {
+  const look = lookFor(colourFor(pin.colour));
+  const area = cap(nearestArea(pin.x, pin.y));
+  const number = pin.number || '';
+  const selected = !draft && index === state.selected;
+  const el = document.createElement(draft ? 'span' : 'button');
+  el.className = `pin${draft ? ' pin--draft' : ''}`;
+  if (!draft) {
+    el.type = 'button';
+    if (selected) el.classList.add('is-selected');
+    el.setAttribute(
+      'aria-label',
+      `${look.label}${number ? ` ${number}` : ''} pin at ${area}${selected ? ', selected' : ''}.`,
+    );
+    el.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (state.picking) return; // pins are not targets while a spot is being chosen
+      selectPin(index, { focus: true });
+    });
+  } else {
+    el.setAttribute('aria-hidden', 'true');
+  }
+
+  el.style.left = `${pin.x * 100}%`;
+  el.style.top = `${pin.y * 100}%`;
+  el.style.setProperty('--pin-bg', look.bg);
+  el.style.setProperty('--pin-ink', look.ink);
+
+  const bubble = document.createElement('span');
+  bubble.className = 'pin__bubble';
+  if (number) {
+    const digits = document.createElement('span');
+    digits.className = 'pin__num';
+    digits.textContent = number;
+    bubble.append(digits);
+  } else {
+    bubble.innerHTML = TAG_SVG;
+  }
+
+  const stem = document.createElement('span');
+  stem.className = 'pin__stem';
+
+  const dot = document.createElement('span');
+  dot.className = 'pin__dot';
+
+  el.append(bubble, stem, dot);
+
+  return el;
+}
+
+/* ---------------------------------------------------- wall-aware markers --- */
+
+/* The plan has no furniture or decoration: every <path> is a wall or room
+   outline, every <text> is an area label. So the walls are exactly the paths,
+   and their centre lines can be lifted once at boot to keep the floating
+   marker bubbles clear of the ink. */
+export let wallGrid; // { n, cells: Map<"i,j", [[ax,ay,bx,by], …]> }
+export let bubblesTimer = 0;
+/* A chosen marker spot is remembered per pin as an angle and leader scale,
+   so a re-render or a selection change can reapply it exactly — and so a
+   marker only moves when it actually has to. */
+export let bubbleSpots = new WeakMap();
+export let spotOrder = 0;
+
+export function buildWalls() {
+  const svg = document.querySelector('#plan svg');
+  if (!svg) return null;
+  const vb = (svg.getAttribute('viewBox') || '')
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  const vx = vb[0] || 0;
+  const vy = vb[1] || 0;
+  const vw = vb[2];
+  const vh = vb[3];
+  if (!vw || !vh) return null;
+
+  const n = WALL_CELLS;
+  const cells = new Map();
+  let count = 0;
+
+  const add = (ax, ay, bx, by) => {
+    const seg = [ax, ay, bx, by];
+    const i0 = Math.max(0, Math.floor(Math.min(ax, bx) * n));
+    const i1 = Math.min(n - 1, Math.floor(Math.max(ax, bx) * n));
+    const j0 = Math.max(0, Math.floor(Math.min(ay, by) * n));
+    const j1 = Math.min(n - 1, Math.floor(Math.max(ay, by) * n));
+    for (let i = i0; i <= i1; i += 1) {
+      for (let j = j0; j <= j1; j += 1) {
+        const key = `${i},${j}`;
+        const list = cells.get(key);
+        if (list) list.push(seg);
+        else cells.set(key, [seg]);
+      }
+    }
+    count += 1;
+  };
+
+  for (const path of svg.querySelectorAll('path')) {
+    const host = path.closest('g[transform]');
+    const m = host ? parseTransform(host.getAttribute('transform')) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    const at = (x, y) => [(m.a * x + m.c * y + m.e - vx) / vw, (m.b * x + m.d * y + m.f - vy) / vh];
+
+    let from = null;
+    for (const [, cmd, args] of (path.getAttribute('d') || '').matchAll(/([MC])([^MC]*)/g)) {
+      const n = numbersIn(args);
+      if (cmd === 'M') {
+        from = [n[0], n[1]];
+      } else if (from) {
+        for (let i = 0; i + 5 < n.length; i += 6) {
+          const to = [n[i + 4], n[i + 5]];
+          const a = at(from[0], from[1]);
+          const b = at(to[0], to[1]);
+          add(a[0], a[1], b[0], b[1]);
+          from = to;
+        }
+      }
+    }
+  }
+
+  return count ? { n, cells } : null;
+}
+
+/* Measure the pieces of a full pin marker. */
+export function measurePin(el) {
+  const bubble = el.querySelector('.pin__bubble');
+  const stem = el.querySelector('.pin__stem');
+  if (!bubble || !stem) return null;
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const bw = bubble.offsetWidth;
+  const bh = bubble.offsetHeight;
+  if (!w || !h || !bw || !bh) return null;
+  return { el, bubble, stem, w, h, bw, bh };
+}
+
+export function applySpotTo(parts, spot) {
+  const point = spotPoint(spot, parts.w, parts.h, parts.bw, parts.bh);
+  const dx = point.x - point.dotX;
+  const dy = point.y - point.dotY;
+
+  parts.bubble.style.left = `${point.x - parts.bw / 2}px`;
+  parts.bubble.style.top = `${point.y - parts.bh / 2}px`;
+  parts.bubble.style.marginLeft = '0';
+
+  parts.stem.style.left = `${point.dotX - 1}px`;
+  parts.stem.style.top = 'auto';
+  parts.stem.style.bottom = `${parts.h - point.dotY}px`;
+  parts.stem.style.height = `${Math.hypot(dx, dy)}px`;
+  parts.stem.style.marginLeft = '0';
+  parts.stem.style.transformOrigin = '50% 100%';
+  parts.stem.style.transform = `rotate(${(Math.atan2(dx, -dy) * 180) / Math.PI}deg)`;
+  return point;
+}
+
+export function applySpot(el, spot) {
+  const parts = measurePin(el);
+  return parts ? applySpotTo(parts, spot) : null;
+}
+
+export function resetBubbleStyles() {
+  for (const el of els.markers.querySelectorAll('.pin')) {
+    const bubble = el.querySelector('.pin__bubble');
+    const stem = el.querySelector('.pin__stem');
+    if (bubble) {
+      bubble.style.left = '';
+      bubble.style.top = '';
+      bubble.style.marginLeft = '';
+    }
+    if (stem) {
+      stem.style.left = '';
+      stem.style.top = '';
+      stem.style.bottom = '';
+      stem.style.height = '';
+      stem.style.marginLeft = '';
+      stem.style.transform = '';
+      stem.style.transformOrigin = '';
+    }
+  }
+}
+
+export function scheduleBubbles(delay = 0) {
+  if (bubblesTimer) clearTimeout(bubblesTimer);
+  bubblesTimer = setTimeout(placeBubbles, reduceMotion.matches ? 0 : delay);
+}
+
+export function placeBubbles() {
+  bubblesTimer = 0;
+  if (state.pinMode !== 'pin') return;
+  /* Mid-transition the pin positions are still moving; wait for the settle. */
+  if (els.stage.classList.contains('is-animating')) {
+    scheduleBubbles(300);
+    return;
+  }
+
+  const stage = els.stage.getBoundingClientRect();
+  if (!stage.width || !stage.height) {
+    scheduleBubbles(60);
+    return;
+  }
+
+  const view = els.viewport.getBoundingClientRect();
+  const items = [];
+  for (const el of els.markers.querySelectorAll('.pin')) {
+    if (el.classList.contains('pin--draft')) continue;
+    const pin = el.__pin;
+    const parts = measurePin(el);
+    if (!pin || !parts) continue;
+    items.push({
+      pin,
+      index: items.length,
+      ...parts,
+      rect: el.getBoundingClientRect(),
+      spot: bubbleSpots.get(pin) || null,
+    });
+  }
+  if (!items.length) return;
+
+  const dots = [];
+  for (const item of items) {
+    item.dot = { x: item.rect.left + item.w / 2, y: item.rect.top + item.h - 6.5 };
+    dots.push(item.dot);
+    const spot = item.spot || { angle: 0, scale: 1 };
+    item.center = spotPoint(spot, item.w, item.h, item.bw, item.bh);
+    item.box = bubbleRect(item.rect, item.center.x, item.center.y, item.bw, item.bh);
+    /* Reapply a remembered spot: after switching back from dots, the inline
+       offsets were cleared, and this is where they come back. */
+    if (item.spot) applySpotTo(item, item.spot);
+  }
+
+  for (const item of items) {
+    let density = 0;
+    for (const other of items) {
+      if (other === item) continue;
+      const dx = other.dot.x - item.dot.x;
+      const dy = other.dot.y - item.dot.y;
+      density += 1 / (Math.hypot(dx, dy) + 20);
+    }
+    item.density = density;
+  }
+
+  /* Only markers that are new or actually overlapping may move. Everything
+     else keeps the spot it already had, so selecting a pin never shuffles the
+     board. */
+  const moving = new Set();
+  for (const item of items) if (!item.spot) moving.add(item);
+
+  for (let i = 0; i < items.length; i += 1) {
+    for (let j = i + 1; j < items.length; j += 1) {
+      const a = items[i];
+      const b = items[j];
+      if (!overlaps(a.box, b.box, 2)) continue;
+      if (!a.spot && !b.spot) {
+        moving.add(a);
+        moving.add(b);
+      } else if (!a.spot) moving.add(a);
+      else if (!b.spot) moving.add(b);
+      else moving.add(a.spot.order <= b.spot.order ? a : b);
+    }
+  }
+
+  const occupied = items.filter((item) => !moving.has(item)).map((item) => item.box);
+
+  const queue = [...moving];
+  queue.sort((a, b) => {
+    if (!a.spot && b.spot) return -1;
+    if (a.spot && !b.spot) return 1;
+    if (!a.spot) {
+      if (a.index === state.selected) return -1;
+      if (b.index === state.selected) return 1;
+      return b.density - a.density || a.index - b.index;
+    }
+    return a.spot.order - b.spot.order;
+  });
+
+  let nextOrder = spotOrder;
+  for (const item of queue) {
+    const dotX = item.w / 2;
+    const dotY = item.h - 6.5; // the dot's centre (bottom: 2, 9px tall)
+    const radius = Math.max(0, dotY - item.bh / 2);
+    const minRadius = item.bw / 2 + DOT_CLEAR + 0.5;
+    const reach = item.bw / 2 + DOT_CLEAR;
+    let choice = null;
+    let bestKey = null;
+
+    for (const [order, candidate] of bubbleCandidates(dotX, dotY, radius, minRadius).entries()) {
+      const box = bubbleRect(item.rect, candidate.x, candidate.y, item.bw, item.bh);
+      if (!insideView(box, view)) continue;
+
+      const cx = item.rect.left + candidate.x;
+      const cy = item.rect.top + candidate.y;
+      let dotHits = 0;
+      for (const dot of dots) {
+        const dx = cx - dot.x;
+        const dy = cy - dot.y;
+        if (dx * dx + dy * dy < reach * reach) dotHits += 1;
+      }
+      let bubbleHits = 0;
+      for (const other of occupied) if (overlaps(box, other, 2)) bubbleHits += 1;
+      const wallScore = Math.max(0, WALL_GAP - wallDistance(cx, cy, item.bw / 2, stage, wallGrid, MAP.w));
+
+      /* The overlap is what forced the move, so clear it first; then stay off
+         the pins' exact spots and the hand-drawn walls. */
+      const key = [bubbleHits, dotHits, wallScore, order];
+      if (!bestKey || lexLess(key, bestKey)) {
+        bestKey = key;
+        choice = { angle: candidate.angle, scale: candidate.scale, box };
+      }
+    }
+
+    if (!choice) {
+      const point = spotPoint({ angle: 0, scale: 1 }, item.w, item.h, item.bw, item.bh);
+      choice = {
+        angle: 0,
+        scale: 1,
+        box: bubbleRect(item.rect, point.x, point.y, item.bw, item.bh),
+      };
+    }
+
+    const spot = { angle: choice.angle, scale: choice.scale, order: nextOrder };
+    nextOrder += 1;
+    bubbleSpots.set(item.pin, spot);
+    item.spot = spot;
+    applySpotTo(item, spot);
+    item.box = choice.box;
+    occupied.push(choice.box);
+  }
+  spotOrder = nextOrder;
+}
+
+/* Forget every remembered spot and lay the whole board out from scratch. */
+export function tidyMarkers() {
+  bubbleSpots = new WeakMap();
+  spotOrder = 0;
+  renderMarkers();
+  placeBubbles();
+  toast('Markers tidied');
+}

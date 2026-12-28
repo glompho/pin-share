@@ -183,7 +183,11 @@ tsconfig.json            type checking for the pure modules and their tests
 src/types.js             JSDoc shapes shared by the pure modules and tests
 src/index.template.html  source: the markup
 src/styles.css           source: the stylesheet
-src/app.js               source: the application script
+src/app.js               app shell: state, camera, gestures, render, settings, boot
+src/markers.mjs          marker rendering, wall grid and bubble placement (inlined)
+src/history.mjs          undo and redo snapshots (inlined)
+src/collections-ui.mjs   Share & save, collections list, files and sharing (inlined)
+src/composer.mjs         composer, picking mode and pin actions (inlined)
 src/board.mjs            pure link and collection logic: codec, colours, note parsing
 src/store.mjs            pure collection store: cleaning, limits, migration, merges
 src/geometry.mjs         pure plan geometry: SVG transforms, snapping, bubble layout
@@ -258,9 +262,12 @@ Screenshots are opt-in, so a normal test run never dirties `docs/`.
 The checks need Node 20+ and Chrome/Chromium. CI runs `npm run verify` on every
 push and pull request.
 
-`src/board.mjs` and `src/store.mjs` are inlined into the page at build time
-(with their imports and `export` keywords stripped) and imported directly by
-the unit tests, so the page and the tests exercise the same code.
+`src/board.mjs`, `src/store.mjs`, `src/geometry.mjs` and the app modules
+(`src/markers.mjs`, `src/history.mjs`, `src/collections-ui.mjs`,
+`src/composer.mjs`) are inlined into the page at build time at their markers in
+`src/app.js` (with their imports and `export` keywords stripped). The pure
+modules are also imported directly by the unit tests, so the page and the tests
+exercise the same code.
 
 The area names, the map dimensions and the label anchors are generated from
 `src/map.svg` at build time, so the drawing is the source of truth: move a

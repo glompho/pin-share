@@ -25,6 +25,10 @@ const SOURCES = [
   'src/board.mjs',
   'src/store.mjs',
   'src/geometry.mjs',
+  'src/markers.mjs',
+  'src/history.mjs',
+  'src/collections-ui.mjs',
+  'src/composer.mjs',
   'src/map.svg',
 ];
 
