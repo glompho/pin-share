@@ -239,10 +239,11 @@ try {
     version: document.querySelector('meta[name="shell-version"]')?.content,
     title: document.getElementById('spotTitle').textContent,
     pins: document.querySelectorAll('.pin').length,
+    updateHidden: document.getElementById('collectionsUpdate').hidden,
   }));
   check(
-    'first online launch shows the current version and board',
-    online.version === 'A' && online.title === 'Murple 24' && online.pins === 2,
+    'first online launch shows the current version and board with no update notice',
+    online.version === 'A' && online.title === 'Murple 24' && online.pins === 2 && online.updateHidden,
     JSON.stringify(online),
   );
 
@@ -327,6 +328,29 @@ try {
     afterUpdate.names.length === 1 && afterUpdate.names[0] === CACHE,
     JSON.stringify(afterUpdate.names),
   );
+  await waitFor(
+    () => page.evaluate(() => !document.getElementById('collectionsUpdate').hidden),
+    'the update notice in Share & save',
+  );
+  await page.evaluate(() => document.getElementById('savedBtn').click());
+  await page.waitForSelector('#collections[open]');
+  const updateNotice = await page.evaluate(() => {
+    const note = document.getElementById('collectionsUpdate');
+    return {
+      text: note.textContent,
+      shown: !note.hidden && note.getBoundingClientRect().height > 0,
+      savedDot: document.getElementById('savedBtn').classList.contains('has-warning'),
+    };
+  });
+  check(
+    'Share & save carries a quiet passive notice that the new version loads next launch',
+    updateNotice.shown &&
+      /new version/i.test(updateNotice.text) &&
+      /next time/i.test(updateNotice.text) &&
+      !updateNotice.savedDot,
+    JSON.stringify(updateNotice),
+  );
+  await page.keyboard.press('Escape');
 
   const nextLaunch = await context.newPage();
   watch(nextLaunch);
@@ -341,12 +365,13 @@ try {
       version: document.querySelector('meta[name="shell-version"]')?.content,
       title: document.getElementById('spotTitle').textContent,
       pins: document.querySelectorAll('.pin').length,
+      updateHidden: document.getElementById('collectionsUpdate').hidden,
       collections: store.items.map((item) => ({ name: item.name, pins: item.pins.length })),
     };
   });
   check(
-    'next launch, even offline, opens the new version',
-    rolled.version === 'B' && rolled.title === 'Murple 24' && rolled.pins === 2,
+    'next launch, even offline, opens the new version with no update notice',
+    rolled.version === 'B' && rolled.title === 'Murple 24' && rolled.pins === 2 && rolled.updateHidden,
     JSON.stringify(rolled),
   );
   check(

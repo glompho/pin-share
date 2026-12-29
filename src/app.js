@@ -14,6 +14,7 @@ import {
   focusDeleteChoice,
   handleImportFile,
   includeAllShareCircuits,
+  markUpdateReady,
   newCollection,
   openCollections,
   printShareCard,
@@ -734,6 +735,11 @@ export function boot() {
 export function installHostShell() {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
   if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
+  /* On a first visit the worker claims the page as well; only a later
+     controller change means an update replaced an existing shell. */
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => markUpdateReady(), { once: true });
+  }
   navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {
     /* Offline is an extra: a browser that refuses the worker still has the page. */
   });

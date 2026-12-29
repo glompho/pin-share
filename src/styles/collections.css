@@ -30,6 +30,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.collections__update {
+  margin: -6px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
 .collections__warning {
   display: flex;
   flex-direction: column;

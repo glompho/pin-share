@@ -1311,6 +1311,15 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   font-variant-numeric: tabular-nums;
 }
 
+.collections__update {
+  margin: -6px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
 .collections__warning {
   display: flex;
   flex-direction: column;
@@ -3443,6 +3452,7 @@ dialog::backdrop {
 
     <p class="collections__lead">Share a collection’s link or image, or switch collections.</p>
     <p class="collections__saved" id="collectionsSaved" hidden></p>
+    <p class="collections__update" id="collectionsUpdate" hidden>A new version has downloaded. It will load the next time this app opens.</p>
     <div class="collections__warning" id="collectionsWarning" role="alert" hidden>
       <span id="collectionsWarningText"></span>
       <div class="collections__warning-actions" id="collectionsWarningActions" hidden>
@@ -4118,6 +4128,7 @@ dialog::backdrop {
     collectionsStatusText: $("collectionsStatusText"),
     collectionsUndo: $("collectionsUndo"),
     collectionsSaved: $("collectionsSaved"),
+    collectionsUpdate: $("collectionsUpdate"),
     collectionsWarning: $("collectionsWarning"),
     collectionsWarningText: $("collectionsWarningText"),
     collectionsWarningActions: $("collectionsWarningActions"),
@@ -8454,6 +8465,12 @@ ${qrMarkup}
   }
   var SAVED_STATUS_REFRESH_MS = 3e4;
   var savedStatusTimer = 0;
+  var updateReady = false;
+  function markUpdateReady() {
+    if (updateReady) return;
+    updateReady = true;
+    els.collectionsUpdate.hidden = false;
+  }
   function savedAgo(ts, now = Date.now()) {
     if (!ts) return "";
     const seconds = Math.max(0, Math.floor((now - ts) / 1e3));
@@ -10113,6 +10130,9 @@ ${qrMarkup}
   function installHostShell() {
     if (location.protocol !== "http:" && location.protocol !== "https:") return;
     if (!window.isSecureContext || !("serviceWorker" in navigator)) return;
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.addEventListener("controllerchange", () => markUpdateReady(), { once: true });
+    }
     navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {
     });
   }

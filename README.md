@@ -132,7 +132,8 @@ it offline after the first visit.
   opened like an app. After the first visit it opens without a connection, including a
   collection link that has never been seen before. A new version downloads quietly behind the
   open page and is used on the next launch; nothing reloads while you are placing or
-  writing a pin.
+  writing a pin. Once it is ready, **Share & save** shows a quiet line saying it will load
+  next time the app opens; first visits show nothing.
 - **Collections** — the collection you are on saves as you edit in this browser, so there is
   no separate save step. Each row shows its pin count and the date it was created.
   **Share & save** lists them: the

@@ -161,6 +161,7 @@
  * @property {HTMLSpanElement} collectionsStatusText
  * @property {HTMLButtonElement} collectionsUndo
  * @property {HTMLParagraphElement} collectionsSaved
+ * @property {HTMLParagraphElement} collectionsUpdate
  * @property {HTMLDivElement} collectionsWarning
  * @property {HTMLSpanElement} collectionsWarningText
  * @property {HTMLDivElement} collectionsWarningActions

@@ -84,6 +84,7 @@ export const els = {
   collectionsStatusText: $('collectionsStatusText'),
   collectionsUndo: $('collectionsUndo'),
   collectionsSaved: $('collectionsSaved'),
+  collectionsUpdate: $('collectionsUpdate'),
   collectionsWarning: $('collectionsWarning'),
   collectionsWarningText: $('collectionsWarningText'),
   collectionsWarningActions: $('collectionsWarningActions'),

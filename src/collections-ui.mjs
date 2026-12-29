@@ -768,6 +768,15 @@ export function fitCollectionRows() {
 
 const SAVED_STATUS_REFRESH_MS = 30000;
 let savedStatusTimer = 0;
+let updateReady = false;
+
+/* A new offline shell has activated behind this page. Keep the note passive:
+   it only appears inside Share & save and never reloads the open board. */
+export function markUpdateReady() {
+  if (updateReady) return;
+  updateReady = true;
+  els.collectionsUpdate.hidden = false;
+}
 
 /**
  * @param {number} ts

@@ -73,6 +73,9 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 - `index.html` — generated single-file page (the only file a recipient needs).
 - `sw.js`, `manifest.webmanifest`, `icons/` — hosted install/offline shell.
   `scripts/build.mjs` rewrites `sw.js`'s `CACHE` name from the shell contents.
+  `installHostShell()` listens for `controllerchange` only when a controller
+  already existed before registering (so first-install claims stay silent), and
+  `markUpdateReady()` shows the passive `#collectionsUpdate` line in Share & save.
 - `scripts/checks/` — browser suites registered in `suites.mjs` (`links`,
   `composer`, `markers`, `collections`, `files`, `sync`, `limits`, `mobile`);
   `harness.mjs` owns the shared browser/page, waits, screenshots and
