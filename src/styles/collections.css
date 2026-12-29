@@ -20,7 +20,20 @@
   color: var(--muted);
 }
 
+.collections__saved {
+  margin: -6px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
 .collections__warning {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--accent);
@@ -30,6 +43,29 @@
   color: var(--accent-deep);
   font-size: var(--text-meta);
   line-height: 1.4;
+}
+
+.collections__warning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.collections__warning-actions button {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--accent-deep);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent-deep);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.collections__warning-actions button:hover {
+  background: var(--accent-soft);
 }
 
 /* --------------------------------------------------------------- the list --- */

@@ -159,7 +159,12 @@
  * @property {HTMLParagraphElement} collectionsEmpty
  * @property {HTMLSpanElement} collectionsStatusText
  * @property {HTMLButtonElement} collectionsUndo
- * @property {HTMLParagraphElement} collectionsWarning
+ * @property {HTMLParagraphElement} collectionsSaved
+ * @property {HTMLDivElement} collectionsWarning
+ * @property {HTMLSpanElement} collectionsWarningText
+ * @property {HTMLDivElement} collectionsWarningActions
+ * @property {HTMLButtonElement} warningExportBtn
+ * @property {HTMLButtonElement} warningDeleteBtn
  * @property {HTMLButtonElement} newCollectionBtn
  * @property {HTMLFormElement} newCollectionForm
  * @property {HTMLInputElement} newCollectionName

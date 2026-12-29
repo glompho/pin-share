@@ -766,6 +766,73 @@ export function fitCollectionRows() {
   }
 }
 
+const SAVED_STATUS_REFRESH_MS = 30000;
+let savedStatusTimer = 0;
+
+/**
+ * @param {number} ts
+ * @param {number} [now]
+ * @returns {string}
+ */
+export function savedAgo(ts, now = Date.now()) {
+  if (!ts) return '';
+  const seconds = Math.max(0, Math.floor((now - ts) / 1000));
+  if (seconds < 60) return 'just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+  return `on ${formatCreatedDate(ts, now)}`;
+}
+
+function updateSavedStatus() {
+  const entry = currentCollection();
+  let text = '';
+  if (!saveProblem) {
+    if (entry) {
+      const ago = entry.savedAt ? savedAgo(entry.savedAt) : '';
+      text = ago ? `Saved ${ago}` : 'Saved';
+    } else if (state.pins.length) {
+      text = 'Not saved yet';
+    }
+  }
+  els.collectionsSaved.textContent = text;
+  els.collectionsSaved.hidden = !text;
+}
+
+export function stopSavedStatusTimer() {
+  clearInterval(savedStatusTimer);
+  savedStatusTimer = 0;
+}
+
+function startSavedStatusTimer() {
+  stopSavedStatusTimer();
+  savedStatusTimer = setInterval(updateSavedStatus, SAVED_STATUS_REFRESH_MS);
+}
+
+/* Point someone at the collections list when the warning says to delete one
+   to make room. Focus moves to a visible Delete or menu control; nothing is
+   deleted until they confirm. */
+export function focusDeleteChoice() {
+  const rows = [...els.collectionList.querySelectorAll('.collec')];
+  if (!rows.length) {
+    els.collections.focus({ preventScroll: true });
+    return;
+  }
+  els.collectionList.scrollTop = 0;
+  const row = /** @type {HTMLElement} */ (rows[0]);
+  /** @param {Element | null | undefined} button @returns {button is HTMLElement} */
+  const visible = (button) => button instanceof HTMLElement && button.getClientRects().length > 0;
+  const deleteButton = [...row.querySelectorAll('.collec__delete')].find(visible);
+  const moreButton = row.querySelector('.collec__more');
+  const target = deleteButton || (visible(moreButton) ? moreButton : null);
+  if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+  else els.collections.focus({ preventScroll: true });
+  flashCollectionsStatus('Choose a collection below to delete and make room.');
+}
+
 /* Scroll only the list so the sheet itself stays put. */
 /** @param {HTMLElement} row */
 function scrollRowWithinList(row) {
@@ -892,6 +959,7 @@ export function renderCollections() {
   }
   els.collectionsEmpty.hidden = store.items.length > 0;
   els.duplicateBtn.disabled = !collectionById(store, state.collectionId);
+  updateSavedStatus();
   renderBoardNote();
 }
 
@@ -1046,6 +1114,7 @@ export function openCollections() {
   els.collections.showModal();
   fitCollectionRows();
   scrollCurrentCollectionIntoView();
+  startSavedStatusTimer();
   els.collections.focus({ preventScroll: true });
 }
 

@@ -11,6 +11,7 @@ import {
   duplicateCollection,
   exportAll,
   fitCollectionRows,
+  focusDeleteChoice,
   handleImportFile,
   includeAllShareCircuits,
   newCollection,
@@ -21,6 +22,7 @@ import {
   runShareOption,
   setShareFormat,
   setShareNotes,
+  stopSavedStatusTimer,
   syncFromOtherTab,
   undoDeleteCollection,
 } from './collections-ui.mjs';
@@ -361,6 +363,7 @@ export function bind() {
   });
   els.collections.addEventListener('close', () => {
     if (els.shareCard.open) els.shareCard.close();
+    stopSavedStatusTimer();
     resetSheetEditors();
     clearCollectionsUndo();
     els.newCollectionForm.hidden = true;
@@ -413,6 +416,8 @@ export function bind() {
   });
   els.importFile.addEventListener('change', handleImportFile);
   els.exportAllBtn.addEventListener('click', exportAll);
+  els.warningExportBtn.addEventListener('click', exportAll);
+  els.warningDeleteBtn.addEventListener('click', focusDeleteChoice);
 
   els.toastAction.addEventListener('click', () => {
     if (!toastUndo) return;

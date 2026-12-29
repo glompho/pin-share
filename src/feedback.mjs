@@ -260,7 +260,7 @@ export function setSaveProblem(kind) {
   const full = next === 'full';
   const write = next === 'write';
   const removed = next === 'removed';
-  els.collectionsWarning.textContent = full
+  els.collectionsWarningText.textContent = full
     ? `This collection isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`
     : write
       ? 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.'
@@ -268,6 +268,10 @@ export function setSaveProblem(kind) {
         ? 'This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection.'
         : '';
   els.collectionsWarning.hidden = !next;
+  const offerExport = full || write;
+  els.collectionsWarningActions.hidden = !offerExport;
+  els.warningExportBtn.hidden = !offerExport;
+  els.warningDeleteBtn.hidden = !full;
   els.savedBtn.classList.toggle('has-warning', Boolean(next));
   const label = next ? 'Saved — changes are not being saved' : 'Saved collections — share or manage';
   els.savedBtn.setAttribute('aria-label', label);

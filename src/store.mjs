@@ -15,7 +15,7 @@ import { boardHash, cleanPins } from './board.mjs';
 
 export const COLLECTIONS_KEY = 'pinboard.collections.v1';
 export const LEGACY_SAVED_KEY = 'pinboard.saved.v1';
-export const MAX_COLLECTIONS = 25;
+export const MAX_COLLECTIONS = 100;
 export const MAX_NAME = 40;
 export const NEW_NAME = 'New collection';
 export const LINK_NAME = 'Shared collection';

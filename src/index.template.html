@@ -255,7 +255,14 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
     </div>
 
     <p class="collections__lead">Share a collection’s link or image, or switch collections.</p>
-    <p class="collections__warning" id="collectionsWarning" role="alert" hidden></p>
+    <p class="collections__saved" id="collectionsSaved" hidden></p>
+    <div class="collections__warning" id="collectionsWarning" role="alert" hidden>
+      <span id="collectionsWarningText"></span>
+      <div class="collections__warning-actions" id="collectionsWarningActions" hidden>
+        <button type="button" id="warningExportBtn">Export everything</button>
+        <button type="button" id="warningDeleteBtn" hidden>Delete a collection</button>
+      </div>
+    </div>
 
     <ul class="collections" id="collectionList"></ul>
     <p class="collections__empty" id="collectionsEmpty" hidden>Nothing saved yet — pin a problem and it appears here.</p>

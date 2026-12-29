@@ -231,7 +231,7 @@ A collection entry has `id`, `name`, `savedAt` (last save), `createdAt`
 optionally `importedFrom`/`importedVersion` for copy tracking. The Share & save
 list displays **`createdAt`**, not `savedAt`. `addCollectionToStore` sets both
 to `now`; `savePinsInStore` updates `savedAt` and preserves `createdAt`;
-copy/import paths preserve `createdAt`. Limits: 25 collections, 40 pins per
+copy/import paths preserve `createdAt`. Limits: 100 collections, 40 pins per
 link, 40-character collection names, 140-character notes.
 
 Other invariants:
@@ -243,7 +243,11 @@ Other invariants:
   while a composer or picking is open, `remotePending` holds the refresh.
   Saving after a remote change uses `remoteCopyContext()` + `saveBoardEdit()`
   to keep both versions as a `... copy` collection; a failed write shows the
-  warning dot and a `Not saved` toast.
+  warning dot and a `Not saved` toast. The warning in Share & save offers
+  **Export everything** for full-list/write problems (plus a focus jump to a
+  collection to delete for a full list); `#collectionsSaved` shows a quiet live
+  saved-ago line, refreshed by a 30s timer while the sheet is open and stopped
+  on close.
 - `done` lives on each saved pin in `pinboard.collections.v1`: cleanPins keeps
   only `done === true`, edit copies it through the composer, move spreads the
   old pin, and delete/undo, duplicate and JSON export/import carry pins

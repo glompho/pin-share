@@ -106,6 +106,10 @@ export async function run(h) {
       savedAria: document.getElementById('savedBtn').getAttribute('aria-label'),
       savedTitle: document.getElementById('savedBtn').title,
       savedIcon: document.querySelector('#savedBtn svg').innerHTML,
+      savedStatus: {
+        shown: !document.getElementById('collectionsSaved').hidden,
+        text: document.getElementById('collectionsSaved').textContent,
+      },
     };
   });
   check(
@@ -134,6 +138,11 @@ export async function run(h) {
     'the sheet is named Share & save and leads with both jobs',
     col_sheet.heading === 'Share & save' && /share/i.test(col_sheet.lead) && /collections/i.test(col_sheet.lead),
     JSON.stringify({ heading: col_sheet.heading, lead: col_sheet.lead }),
+  );
+  check(
+    'Share & save shows when the current collection was saved',
+    col_sheet.savedStatus.shown && col_sheet.savedStatus.text === 'Saved just now',
+    JSON.stringify(col_sheet.savedStatus),
   );
   const col_inline = await page.evaluate(() => {
     const row = document.querySelector('.collec.is-current');
@@ -998,10 +1007,11 @@ export async function run(h) {
   const longSeedName = (index) => `Collection ${String(index + 1).padStart(2, '0')} ${'x'.repeat(25)}`;
   await page.evaluate(
     (names) => {
+      const now = Date.now();
       const items = Array.from({ length: 12 }, (_, i) => ({
         id: `seed-${i}`,
         name: names[i],
-        savedAt: 100 + i,
+        savedAt: i === 10 ? now - 5 * 60000 : 100 + i,
         createdAt: 200 + i,
         pins: [],
       }));
@@ -1011,9 +1021,47 @@ export async function run(h) {
   );
   await page.goto(url, { waitUntil: 'load' });
   await idle();
+  await page.evaluate(() => {
+    window.__savedStatusReal = {
+      setInterval: window.setInterval,
+      clearInterval: window.clearInterval,
+      now: Date.now,
+    };
+    window.__savedStatusBase = window.__savedStatusReal.now();
+    window.__savedStatusTick = null;
+    Date.now = () => window.__savedStatusBase;
+    window.setInterval = (fn, ms) => {
+      window.__savedStatusTick = { fn, ms };
+      return 4242;
+    };
+    window.clearInterval = () => {};
+  });
   await page.click('#savedBtn');
   await page.waitForSelector('#collections[open]');
   await idle();
+  const savedStatusTimed = await page.evaluate(() => ({
+    text: document.getElementById('collectionsSaved').textContent,
+    interval: window.__savedStatusTick?.ms || 0,
+    tick: typeof window.__savedStatusTick?.fn === 'function',
+  }));
+  await page.evaluate(() => {
+    window.__savedStatusBase += 60000;
+    window.__savedStatusTick.fn();
+  });
+  const savedStatusRefreshed = await page.evaluate(() => document.getElementById('collectionsSaved').textContent);
+  check(
+    'the saved line counts minutes and refreshes while the sheet stays open',
+    savedStatusTimed.text === 'Saved 5 minutes ago' &&
+      savedStatusTimed.interval === 30000 &&
+      savedStatusTimed.tick &&
+      savedStatusRefreshed === 'Saved 6 minutes ago',
+    JSON.stringify({ savedStatusTimed, savedStatusRefreshed }),
+  );
+  await page.evaluate(() => {
+    Date.now = window.__savedStatusReal.now;
+    window.setInterval = window.__savedStatusReal.setInterval;
+    window.clearInterval = window.__savedStatusReal.clearInterval;
+  });
   const readCurrentRowVisibility = () =>
     page.evaluate(() => {
       const list = document.getElementById('collectionList');

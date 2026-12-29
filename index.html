@@ -1301,7 +1301,20 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--muted);
 }
 
+.collections__saved {
+  margin: -6px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
 .collections__warning {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--accent);
@@ -1311,6 +1324,29 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   color: var(--accent-deep);
   font-size: var(--text-meta);
   line-height: 1.4;
+}
+
+.collections__warning-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.collections__warning-actions button {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--accent-deep);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent-deep);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.collections__warning-actions button:hover {
+  background: var(--accent-soft);
 }
 
 /* --------------------------------------------------------------- the list --- */
@@ -3388,7 +3424,14 @@ dialog::backdrop {
     </div>
 
     <p class="collections__lead">Share a collection’s link or image, or switch collections.</p>
-    <p class="collections__warning" id="collectionsWarning" role="alert" hidden></p>
+    <p class="collections__saved" id="collectionsSaved" hidden></p>
+    <div class="collections__warning" id="collectionsWarning" role="alert" hidden>
+      <span id="collectionsWarningText"></span>
+      <div class="collections__warning-actions" id="collectionsWarningActions" hidden>
+        <button type="button" id="warningExportBtn">Export everything</button>
+        <button type="button" id="warningDeleteBtn" hidden>Delete a collection</button>
+      </div>
+    </div>
 
     <ul class="collections" id="collectionList"></ul>
     <p class="collections__empty" id="collectionsEmpty" hidden>Nothing saved yet — pin a problem and it appears here.</p>
@@ -4055,7 +4098,12 @@ dialog::backdrop {
     collectionsEmpty: $("collectionsEmpty"),
     collectionsStatusText: $("collectionsStatusText"),
     collectionsUndo: $("collectionsUndo"),
+    collectionsSaved: $("collectionsSaved"),
     collectionsWarning: $("collectionsWarning"),
+    collectionsWarningText: $("collectionsWarningText"),
+    collectionsWarningActions: $("collectionsWarningActions"),
+    warningExportBtn: $("warningExportBtn"),
+    warningDeleteBtn: $("warningDeleteBtn"),
     newCollectionBtn: $("newCollectionBtn"),
     newCollectionForm: $("newCollectionForm"),
     newCollectionName: $("newCollectionName"),
@@ -4273,7 +4321,7 @@ dialog::backdrop {
   // src/store.mjs
   var COLLECTIONS_KEY = "pinboard.collections.v1";
   var LEGACY_SAVED_KEY = "pinboard.saved.v1";
-  var MAX_COLLECTIONS = 25;
+  var MAX_COLLECTIONS = 100;
   var MAX_NAME = 40;
   var NEW_NAME = "New collection";
   var LINK_NAME = "Shared collection";
@@ -4695,8 +4743,12 @@ ${boardHash(entry.pins, 0)}`;
     const full = next === "full";
     const write = next === "write";
     const removed = next === "removed";
-    els.collectionsWarning.textContent = full ? `This collection isn\u2019t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.` : write ? "Changes aren\u2019t being saved in this browser. Export a copy so they don\u2019t get lost." : removed ? "This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection." : "";
+    els.collectionsWarningText.textContent = full ? `This collection isn\u2019t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.` : write ? "Changes aren\u2019t being saved in this browser. Export a copy so they don\u2019t get lost." : removed ? "This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection." : "";
     els.collectionsWarning.hidden = !next;
+    const offerExport = full || write;
+    els.collectionsWarningActions.hidden = !offerExport;
+    els.warningExportBtn.hidden = !offerExport;
+    els.warningDeleteBtn.hidden = !full;
     els.savedBtn.classList.toggle("has-warning", Boolean(next));
     const label = next ? "Saved \u2014 changes are not being saved" : "Saved collections \u2014 share or manage";
     els.savedBtn.setAttribute("aria-label", label);
@@ -8364,6 +8416,61 @@ ${qrMarkup}
       }
     }
   }
+  var SAVED_STATUS_REFRESH_MS = 3e4;
+  var savedStatusTimer = 0;
+  function savedAgo(ts, now = Date.now()) {
+    if (!ts) return "";
+    const seconds = Math.max(0, Math.floor((now - ts) / 1e3));
+    if (seconds < 60) return "just now";
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
+    return `on ${formatCreatedDate(ts, now)}`;
+  }
+  function updateSavedStatus() {
+    const entry = currentCollection();
+    let text = "";
+    if (!saveProblem) {
+      if (entry) {
+        const ago = entry.savedAt ? savedAgo(entry.savedAt) : "";
+        text = ago ? `Saved ${ago}` : "Saved";
+      } else if (state.pins.length) {
+        text = "Not saved yet";
+      }
+    }
+    els.collectionsSaved.textContent = text;
+    els.collectionsSaved.hidden = !text;
+  }
+  function stopSavedStatusTimer() {
+    clearInterval(savedStatusTimer);
+    savedStatusTimer = 0;
+  }
+  function startSavedStatusTimer() {
+    stopSavedStatusTimer();
+    savedStatusTimer = setInterval(updateSavedStatus, SAVED_STATUS_REFRESH_MS);
+  }
+  function focusDeleteChoice() {
+    const rows = [...els.collectionList.querySelectorAll(".collec")];
+    if (!rows.length) {
+      els.collections.focus({ preventScroll: true });
+      return;
+    }
+    els.collectionList.scrollTop = 0;
+    const row = (
+      /** @type {HTMLElement} */
+      rows[0]
+    );
+    const visible = (button) => button instanceof HTMLElement && button.getClientRects().length > 0;
+    const deleteButton = [...row.querySelectorAll(".collec__delete")].find(visible);
+    const moreButton = row.querySelector(".collec__more");
+    const target = deleteButton || (visible(moreButton) ? moreButton : null);
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+    else els.collections.focus({ preventScroll: true });
+    flashCollectionsStatus("Choose a collection below to delete and make room.");
+  }
   function scrollRowWithinList(row) {
     const listRect = els.collectionList.getBoundingClientRect();
     const rowRect = row.getBoundingClientRect();
@@ -8477,6 +8584,7 @@ ${qrMarkup}
     }
     els.collectionsEmpty.hidden = store.items.length > 0;
     els.duplicateBtn.disabled = !collectionById(store, state.collectionId);
+    updateSavedStatus();
     renderBoardNote();
   }
   function renameCollection(entry, value) {
@@ -8608,6 +8716,7 @@ ${qrMarkup}
     els.collections.showModal();
     fitCollectionRows();
     scrollCurrentCollectionIntoView();
+    startSavedStatusTimer();
     els.collections.focus({ preventScroll: true });
   }
   function downloadText(filename, text) {
@@ -9635,6 +9744,7 @@ ${qrMarkup}
     });
     els.collections.addEventListener("close", () => {
       if (els.shareCard.open) els.shareCard.close();
+      stopSavedStatusTimer();
       resetSheetEditors();
       clearCollectionsUndo();
       els.newCollectionForm.hidden = true;
@@ -9688,6 +9798,8 @@ ${qrMarkup}
     });
     els.importFile.addEventListener("change", handleImportFile);
     els.exportAllBtn.addEventListener("click", exportAll);
+    els.warningExportBtn.addEventListener("click", exportAll);
+    els.warningDeleteBtn.addEventListener("click", focusDeleteChoice);
     els.toastAction.addEventListener("click", () => {
       if (!toastUndo) return;
       const undo2 = toastUndo;

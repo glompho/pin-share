@@ -13,7 +13,7 @@ export async function run(h) {
   /* 6c4 - a full collection list refuses new work, never evicts, and says so */
   await resetBoard();
   const fullIds = await page.evaluate(() => {
-    const items = Array.from({ length: 25 }, (_, i) => ({
+    const items = Array.from({ length: 100 }, (_, i) => ({
       id: `full${i}`,
       name: `Kept ${i}`,
       savedAt: 1,
@@ -42,12 +42,12 @@ export async function run(h) {
   });
   check(
     'a full list refuses a new collection instead of dropping the oldest',
-    fullNew.ids.length === 25 && JSON.stringify(fullNew.ids) === JSON.stringify(fullIds) && fullNew.rows === 25,
+    fullNew.ids.length === 100 && JSON.stringify(fullNew.ids) === JSON.stringify(fullIds) && fullNew.rows === 100,
     JSON.stringify(fullNew.ids),
   );
   check(
     'the refusal says why and leaves the current collection alone',
-    /25 collections/.test(fullNew.status) && fullNew.current === 'full0',
+    /100 collections/.test(fullNew.status) && fullNew.current === 'full0',
     fullNew.status,
   );
 
@@ -74,12 +74,36 @@ export async function run(h) {
   await idle();
   const fullSheet = await page.evaluate(() => ({
     warningShown: !document.getElementById('collectionsWarning').hidden,
-    warning: document.getElementById('collectionsWarning').textContent,
+    warning: document.getElementById('collectionsWarningText').textContent,
+    exportShown: !document.getElementById('warningExportBtn').hidden,
+    deleteShown: !document.getElementById('warningDeleteBtn').hidden,
+    savedHidden: document.getElementById('collectionsSaved').hidden,
   }));
   check(
-    'the sheet explains why the board is not in Saved',
-    fullSheet.warningShown && /full/.test(fullSheet.warning),
-    fullSheet.warning,
+    'the sheet explains why the board is not in Saved and offers Export everything and Delete a collection',
+    fullSheet.warningShown &&
+      /100-collection list is full/.test(fullSheet.warning) &&
+      fullSheet.exportShown &&
+      fullSheet.deleteShown &&
+      fullSheet.savedHidden,
+    JSON.stringify(fullSheet),
+  );
+  await page.click('#warningDeleteBtn');
+  await idle();
+  const deletePrompt = await page.evaluate(() => {
+    const active = document.activeElement;
+    return {
+      focused: Boolean(
+        active && (active.classList.contains('collec__delete') || active.classList.contains('collec__more')),
+      ),
+      status: document.getElementById('collectionsStatusText').textContent,
+      rows: document.querySelectorAll('.collec').length,
+    };
+  });
+  check(
+    'Delete a collection points at the list without deleting anything',
+    deletePrompt.focused && /delete/i.test(deletePrompt.status) && deletePrompt.rows === 100,
+    JSON.stringify(deletePrompt),
   );
 
   /* Delete one collection, then edit the link's board: it now has room to save. */
@@ -105,7 +129,7 @@ export async function run(h) {
   });
   check(
     'the link board saves once a collection was removed',
-    fullSaved.count === 25 && fullSaved.saved && !fullSaved.warning && fullSaved.warningHidden,
+    fullSaved.count === 100 && fullSaved.saved && !fullSaved.warning && fullSaved.warningHidden,
     JSON.stringify(fullSaved),
   );
 
@@ -150,13 +174,25 @@ export async function run(h) {
   await idle();
   const failedSheet = await page.evaluate(() => ({
     shown: !document.getElementById('collectionsWarning').hidden,
-    text: document.getElementById('collectionsWarning').textContent,
+    text: document.getElementById('collectionsWarningText').textContent,
+    exportShown: !document.getElementById('warningExportBtn').hidden,
+    deleteShown: !document.getElementById('warningDeleteBtn').hidden,
+    savedHidden: document.getElementById('collectionsSaved').hidden,
   }));
   check(
-    'the sheet says changes are not being saved and suggests an export',
-    failedSheet.shown && /being saved/.test(failedSheet.text) && /Export/.test(failedSheet.text),
-    failedSheet.text,
+    'the sheet says changes are not being saved and offers Export everything',
+    failedSheet.shown &&
+      /being saved/.test(failedSheet.text) &&
+      /Export/.test(failedSheet.text) &&
+      failedSheet.exportShown &&
+      !failedSheet.deleteShown &&
+      failedSheet.savedHidden,
+    JSON.stringify(failedSheet),
   );
+  await page.click('#warningExportBtn');
+  await idle();
+  const warningExported = await page.evaluate(() => document.getElementById('collectionsStatusText').textContent);
+  check('the warning export button exports everything', /Exported everything/.test(warningExported), warningExported);
   await page.keyboard.press('Escape');
   await idle();
   await page.evaluate(() => window.__restoreSetItem());

@@ -142,10 +142,11 @@ it offline after the first visit.
 - **Opening a link starts a collection.** A link is somebody else's collection arriving in yours,
   so it becomes its own collection rather than overwriting the one you were on — unless you
   already hold that collection, in which case it opens that one. A reload never duplicates it.
-  At 25 collections a link still opens, but its collection is marked unsaved on **Saved**; delete
-  a collection and make an edit to save it. Nothing already saved is evicted to make room.
+  At 100 collections a link still opens, but its collection is marked unsaved on **Saved**;
+  the warning offers **Export everything** and points to a collection to delete. Delete one and
+  make an edit to save it. Nothing already saved is evicted to make room.
 - **A full list refuses rather than replaces.** **New collection**, **Duplicate** and a
-  restore that would exceed 25 collections are refused with a message. **Import…** brings in
+  restore that would exceed 100 collections are refused with a message. **Import…** brings in
   what fits and says how many entries were skipped, leaving the file untouched for later.
 - **Import keeps both versions of a changed collection.** If an incoming collection has the
   same id as one already here but different pins or name, it arrives as an **… (imported)**
@@ -153,7 +154,10 @@ it offline after the first visit.
   recognises that version and does nothing, even if its imported copy has since been edited.
 - **A failed save is visible.** If the browser refuses to write (quota, private mode), the
   **Saved** button carries a warning dot, the toast says **Not saved**, and the sheet explains
-  that changes aren't being saved and suggests **Export everything** instead.
+  that changes aren't being saved and offers **Export everything** instead.
+- **Saved status.** Share & save shows a quiet line for the current collection, such as
+  **Saved just now** or **Saved 5 minutes ago**, refreshed while the sheet stays open; an
+  unsaved collection or a problem replaces it with the matching unsaved/warning state.
 - **Tabs do not edit each other's work.** Each tab follows the collection it opened, even if
   another tab switches collections in the shared **Saved** list. If that collection changes
   in another tab while this tab is idle, the collection and link refresh from it and undo history
@@ -319,7 +323,7 @@ is why the local one carries the weight.
 
 - Up to 40 pins per link. Long links warn when copied — notes are what stretch them.
 - Notes ≤140 characters.
-- Up to 25 collections per browser; they live in `localStorage`, on that device only.
+- Up to 100 collections per browser; they live in `localStorage`, on that device only.
   Reaching the limit never removes an existing collection: new work is refused, skipped or
   held as an unsaved link collection until there is room.
 - Nothing is uploaded. The link carries the pins; only collections and display
