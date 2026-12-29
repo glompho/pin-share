@@ -5,9 +5,7 @@ Project: `C:/Users/Chris/Documents/pin-share`
 
 ## Unsorted
 
-- **Keep keyboard focus on a stacked Undo when a new toast arrives**
-  - If focus is on a toast's action button and another notice arrives, the visible toast is rebuilt as an older stack entry and focus is lost or lands on the new toast's action.
-  - Preserve focus on the same action in its stacked copy while that toast is still on screen.
+_None._
 
 ## Ready to Implement
 
@@ -94,3 +92,6 @@ _None._
 - **Keep Share & save scroll steady when a row re-renders**
   - Opening a row's menu, arming Delete or starting Rename rebuilds the list; on a long list the scroll position resets to the top instead of staying with the row being edited.
   - Preserve the list scroll position (or keep the acted-on row in view) across those re-renders, beyond the current-row scroll on open and import.
+- **Keep keyboard focus on a stacked Undo when a new toast arrives**
+  - If focus is on a toast's action button and another notice arrives, the visible toast is rebuilt as an older stack entry and focus is lost or lands on the new toast's action.
+  - Preserve focus on the same action in its stacked copy while that toast is still on screen.
