@@ -128,6 +128,12 @@ it offline after the first visit.
   Places and pin size choices. The **Saved** rail button carries a share mark and is labelled
   “Saved collections — share or manage”; pressing it opens **Share & save**. Dates from
   another year include the year, and hovering a date shows the full date.
+- **Keyboard and screen readers** — every control has a name and a visible focus ring,
+  sheets keep Tab inside them and return focus to the control that opened them (even when a
+  Saved row is redrawn while Share is open), picking prompts and toasts are announced
+  politely, the circuit palette works as an arrow-key radio group, and reduced-motion
+  settings remove camera travel and interface animations. On phones controls have at least a
+  44px touch target.
 - **Install and offline** — on the hosted site the page can be added to a home screen and
   opened like an app. After the first visit it opens without a connection, including a
   collection link that has never been seen before. A new version downloads quietly behind the

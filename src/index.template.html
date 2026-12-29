@@ -357,10 +357,11 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 </dialog>
 
 <div class="toast-stack" id="toastStack">
-  <div class="toast" id="toast" role="status" aria-live="polite">
+  <div class="toast" id="toast">
     <span class="toast__text" id="toastText"></span>
     <button class="toast__action" id="toastAction" type="button" hidden>Undo</button>
   </div>
+  <div class="visually-hidden" id="liveStatus" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
 
 <div class="print-sheet" id="printSheet" aria-hidden="true"></div>

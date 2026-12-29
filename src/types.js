@@ -212,6 +212,7 @@
  * @property {HTMLDivElement} toast
  * @property {HTMLSpanElement} toastText
  * @property {HTMLButtonElement} toastAction
+ * @property {HTMLDivElement} liveStatus
  */
 
 export {};

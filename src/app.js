@@ -63,6 +63,7 @@ import {
   world,
   writeHash,
 } from './core.mjs';
+import { restoreDialogFocus, trapDialogTab } from './dialog-focus.mjs';
 import { hideToast, toast, toastUndo } from './feedback.mjs';
 import { clearHistory, commit, redo, refreshUndoControls, restoring, undo } from './history.mjs';
 import { wireInlineRename } from './inline-rename.mjs';
@@ -314,7 +315,7 @@ export function bind() {
   els.addBtn.addEventListener('click', () => startPicking());
   els.tidyBtn.addEventListener('click', tidyMarkers);
   els.pickCancel.addEventListener('click', () => {
-    stopPicking();
+    stopPicking({ restoreFocus: true });
     if (state.draft) closeComposer();
   });
   els.snapBtn.addEventListener('click', () => setSnap(!state.snap));
@@ -362,6 +363,9 @@ export function bind() {
   els.collections.addEventListener('click', (event) => {
     if (event.target === els.collections) els.collections.close();
   });
+  els.collections.addEventListener('keydown', (event) => trapDialogTab(els.collections, event));
+  els.shareCard.addEventListener('keydown', (event) => trapDialogTab(els.shareCard, event));
+  els.composer.addEventListener('keydown', (event) => trapDialogTab(els.composer, event));
   els.collections.addEventListener('close', () => {
     if (els.shareCard.open) els.shareCard.close();
     stopSavedStatusTimer();
@@ -369,6 +373,7 @@ export function bind() {
     clearCollectionsUndo();
     els.newCollectionForm.hidden = true;
     els.newCollectionName.value = '';
+    restoreDialogFocus(els.collections);
   });
 
   for (const button of document.querySelectorAll('[data-share-close]')) {
@@ -547,7 +552,7 @@ export function bind() {
       return;
     }
     if (event.key === 'Escape' && state.picking && !els.composer.open) {
-      stopPicking();
+      stopPicking({ restoreFocus: true });
       return;
     }
     if (event.key === 'Escape' && state.cardView === 'list' && !els.composer.open && !els.collections.open) {

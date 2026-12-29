@@ -17,6 +17,18 @@ import { MAX_COLLECTIONS } from './store.mjs';
 /** @type {ToastAction | null} */
 export let toastUndo = null;
 
+let liveParity = false;
+
+/**
+ * Announce a short message politely through the always-present live region,
+ * including picking prompts and notices that are not toasts.
+ * @param {string} message
+ */
+export function announce(message) {
+  liveParity = !liveParity;
+  els.liveStatus.textContent = liveParity ? message : `${message}\u200b`;
+}
+
 const MAX_TOASTS = 3;
 const UNDO_MS = 6000;
 const NOTICE_MS = 2800;
@@ -237,7 +249,9 @@ export function toast(message, undo = null) {
   demoteActiveToast();
   /* A failed save must not disappear under the next cheerful message. */
   const suffix = saveProblem && !/sav(?:e|ed|ing)/i.test(message) ? ' · Not saved' : '';
-  els.toastText.textContent = `${message}${suffix}`;
+  const text = `${message}${suffix}`;
+  els.toastText.textContent = text;
+  announce(text);
   toastUndo = undo;
   els.toastAction.hidden = !undo;
   els.toastAction.textContent = undo ? undo.label : '';

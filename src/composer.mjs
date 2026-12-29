@@ -25,7 +25,8 @@ import {
   state,
   wallNameAtPoint,
 } from './core.mjs';
-import { toast } from './feedback.mjs';
+import { focusWhenVisible, rememberDialogOpener, restoreDialogFocus } from './dialog-focus.mjs';
+import { announce, toast } from './feedback.mjs';
 import { commit } from './history.mjs';
 import { renderMarkers } from './markers.mjs';
 import { centreOn, closeCardMenu, pickMessage, relayout, render, screenCentre } from './runtime.mjs';
@@ -57,6 +58,30 @@ import { centreOn, closeCardMenu, pickMessage, relayout, render, screenCentre } 
 const savedDrafts = new Map();
 /** @type {ActiveDraft | null} */
 let activeDraft = null;
+/** @type {HTMLElement | null} */
+let pickingOpener = null;
+/** @type {HTMLElement | null} */
+let pickingFallback = null;
+
+function composerOpenerFallback() {
+  if (!els.card.hidden && !els.cardMenuBtn.hidden) return els.cardMenuBtn;
+  if (!els.addBtn.hidden) return els.addBtn;
+  if (!els.dropBtn.hidden) return els.dropBtn;
+  if (!els.boardAdd.hidden) return els.boardAdd;
+  return els.viewport;
+}
+
+/** @param {boolean} moving */
+function pickingFallbackTarget(moving) {
+  if (moving) {
+    if (!els.cardMenuBtn.hidden) return els.cardMenuBtn;
+    if (!els.cardShow.hidden) return els.cardShow;
+  }
+  if (!els.addBtn.hidden) return els.addBtn;
+  if (!els.dropBtn.hidden) return els.dropBtn;
+  if (!els.boardAdd.hidden) return els.boardAdd;
+  return els.viewport;
+}
 
 /* --------------------------------------------------------------- composer --- */
 
@@ -89,7 +114,25 @@ export function populateColours() {
     label.textContent = colour.id ? colour.label : OFF_PISTE;
 
     button.append(disc, label);
+    button.tabIndex = -1;
     button.addEventListener('click', () => selectColour(colour.id));
+    button.addEventListener('keydown', (event) => {
+      if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const buttons = [...els.colours.querySelectorAll('.colour')];
+      const current = buttons.indexOf(button);
+      let next = current;
+      if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = buttons.length - 1;
+      else {
+        const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+        next = (current + step + buttons.length) % buttons.length;
+      }
+      event.preventDefault();
+      const target = buttons[next];
+      if (!(target instanceof HTMLElement)) return;
+      target.focus({ preventScroll: true });
+      selectColour(target.dataset.colour || null, { picked: true, close: false });
+    });
     frag.append(button);
   }
 
@@ -116,9 +159,9 @@ export function toggleColourPicker() {
 
 /**
  * @param {string | null} id
- * @param {{ picked?: boolean }} [options]
+ * @param {{ picked?: boolean, close?: boolean }} [options]
  */
-export function selectColour(id, { picked = true } = {}) {
+export function selectColour(id, { picked = true, close = true } = {}) {
   if (!state.draft) return;
   state.draft.colour = id;
   if (picked) {
@@ -127,7 +170,7 @@ export function selectColour(id, { picked = true } = {}) {
   }
   syncColours();
   syncComposerDraft();
-  if (picked) closeColourPicker({ focus: els.colourChip });
+  if (picked && close) closeColourPicker({ focus: els.colourChip });
 }
 
 /**
@@ -161,6 +204,7 @@ export function syncColours() {
     const on = button.dataset.colour === (selected || '');
     button.classList.toggle('is-selected', on);
     button.setAttribute('aria-checked', String(on));
+    button.tabIndex = on ? 0 : -1;
   }
 
   const found = state.draft && selected ? colourFor(selected) : null;
@@ -372,6 +416,7 @@ export function openComposer(x, y, source, snapped = false) {
   state.composing = true;
   render();
   openedAt = performance.now();
+  rememberDialogOpener(els.composer, composerOpenerFallback);
   els.composer.showModal();
   els.composer.focus({ preventScroll: true });
 }
@@ -394,6 +439,7 @@ export function resetComposer() {
   syncComposerDraft();
   render();
   flushRemoteChange();
+  restoreDialogFocus(els.composer);
   if (kept) showDraftKeptToast(kept);
 }
 
@@ -486,24 +532,36 @@ export function startPicking({ moving = false, message = '' } = {}) {
       return;
     }
   }
+  pickingOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  pickingFallback = pickingFallbackTarget(Boolean(moving));
   state.picking = true;
   state.moving = Boolean(moving && state.selected !== null);
   state.editingIndex = state.moving ? state.selected : null;
   els.pickText.textContent = message || pickMessage(state.moving);
   render();
   els.viewport.focus({ preventScroll: true });
+  announce(els.pickText.textContent);
   /* A mouse is already resting somewhere: show that spot straight away rather
      than waiting for the first move. */
   previewAtCursor();
 }
 
-export function stopPicking() {
-  if (!state.picking) return;
+/** @param {{ restoreFocus?: boolean }} [options] */
+export function stopPicking({ restoreFocus = false } = {}) {
+  const opener = pickingOpener;
+  const fallback = pickingFallback;
+  pickingOpener = null;
+  pickingFallback = null;
+  if (!state.picking) {
+    if (restoreFocus && !focusWhenVisible(opener)) focusWhenVisible(fallback);
+    return;
+  }
   hideAim();
   clearPickingState();
   els.pickText.textContent = 'Tap the plan to place a pin';
   render();
   flushRemoteChange();
+  if (restoreFocus && !focusWhenVisible(opener)) focusWhenVisible(fallback);
 }
 
 export function previewAtCursor() {

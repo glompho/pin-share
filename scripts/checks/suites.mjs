@@ -2,6 +2,7 @@
  * The single registry of browser suites: name → module. Order here is the
  * order used when no suite names are requested on the command line.
  */
+import * as a11y from './a11y.mjs';
 import * as collections from './collections.mjs';
 import * as composer from './composer.mjs';
 import * as files from './files.mjs';
@@ -13,6 +14,7 @@ import * as sync from './sync.mjs';
 
 export const suites = {
   links,
+  a11y,
   composer,
   markers,
   collections,

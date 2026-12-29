@@ -135,6 +135,7 @@ export const els = {
   toast: $('toast'),
   toastText: $('toastText'),
   toastAction: $('toastAction'),
+  liveStatus: $('liveStatus'),
 };
 
 export const mobileQuery = window.matchMedia('(max-width: 920px)');

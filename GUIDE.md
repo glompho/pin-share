@@ -22,7 +22,10 @@ and `docs/data-formats.md` documents links, storage and export shapes.
   modules; every UI module may depend on it.
 - `src/inline-rename.mjs` — shared Enter/Escape/blur wiring for inline rename
   fields (board note title and Saved row rename).
-- `src/feedback.mjs` — toasts, clipboard copy and the saved-state warning.
+- `src/feedback.mjs` — toasts, clipboard copy, the always-present polite live
+  region (`announce()`) and the saved-state warning.
+- `src/dialog-focus.mjs` — dialog opener tracking (`rememberDialogOpener` /
+  `restoreDialogFocus`) and modal Tab containment (`trapDialogTab`).
 - `src/persistence.mjs` — current collection lookup, title and store-saving
   helpers shared by history, collections and render.
 - `src/runtime.mjs` — view/camera, render orchestration, selection, problems
@@ -76,7 +79,7 @@ and `docs/data-formats.md` documents links, storage and export shapes.
   `installHostShell()` listens for `controllerchange` only when a controller
   already existed before registering (so first-install claims stay silent), and
   `markUpdateReady()` shows the passive `#collectionsUpdate` line in Share & save.
-- `scripts/checks/` — browser suites registered in `suites.mjs` (`links`,
+- `scripts/checks/` — browser suites registered in `suites.mjs` (`links`, `a11y`,
   `composer`, `markers`, `collections`, `files`, `sync`, `limits`, `mobile`);
   `harness.mjs` owns the shared browser/page, waits, screenshots and
   `cardAction`/`rowAction` helpers; `report.mjs` owns PASS/FAIL output.
@@ -334,7 +337,17 @@ Interaction rules that are easy to break:
 - Modal `<dialog>`s live in the browser's top layer, above any `z-index`.
   `toast()` mounts the `#toastStack` wrapper inside the open dialog while one is
   showing and returns it to `document.body` on close, so notices are never
-  hidden behind the composer or Saved sheet. A new toast moves a still-visible
+  hidden behind the composer or Saved sheet. `#liveStatus` lives inside that
+  wrapper (so it stays outside `inert` when a dialog is open), and
+  `announce()` sets its text for toasts and picking prompts; `#toast` itself is
+  visual only. Dialogs remember their opener with `rememberDialogOpener()`,
+  restore it on close through `restoreDialogFocus()` (fallbacks recover a
+  re-rendered Saved row or hidden card menu trigger), and keep Tab inside with
+  `trapDialogTab()`. Row menu, rename and delete controls move focus to their
+  replacement control after each re-render; cancelling picking returns focus to
+  its opener. The colour palette is a roving-tabindex radio group with arrow
+  keys. Coarse-pointer hit areas for sheet controls live in the
+  `@media (pointer: coarse)` block in `shell.css`. A new toast moves a still-visible
   one into the stack beneath it (up to three total) so its Undo action stays
   clickable for the rest of its own timer; `#toast`/`#toastText`/`#toastAction`
   stay on the newest and older entries are `.toast--older` with their own

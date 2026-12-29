@@ -20,6 +20,7 @@ import {
   state,
   writeHash,
 } from './core.mjs';
+import { rememberDialogOpener, restoreDialogFocus } from './dialog-focus.mjs';
 import { copyText, saveProblem, setSaveProblem, toast } from './feedback.mjs';
 import { describeImport, exportPayload, parseImportFile } from './files.mjs';
 import { clearHistory } from './history.mjs';
@@ -308,6 +309,7 @@ export function undoDeleteCollection() {
   }
   clearCollectionsUndo();
   renderCollections();
+  focusCollectionControl(entry.id, ['.collec__body']);
   flashCollectionsStatus(`Restored “${entry.name}”.`);
 }
 
@@ -591,6 +593,44 @@ export function setShareNotes(withNotes) {
   renderShareCard();
 }
 
+/** @param {string|null} id @returns {HTMLElement|null} */
+function collectionRow(id) {
+  if (!id) return null;
+  const row = [...els.collectionList.querySelectorAll('.collec')].find(
+    (item) => item instanceof HTMLElement && item.dataset.id === id,
+  );
+  return row instanceof HTMLElement ? row : null;
+}
+
+/**
+ * @param {string|null} id
+ * @param {string[]} selectors
+ * @returns {boolean}
+ */
+function focusCollectionControl(id, selectors) {
+  const row = collectionRow(id);
+  if (!row) return false;
+  for (const selector of selectors) {
+    const control = row.querySelector(selector);
+    if (control instanceof HTMLElement && control.getClientRects().length > 0 && !control.closest('[hidden]')) {
+      control.focus({ preventScroll: true });
+      return true;
+    }
+  }
+  return false;
+}
+
+/** @param {string} id @returns {Element} */
+function shareRowFallback(id) {
+  const opened = focusCollectionControl(id, [
+    '.collec__inline .collec__share',
+    '.collec__menu .collec__share',
+    '.collec__more',
+    '.collec__body',
+  ]);
+  return opened ? (document.activeElement ?? els.savedBtn) : els.savedBtn;
+}
+
 /** @param {Collection} entry */
 export function openShareCard(entry) {
   clearSharePreviews();
@@ -612,7 +652,10 @@ export function openShareCard(entry) {
   els.shareCardStatus.textContent = '';
   setShareCardBusy(false);
   renderShareCard();
-  if (!els.shareCard.open) els.shareCard.showModal();
+  if (!els.shareCard.open) {
+    rememberDialogOpener(els.shareCard, () => shareRowFallback(entry.id));
+    els.shareCard.showModal();
+  }
   const tab = els.shareCard.querySelector('[data-share-tab="png"]');
   if (tab instanceof HTMLElement) tab.focus({ preventScroll: true });
 }
@@ -621,6 +664,7 @@ export function closeShareCard() {
   if (els.shareCard.open) els.shareCard.close();
   clearSharePreviews();
   shareEntry = null;
+  restoreDialogFocus(els.shareCard);
 }
 
 /** Clean up after the dialog closes (for Esc / native close events). */
@@ -628,6 +672,7 @@ export function resetShareCard() {
   if (els.shareCard.open) return;
   clearSharePreviews();
   shareEntry = null;
+  restoreDialogFocus(els.shareCard);
 }
 
 /**
@@ -892,6 +937,12 @@ export function renderCollections() {
         onCancel: () => {
           renameId = null;
           renderCollections();
+          focusCollectionControl(entry.id, [
+            '.collec__inline .collec__rename-act',
+            '.collec__menu .collec__rename-act',
+            '.collec__more',
+            '.collec__body',
+          ]);
         },
       });
       item.append(input);
@@ -939,9 +990,12 @@ export function renderCollections() {
     more.setAttribute('aria-label', `Options for ${entry.name}`);
     more.setAttribute('aria-expanded', String(openMenuId === entry.id));
     more.addEventListener('click', () => {
-      openMenuId = openMenuId === entry.id ? null : entry.id;
+      const opening = openMenuId !== entry.id;
+      openMenuId = opening ? entry.id : null;
       deleteArmedId = null;
       renderCollections();
+      if (opening) focusCollectionControl(entry.id, ['.collec__menu .collec__act']);
+      else focusCollectionControl(entry.id, ['.collec__more', '.collec__body']);
     });
     item.append(more);
 
@@ -979,6 +1033,12 @@ export function renderCollections() {
 export function renameCollection(entry, value) {
   const renamed = renameStoredCollection(entry.id, value);
   renderCollections();
+  focusCollectionControl(entry.id, [
+    '.collec__inline .collec__rename-act',
+    '.collec__menu .collec__rename-act',
+    '.collec__more',
+    '.collec__body',
+  ]);
   if (renamed.ok && renamed.entry) flashCollectionsStatus(`Renamed to “${renamed.entry.name}”.`);
 }
 
@@ -988,10 +1048,21 @@ export function requestDeleteCollection(entry) {
     deleteArmedId = entry.id;
     clearTimeout(deleteArmTimer);
     deleteArmTimer = setTimeout(() => {
+      const focused =
+        document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('collec__delete');
       deleteArmedId = null;
       renderCollections();
+      if (focused) {
+        focusCollectionControl(entry.id, [
+          '.collec__inline .collec__delete',
+          '.collec__menu .collec__delete',
+          '.collec__more',
+          '.collec__body',
+        ]);
+      }
     }, 4000);
     renderCollections();
+    focusCollectionControl(entry.id, ['.collec__inline .collec__delete', '.collec__menu .collec__delete']);
     return;
   }
 
@@ -1025,6 +1096,7 @@ export function requestDeleteCollection(entry) {
   }
   renderCollections();
   showCollectionsUndo(removed.entry, removed.index);
+  if (!els.collectionsUndo.hidden) els.collectionsUndo.focus({ preventScroll: true });
 }
 
 /* Put the active collection on the board, or an empty board when there is no
@@ -1120,6 +1192,7 @@ export function openCollections() {
   els.newCollectionName.value = '';
   setCollectionsStatus('');
   renderCollections();
+  rememberDialogOpener(els.collections, () => els.savedBtn);
   els.collections.showModal();
   fitCollectionRows();
   scrollCurrentCollectionIntoView();
