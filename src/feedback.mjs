@@ -4,9 +4,15 @@ import { MAX_COLLECTIONS } from './store.mjs';
  * Toasts, clipboard copy and the saved-state warning. Depends only on DOM/state.
  *
  * @typedef {{ label: string, run: () => void }} ToastAction
- * @typedef {{ el: HTMLElement, timer: number }} OlderToast
+ * @typedef {{
+ *   timer: number,
+ *   deadline: number,
+ *   remaining: number,
+ *   paused: boolean,
+ *   expire: () => void,
+ * }} ToastClock
+ * @typedef {{ el: HTMLElement, clock: ToastClock }} OlderToast
  */
-export let toastTimer = 0;
 
 /** @type {ToastAction | null} */
 export let toastUndo = null;
@@ -14,10 +20,121 @@ export let toastUndo = null;
 const MAX_TOASTS = 3;
 const UNDO_MS = 6000;
 const NOTICE_MS = 2800;
-let toastDeadline = 0;
 
 /** @type {OlderToast[]} */
 const olderToasts = [];
+
+/** @type {{ x: number, y: number } | null} */
+let hoverPoint = null;
+
+/**
+ * @param {() => void} expire
+ * @returns {ToastClock}
+ */
+function makeClock(expire) {
+  return { timer: 0, deadline: 0, remaining: 0, paused: false, expire };
+}
+
+/** @param {ToastClock} clock */
+function clearClock(clock) {
+  clearTimeout(clock.timer);
+  clock.timer = 0;
+  clock.deadline = 0;
+  clock.remaining = 0;
+  clock.paused = false;
+}
+
+/**
+ * @param {ToastClock} clock
+ * @param {number} ms
+ */
+function startClock(clock, ms) {
+  clearTimeout(clock.timer);
+  clock.paused = false;
+  clock.remaining = ms;
+  clock.deadline = Date.now() + ms;
+  clock.timer = setTimeout(clock.expire, ms);
+}
+
+/** @param {ToastClock} clock */
+function pauseClock(clock) {
+  if (clock.paused) return;
+  clearTimeout(clock.timer);
+  clock.timer = 0;
+  clock.remaining = Math.max(0, clock.deadline - Date.now());
+  clock.paused = true;
+}
+
+/** @param {ToastClock} clock */
+function resumeClock(clock) {
+  if (!clock.paused) return;
+  clock.paused = false;
+  if (clock.remaining <= 0) {
+    clock.timer = 0;
+    clock.expire();
+    return;
+  }
+  clock.deadline = Date.now() + clock.remaining;
+  clock.timer = setTimeout(clock.expire, clock.remaining);
+}
+
+/** @param {HTMLElement} el @returns {boolean} */
+function pointerOverToast(el) {
+  if (!hoverPoint) return false;
+  const rect = el.getBoundingClientRect();
+  return (
+    rect.width > 0 &&
+    rect.height > 0 &&
+    hoverPoint.x >= rect.left &&
+    hoverPoint.x <= rect.right &&
+    hoverPoint.y >= rect.top &&
+    hoverPoint.y <= rect.bottom
+  );
+}
+
+/**
+ * @param {ToastClock} clock
+ * @param {HTMLElement} el
+ */
+function syncClockPause(clock, el) {
+  if (pointerOverToast(el) || el.contains(document.activeElement)) pauseClock(clock);
+  else resumeClock(clock);
+}
+
+/* Toasts pass pointer events through to the plan, so hover is read from the
+   pointer position against their rectangles instead of a hover event. */
+function syncToastPauseStates() {
+  if (els.toast.classList.contains('is-on')) syncClockPause(activeClock, els.toast);
+  for (const entry of olderToasts) syncClockPause(entry.clock, entry.el);
+}
+
+function onToastFocusChange() {
+  queueMicrotask(syncToastPauseStates);
+}
+
+/** @param {PointerEvent} event */
+function onToastPointerMove(event) {
+  if (event.pointerType === 'touch') return;
+  hoverPoint = { x: event.clientX, y: event.clientY };
+  syncToastPauseStates();
+}
+
+function clearHoverPoint() {
+  if (!hoverPoint) return;
+  hoverPoint = null;
+  syncToastPauseStates();
+}
+
+/** @type {ToastClock} */
+const activeClock = makeClock(() => hideToast());
+
+/* Pause a toast's countdown while the pointer rests over it or keyboard focus
+   is inside it, and pick the countdown up again once both leave. */
+els.toast.addEventListener('focusin', onToastFocusChange);
+els.toast.addEventListener('focusout', onToastFocusChange);
+window.addEventListener('pointermove', onToastPointerMove, { passive: true });
+document.addEventListener('pointerleave', clearHoverPoint);
+window.addEventListener('blur', clearHoverPoint);
 
 /**
  * Modal dialogs live in the browser's top layer, above any z-index, so a toast
@@ -47,7 +164,7 @@ function placeToast() {
 
 /** @param {OlderToast} entry */
 function removeOlderToast(entry) {
-  clearTimeout(entry.timer);
+  clearClock(entry.clock);
   const index = olderToasts.indexOf(entry);
   if (index !== -1) olderToasts.splice(index, 1);
   entry.el.remove();
@@ -58,7 +175,7 @@ function removeOlderToast(entry) {
    clickable until its own time runs out. */
 function demoteActiveToast() {
   if (!els.toast.classList.contains('is-on')) return;
-  const remaining = toastDeadline - Date.now();
+  const remaining = activeClock.paused ? activeClock.remaining : activeClock.deadline - Date.now();
   if (remaining <= 0) return;
   const text = els.toastText.textContent || '';
   const undo = toastUndo;
@@ -75,8 +192,11 @@ function demoteActiveToast() {
     action.textContent = undo.label;
     el.append(action);
   }
+  /** @type {ToastClock} */
+  const clock = makeClock(() => {});
   /** @type {OlderToast} */
-  const entry = { el, timer: 0 };
+  const entry = { el, clock };
+  clock.expire = () => removeOlderToast(entry);
   const action = el.querySelector('.toast__action');
   if (action && undo) {
     action.addEventListener('click', () => {
@@ -84,19 +204,19 @@ function demoteActiveToast() {
       undo.run();
     });
   }
+  el.addEventListener('focusin', onToastFocusChange);
+  el.addEventListener('focusout', onToastFocusChange);
   els.toast.after(el);
   olderToasts.unshift(entry);
   while (olderToasts.length > MAX_TOASTS - 1) {
     const oldest = olderToasts.pop();
     if (oldest) removeOlderToast(oldest);
   }
-  entry.timer = setTimeout(() => removeOlderToast(entry), remaining);
+  startClock(clock, remaining);
 }
 
 export function hideToast() {
-  clearTimeout(toastTimer);
-  toastTimer = 0;
-  toastDeadline = 0;
+  clearClock(activeClock);
   els.toast.classList.remove('is-on');
   els.toastAction.hidden = true;
   els.toastAction.textContent = '';
@@ -117,10 +237,9 @@ export function toast(message, undo = null) {
   els.toastAction.hidden = !undo;
   els.toastAction.textContent = undo ? undo.label : '';
   els.toast.classList.add('is-on');
-  clearTimeout(toastTimer);
   const duration = undo ? UNDO_MS : NOTICE_MS;
-  toastDeadline = Date.now() + duration;
-  toastTimer = setTimeout(hideToast, duration);
+  startClock(activeClock, duration);
+  syncToastPauseStates();
 }
 
 /* Saving can fail because the browser refused the write (quota, private mode)

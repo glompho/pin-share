@@ -325,7 +325,9 @@ Interaction rules that are easy to break:
   one into the stack beneath it (up to three total) so its Undo action stays
   clickable for the rest of its own timer; `#toast`/`#toastText`/`#toastAction`
   stay on the newest and older entries are `.toast--older` with their own
-  buttons.
+  buttons. Each toast's clock pauses while keyboard focus is inside it or the
+  pointer rests over its rectangle (tracked from `pointermove`, since toasts
+  pass pointer events through to the plan) and resumes with the time left.
 - Responsive breakpoints are `max-width: 1200px` (toast placement), `920px`, `600px` and `380px`. Mobile
   tests are strict: card height ≤115px when open, map tools fit one row at
   360px, Details icon sits at the left of the tools row, composer is a bottom sheet but Share &

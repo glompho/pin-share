@@ -4528,13 +4528,79 @@ ${boardHash(entry.pins, 0)}`;
   }
 
   // src/feedback.mjs
-  var toastTimer = 0;
   var toastUndo = null;
   var MAX_TOASTS = 3;
   var UNDO_MS = 6e3;
   var NOTICE_MS = 2800;
-  var toastDeadline = 0;
   var olderToasts = [];
+  var hoverPoint = null;
+  function makeClock(expire) {
+    return { timer: 0, deadline: 0, remaining: 0, paused: false, expire };
+  }
+  function clearClock(clock) {
+    clearTimeout(clock.timer);
+    clock.timer = 0;
+    clock.deadline = 0;
+    clock.remaining = 0;
+    clock.paused = false;
+  }
+  function startClock(clock, ms) {
+    clearTimeout(clock.timer);
+    clock.paused = false;
+    clock.remaining = ms;
+    clock.deadline = Date.now() + ms;
+    clock.timer = setTimeout(clock.expire, ms);
+  }
+  function pauseClock(clock) {
+    if (clock.paused) return;
+    clearTimeout(clock.timer);
+    clock.timer = 0;
+    clock.remaining = Math.max(0, clock.deadline - Date.now());
+    clock.paused = true;
+  }
+  function resumeClock(clock) {
+    if (!clock.paused) return;
+    clock.paused = false;
+    if (clock.remaining <= 0) {
+      clock.timer = 0;
+      clock.expire();
+      return;
+    }
+    clock.deadline = Date.now() + clock.remaining;
+    clock.timer = setTimeout(clock.expire, clock.remaining);
+  }
+  function pointerOverToast(el) {
+    if (!hoverPoint) return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && hoverPoint.x >= rect.left && hoverPoint.x <= rect.right && hoverPoint.y >= rect.top && hoverPoint.y <= rect.bottom;
+  }
+  function syncClockPause(clock, el) {
+    if (pointerOverToast(el) || el.contains(document.activeElement)) pauseClock(clock);
+    else resumeClock(clock);
+  }
+  function syncToastPauseStates() {
+    if (els.toast.classList.contains("is-on")) syncClockPause(activeClock, els.toast);
+    for (const entry of olderToasts) syncClockPause(entry.clock, entry.el);
+  }
+  function onToastFocusChange() {
+    queueMicrotask(syncToastPauseStates);
+  }
+  function onToastPointerMove(event) {
+    if (event.pointerType === "touch") return;
+    hoverPoint = { x: event.clientX, y: event.clientY };
+    syncToastPauseStates();
+  }
+  function clearHoverPoint() {
+    if (!hoverPoint) return;
+    hoverPoint = null;
+    syncToastPauseStates();
+  }
+  var activeClock = makeClock(() => hideToast());
+  els.toast.addEventListener("focusin", onToastFocusChange);
+  els.toast.addEventListener("focusout", onToastFocusChange);
+  window.addEventListener("pointermove", onToastPointerMove, { passive: true });
+  document.addEventListener("pointerleave", clearHoverPoint);
+  window.addEventListener("blur", clearHoverPoint);
   function toastHost() {
     const open = document.querySelectorAll("dialog[open]");
     return open[open.length - 1] || document.body;
@@ -4554,14 +4620,14 @@ ${boardHash(entry.pins, 0)}`;
     }
   }
   function removeOlderToast(entry) {
-    clearTimeout(entry.timer);
+    clearClock(entry.clock);
     const index = olderToasts.indexOf(entry);
     if (index !== -1) olderToasts.splice(index, 1);
     entry.el.remove();
   }
   function demoteActiveToast() {
     if (!els.toast.classList.contains("is-on")) return;
-    const remaining = toastDeadline - Date.now();
+    const remaining = activeClock.paused ? activeClock.remaining : activeClock.deadline - Date.now();
     if (remaining <= 0) return;
     const text = els.toastText.textContent || "";
     const undo2 = toastUndo;
@@ -4578,7 +4644,10 @@ ${boardHash(entry.pins, 0)}`;
       action2.textContent = undo2.label;
       el.append(action2);
     }
-    const entry = { el, timer: 0 };
+    const clock = makeClock(() => {
+    });
+    const entry = { el, clock };
+    clock.expire = () => removeOlderToast(entry);
     const action = el.querySelector(".toast__action");
     if (action && undo2) {
       action.addEventListener("click", () => {
@@ -4586,18 +4655,18 @@ ${boardHash(entry.pins, 0)}`;
         undo2.run();
       });
     }
+    el.addEventListener("focusin", onToastFocusChange);
+    el.addEventListener("focusout", onToastFocusChange);
     els.toast.after(el);
     olderToasts.unshift(entry);
     while (olderToasts.length > MAX_TOASTS - 1) {
       const oldest = olderToasts.pop();
       if (oldest) removeOlderToast(oldest);
     }
-    entry.timer = setTimeout(() => removeOlderToast(entry), remaining);
+    startClock(clock, remaining);
   }
   function hideToast() {
-    clearTimeout(toastTimer);
-    toastTimer = 0;
-    toastDeadline = 0;
+    clearClock(activeClock);
     els.toast.classList.remove("is-on");
     els.toastAction.hidden = true;
     els.toastAction.textContent = "";
@@ -4612,10 +4681,9 @@ ${boardHash(entry.pins, 0)}`;
     els.toastAction.hidden = !undo2;
     els.toastAction.textContent = undo2 ? undo2.label : "";
     els.toast.classList.add("is-on");
-    clearTimeout(toastTimer);
     const duration = undo2 ? UNDO_MS : NOTICE_MS;
-    toastDeadline = Date.now() + duration;
-    toastTimer = setTimeout(hideToast, duration);
+    startClock(activeClock, duration);
+    syncToastPauseStates();
   }
   var saveProblem = "";
   function setSaveProblem(kind) {

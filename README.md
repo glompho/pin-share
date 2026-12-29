@@ -61,7 +61,8 @@ it offline after the first visit.
   card's **⋯** menu beside the chevron, so they only cost a click when needed. Deleting
   leaves an **Undo** in the toast; deleting a collection leaves an **Undo** in the sheet.
   When notices overlap they stack beneath the newest one, so an earlier **Undo** stays
-  reachable until its own time runs out.
+  reachable until its own time runs out. A toast's countdown pauses while the pointer
+  hovers over it or keyboard focus is inside it, then resumes with the time left.
 - **Picking a spot** dims the rest of the plan: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
 - **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall and names the

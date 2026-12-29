@@ -1097,4 +1097,115 @@ export async function run(h) {
       !linkReset.emptyShown,
     JSON.stringify(linkReset),
   );
+
+  /* Toast countdowns pause while hovered or keyboard focus is inside them. */
+  await resetBoard();
+  await page.goto(`${url}#u=3xx,3my,o,One&g=2e4,4s8,7,Two`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  await page.evaluate(() => {
+    const clock = { now: 100000, timers: new Map(), seq: 0 };
+    window.__toastClock = clock;
+    window.__toastClockReal = { setTimeout: window.setTimeout, clearTimeout: window.clearTimeout, now: Date.now };
+    Date.now = () => clock.now;
+    window.setTimeout = (fn, ms = 0) => {
+      clock.seq += 1;
+      clock.timers.set(clock.seq, { fn, at: clock.now + Math.max(0, ms) });
+      return clock.seq;
+    };
+    window.clearTimeout = (id) => {
+      clock.timers.delete(id);
+    };
+    window.__advanceToastClock = (ms) => {
+      const target = clock.now + ms;
+      for (let guard = 0; guard < 1000; guard += 1) {
+        let nextId = 0;
+        let next = null;
+        for (const [id, timer] of clock.timers) {
+          if (timer.at > target) continue;
+          if (!next || timer.at < next.at) {
+            next = timer;
+            nextId = id;
+          }
+        }
+        if (!next) break;
+        clock.now = next.at;
+        clock.timers.delete(nextId);
+        next.fn();
+      }
+      clock.now = target;
+    };
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 0, pointerType: 'mouse' }));
+    document.getElementById('cardMenuBtn').click();
+    document.getElementById('deleteBtn').click();
+    document.getElementById('deleteBtn').click();
+  });
+  const hoverStart = await page.evaluate(() => {
+    const toast = document.getElementById('toast');
+    const rect = toast.getBoundingClientRect();
+    const state = {
+      on: toast.classList.contains('is-on'),
+      text: document.getElementById('toastText').textContent,
+    };
+    window.dispatchEvent(
+      new PointerEvent('pointermove', {
+        clientX: rect.left + rect.width / 2,
+        clientY: rect.top + rect.height / 2,
+        pointerType: 'mouse',
+      }),
+    );
+    window.__advanceToastClock(10000);
+    return { ...state, stillOn: toast.classList.contains('is-on') };
+  });
+  const hoverAway = await page.evaluate(() => {
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 0, clientY: 0, pointerType: 'mouse' }));
+    window.__advanceToastClock(1000);
+    return document.getElementById('toast').classList.contains('is-on');
+  });
+  const hoverGone = await page.evaluate(() => {
+    window.__advanceToastClock(10000);
+    return document.getElementById('toast').classList.contains('is-on');
+  });
+  check(
+    'hovering a toast pauses its countdown and leaving resumes the time left',
+    hoverStart.on && /Pin deleted/.test(hoverStart.text) && hoverStart.stillOn && hoverAway && !hoverGone,
+    JSON.stringify({ hoverStart, hoverAway, hoverGone }),
+  );
+
+  await page.evaluate(() => document.getElementById('undoBtn').click());
+  await page.evaluate(() => window.__advanceToastClock(10000));
+  await page.evaluate(() => {
+    document.getElementById('cardMenuBtn').click();
+    document.getElementById('deleteBtn').click();
+    document.getElementById('deleteBtn').click();
+  });
+  const focusHeld = await page.evaluate(async () => {
+    const button = document.getElementById('toastAction');
+    button.focus();
+    await Promise.resolve();
+    window.__advanceToastClock(10000);
+    return {
+      focused: document.activeElement === button,
+      on: document.getElementById('toast').classList.contains('is-on'),
+    };
+  });
+  const focusGone = await page.evaluate(async () => {
+    document.getElementById('toastAction').blur();
+    await Promise.resolve();
+    window.__advanceToastClock(10000);
+    return document.getElementById('toast').classList.contains('is-on');
+  });
+  check(
+    'keyboard focus inside a toast pauses its countdown until focus leaves',
+    focusHeld.focused && focusHeld.on && !focusGone,
+    JSON.stringify({ focusHeld, focusGone }),
+  );
+  await page.evaluate(() => {
+    Date.now = window.__toastClockReal.now;
+    window.setTimeout = window.__toastClockReal.setTimeout;
+    window.clearTimeout = window.__toastClockReal.clearTimeout;
+    delete window.__toastClock;
+    delete window.__toastClockReal;
+    delete window.__advanceToastClock;
+  });
 }
