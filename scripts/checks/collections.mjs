@@ -991,4 +991,72 @@ export async function run(h) {
       oldRow.title.includes(oldDate.full),
     JSON.stringify({ oldBoard, oldRow, label: oldDate.label, full: oldDate.full }),
   );
+
+  /* A long Saved list opens with the current collection in view, and an import
+     that rebuilds the list keeps it there. */
+  await resetBoard();
+  await page.evaluate(() => {
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      id: `seed-${i}`,
+      name: `Collection ${String(i + 1).padStart(2, '0')}`,
+      savedAt: 100 + i,
+      createdAt: 200 + i,
+      pins: [],
+    }));
+    localStorage.setItem('pinboard.collections.v1', JSON.stringify({ current: 'seed-10', items }));
+  });
+  await page.goto(url, { waitUntil: 'load' });
+  await idle();
+  await page.click('#savedBtn');
+  await page.waitForSelector('#collections[open]');
+  await idle();
+  const readCurrentRowVisibility = () =>
+    page.evaluate(() => {
+      const list = document.getElementById('collectionList');
+      const current = list.querySelector('.collec.is-current');
+      const row = current.getBoundingClientRect();
+      const box = list.getBoundingClientRect();
+      return {
+        name: current.querySelector('.collec__name').textContent,
+        scrollTop: Math.round(list.scrollTop),
+        scrollable: list.scrollHeight > list.clientHeight,
+        visible: row.top >= box.top - 1 && row.bottom <= box.bottom + 1,
+        inside: box.top >= 0 && box.bottom <= window.innerHeight,
+      };
+    });
+  const scrolledOnOpen = await readCurrentRowVisibility();
+  check(
+    'Share & save opens with the current collection scrolled into view',
+    scrolledOnOpen.name === 'Collection 11' &&
+      scrolledOnOpen.scrollable &&
+      scrolledOnOpen.scrollTop > 0 &&
+      scrolledOnOpen.visible &&
+      scrolledOnOpen.inside,
+    JSON.stringify(scrolledOnOpen),
+  );
+  await page.evaluate(() => {
+    const payload = {
+      app: 'pin-share',
+      version: 2,
+      collections: [{ id: 'imported-scroll', name: 'Imported scroll', savedAt: 1, pins: [] }],
+    };
+    const input = document.getElementById('importFile');
+    const file = new File([JSON.stringify(payload)], 'collections.json', { type: 'application/json' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.waitForFunction(() => document.querySelectorAll('.collec').length === 13);
+  await idle();
+  const scrolledAfterImport = await readCurrentRowVisibility();
+  check(
+    'importing collections while the sheet is open scrolls the current row back into view',
+    scrolledAfterImport.name === 'Collection 11' &&
+      scrolledAfterImport.scrollable &&
+      scrolledAfterImport.scrollTop > 0 &&
+      scrolledAfterImport.visible &&
+      scrolledAfterImport.inside,
+    JSON.stringify(scrolledAfterImport),
+  );
 }

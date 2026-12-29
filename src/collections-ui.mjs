@@ -766,6 +766,22 @@ export function fitCollectionRows() {
   }
 }
 
+/* With a long Saved list the current collection can sit below the fold when
+   the sheet opens or is rebuilt by an import. Scroll only the list so the
+   sheet itself stays put. */
+function scrollCurrentCollectionIntoView() {
+  if (!els.collections.open) return;
+  const row = els.collectionList.querySelector('.collec.is-current');
+  if (!(row instanceof HTMLElement)) return;
+  const listRect = els.collectionList.getBoundingClientRect();
+  const rowRect = row.getBoundingClientRect();
+  if (rowRect.top < listRect.top) {
+    els.collectionList.scrollTop -= listRect.top - rowRect.top;
+  } else if (rowRect.bottom > listRect.bottom) {
+    els.collectionList.scrollTop += rowRect.bottom - listRect.bottom;
+  }
+}
+
 export function renderCollections() {
   const store = readCollections();
   const frag = document.createDocumentFragment();
@@ -1013,6 +1029,7 @@ export function openCollections() {
   renderCollections();
   els.collections.showModal();
   fitCollectionRows();
+  scrollCurrentCollectionIntoView();
   els.collections.focus({ preventScroll: true });
 }
 
@@ -1112,6 +1129,7 @@ export function applyImport(data) {
   if (parsed.prefs.pinMode) setPinMode(parsed.prefs.pinMode);
 
   renderCollections();
+  scrollCurrentCollectionIntoView();
   const said = describeImport(merged, { boardOpened: Boolean(boardText), boardNote });
   const shownBoard = Boolean(boardText);
   if (shownBoard) toast(merged.skippedFull || boardNote ? `${said}.` : said);

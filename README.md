@@ -132,7 +132,7 @@ it offline after the first visit.
 - **Collections** — the collection you are on saves as you edit in this browser, so there is
   no separate save step. Each row shows its pin count and the date it was created.
   **Share & save** lists them: the
-  current one is marked, tap any other to switch to it, and each row shows **Share**,
+  current one is marked and scrolled into view when the sheet opens, tap any other to switch to it, and each row shows **Share**,
   **Rename** (in place) and **Delete** (asks once, then offers Undo) directly when the name
   leaves room; a long name tucks them behind **…**. **New collection** asks for a name, then
   starts an empty one; **Duplicate** copies the current one.

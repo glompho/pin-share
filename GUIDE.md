@@ -399,6 +399,9 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
 - **New persisted field:** add to `cleanCollection` with a migration/fallback,
   set on create, preserve on save/rename/restore/import/copy, use in UI, update
   export naturally via `store.items`, add unit + browser check.
+- **Share & save list:** `openCollections()` and `applyImport()` scroll the
+  `.collections` list (not the dialog) to bring the `.is-current` row into view;
+  keep it there after a new control rebuilds the list while the sheet is open.
 - **New panel/button:** reuse panel/type tokens; verify desktop 1440, phone 390
   and 360, coarse-pointer hit area, reduced motion, and docs if visible.
 - **Changing words:** grep `src/index.template.html`, `src/app.js`, `sw.js`,
