@@ -5,7 +5,12 @@ Project: `C:/Users/Chris/Documents/pin-share`
 
 ## Unsorted
 
-_None._
+- **Keep Share & save scroll steady when a row re-renders**
+  - Opening a row's menu, arming Delete or starting Rename rebuilds the list; on a long list the scroll position resets to the top instead of staying with the row being edited.
+  - Preserve the list scroll position (or keep the acted-on row in view) across those re-renders, beyond the current-row scroll on open and import.
+- **Pause toast countdowns while a toast is hovered or focused**
+  - Toasts expire on fixed timers, so a long notice or a stacked Undo can vanish while someone is still reading it or reaching for its button.
+  - Pause that toast's timer while the pointer or keyboard focus is inside it, and resume the remaining time once they leave.
 
 ## Ready to Implement
 
@@ -19,6 +24,16 @@ _None._
 - **Accessibility and focus pass**
   - Audit every control for an accessible name, visible focus ring, sensible tab order and usable target size; announce toasts and picking prompts politely to screen readers, and return focus to the opener when a dialog closes.
   - Add automated checks for names, focus return and reduced-motion handling to the browser suites.
+- **Name the wall while aiming with Snap**
+  - While picking, the aim preview shows the snapped dot and hairline, but the wall name only appears in the composer after the pin is placed.
+  - Show the snapped wall or area name beside the aim preview or in the picking bar as the pointer moves, so people can aim before tapping.
+  - Details: Idea: the live name should match the actual wall segment being snapped to, not the rough nearest-area label used for pins.
+- **Show circuit colour swatches on Saved collection rows**
+  - Each row shows name, pin count and creation date; a tiny strip of circuit colours would let people recognise a collection at a glance without opening it.
+  - Use small accessible dots matching the pin colours (deduplicated in circuit order and capped for long lists) and keep the text metadata intact.
+- **Surface when the offline shell has an update ready**
+  - On the hosted site a new version downloads quietly and only takes effect on the next launch, with no hint that a fresh version is waiting.
+  - Show a quiet notice (for example a small dot on Saved or a line in Share & save) with an optional Reload when idle that defers while a composer or picking session is open.
 
 ## Save for later
 
@@ -28,6 +43,12 @@ _None._
 - **Show limit counters before input stops**
   - Near the 140-character note limit and the 40-character collection-name limit, show a small "n / limit" counter so people can see how much room is left instead of discovering the cap when typing stops.
   - Apply the same treatment wherever pasted text is truncated.
+- **Link hover and focus between the problems list and plan pins**
+  - Pointing at or tabbing through a row in the problems list could softly highlight its pin on the plan, and hovering or focusing a pin could highlight its row, without changing selection or the link.
+  - Makes cross-referencing a long list quick and gives the list and plan a shared sense of place.
+- **Preview a pin note on hover or keyboard focus**
+  - Full pins show only a number, so reading a board means opening each card in turn.
+  - Show a small tooltip with circuit, number and note on hover or focus without changing selection or the link, keep it out of the way on touch, and do not rely on it for accessibility.
 
 ## Don't implement
 
@@ -45,6 +66,9 @@ _None._
   - It gives a lost or zoomed-in phone user a way back without pinching out, and works with the keyboard too.
 - **Free-text search in the problems list** — consciously not doing. The circuit summary/filter chips cover the common case without adding another field to the small card; revisit only if circuit filtering still leaves lists too long.
 - **Live pin dragging on the plan** — consciously rejected. Dragging a pin directly conflicts with panning and pinching the plan on touch screens, which is a worse trade than the extra **Move** step. Keep the explicit **Move** → tap flow; this should only be revisited if the gesture model itself changes.
+- **Mark a waiting pin draft on the add-pin controls**
+  - The composer keeps an unfinished new pin for the page session, and tapping Drop a pin / Add pin silently resumes it, but nothing on the board says a draft is waiting.
+  - Show a small draft indicator or swap the label to Finish draft while one exists, and clear it when the draft is submitted or discarded.
 
 ## Archive / Implemented
 
@@ -54,3 +78,16 @@ _None._
 - **Sort and hide done in the problems list**
   - Let the list order rows by plan order (current), circuit then number, or most recently added, and add a **Hide done** toggle beside the progress count.
   - Both should compose with the circuit filter chips so a long session list stays easy to scan without adding a search field.
+- **Keep every Undo reachable when toasts overlap**
+  - A new toast replaces the one on screen, so a quick second action (move, rename, delete, draft kept) can wipe an earlier confirmation and its Undo button before it can be used.
+  - Queue or stack recent toasts, or hold an earlier Undo action until it expires, while keeping the newest message on top.
+- **Protect Clear done with a confirmation or Undo**
+  - Ticking is deliberately outside undo history, so one stray tap on Clear done erases every tick in the collection with no way back.
+  - Arm the button like Delete (Clear done?) or capture the previous ticks and offer Undo in the toast.
+  - Details: Triage decision: use the two-click confirm like Delete (Clear done → Clear done?), not an undo toast.
+- **Include the collection name in the tab title**
+  - The tab title currently shows the pin count or selected pin caption, which does not distinguish two tabs open on different collections.
+  - Lead the title with the collection name (e.g. "Kilnsey session · 3 pins — Works Pins") while keeping the selected pin wording.
+- **Bring the current collection into view in Share & save**
+  - With up to 25 collections, the current one can sit below the fold when the sheet opens.
+  - Scroll the marked Current row into view on open (and after switching or importing) so its Share, Rename and Delete controls are immediately reachable.
