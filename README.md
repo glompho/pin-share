@@ -68,7 +68,9 @@ it offline after the first visit.
   so the tap for a new pin lands on the plan even next to another pin.
 - **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall and names the
   wall in the composer — most spots are problems *on* a wall. The picking prompt itself just
-  asks you to tap the plan. Turn Snap off to mark open floor; the choice is remembered. With
+  asks you to tap the plan, with a quiet live **Aiming at …** wall name beneath it while a
+  wall is under the aim (using the map's climbing wall/area labels, not rooms or facilities).
+  Turn Snap off to mark open floor; the choice is remembered. With
   it off, the tap lands exactly where you pressed. While the
   pointer is held the landing spot previews live: a dot on the wall it will settle on, a
   dashed ring where you pressed, and a hairline between them. Dragging to pan puts the

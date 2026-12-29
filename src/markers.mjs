@@ -1,5 +1,5 @@
 import { colourFor } from './board.mjs';
-import { cap, circuitKey, els, lookFor, nearestArea, reduceMotion, state, world } from './core.mjs';
+import { cap, circuitKey, els, lookFor, nearestArea, reduceMotion, state, wallAreaName, world } from './core.mjs';
 import { toast } from './feedback.mjs';
 import {
   bubbleRect,
@@ -208,7 +208,10 @@ export function buildWalls() {
    * @param {number} by
    */
   const add = (ax, ay, bx, by) => {
+    /** @type {import('./geometry.mjs').WallSegment} */
     const seg = [ax, ay, bx, by];
+    const wall = wallAreaName((ax + bx) / 2, (ay + by) / 2);
+    if (wall) seg.wall = wall;
     const i0 = Math.max(0, Math.floor(Math.min(ax, bx) * n));
     const i1 = Math.min(n - 1, Math.floor(Math.max(ax, bx) * n));
     const j0 = Math.max(0, Math.floor(Math.min(ay, by) * n));

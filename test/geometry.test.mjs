@@ -102,6 +102,15 @@ test('nearestWallPoint prefers a custom reach when given one', () => {
   assert.ok(nearestWallPoint(0.5, 0.5, grid, 0.4));
 });
 
+test('nearestWallPoint carries the wall label of the segment it hits', () => {
+  const labelled = {
+    n: 1,
+    cells: new Map([['0,0', [Object.assign([0.2, 0.2, 0.8, 0.2], { wall: 'rab wall' })]]]),
+  };
+  assert.equal(nearestWallPoint(0.5, 0.21, labelled)?.wall, 'rab wall');
+  assert.equal(nearestWallPoint(0.5, 0.21, grid)?.wall, undefined);
+});
+
 test('wallDistance measures from a bubble edge to the ink edge', () => {
   const stage = { left: 0, top: 0, width: 100, height: 100 };
   const wall = {

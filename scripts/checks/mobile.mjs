@@ -1004,6 +1004,8 @@ export async function run(h) {
       left: Math.round(r.left),
       top: Math.round(r.top),
       lead: parseFloat(getComputedStyle(aim).getPropertyValue('--aim-lead-len')) || 0,
+      wallShown: !document.getElementById('pickWall').hidden,
+      wallText: document.getElementById('pickWall').textContent,
     };
   });
   check('a held pointer previews the landing spot', !aiming.hidden && aiming.width > 0, JSON.stringify(aiming));
@@ -1011,6 +1013,13 @@ export async function run(h) {
     'the preview marks the snapped point and the press',
     aiming.snapped && aiming.rawShown && aiming.lead > 0,
     JSON.stringify(aiming),
+  );
+  check(
+    'the picking bar names the wall being aimed at live',
+    aiming.wallShown &&
+      /^Aiming at [A-Z]/.test(aiming.wallText) &&
+      !/toilets|front desk|circuits|sofas/i.test(aiming.wallText),
+    JSON.stringify({ wallShown: aiming.wallShown, wallText: aiming.wallText }),
   );
 
   await page.mouse.move(snapTarget.x + 12, snapTarget.y + 8, { steps: 3 });
@@ -1045,9 +1054,15 @@ export async function run(h) {
     where: document.getElementById('composerWhere').textContent,
     snapped: document.getElementById('composerWhere').classList.contains('is-snapped'),
     aimHidden: document.getElementById('aim').hidden,
+    wallHidden: document.getElementById('pickWall').hidden,
   }));
   check('release still opens the composer at the snapped spot', released.snapped, released.where);
-  check('the preview is gone once the composer opens', released.aimHidden);
+  check(
+    'the composer names the same wall the live aiming label showed',
+    released.where === `on the wall at ${aiming.wallText.replace(/^Aiming at /, '')}`,
+    `${released.where} vs ${aiming.wallText}`,
+  );
+  check('the preview is gone once the composer opens', released.aimHidden && released.wallHidden);
   await page.keyboard.press('Escape');
   await idle();
 

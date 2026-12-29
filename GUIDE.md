@@ -270,6 +270,12 @@ rebuild when labels/areas move. Bubble placement (`placeBubbles`,
 walls and remembers settled spots per pin object; **Tidy** resets that memory.
 Pin modes are class switches on `#markers` (`markers--dots`, `markers--tiny`,
 `markers--dense`). Full pins use inline spot transforms; dots/tiny use CSS.
+`buildWalls()` tags each grid segment with `wallAreaName(midX, midY)` — the
+nearest climbing area from `AREAS` excluding facilities/rooms (`circuits`,
+`far sofas`, `front desk`, `near sofas`, `toilets`). `nearestWallPoint()`
+returns that `wall` label, `showAim()` shows it in `#pickWall` under `#pickText`,
+and the composer uses `wallNameAtPoint()` when the spot was snapped so both
+labels agree.
 
 ### Map done ticks
 

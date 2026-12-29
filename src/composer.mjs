@@ -23,6 +23,7 @@ import {
   pointers,
   showAim,
   state,
+  wallNameAtPoint,
 } from './core.mjs';
 import { toast } from './feedback.mjs';
 import { commit } from './history.mjs';
@@ -348,7 +349,9 @@ export function openComposer(x, y, source, snapped = false) {
     };
   }
 
-  const area = cap(nearestArea(state.draft.x, state.draft.y));
+  const area = cap(
+    activeSnapped ? wallNameAtPoint(state.draft.x, state.draft.y) : nearestArea(state.draft.x, state.draft.y),
+  );
   els.composerEyebrow.textContent = `${source ? 'Your pin' : 'New pin'}${saved ? ' · draft restored' : ''}`;
   els.composerTitle.textContent = source ? 'Edit pin' : 'Drop a pin';
   /* Say when the spot was pulled onto a wall, so the move never looks like a

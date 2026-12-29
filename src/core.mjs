@@ -70,6 +70,7 @@ export const els = {
   savedBtn: $('savedBtn'),
   pickbar: $('pickbar'),
   pickText: $('pickText'),
+  pickWall: $('pickWall'),
   pickCancel: $('pickCancel'),
   pickSnap: $('snapBtn'),
   problemList: $('problemList'),
@@ -240,15 +241,21 @@ export function resetLoadedBoardState() {
   state.hideDone = false;
 }
 
+/* Facility/room labels on the map are not climbing walls. Snap aims at a
+   wall, so live wall labels draw only from the climbing areas. */
+const NON_WALL_AREAS = new Set(['circuits', 'far sofas', 'front desk', 'near sofas', 'toilets']);
+const WALL_AREAS = AREAS.filter((area) => !NON_WALL_AREAS.has(area.name));
+
 /**
  * @param {number} x
  * @param {number} y
+ * @param {{ name: string, x: number, y: number }[]} areas
  * @returns {string}
  */
-export function nearestArea(x, y) {
-  let best = AREAS[0];
+function nearestAreaFrom(x, y, areas) {
+  let best = areas[0];
   let bestDistance = Infinity;
-  for (const area of AREAS) {
+  for (const area of areas) {
     const dx = (x - area.x) * MAP.w;
     const dy = (y - area.y) * MAP.h;
     const distance = dx * dx + dy * dy;
@@ -258,6 +265,36 @@ export function nearestArea(x, y) {
     }
   }
   return best.name;
+}
+
+/**
+ * @param {number} x
+ * @param {number} y
+ * @returns {string}
+ */
+export function nearestArea(x, y) {
+  return nearestAreaFrom(x, y, AREAS);
+}
+
+/**
+ * Wall label for a segment midpoint, using only climbing wall/area names.
+ * @param {number} x
+ * @param {number} y
+ * @returns {string}
+ */
+export function wallAreaName(x, y) {
+  return nearestAreaFrom(x, y, WALL_AREAS.length ? WALL_AREAS : AREAS);
+}
+
+/**
+ * Name of the wall nearest a snapped point, falling back to its rough area.
+ * @param {number} x
+ * @param {number} y
+ * @returns {string}
+ */
+export function wallNameAtPoint(x, y) {
+  const wall = nearestWallPoint(x, y, world.wallGrid);
+  return wall?.wall || nearestArea(x, y);
 }
 
 /* -------------------------------------------------------------- hash i/o --- */
@@ -329,7 +366,7 @@ export function normalisedAt(clientX, clientY) {
    wall is within reach, the tap is used as it landed. */
 /**
  * @param {{ x: number, y: number }} point
- * @returns {{ x: number, y: number, snapped: boolean }}
+ * @returns {{ x: number, y: number, snapped: boolean, wall?: string }}
  */
 export function snappedPoint(point) {
   if (!state.snap) return { ...point, snapped: false };
@@ -359,6 +396,9 @@ export function showAim(point) {
   els.aim.style.top = `${spot.y * 100}%`;
   els.aim.classList.toggle('is-snapped', spot.snapped);
   els.aimRaw.hidden = !spot.snapped;
+  const wallLabel = spot.wall ? `Aiming at ${cap(spot.wall)}` : '';
+  els.pickWall.textContent = wallLabel;
+  els.pickWall.hidden = !wallLabel;
   if (spot.snapped) {
     /* Screen-space offset back to the pressed spot, un-scaled by the zoom so
        the leader is a constant thickness however far the plan is zoomed. */
@@ -376,6 +416,8 @@ export function showAim(point) {
 
 export function hideAim() {
   aimState.visible = false;
+  els.pickWall.hidden = true;
+  els.pickWall.textContent = '';
   if (els.aim.hidden) return;
   els.aim.hidden = true;
   els.aim.classList.remove('is-snapped');

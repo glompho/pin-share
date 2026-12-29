@@ -147,6 +147,7 @@
  * @property {HTMLButtonElement} savedBtn
  * @property {HTMLDivElement} pickbar
  * @property {HTMLSpanElement} pickText
+ * @property {HTMLSpanElement} pickWall
  * @property {HTMLButtonElement} pickCancel
  * @property {HTMLButtonElement} pickSnap
  * @property {HTMLUListElement} problemList

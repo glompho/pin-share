@@ -96,6 +96,21 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.pickbar__prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pickbar__wall {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--accent-soft);
+  white-space: nowrap;
+}
 .pickbar button {
   flex: none;
   height: 28px;

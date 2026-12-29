@@ -2244,6 +2244,21 @@ body:not(.is-zoomed):not(.is-zoom-peek) .zoom {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.pickbar__prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pickbar__wall {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--accent-soft);
+  white-space: nowrap;
+}
 .pickbar button {
   flex: none;
   height: 28px;
@@ -3211,7 +3226,10 @@ dialog::backdrop {
     </div>
 
     <div class="pickbar" id="pickbar" hidden>
-      <span id="pickText">Tap the plan to place a pin</span>
+      <span class="pickbar__prompt">
+        <span id="pickText">Tap the plan to place a pin</span>
+        <span class="pickbar__wall" id="pickWall" hidden></span>
+      </span>
       <button type="button" class="pickbar__snap" id="snapBtn" aria-pressed="true" aria-label="Snap to walls: on" title="Snap to walls: on">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M3 20V6M3 20l4-4M7 16l4-7M11 9l5-3M16 6h3v3"/></svg>
         <span id="snapText">Snap</span>
@@ -3902,7 +3920,7 @@ dialog::backdrop {
           const closest = closestPointOnSegment(nx, ny, ax, ay, bx, by);
           if (closest.distance < bestDistance) {
             bestDistance = closest.distance;
-            best = { x: closest.x, y: closest.y };
+            best = seg.wall ? { x: closest.x, y: closest.y, wall: seg.wall } : { x: closest.x, y: closest.y };
           }
         }
       }
@@ -4086,6 +4104,7 @@ dialog::backdrop {
     savedBtn: $("savedBtn"),
     pickbar: $("pickbar"),
     pickText: $("pickText"),
+    pickWall: $("pickWall"),
     pickCancel: $("pickCancel"),
     pickSnap: $("snapBtn"),
     problemList: $("problemList"),
@@ -4220,10 +4239,12 @@ dialog::backdrop {
     state.problemSort = "plan";
     state.hideDone = false;
   }
-  function nearestArea(x, y) {
-    let best = AREAS[0];
+  var NON_WALL_AREAS = /* @__PURE__ */ new Set(["circuits", "far sofas", "front desk", "near sofas", "toilets"]);
+  var WALL_AREAS = AREAS.filter((area) => !NON_WALL_AREAS.has(area.name));
+  function nearestAreaFrom(x, y, areas) {
+    let best = areas[0];
     let bestDistance = Infinity;
-    for (const area of AREAS) {
+    for (const area of areas) {
       const dx = (x - area.x) * MAP.w;
       const dy = (y - area.y) * MAP.h;
       const distance = dx * dx + dy * dy;
@@ -4233,6 +4254,16 @@ dialog::backdrop {
       }
     }
     return best.name;
+  }
+  function nearestArea(x, y) {
+    return nearestAreaFrom(x, y, AREAS);
+  }
+  function wallAreaName(x, y) {
+    return nearestAreaFrom(x, y, WALL_AREAS.length ? WALL_AREAS : AREAS);
+  }
+  function wallNameAtPoint(x, y) {
+    const wall = nearestWallPoint(x, y, world.wallGrid);
+    return wall?.wall || nearestArea(x, y);
   }
   function baseUrl() {
     return location.href.split("#")[0];
@@ -4299,6 +4330,9 @@ dialog::backdrop {
     els.aim.style.top = `${spot.y * 100}%`;
     els.aim.classList.toggle("is-snapped", spot.snapped);
     els.aimRaw.hidden = !spot.snapped;
+    const wallLabel = spot.wall ? `Aiming at ${cap(spot.wall)}` : "";
+    els.pickWall.textContent = wallLabel;
+    els.pickWall.hidden = !wallLabel;
     if (spot.snapped) {
       const k = state.zoom || 1;
       const rawX = (point.x - spot.x) * els.stage.clientWidth / k;
@@ -4313,6 +4347,8 @@ dialog::backdrop {
   }
   function hideAim() {
     aimState.visible = false;
+    els.pickWall.hidden = true;
+    els.pickWall.textContent = "";
     if (els.aim.hidden) return;
     els.aim.hidden = true;
     els.aim.classList.remove("is-snapped");
@@ -8969,6 +9005,8 @@ ${qrMarkup}
     let count = 0;
     const add = (ax, ay, bx, by) => {
       const seg = [ax, ay, bx, by];
+      const wall = wallAreaName((ax + bx) / 2, (ay + by) / 2);
+      if (wall) seg.wall = wall;
       const i0 = Math.max(0, Math.floor(Math.min(ax, bx) * n));
       const i1 = Math.min(n - 1, Math.floor(Math.max(ax, bx) * n));
       const j0 = Math.max(0, Math.floor(Math.min(ay, by) * n));
@@ -9404,7 +9442,9 @@ ${qrMarkup}
         numberDetected: saved.numberDetected
       };
     }
-    const area = cap(nearestArea(state.draft.x, state.draft.y));
+    const area = cap(
+      activeSnapped ? wallNameAtPoint(state.draft.x, state.draft.y) : nearestArea(state.draft.x, state.draft.y)
+    );
     els.composerEyebrow.textContent = `${source ? "Your pin" : "New pin"}${saved ? " \xB7 draft restored" : ""}`;
     els.composerTitle.textContent = source ? "Edit pin" : "Drop a pin";
     els.composerWhere.textContent = activeSnapped ? `on the wall at ${area}` : `near ${area}`;
