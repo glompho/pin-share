@@ -5,16 +5,13 @@ Project: `C:/Users/Chris/Documents/pin-share`
 
 ## Unsorted
 
-_None._
+- **Keep keyboard focus on a stacked Undo when a new toast arrives**
+  - If focus is on a toast's action button and another notice arrives, the visible toast is rebuilt as an older stack entry and focus is lost or lands on the new toast's action.
+  - Preserve focus on the same action in its stacked copy while that toast is still on screen.
 
 ## Ready to Implement
 
-- **Pause toast countdowns while a toast is hovered or focused**
-  - Toasts expire on fixed timers, so a long notice or a stacked Undo can vanish while someone is still reading it or reaching for its button.
-  - Pause that toast's timer while the pointer or keyboard focus is inside it, and resume the remaining time once they leave.
-- **Keep Share & save scroll steady when a row re-renders**
-  - Opening a row's menu, arming Delete or starting Rename rebuilds the list; on a long list the scroll position resets to the top instead of staying with the row being edited.
-  - Preserve the list scroll position (or keep the acted-on row in view) across those re-renders, beyond the current-row scroll on open and import.
+_None._
 
 ## Needs fleshing out
 
@@ -91,3 +88,9 @@ _None._
 - **Bring the current collection into view in Share & save**
   - With up to 25 collections, the current one can sit below the fold when the sheet opens.
   - Scroll the marked Current row into view on open (and after switching or importing) so its Share, Rename and Delete controls are immediately reachable.
+- **Pause toast countdowns while a toast is hovered or focused**
+  - Toasts expire on fixed timers, so a long notice or a stacked Undo can vanish while someone is still reading it or reaching for its button.
+  - Pause that toast's timer while the pointer or keyboard focus is inside it, and resume the remaining time once they leave.
+- **Keep Share & save scroll steady when a row re-renders**
+  - Opening a row's menu, arming Delete or starting Rename rebuilds the list; on a long list the scroll position resets to the top instead of staying with the row being edited.
+  - Preserve the list scroll position (or keep the acted-on row in view) across those re-renders, beyond the current-row scroll on open and import.
