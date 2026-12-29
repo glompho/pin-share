@@ -762,6 +762,37 @@ export async function run(h) {
   await idle();
   await page.click('#problemsBtn');
   await idle();
+  const clearBeforeArm = await page.evaluate(() => {
+    const clear = document.getElementById('clearDoneBtn');
+    return { text: clear.textContent, armed: clear.classList.contains('is-armed') };
+  });
+  check(
+    'Clear done starts unarmed',
+    clearBeforeArm.text === 'Clear done' && !clearBeforeArm.armed,
+    JSON.stringify(clearBeforeArm),
+  );
+  await page.click('#clearDoneBtn');
+  await idle();
+  const clearArmed = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const pins = store?.items.find((entry) => entry.id === store.current)?.pins || [];
+    const clear = document.getElementById('clearDoneBtn');
+    const rows = [...document.querySelectorAll('#problemList .problem')];
+    return {
+      text: clear.textContent,
+      armed: clear.classList.contains('is-armed'),
+      done: rows.map((row) => row.classList.contains('is-done')),
+      stored: pins.map((pin) => Boolean(pin.done)),
+    };
+  });
+  check(
+    'Clear done asks once and leaves the ticks until confirmed',
+    clearArmed.text === 'Clear done?' &&
+      clearArmed.armed &&
+      clearArmed.done.join('|') === 'true|true|false|false' &&
+      clearArmed.stored.join('|') === 'true|true|false|false',
+    JSON.stringify(clearArmed),
+  );
   await page.click('#clearDoneBtn');
   await idle();
   const clearedDone = await page.evaluate(() => {
@@ -777,11 +808,13 @@ export async function run(h) {
       progressShown: !document.getElementById('problemProgress').hidden,
       progressText: document.getElementById('problemDoneCount').textContent,
       clearHidden: document.getElementById('clearDoneBtn').hidden,
+      clearText: document.getElementById('clearDoneBtn').textContent,
+      clearArmed: document.getElementById('clearDoneBtn').classList.contains('is-armed'),
       pressed: document.getElementById('pinDoneBtn').getAttribute('aria-pressed'),
     };
   });
   check(
-    'Clear done resets every tick in the problems list',
+    'Clear done resets every tick in the problems list once confirmed',
     clearedDone.listOpen &&
       clearedDone.rows === 4 &&
       clearedDone.done.every((done) => !done) &&
@@ -790,6 +823,8 @@ export async function run(h) {
       clearedDone.progressShown &&
       clearedDone.progressText === '0 done' &&
       clearedDone.clearHidden &&
+      clearedDone.clearText === 'Clear done' &&
+      !clearedDone.clearArmed &&
       clearedDone.pressed === 'false',
     JSON.stringify(clearedDone),
   );
@@ -1009,6 +1044,14 @@ export async function run(h) {
     JSON.stringify(allHidden),
   );
 
+  await page.click('#clearDoneBtn');
+  await idle();
+  const armedWhileHidden = await readProblemRows();
+  check(
+    'Clear done arms from the empty filtered list without clearing yet',
+    armedWhileHidden.progressText === '5 done' && armedWhileHidden.clearShown && armedWhileHidden.titles.length === 0,
+    JSON.stringify(armedWhileHidden),
+  );
   await page.click('#clearDoneBtn');
   await idle();
   const clearedWhileHidden = await readProblemRows();

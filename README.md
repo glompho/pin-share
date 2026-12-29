@@ -95,7 +95,8 @@ it offline after the first visit.
   white tick with an ink outline inside the bubble beneath the number, and tiny pins grow
   slightly for done so it still fits. The problems list always shows the done count with
   **Hide done** beside it, and **Clear done** whenever anything is done to reset the
-  collection. Ticks save with the collection in this browser and survive reloads, editing,
+  collection; it asks once (**Clear done?**) before clearing every tick. Ticks save with
+  the collection in this browser and survive reloads, editing,
   moving, deleting/undo and duplicating, but stay out of links, QR codes, Share and Print /
   PDF. Ticking is not an undo step.
 - **Share & save** - **Share** on a saved collection opens its share card. Pick **PNG**,

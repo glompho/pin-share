@@ -1155,6 +1155,11 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   background: var(--paper-deep);
   color: var(--ink);
 }
+.problem-clear.is-armed {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
 .problem-hide[aria-pressed="true"] {
   border-color: var(--ink);
   background: var(--ink);
@@ -5063,6 +5068,7 @@ ${boardHash(entry.pins, 0)}`;
       state.circuitFilter = null;
     }
     if (!els.cardMenu.hidden) closeCardMenu();
+    resetClearDone();
     hooks.renderMarkers?.();
     renderCard();
     const { hasPins, hasSelection, busy, card, cardShow, boardNote } = panelStates();
@@ -5312,7 +5318,25 @@ ${boardHash(entry.pins, 0)}`;
     saveCurrentCollection();
     render();
   }
+  var clearDoneArmed = false;
+  var clearDoneTimer = 0;
+  function resetClearDone() {
+    clearDoneArmed = false;
+    clearTimeout(clearDoneTimer);
+    clearDoneTimer = 0;
+    els.clearDoneBtn.textContent = "Clear done";
+    els.clearDoneBtn.classList.remove("is-armed");
+  }
   function clearDonePins() {
+    if (!clearDoneArmed) {
+      clearDoneArmed = true;
+      els.clearDoneBtn.textContent = "Clear done?";
+      els.clearDoneBtn.classList.add("is-armed");
+      clearTimeout(clearDoneTimer);
+      clearDoneTimer = setTimeout(resetClearDone, 4e3);
+      return;
+    }
+    resetClearDone();
     let changed = false;
     for (const pin of state.pins) {
       if (!pin.done) continue;

@@ -199,7 +199,8 @@ done, row check and open button 44px targets in `shell.css`.
 `renderProblemProgress()` always shows the done count with the **Hide done**
 toggle (`#hideDoneBtn`, transient `state.hideDone`) and reveals **Clear done**
 whenever anything is done;
-`clearDonePins()` resets every tick in the current collection. When the filter
+`clearDonePins()` arms on the first click (`Clear done?`, like Delete) and resets
+every tick on the second, disarming after 4 seconds or any `render()`. When the filter
 and hide-done leave no rows, `#problemEmpty` explains the empty list without
 hiding the controls. The empty board shows one prompt only: the board note
 in the bottom-left (the old centered `.plan-hint` was removed intentionally).

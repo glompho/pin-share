@@ -348,6 +348,7 @@ export function render() {
   }
   /* Any redraw changes what the menu was opened over: close it first. */
   if (!els.cardMenu.hidden) closeCardMenu();
+  resetClearDone();
   hooks.renderMarkers?.();
   renderCard();
   const { hasPins, hasSelection, busy, card, cardShow, boardNote } = panelStates();
@@ -670,8 +671,30 @@ export function togglePinDone(index) {
   render();
 }
 
-/** Clear every done tick in the current collection. */
+export let clearDoneArmed = false;
+
+export let clearDoneTimer = 0;
+
+export function resetClearDone() {
+  clearDoneArmed = false;
+  clearTimeout(clearDoneTimer);
+  clearDoneTimer = 0;
+  els.clearDoneBtn.textContent = 'Clear done';
+  els.clearDoneBtn.classList.remove('is-armed');
+}
+
+/* Clear every done tick in the current collection. Ticks are outside undo
+   history, so the first click arms the button and the second clears. */
 export function clearDonePins() {
+  if (!clearDoneArmed) {
+    clearDoneArmed = true;
+    els.clearDoneBtn.textContent = 'Clear done?';
+    els.clearDoneBtn.classList.add('is-armed');
+    clearTimeout(clearDoneTimer);
+    clearDoneTimer = setTimeout(resetClearDone, 4000);
+    return;
+  }
+  resetClearDone();
   let changed = false;
   for (const pin of state.pins) {
     if (!pin.done) continue;

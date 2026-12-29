@@ -535,6 +535,11 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   background: var(--paper-deep);
   color: var(--ink);
 }
+.problem-clear.is-armed {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
 .problem-hide[aria-pressed="true"] {
   border-color: var(--ink);
   background: var(--ink);

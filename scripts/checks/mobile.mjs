@@ -697,6 +697,8 @@ export async function run(h) {
   );
   await page.click('#clearDoneBtn');
   await idle();
+  await page.click('#clearDoneBtn');
+  await idle();
   await page.click('#problemsBtn');
   await idle();
 
