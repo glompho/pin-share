@@ -5,16 +5,16 @@ Project: `C:/Users/Chris/Documents/pin-share`
 
 ## Unsorted
 
-- **Keep Share & save scroll steady when a row re-renders**
-  - Opening a row's menu, arming Delete or starting Rename rebuilds the list; on a long list the scroll position resets to the top instead of staying with the row being edited.
-  - Preserve the list scroll position (or keep the acted-on row in view) across those re-renders, beyond the current-row scroll on open and import.
-- **Pause toast countdowns while a toast is hovered or focused**
-  - Toasts expire on fixed timers, so a long notice or a stacked Undo can vanish while someone is still reading it or reaching for its button.
-  - Pause that toast's timer while the pointer or keyboard focus is inside it, and resume the remaining time once they leave.
+_None._
 
 ## Ready to Implement
 
-_None._
+- **Pause toast countdowns while a toast is hovered or focused**
+  - Toasts expire on fixed timers, so a long notice or a stacked Undo can vanish while someone is still reading it or reaching for its button.
+  - Pause that toast's timer while the pointer or keyboard focus is inside it, and resume the remaining time once they leave.
+- **Keep Share & save scroll steady when a row re-renders**
+  - Opening a row's menu, arming Delete or starting Rename rebuilds the list; on a long list the scroll position resets to the top instead of staying with the row being edited.
+  - Preserve the list scroll position (or keep the acted-on row in view) across those re-renders, beyond the current-row scroll on open and import.
 
 ## Needs fleshing out
 
