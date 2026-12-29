@@ -995,16 +995,20 @@ export async function run(h) {
   /* A long Saved list opens with the current collection in view, and an import
      that rebuilds the list keeps it there. */
   await resetBoard();
-  await page.evaluate(() => {
-    const items = Array.from({ length: 12 }, (_, i) => ({
-      id: `seed-${i}`,
-      name: `Collection ${String(i + 1).padStart(2, '0')}`,
-      savedAt: 100 + i,
-      createdAt: 200 + i,
-      pins: [],
-    }));
-    localStorage.setItem('pinboard.collections.v1', JSON.stringify({ current: 'seed-10', items }));
-  });
+  const longSeedName = (index) => `Collection ${String(index + 1).padStart(2, '0')} ${'x'.repeat(25)}`;
+  await page.evaluate(
+    (names) => {
+      const items = Array.from({ length: 12 }, (_, i) => ({
+        id: `seed-${i}`,
+        name: names[i],
+        savedAt: 100 + i,
+        createdAt: 200 + i,
+        pins: [],
+      }));
+      localStorage.setItem('pinboard.collections.v1', JSON.stringify({ current: 'seed-10', items }));
+    },
+    Array.from({ length: 12 }, (_, i) => longSeedName(i)),
+  );
   await page.goto(url, { waitUntil: 'load' });
   await idle();
   await page.click('#savedBtn');
@@ -1027,7 +1031,7 @@ export async function run(h) {
   const scrolledOnOpen = await readCurrentRowVisibility();
   check(
     'Share & save opens with the current collection scrolled into view',
-    scrolledOnOpen.name === 'Collection 11' &&
+    scrolledOnOpen.name === longSeedName(10) &&
       scrolledOnOpen.scrollable &&
       scrolledOnOpen.scrollTop > 0 &&
       scrolledOnOpen.visible &&
@@ -1052,11 +1056,90 @@ export async function run(h) {
   const scrolledAfterImport = await readCurrentRowVisibility();
   check(
     'importing collections while the sheet is open scrolls the current row back into view',
-    scrolledAfterImport.name === 'Collection 11' &&
+    scrolledAfterImport.name === longSeedName(10) &&
       scrolledAfterImport.scrollable &&
       scrolledAfterImport.scrollTop > 0 &&
       scrolledAfterImport.visible &&
       scrolledAfterImport.inside,
     JSON.stringify(scrolledAfterImport),
+  );
+
+  /* Row actions rebuild the list without jumping back to the top. */
+  await page.evaluate(() => {
+    document.getElementById('collectionList').scrollTop = 40;
+  });
+  await idle();
+  const menuRowStart = await page.evaluate(() => {
+    const list = document.getElementById('collectionList');
+    const row = [...list.querySelectorAll('.collec')][5];
+    const before = Math.round(list.scrollTop);
+    const id = row.dataset.id;
+    row.querySelector('.collec__more').click();
+    return { id, before };
+  });
+  await idle();
+  const menuKeptScroll = await page.evaluate(({ id, before }) => {
+    const list = document.getElementById('collectionList');
+    const row = [...list.querySelectorAll('.collec')].find((item) => item.dataset.id === id);
+    const box = list.getBoundingClientRect();
+    const rect = row.getBoundingClientRect();
+    return {
+      before,
+      after: Math.round(list.scrollTop),
+      menuShown: Boolean(row.querySelector('.collec__menu')),
+      visible: rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1,
+    };
+  }, menuRowStart);
+  check(
+    'opening a row menu on a long list keeps its scroll place and the row in view',
+    menuKeptScroll.before === 40 &&
+      menuKeptScroll.after === menuKeptScroll.before &&
+      menuKeptScroll.menuShown &&
+      menuKeptScroll.visible,
+    JSON.stringify(menuKeptScroll),
+  );
+
+  await page.evaluate(({ id }) => {
+    const list = document.getElementById('collectionList');
+    const row = [...list.querySelectorAll('.collec')].find((item) => item.dataset.id === id);
+    row.querySelector('.collec__more').click();
+  }, menuRowStart);
+  await idle();
+  await page.evaluate(({ id }) => {
+    const list = document.getElementById('collectionList');
+    const row = [...list.querySelectorAll('.collec')].find((item) => item.dataset.id === id);
+    row.querySelector('.collec__more').click();
+  }, menuRowStart);
+  await idle();
+  const renameRowStart = await page.evaluate(({ id }) => {
+    const list = document.getElementById('collectionList');
+    const row = [...list.querySelectorAll('.collec')].find((item) => item.dataset.id === id);
+    const before = Math.round(list.scrollTop);
+    row.querySelector('.collec__menu .collec__rename-act').click();
+    return { id, before };
+  }, menuRowStart);
+  await idle();
+  const renameKeptScroll = await page.evaluate(({ id, before }) => {
+    const list = document.getElementById('collectionList');
+    const row = [...list.querySelectorAll('.collec')].find((item) => item.dataset.id === id);
+    const input = row?.querySelector('.collec__rename');
+    const box = list.getBoundingClientRect();
+    const rect = row.getBoundingClientRect();
+    return {
+      before,
+      after: Math.round(list.scrollTop),
+      hasInput: Boolean(input),
+      focused: Boolean(input) && document.activeElement === input,
+      visible: rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1,
+    };
+  }, renameRowStart);
+  check(
+    'starting a row rename on a long list keeps its scroll place and the field in view',
+    renameKeptScroll.before === 40 &&
+      renameKeptScroll.after === renameKeptScroll.before &&
+      renameKeptScroll.hasInput &&
+      renameKeptScroll.focused &&
+      renameKeptScroll.visible,
+    JSON.stringify(renameKeptScroll),
   );
 }

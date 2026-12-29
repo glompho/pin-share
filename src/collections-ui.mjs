@@ -766,13 +766,9 @@ export function fitCollectionRows() {
   }
 }
 
-/* With a long Saved list the current collection can sit below the fold when
-   the sheet opens or is rebuilt by an import. Scroll only the list so the
-   sheet itself stays put. */
-function scrollCurrentCollectionIntoView() {
-  if (!els.collections.open) return;
-  const row = els.collectionList.querySelector('.collec.is-current');
-  if (!(row instanceof HTMLElement)) return;
+/* Scroll only the list so the sheet itself stays put. */
+/** @param {HTMLElement} row */
+function scrollRowWithinList(row) {
   const listRect = els.collectionList.getBoundingClientRect();
   const rowRect = row.getBoundingClientRect();
   if (rowRect.top < listRect.top) {
@@ -782,8 +778,19 @@ function scrollCurrentCollectionIntoView() {
   }
 }
 
+/* With a long Saved list the current collection can sit below the fold when
+   the sheet opens or is rebuilt by an import. */
+function scrollCurrentCollectionIntoView() {
+  if (!els.collections.open) return;
+  const row = els.collectionList.querySelector('.collec.is-current');
+  if (row instanceof HTMLElement) scrollRowWithinList(row);
+}
+
 export function renderCollections() {
   const store = readCollections();
+  const list = els.collectionList;
+  const keepScroll = els.collections.open ? list.scrollTop : null;
+  const keepRowId = openMenuId ?? renameId ?? deleteArmedId;
   const frag = document.createDocumentFragment();
 
   for (const entry of store.items) {
@@ -872,8 +879,17 @@ export function renderCollections() {
     frag.append(item);
   }
 
-  els.collectionList.replaceChildren(frag);
+  list.replaceChildren(frag);
   fitCollectionRows();
+  if (keepScroll !== null) {
+    list.scrollTop = keepScroll;
+    if (keepRowId !== null) {
+      const keepRow = [...list.querySelectorAll('.collec')].find(
+        (item) => /** @type {HTMLElement} */ (item).dataset.id === keepRowId,
+      );
+      if (keepRow instanceof HTMLElement) scrollRowWithinList(keepRow);
+    }
+  }
   els.collectionsEmpty.hidden = store.items.length > 0;
   els.duplicateBtn.disabled = !collectionById(store, state.collectionId);
   renderBoardNote();
