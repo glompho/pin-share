@@ -68,7 +68,11 @@ const cleared = await page.evaluate(() => ({
 check('delete clears the hash when the last pin goes', cleared.hash === '', JSON.stringify(cleared.hash));
 check('delete deletes the pin', cleared.pin === 0 && cleared.prompt);
 check('delete hides the card', cleared.card);
-check('empty board resets the title', cleared.title === 'Works Pins — The Climbing Works', cleared.title);
+check(
+  'empty collection keeps its name in the title',
+  cleared.title === 'Shared collection 3 — Works Pins',
+  cleared.title,
+);
 
 /* a range of viewports keeps the pin on screen and the page unscrollable */
 for (const [w, h, name] of [

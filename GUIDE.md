@@ -121,7 +121,8 @@ State lives in one `state` object in `src/core.mjs`:
 `render()` in `src/runtime.mjs` is the central redraw. It closes an open card menu,
 redraws markers and the card, decides which single bottom-left panel is showing
 (card, board note or picking bar), refreshes buttons/titles, draws the circuit
-filter chips and done progress when the problems list is open, and updates the mobile chrome
+filter chips and done progress when the problems list is open, updates the
+document title (collection name, then selected pin or pin count), and updates the mobile chrome
 height. Not every change goes through `render()`: `setPinMode`,
 `setSnap`, labels, zoom and menu toggles update directly. When adding a new
 piece of state, check whether it needs a line in `render()` and in every reset

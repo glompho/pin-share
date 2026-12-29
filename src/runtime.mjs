@@ -409,14 +409,18 @@ export function render() {
   }
   els.markers.classList.toggle('markers--dense', state.pins.length > 8);
 
-  if (state.pins.length > 1) {
-    document.title = `${state.pins.length} pins — Works Pins`;
-  } else if (hasSelection) {
+  const boardName = boardTitle();
+  const pinTotal = state.pins.length;
+  if (!currentCollection() && pinTotal === 0) {
+    document.title = 'Works Pins — The Climbing Works';
+  } else if (pinTotal === 1 && hasSelection) {
     const pin = state.pins[/** @type {number} */ (state.selected)];
     const area = cap(nearestArea(pin.x, pin.y));
-    document.title = pin.caption ? `${pin.caption} — Works Pins` : `${area} — Works Pins`;
+    document.title = `${boardName} · ${pin.caption || area} — Works Pins`;
+  } else if (pinTotal > 0) {
+    document.title = `${boardName} · ${pinTotal} ${pinTotal === 1 ? 'pin' : 'pins'} — Works Pins`;
   } else {
-    document.title = 'Works Pins — The Climbing Works';
+    document.title = `${boardName} — Works Pins`;
   }
 
   updateChromeVar();

@@ -78,7 +78,9 @@ it offline after the first visit.
   as usual. Opening a different link starts a fresh history. Deleting a collection keeps its
   own **Undo** in the sheet.
 - **‹ / ›** in the card steps through the pins and re-centres on each one, and the pin
-  counter between them opens the list of every pin.
+  counter between them opens the list of every pin. The browser tab title leads with the
+  collection name — its pin count, or the selected pin when there is one — so separate
+  collections open in separate tabs stay easy to tell apart.
 - **Circuit summary and filter** - the problems list starts with chips counting the pins in
   each circuit, plus **All**. Tap a circuit to show only its pins in the list and dim the
   other pins on the plan; tap another to switch, or tap the active chip / **All** to clear.

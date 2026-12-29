@@ -41,7 +41,11 @@ export async function run(h) {
   check('board → exactly one selected', boardView.selected === 1, String(boardView.selected));
   check('board → card shows the first pin', boardView.title === 'Murple 24', boardView.title);
   check('board → the pin counter counts them', boardView.problems && boardView.count === '1 / 3', boardView.count);
-  check('board → document title counts pins', boardView.docTitle === '3 pins — Works Pins', boardView.docTitle);
+  check(
+    'board → document title leads with the collection and counts pins',
+    boardView.docTitle === 'Shared collection 2 · 3 pins — Works Pins',
+    boardView.docTitle,
+  );
 
   /* Stepping moves the selection: the new pin answers with a ring pulse and the
    card swaps its words in rather than snapping. */

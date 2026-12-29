@@ -602,6 +602,7 @@ export async function run(h) {
       pins: document.querySelectorAll('.pin').length,
       hash: location.hash,
       open: document.getElementById('collections').open,
+      docTitle: document.title,
     };
   });
   check(
@@ -609,7 +610,8 @@ export async function run(h) {
     col_created.names.length === 2 &&
       col_created.currentName === 'Project board' &&
       col_created.pins === 0 &&
-      col_created.currentCreatedAt > 0,
+      col_created.currentCreatedAt > 0 &&
+      col_created.docTitle === 'Project board — Works Pins',
     JSON.stringify(col_created),
   );
   check('the new collection clears the link', col_created.hash === '', col_created.hash);

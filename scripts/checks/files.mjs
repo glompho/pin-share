@@ -174,7 +174,7 @@ export async function run(h) {
     'Print / PDF prepares the current A4 poster and opens the print dialog',
     Boolean(printPoster.printed) &&
       printPoster.printed.title === 'Shared collection — Works Pins' &&
-      printPoster.titleAfter === '2 pins — Works Pins' &&
+      printPoster.titleAfter === 'Shared collection · 2 pins — Works Pins' &&
       printPoster.hiddenOnScreen &&
       printPoster.printed.html.includes('PINNED PROBLEMS') &&
       printPoster.printed.html.includes('SCAN TO OPEN') &&

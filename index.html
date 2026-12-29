@@ -5126,17 +5126,21 @@ ${boardHash(entry.pins, 0)}`;
       renderProblems();
     }
     els.markers.classList.toggle("markers--dense", state.pins.length > 8);
-    if (state.pins.length > 1) {
-      document.title = `${state.pins.length} pins \u2014 Works Pins`;
-    } else if (hasSelection) {
+    const boardName = boardTitle();
+    const pinTotal = state.pins.length;
+    if (!currentCollection() && pinTotal === 0) {
+      document.title = "Works Pins \u2014 The Climbing Works";
+    } else if (pinTotal === 1 && hasSelection) {
       const pin = state.pins[
         /** @type {number} */
         state.selected
       ];
       const area = cap(nearestArea(pin.x, pin.y));
-      document.title = pin.caption ? `${pin.caption} \u2014 Works Pins` : `${area} \u2014 Works Pins`;
+      document.title = `${boardName} \xB7 ${pin.caption || area} \u2014 Works Pins`;
+    } else if (pinTotal > 0) {
+      document.title = `${boardName} \xB7 ${pinTotal} ${pinTotal === 1 ? "pin" : "pins"} \u2014 Works Pins`;
     } else {
-      document.title = "Works Pins \u2014 The Climbing Works";
+      document.title = `${boardName} \u2014 Works Pins`;
     }
     updateChromeVar();
   }
