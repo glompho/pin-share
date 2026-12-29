@@ -91,11 +91,11 @@ export async function createHarness({
   const shot = async (name) => {
     if (!SCREENSHOTS) return;
     await page.evaluate(() => {
-      document.getElementById('toast').style.visibility = 'hidden';
+      document.getElementById('toastStack').style.visibility = 'hidden';
     });
     await page.screenshot({ path: fileURLToPath(new URL(`../../docs/${name}`, import.meta.url)) });
     await page.evaluate(() => {
-      document.getElementById('toast').style.visibility = '';
+      document.getElementById('toastStack').style.visibility = '';
     });
   };
 

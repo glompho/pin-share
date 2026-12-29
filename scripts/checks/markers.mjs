@@ -357,6 +357,49 @@ export async function run(h) {
   check('delete → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
   check('delete → selection moves to a neighbour', Boolean(removed.title), removed.title);
 
+  /* A second toast stacks under the first instead of wiping its Undo. */
+  await page.click('#tidyBtn');
+  await idle();
+  const stackedToasts = await page.evaluate(() => {
+    const older = [...document.querySelectorAll('.toast--older')];
+    const action = older[0]?.querySelector('.toast__action');
+    return {
+      active: document.getElementById('toastText').textContent,
+      olderCount: older.length,
+      olderText: older[0]?.querySelector('.toast__text').textContent || '',
+      olderAction: action?.textContent || '',
+      olderOn: older[0]?.classList.contains('is-on') || false,
+      olderBelow: older[0]
+        ? older[0].getBoundingClientRect().top > document.getElementById('toast').getBoundingClientRect().top
+        : false,
+    };
+  });
+  check(
+    'a new toast stacks under the current one and keeps its Undo reachable',
+    stackedToasts.active === 'Markers tidied' &&
+      stackedToasts.olderCount === 2 &&
+      /Pin deleted/.test(stackedToasts.olderText) &&
+      stackedToasts.olderAction === 'Undo' &&
+      stackedToasts.olderOn &&
+      stackedToasts.olderBelow,
+    JSON.stringify(stackedToasts),
+  );
+  await page.click('.toast--older .toast__action');
+  await idle();
+  const stackedUndone = await page.evaluate(() => ({
+    pins: document.querySelectorAll('.pin').length,
+    active: document.getElementById('toastText').textContent,
+    older: document.querySelectorAll('.toast--older').length,
+  }));
+  check(
+    'Undo on a stacked toast still restores the earlier action',
+    stackedUndone.pins === 4 && /Undid delete/.test(stackedUndone.active) && stackedUndone.older === 2,
+    JSON.stringify(stackedUndone),
+  );
+  /* Undo the undo so the rest of the suite starts from three pins again. */
+  await page.click('#redoBtn');
+  await idle();
+
   /* circuit summary chips filter the list and dim other pins */
   await resetBoard();
   const filterBoard = '#u=3xx,3my,o,First;3h0,3uw,p,Second&g=2e4,4s8,7,Green+one&o=1jk,2bc,,Off+one';

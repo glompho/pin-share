@@ -201,6 +201,7 @@
  * @property {HTMLInputElement} number
  * @property {HTMLButtonElement} discardDraftBtn
  * @property {HTMLButtonElement} savePin
+ * @property {HTMLDivElement} toastStack
  * @property {HTMLDivElement} toast
  * @property {HTMLSpanElement} toastText
  * @property {HTMLButtonElement} toastAction

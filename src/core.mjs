@@ -124,6 +124,7 @@ export const els = {
   number: $('number'),
   discardDraftBtn: $('discardDraftBtn'),
   savePin: $('savePin'),
+  toastStack: $('toastStack'),
   toast: $('toast'),
   toastText: $('toastText'),
   toastAction: $('toastAction'),

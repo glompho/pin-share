@@ -520,19 +520,26 @@ dialog::backdrop {
 }
 
 /* ----------------------------------------------------------------- toast --- */
-.toast {
+.toast-stack {
+  --toast-from: 12px;
   position: fixed;
   left: calc(12px + env(safe-area-inset-left));
   right: calc(12px + env(safe-area-inset-right));
   bottom: 26px;
   z-index: 200;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.toast {
+  display: none;
   align-items: center;
   gap: 10px;
   width: fit-content;
   max-width: 520px;
-  margin-inline: auto;
-  transform: translateY(12px);
   padding: 9px 14px;
   border: var(--rule) solid var(--ink);
   border-radius: var(--radius);
@@ -542,16 +549,23 @@ dialog::backdrop {
   font-size: var(--text-meta);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  opacity: 0;
   pointer-events: none;
-  transition:
-    opacity 0.22s ease,
-    transform 0.22s ease;
 }
 
 .toast.is-on {
-  opacity: 1;
-  transform: translateY(0);
+  display: flex;
+  animation: toast-in 0.22s ease;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--toast-from));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .toast__text {
@@ -580,10 +594,10 @@ dialog::backdrop {
 /* Below about 1200px a bottom-centred toast can reach the desktop card in the
    bottom-left corner, so it moves to the top until there is room beside it. */
 @media (max-width: 1200px) {
-  .toast {
+  .toast-stack {
+    --toast-from: -12px;
     top: calc(env(safe-area-inset-top) + 12px);
     bottom: auto;
-    transform: translateY(-12px);
   }
 }
 
@@ -736,7 +750,7 @@ dialog::backdrop {
 
   /* On a phone the bottom belongs to the tools and the card, so the toast
      sits at the top, below the zoom row. */
-  .toast {
+  .toast-stack {
     top: calc(env(safe-area-inset-top) + 62px);
   }
 }

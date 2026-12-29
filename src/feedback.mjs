@@ -4,11 +4,20 @@ import { MAX_COLLECTIONS } from './store.mjs';
  * Toasts, clipboard copy and the saved-state warning. Depends only on DOM/state.
  *
  * @typedef {{ label: string, run: () => void }} ToastAction
+ * @typedef {{ el: HTMLElement, timer: number }} OlderToast
  */
 export let toastTimer = 0;
 
 /** @type {ToastAction | null} */
 export let toastUndo = null;
+
+const MAX_TOASTS = 3;
+const UNDO_MS = 6000;
+const NOTICE_MS = 2800;
+let toastDeadline = 0;
+
+/** @type {OlderToast[]} */
+const olderToasts = [];
 
 /**
  * Modal dialogs live in the browser's top layer, above any z-index, so a toast
@@ -23,20 +32,71 @@ function toastHost() {
 
 function placeToast() {
   const host = toastHost();
-  if (els.toast.parentElement === host) return;
-  host.append(els.toast);
+  if (els.toastStack.parentElement === host) return;
+  host.append(els.toastStack);
   if (host instanceof HTMLDialogElement) {
     host.addEventListener(
       'close',
       () => {
-        if (els.toast.parentElement === host) document.body.append(els.toast);
+        if (els.toastStack.parentElement === host) document.body.append(els.toastStack);
       },
       { once: true },
     );
   }
 }
 
+/** @param {OlderToast} entry */
+function removeOlderToast(entry) {
+  clearTimeout(entry.timer);
+  const index = olderToasts.indexOf(entry);
+  if (index !== -1) olderToasts.splice(index, 1);
+  entry.el.remove();
+}
+
+/* A new toast takes the main slot, but a toast that is still on screen moves
+   into the short stack beneath it rather than disappearing. Its Undo stays
+   clickable until its own time runs out. */
+function demoteActiveToast() {
+  if (!els.toast.classList.contains('is-on')) return;
+  const remaining = toastDeadline - Date.now();
+  if (remaining <= 0) return;
+  const text = els.toastText.textContent || '';
+  const undo = toastUndo;
+  const el = document.createElement('div');
+  el.className = 'toast toast--older is-on';
+  const textEl = document.createElement('span');
+  textEl.className = 'toast__text';
+  textEl.textContent = text;
+  el.append(textEl);
+  if (undo) {
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'toast__action';
+    action.textContent = undo.label;
+    el.append(action);
+  }
+  /** @type {OlderToast} */
+  const entry = { el, timer: 0 };
+  const action = el.querySelector('.toast__action');
+  if (action && undo) {
+    action.addEventListener('click', () => {
+      removeOlderToast(entry);
+      undo.run();
+    });
+  }
+  els.toast.after(el);
+  olderToasts.unshift(entry);
+  while (olderToasts.length > MAX_TOASTS - 1) {
+    const oldest = olderToasts.pop();
+    if (oldest) removeOlderToast(oldest);
+  }
+  entry.timer = setTimeout(() => removeOlderToast(entry), remaining);
+}
+
 export function hideToast() {
+  clearTimeout(toastTimer);
+  toastTimer = 0;
+  toastDeadline = 0;
   els.toast.classList.remove('is-on');
   els.toastAction.hidden = true;
   els.toastAction.textContent = '';
@@ -49,6 +109,7 @@ export function hideToast() {
  */
 export function toast(message, undo = null) {
   placeToast();
+  demoteActiveToast();
   /* A failed save must not disappear under the next cheerful message. */
   const suffix = saveProblem && !/sav(?:e|ed|ing)/i.test(message) ? ' · Not saved' : '';
   els.toastText.textContent = `${message}${suffix}`;
@@ -57,7 +118,9 @@ export function toast(message, undo = null) {
   els.toastAction.textContent = undo ? undo.label : '';
   els.toast.classList.add('is-on');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(hideToast, undo ? 6000 : 2800);
+  const duration = undo ? UNDO_MS : NOTICE_MS;
+  toastDeadline = Date.now() + duration;
+  toastTimer = setTimeout(hideToast, duration);
 }
 
 /* Saving can fail because the browser refused the write (quota, private mode)

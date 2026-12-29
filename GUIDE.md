@@ -317,9 +317,13 @@ Interaction rules that are easy to break:
   (`#cardShow`) to reopen whichever card applies. An empty board always shows
   the note because its **Drop a pin** button is the only way to add one.
 - Modal `<dialog>`s live in the browser's top layer, above any `z-index`.
-  `toast()` mounts the toast inside the open dialog while one is showing and
-  returns it to `document.body` on close, so notices are never hidden behind
-  the composer or Saved sheet.
+  `toast()` mounts the `#toastStack` wrapper inside the open dialog while one is
+  showing and returns it to `document.body` on close, so notices are never
+  hidden behind the composer or Saved sheet. A new toast moves a still-visible
+  one into the stack beneath it (up to three total) so its Undo action stays
+  clickable for the rest of its own timer; `#toast`/`#toastText`/`#toastAction`
+  stay on the newest and older entries are `.toast--older` with their own
+  buttons.
 - Responsive breakpoints are `max-width: 1200px` (toast placement), `920px`, `600px` and `380px`. Mobile
   tests are strict: card height ≤115px when open, map tools fit one row at
   360px, Details icon sits at the left of the tools row, composer is a bottom sheet but Share &

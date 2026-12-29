@@ -60,6 +60,8 @@ it offline after the first visit.
   **Edit** changes its note, circuit and number without moving it — all three live in the
   card's **⋯** menu beside the chevron, so they only cost a click when needed. Deleting
   leaves an **Undo** in the toast; deleting a collection leaves an **Undo** in the sheet.
+  When notices overlap they stack beneath the newest one, so an earlier **Undo** stays
+  reachable until its own time runs out.
 - **Picking a spot** dims the rest of the plan: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
 - **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall and names the

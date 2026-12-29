@@ -284,7 +284,7 @@ export async function run(h) {
     const rect = toast.getBoundingClientRect();
     return {
       text: document.getElementById('toastText').textContent,
-      inDialog: toast.parentElement === document.getElementById('composer'),
+      inDialog: toast.closest('#composer') === document.getElementById('composer'),
       inTopLayer: document.getElementById('composer').contains(toast),
       top: Math.round(rect.top),
       bottom: Math.round(rect.bottom),
@@ -316,7 +316,7 @@ export async function run(h) {
       captions: store.items.map((entry) => entry.pins[0].caption),
       card: document.getElementById('spotCaption').textContent,
       toast: document.getElementById('toastText').textContent,
-      toastInBody: document.getElementById('toast').parentElement === document.body,
+      toastInBody: document.getElementById('toastStack').parentElement === document.body,
       warning: document.getElementById('savedBtn').classList.contains('has-warning'),
     };
   });

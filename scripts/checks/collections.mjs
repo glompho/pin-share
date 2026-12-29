@@ -460,7 +460,7 @@ export async function run(h) {
       link: window.__copiedLink,
       text: document.getElementById('toastText').textContent,
       on: toast.classList.contains('is-on'),
-      inShareCard: toast.parentElement?.id === 'shareCard',
+      inShareCard: toast.closest('#shareCard')?.id === 'shareCard',
     };
   });
   check(

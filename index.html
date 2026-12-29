@@ -2627,19 +2627,26 @@ dialog::backdrop {
 }
 
 /* ----------------------------------------------------------------- toast --- */
-.toast {
+.toast-stack {
+  --toast-from: 12px;
   position: fixed;
   left: calc(12px + env(safe-area-inset-left));
   right: calc(12px + env(safe-area-inset-right));
   bottom: 26px;
   z-index: 200;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.toast {
+  display: none;
   align-items: center;
   gap: 10px;
   width: fit-content;
   max-width: 520px;
-  margin-inline: auto;
-  transform: translateY(12px);
   padding: 9px 14px;
   border: var(--rule) solid var(--ink);
   border-radius: var(--radius);
@@ -2649,16 +2656,23 @@ dialog::backdrop {
   font-size: var(--text-meta);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  opacity: 0;
   pointer-events: none;
-  transition:
-    opacity 0.22s ease,
-    transform 0.22s ease;
 }
 
 .toast.is-on {
-  opacity: 1;
-  transform: translateY(0);
+  display: flex;
+  animation: toast-in 0.22s ease;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--toast-from));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .toast__text {
@@ -2687,10 +2701,10 @@ dialog::backdrop {
 /* Below about 1200px a bottom-centred toast can reach the desktop card in the
    bottom-left corner, so it moves to the top until there is room beside it. */
 @media (max-width: 1200px) {
-  .toast {
+  .toast-stack {
+    --toast-from: -12px;
     top: calc(env(safe-area-inset-top) + 12px);
     bottom: auto;
-    transform: translateY(-12px);
   }
 }
 
@@ -2843,7 +2857,7 @@ dialog::backdrop {
 
   /* On a phone the bottom belongs to the tools and the card, so the toast
      sits at the top, below the zoom row. */
-  .toast {
+  .toast-stack {
     top: calc(env(safe-area-inset-top) + 62px);
   }
 }
@@ -3459,9 +3473,11 @@ dialog::backdrop {
   </div>
 </dialog>
 
-<div class="toast" id="toast" role="status" aria-live="polite">
-  <span class="toast__text" id="toastText"></span>
-  <button class="toast__action" id="toastAction" type="button" hidden>Undo</button>
+<div class="toast-stack" id="toastStack">
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast__text" id="toastText"></span>
+    <button class="toast__action" id="toastAction" type="button" hidden>Undo</button>
+  </div>
 </div>
 
 <div class="print-sheet" id="printSheet" aria-hidden="true"></div>
@@ -4079,6 +4095,7 @@ dialog::backdrop {
     number: $("number"),
     discardDraftBtn: $("discardDraftBtn"),
     savePin: $("savePin"),
+    toastStack: $("toastStack"),
     toast: $("toast"),
     toastText: $("toastText"),
     toastAction: $("toastAction")
@@ -4508,25 +4525,74 @@ ${boardHash(entry.pins, 0)}`;
   // src/feedback.mjs
   var toastTimer = 0;
   var toastUndo = null;
+  var MAX_TOASTS = 3;
+  var UNDO_MS = 6e3;
+  var NOTICE_MS = 2800;
+  var toastDeadline = 0;
+  var olderToasts = [];
   function toastHost() {
     const open = document.querySelectorAll("dialog[open]");
     return open[open.length - 1] || document.body;
   }
   function placeToast() {
     const host = toastHost();
-    if (els.toast.parentElement === host) return;
-    host.append(els.toast);
+    if (els.toastStack.parentElement === host) return;
+    host.append(els.toastStack);
     if (host instanceof HTMLDialogElement) {
       host.addEventListener(
         "close",
         () => {
-          if (els.toast.parentElement === host) document.body.append(els.toast);
+          if (els.toastStack.parentElement === host) document.body.append(els.toastStack);
         },
         { once: true }
       );
     }
   }
+  function removeOlderToast(entry) {
+    clearTimeout(entry.timer);
+    const index = olderToasts.indexOf(entry);
+    if (index !== -1) olderToasts.splice(index, 1);
+    entry.el.remove();
+  }
+  function demoteActiveToast() {
+    if (!els.toast.classList.contains("is-on")) return;
+    const remaining = toastDeadline - Date.now();
+    if (remaining <= 0) return;
+    const text = els.toastText.textContent || "";
+    const undo2 = toastUndo;
+    const el = document.createElement("div");
+    el.className = "toast toast--older is-on";
+    const textEl = document.createElement("span");
+    textEl.className = "toast__text";
+    textEl.textContent = text;
+    el.append(textEl);
+    if (undo2) {
+      const action2 = document.createElement("button");
+      action2.type = "button";
+      action2.className = "toast__action";
+      action2.textContent = undo2.label;
+      el.append(action2);
+    }
+    const entry = { el, timer: 0 };
+    const action = el.querySelector(".toast__action");
+    if (action && undo2) {
+      action.addEventListener("click", () => {
+        removeOlderToast(entry);
+        undo2.run();
+      });
+    }
+    els.toast.after(el);
+    olderToasts.unshift(entry);
+    while (olderToasts.length > MAX_TOASTS - 1) {
+      const oldest = olderToasts.pop();
+      if (oldest) removeOlderToast(oldest);
+    }
+    entry.timer = setTimeout(() => removeOlderToast(entry), remaining);
+  }
   function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = 0;
+    toastDeadline = 0;
     els.toast.classList.remove("is-on");
     els.toastAction.hidden = true;
     els.toastAction.textContent = "";
@@ -4534,6 +4600,7 @@ ${boardHash(entry.pins, 0)}`;
   }
   function toast(message, undo2 = null) {
     placeToast();
+    demoteActiveToast();
     const suffix = saveProblem && !/sav(?:e|ed|ing)/i.test(message) ? " \xB7 Not saved" : "";
     els.toastText.textContent = `${message}${suffix}`;
     toastUndo = undo2;
@@ -4541,7 +4608,9 @@ ${boardHash(entry.pins, 0)}`;
     els.toastAction.textContent = undo2 ? undo2.label : "";
     els.toast.classList.add("is-on");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, undo2 ? 6e3 : 2800);
+    const duration = undo2 ? UNDO_MS : NOTICE_MS;
+    toastDeadline = Date.now() + duration;
+    toastTimer = setTimeout(hideToast, duration);
   }
   var saveProblem = "";
   function setSaveProblem(kind) {
