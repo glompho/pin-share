@@ -9,26 +9,14 @@ _None._
 
 ## Ready to Implement
 
-_None._
-
-## Needs fleshing out
-
-- **Save status and a way out of the limit**
-  - Show a quiet line in **Share & save** such as "Saved just now" or "Saved 5 minutes ago", and make it obvious when the current collection is an unsaved link collection at the 25-collection limit.
-  - Beside an unsaved warning, offer the relevant next step directly: delete a collection or export everything.
 - **Accessibility and focus pass**
   - Audit every control for an accessible name, visible focus ring, sensible tab order and usable target size; announce toasts and picking prompts politely to screen readers, and return focus to the opener when a dialog closes.
   - Add automated checks for names, focus return and reduced-motion handling to the browser suites.
-- **Name the wall while aiming with Snap**
-  - While picking, the aim preview shows the snapped dot and hairline, but the wall name only appears in the composer after the pin is placed.
-  - Show the snapped wall or area name beside the aim preview or in the picking bar as the pointer moves, so people can aim before tapping.
-  - Details: Idea: the live name should match the actual wall segment being snapped to, not the rough nearest-area label used for pins.
-- **Show circuit colour swatches on Saved collection rows**
-  - Each row shows name, pin count and creation date; a tiny strip of circuit colours would let people recognise a collection at a glance without opening it.
-  - Use small accessible dots matching the pin colours (deduplicated in circuit order and capped for long lists) and keep the text metadata intact.
-- **Surface when the offline shell has an update ready**
-  - On the hosted site a new version downloads quietly and only takes effect on the next launch, with no hint that a fresh version is waiting.
-  - Show a quiet notice (for example a small dot on Saved or a line in Share & save) with an optional Reload when idle that defers while a composer or picking session is open.
+  - Details: Fleshed out: full accessibility audit and fix across desktop and phone (accessible names, tab order, target sizes, focus rings, reduced-motion handling), polite announcements for toasts and picking prompts, and dialog close returning focus to the opener even when its row was re-rendered. Add automated browser checks for names, focus return and reduced motion.
+
+## Needs fleshing out
+
+_None._
 
 ## Save for later
 
@@ -64,6 +52,10 @@ _None._
 - **Mark a waiting pin draft on the add-pin controls**
   - The composer keeps an unfinished new pin for the page session, and tapping Drop a pin / Add pin silently resumes it, but nothing on the board says a draft is waiting.
   - Show a small draft indicator or swap the label to Finish draft while one exists, and clear it when the draft is submitted or discarded.
+- **Show circuit colour swatches on Saved collection rows**
+  - Each row shows name, pin count and creation date; a tiny strip of circuit colours would let people recognise a collection at a glance without opening it.
+  - Use small accessible dots matching the pin colours (deduplicated in circuit order and capped for long lists) and keep the text metadata intact.
+  - Details: Rejected after a visual demo: the extra circuit dots on Saved rows were not wanted. Keep rows as name, pin count and date.
 
 ## Archive / Implemented
 
@@ -95,3 +87,15 @@ _None._
 - **Keep keyboard focus on a stacked Undo when a new toast arrives**
   - If focus is on a toast's action button and another notice arrives, the visible toast is rebuilt as an older stack entry and focus is lost or lands on the new toast's action.
   - Preserve focus on the same action in its stacked copy while that toast is still on screen.
+- **Save status and a way out of the limit**
+  - Show a quiet line in **Share & save** such as "Saved just now" or "Saved 5 minutes ago", and make it obvious when the current collection is an unsaved link collection at the 25-collection limit.
+  - Beside an unsaved warning, offer the relevant next step directly: delete a collection or export everything.
+  - Details: Fleshed out: raise the collection cap from 25 to 100 (update refusal copy, limits tests, README/GUIDE). Add a quiet live save status in Share & save (Saved just now / Saved 5 minutes ago, refreshed while the sheet is open, with clear unsaved/problem states). In the full-list warning and failed-save warning, prompt to Export everything; at the limit also point to deleting a collection to make room.
+- **Name the wall while aiming with Snap**
+  - While picking, the aim preview shows the snapped dot and hairline, but the wall name only appears in the composer after the pin is placed.
+  - Show the snapped wall or area name beside the aim preview or in the picking bar as the pointer moves, so people can aim before tapping.
+  - Details: Fleshed out: assign each wall segment its nearest map label, curating to climbing wall/area labels only (drop toilets, front desk, circuits, near/far sofas). Snap returns the segment's wall name and the picking bar shows it live while aiming. Prototype diagram reviewed and approved.
+- **Surface when the offline shell has an update ready**
+  - On the hosted site a new version downloads quietly and only takes effect on the next launch, with no hint that a fresh version is waiting.
+  - Show a quiet notice (for example a small dot on Saved or a line in Share & save) with an optional Reload when idle that defers while a composer or picking session is open.
+  - Details: Fleshed out: passive note only inside Share & save saying a new version has downloaded and will load next time the app opens. No reload button, no extra dot on Saved, and nothing on first install.
