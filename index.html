@@ -4631,26 +4631,27 @@ ${boardHash(entry.pins, 0)}`;
     if (remaining <= 0) return;
     const text = els.toastText.textContent || "";
     const undo2 = toastUndo;
+    const focusedAction = document.activeElement === els.toastAction;
     const el = document.createElement("div");
     el.className = "toast toast--older is-on";
     const textEl = document.createElement("span");
     textEl.className = "toast__text";
     textEl.textContent = text;
     el.append(textEl);
+    let actionButton = null;
     if (undo2) {
-      const action2 = document.createElement("button");
-      action2.type = "button";
-      action2.className = "toast__action";
-      action2.textContent = undo2.label;
-      el.append(action2);
+      actionButton = document.createElement("button");
+      actionButton.type = "button";
+      actionButton.className = "toast__action";
+      actionButton.textContent = undo2.label;
+      el.append(actionButton);
     }
     const clock = makeClock(() => {
     });
     const entry = { el, clock };
     clock.expire = () => removeOlderToast(entry);
-    const action = el.querySelector(".toast__action");
-    if (action && undo2) {
-      action.addEventListener("click", () => {
+    if (actionButton && undo2) {
+      actionButton.addEventListener("click", () => {
         removeOlderToast(entry);
         undo2.run();
       });
@@ -4664,6 +4665,7 @@ ${boardHash(entry.pins, 0)}`;
       if (oldest) removeOlderToast(oldest);
     }
     startClock(clock, remaining);
+    if (focusedAction && actionButton) actionButton.focus({ preventScroll: true });
   }
   function hideToast() {
     clearClock(activeClock);

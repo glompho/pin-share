@@ -179,27 +179,29 @@ function demoteActiveToast() {
   if (remaining <= 0) return;
   const text = els.toastText.textContent || '';
   const undo = toastUndo;
+  const focusedAction = document.activeElement === els.toastAction;
   const el = document.createElement('div');
   el.className = 'toast toast--older is-on';
   const textEl = document.createElement('span');
   textEl.className = 'toast__text';
   textEl.textContent = text;
   el.append(textEl);
+  /** @type {HTMLButtonElement | null} */
+  let actionButton = null;
   if (undo) {
-    const action = document.createElement('button');
-    action.type = 'button';
-    action.className = 'toast__action';
-    action.textContent = undo.label;
-    el.append(action);
+    actionButton = document.createElement('button');
+    actionButton.type = 'button';
+    actionButton.className = 'toast__action';
+    actionButton.textContent = undo.label;
+    el.append(actionButton);
   }
   /** @type {ToastClock} */
   const clock = makeClock(() => {});
   /** @type {OlderToast} */
   const entry = { el, clock };
   clock.expire = () => removeOlderToast(entry);
-  const action = el.querySelector('.toast__action');
-  if (action && undo) {
-    action.addEventListener('click', () => {
+  if (actionButton && undo) {
+    actionButton.addEventListener('click', () => {
       removeOlderToast(entry);
       undo.run();
     });
@@ -213,6 +215,9 @@ function demoteActiveToast() {
     if (oldest) removeOlderToast(oldest);
   }
   startClock(clock, remaining);
+  /* Move focus to the matching action in the stacked copy before the main slot
+     is rewritten for the next toast. */
+  if (focusedAction && actionButton) actionButton.focus({ preventScroll: true });
 }
 
 export function hideToast() {

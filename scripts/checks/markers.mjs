@@ -361,8 +361,12 @@ export async function run(h) {
   check('delete → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
   check('delete → selection moves to a neighbour', Boolean(removed.title), removed.title);
 
-  /* A second toast stacks under the first instead of wiping its Undo. */
-  await page.click('#tidyBtn');
+  /* A second toast stacks under the first instead of wiping its Undo, and
+     keyboard focus follows the Undo into the stacked copy. */
+  await page.evaluate(() => {
+    document.getElementById('toastAction').focus();
+    document.getElementById('tidyBtn').click();
+  });
   await idle();
   const stackedToasts = await page.evaluate(() => {
     const older = [...document.querySelectorAll('.toast--older')];
@@ -376,6 +380,8 @@ export async function run(h) {
       olderBelow: older[0]
         ? older[0].getBoundingClientRect().top > document.getElementById('toast').getBoundingClientRect().top
         : false,
+      focusOnOlderAction: Boolean(action) && document.activeElement === action,
+      focusOnActiveAction: document.activeElement === document.getElementById('toastAction'),
     };
   });
   check(
@@ -385,7 +391,9 @@ export async function run(h) {
       /Pin deleted/.test(stackedToasts.olderText) &&
       stackedToasts.olderAction === 'Undo' &&
       stackedToasts.olderOn &&
-      stackedToasts.olderBelow,
+      stackedToasts.olderBelow &&
+      stackedToasts.focusOnOlderAction &&
+      !stackedToasts.focusOnActiveAction,
     JSON.stringify(stackedToasts),
   );
   await page.click('.toast--older .toast__action');

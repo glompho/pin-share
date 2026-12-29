@@ -62,7 +62,8 @@ it offline after the first visit.
   leaves an **Undo** in the toast; deleting a collection leaves an **Undo** in the sheet.
   When notices overlap they stack beneath the newest one, so an earlier **Undo** stays
   reachable until its own time runs out. A toast's countdown pauses while the pointer
-  hovers over it or keyboard focus is inside it, then resumes with the time left.
+  hovers over it or keyboard focus is inside it, then resumes with the time left; if focus
+  is on an **Undo** when a newer toast stacks above, focus moves with it to the stacked copy.
 - **Picking a spot** dims the rest of the plan: existing pins stop taking clicks and hover,
   so the tap for a new pin lands on the plan even next to another pin.
 - **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall and names the

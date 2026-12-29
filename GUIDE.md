@@ -328,6 +328,8 @@ Interaction rules that are easy to break:
   buttons. Each toast's clock pauses while keyboard focus is inside it or the
   pointer rests over its rectangle (tracked from `pointermove`, since toasts
   pass pointer events through to the plan) and resumes with the time left.
+  If the focused main action is demoted, focus moves to the matching action
+  button in the stacked copy before the main slot is rewritten.
 - Responsive breakpoints are `max-width: 1200px` (toast placement), `920px`, `600px` and `380px`. Mobile
   tests are strict: card height ≤115px when open, map tools fit one row at
   360px, Details icon sits at the left of the tools row, composer is a bottom sheet but Share &
