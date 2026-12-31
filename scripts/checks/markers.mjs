@@ -754,21 +754,24 @@ export async function run(h) {
     JSON.stringify(editedDone),
   );
 
+  const readDoneTicks = () =>
+    page.evaluate(() => {
+      const tick = document.querySelector('.pin.is-done .pin__tick');
+      const doneBubble = document.querySelector('.pin.is-done .pin__bubble');
+      const normalBubble = document.querySelector('.pin:not(.is-done) .pin__bubble');
+      return {
+        mode: document.getElementById('markers').className,
+        count: document.querySelectorAll('.pin.is-done .pin__tick').length,
+        width: tick ? getComputedStyle(tick).width : '',
+        height: tick ? getComputedStyle(tick).height : '',
+        doneWidth: doneBubble ? getComputedStyle(doneBubble).width : '',
+        normalWidth: normalBubble ? getComputedStyle(normalBubble).width : '',
+      };
+    });
+
   await page.click('#pinSizeBtn');
   await idle();
-  const dotTicks = await page.evaluate(() => {
-    const tick = document.querySelector('.pin.is-done .pin__tick');
-    const doneBubble = document.querySelector('.pin.is-done .pin__bubble');
-    const normalBubble = document.querySelector('.pin:not(.is-done) .pin__bubble');
-    return {
-      mode: document.getElementById('markers').className,
-      count: document.querySelectorAll('.pin.is-done .pin__tick').length,
-      width: tick ? getComputedStyle(tick).width : '',
-      height: tick ? getComputedStyle(tick).height : '',
-      doneWidth: doneBubble ? getComputedStyle(doneBubble).width : '',
-      normalWidth: normalBubble ? getComputedStyle(normalBubble).width : '',
-    };
-  });
+  const dotTicks = await readDoneTicks();
   check(
     'done ticks stay inside the bubble in Dots mode',
     /markers--dots/.test(dotTicks.mode) &&
@@ -781,19 +784,7 @@ export async function run(h) {
 
   await page.click('#pinSizeBtn');
   await idle();
-  const tinyTicks = await page.evaluate(() => {
-    const tick = document.querySelector('.pin.is-done .pin__tick');
-    const doneBubble = document.querySelector('.pin.is-done .pin__bubble');
-    const normalBubble = document.querySelector('.pin:not(.is-done) .pin__bubble');
-    return {
-      mode: document.getElementById('markers').className,
-      count: document.querySelectorAll('.pin.is-done .pin__tick').length,
-      width: tick ? getComputedStyle(tick).width : '',
-      height: tick ? getComputedStyle(tick).height : '',
-      doneWidth: doneBubble ? getComputedStyle(doneBubble).width : '',
-      normalWidth: normalBubble ? getComputedStyle(normalBubble).width : '',
-    };
-  });
+  const tinyTicks = await readDoneTicks();
   check(
     'Tiny pins grow slightly for done and keep a smaller tick inside',
     /markers--tiny/.test(tinyTicks.mode) &&

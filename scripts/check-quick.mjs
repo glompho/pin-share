@@ -4,17 +4,13 @@
 import { createHarness } from './checks/harness.mjs';
 
 const h = await createHarness();
-const { page, url, errors, requests, begin, check, idle, nonFileRequests } = h;
+const { page, url, errors, requests, begin, check, idle, nonFileRequests, fileShellState, stubClipboard } = h;
 
 await begin({ snap: false });
 
 /* Opened from disk the page must stay one file: no manifest, touch icon or
    service worker may be requested until the same build is served over HTTP. */
-const fileShell = await page.evaluate(() => ({
-  manifest: Boolean(document.querySelector('link[rel="manifest"]')),
-  touch: Boolean(document.querySelector('link[rel="apple-touch-icon"]')),
-  controller: 'serviceWorker' in navigator ? Boolean(navigator.serviceWorker.controller) : false,
-}));
+const fileShell = await fileShellState();
 check(
   'file:// creates no manifest, touch icon or service worker',
   !fileShell.manifest &&
@@ -104,17 +100,7 @@ check(
   detected.colour === 'Irn Bru' && detected.number === '24' && detected.selected === 'irn-bru',
   JSON.stringify(detected),
 );
-await page.evaluate(() => {
-  window.__copied = null;
-  Object.defineProperty(navigator, 'clipboard', {
-    value: {
-      writeText: async (text) => {
-        window.__copied = text;
-      },
-    },
-    configurable: true,
-  });
-});
+await stubClipboard();
 await page.click('#savePin');
 await idle();
 const savedPin = await page.evaluate(() => ({

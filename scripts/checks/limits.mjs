@@ -6,7 +6,7 @@
  * any order.
  */
 export async function run(h) {
-  const { page, url, resetBoard, cardAction, rowAction, begin, idle, check } = h;
+  const { page, url, resetBoard, cardAction, rowAction, begin, idle, check, failStorageWrites } = h;
 
   await begin({ snap: false });
 
@@ -137,16 +137,7 @@ export async function run(h) {
   await resetBoard();
   await page.goto(`${url}#pins=5109,4714,murple,24,Keep+me`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
-  await page.evaluate(() => {
-    const real = Storage.prototype.setItem;
-    window.__restoreSetItem = () => {
-      Storage.prototype.setItem = real;
-    };
-    Storage.prototype.setItem = function patched(key, value) {
-      if (key === 'pinboard.collections.v1') throw new DOMException('full', 'QuotaExceededError');
-      return real.call(this, key, value);
-    };
-  });
+  await failStorageWrites();
   await cardAction(page, 'deleteBtn');
   await cardAction(page, 'deleteBtn');
   await idle();

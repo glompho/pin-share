@@ -6,7 +6,7 @@
  * any order.
  */
 export async function run(h) {
-  const { page, url, resetBoard, begin, idle, check, errors, rowAction } = h;
+  const { page, url, resetBoard, begin, idle, check, errors, rowAction, sendImportFile } = h;
 
   await begin({ snap: false });
 
@@ -460,14 +460,7 @@ export async function run(h) {
   await resetBoard();
 
   const col_sendFile = async (payload) => {
-    await page.evaluate((text) => {
-      const input = document.getElementById('importFile');
-      const file = new File([text], 'collections.json', { type: 'application/json' });
-      const dt = new DataTransfer();
-      dt.items.add(file);
-      input.files = dt.files;
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    }, JSON.stringify(payload));
+    await sendImportFile(payload);
     await idle();
   };
 
@@ -563,26 +556,18 @@ export async function run(h) {
   /* 6c3b - importing a changed collection under the same id keeps both versions */
   await resetBoard();
   const importOne = (caption) =>
-    page.evaluate((text) => {
-      const payload = {
-        app: 'pin-share',
-        version: 2,
-        collections: [
-          {
-            id: 'same-id',
-            name: 'Sunday',
-            savedAt: 1,
-            pins: [{ x: 0.4, y: 0.4, colour: 'red', number: '9', caption: text }],
-          },
-        ],
-      };
-      const input = document.getElementById('importFile');
-      const file = new File([JSON.stringify(payload)], 'collections.json', { type: 'application/json' });
-      const dt = new DataTransfer();
-      dt.items.add(file);
-      input.files = dt.files;
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    }, caption);
+    sendImportFile({
+      app: 'pin-share',
+      version: 2,
+      collections: [
+        {
+          id: 'same-id',
+          name: 'Sunday',
+          savedAt: 1,
+          pins: [{ x: 0.4, y: 0.4, colour: 'red', number: '9', caption }],
+        },
+      ],
+    });
   await importOne('First version');
   await idle();
   await importOne('Second version');

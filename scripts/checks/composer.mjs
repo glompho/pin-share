@@ -5,7 +5,7 @@
  * any order.
  */
 export async function run(h) {
-  const { page, url, resetBoard, cardAction, begin, idle, check } = h;
+  const { page, url, resetBoard, cardAction, begin, idle, check, stubClipboard } = h;
 
   await begin({ snap: false });
 
@@ -435,17 +435,7 @@ export async function run(h) {
     JSON.stringify(colourPickerClosed),
   );
   await page.type('#caption', 'The good crimp');
-  await page.evaluate(() => {
-    window.__copied = null;
-    Object.defineProperty(navigator, 'clipboard', {
-      value: {
-        writeText: async (text) => {
-          window.__copied = text;
-        },
-      },
-      configurable: true,
-    });
-  });
+  await stubClipboard();
   await page.click('#savePin');
   await idle();
 

@@ -6,7 +6,20 @@
  * any order.
  */
 export async function run(h) {
-  const { page, url, resetBoard, shot, cardAction, rowAction, begin, idle, check } = h;
+  const {
+    page,
+    url,
+    resetBoard,
+    shot,
+    cardAction,
+    rowAction,
+    begin,
+    idle,
+    check,
+    sendImportFile,
+    stubShare,
+    stubClipboard,
+  } = h;
   const board = ['5109,4714,murple,24,First', '3100,6200,green,7,Second', '7000,7000,wasp,,Third'].join(';');
   const sizesIn = (text) => ({
     png: Number(/PNG ~([\d.]+) KB/.exec(text)?.[1] || 0),
@@ -160,15 +173,7 @@ export async function run(h) {
     JSON.stringify(col_inline),
   );
 
-  await page.evaluate(() => {
-    window.__shared = null;
-    Object.defineProperty(navigator, 'share', {
-      value: async (data) => {
-        window.__shared = data;
-      },
-      configurable: true,
-    });
-  });
+  await stubShare();
   await rowAction(page, '.collec.is-current', 'collec__share');
   await page.waitForSelector('#shareCard[open]');
   await page.waitForFunction(
@@ -450,17 +455,7 @@ export async function run(h) {
       linkRestoredCard.linkQr,
     JSON.stringify({ chips: linkRestoredCard.circuitChips, link: linkRestoredCard.linkText }),
   );
-  await page.evaluate(() => {
-    window.__copiedLink = null;
-    Object.defineProperty(navigator, 'clipboard', {
-      value: {
-        writeText: async (text) => {
-          window.__copiedLink = text;
-        },
-      },
-      configurable: true,
-    });
-  });
+  await stubClipboard('__copiedLink');
   await page.click('#shareCopyBtn');
   await page.waitForFunction(() => window.__copiedLink !== null, { timeout: 4000 });
   const copyLinkResult = await page.evaluate(() => {
@@ -734,15 +729,7 @@ export async function run(h) {
   await page.click('#savedBtn');
   await page.waitForSelector('#collections[open]');
   await idle();
-  await page.evaluate(() => {
-    window.__shared = null;
-    Object.defineProperty(navigator, 'share', {
-      value: async (data) => {
-        window.__shared = data;
-      },
-      configurable: true,
-    });
-  });
+  await stubShare();
   await rowAction(page, '.collec:not(.is-current)', 'collec__share');
   await page.waitForSelector('#shareCard[open]');
   await idle();
@@ -1086,18 +1073,10 @@ export async function run(h) {
       scrolledOnOpen.inside,
     JSON.stringify(scrolledOnOpen),
   );
-  await page.evaluate(() => {
-    const payload = {
-      app: 'pin-share',
-      version: 2,
-      collections: [{ id: 'imported-scroll', name: 'Imported scroll', savedAt: 1, pins: [] }],
-    };
-    const input = document.getElementById('importFile');
-    const file = new File([JSON.stringify(payload)], 'collections.json', { type: 'application/json' });
-    const dt = new DataTransfer();
-    dt.items.add(file);
-    input.files = dt.files;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
+  await sendImportFile({
+    app: 'pin-share',
+    version: 2,
+    collections: [{ id: 'imported-scroll', name: 'Imported scroll', savedAt: 1, pins: [] }],
   });
   await page.waitForFunction(() => document.querySelectorAll('.collec').length === 13);
   await idle();

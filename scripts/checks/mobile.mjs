@@ -5,19 +5,34 @@
  * any order.
  */
 export async function run(h) {
-  const { page, url, resetBoard, shot, cardAction, rowAction, begin, idle, check, errors, requests } = h;
+  const {
+    page,
+    url,
+    resetBoard,
+    shot,
+    cardAction,
+    rowAction,
+    begin,
+    idle,
+    check,
+    errors,
+    requests,
+    nonFileRequests,
+    fileShellState,
+  } = h;
+
+  const openPickbar = async () => {
+    await page.evaluate(() => document.getElementById('dropBtn').click());
+    await idle();
+  };
 
   await begin({ snap: false });
 
   /* 7 — network + console */
-  const nonFile = requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:') && !u.startsWith('blob:'));
+  const nonFile = nonFileRequests();
   check('no external requests', nonFile.length === 0, nonFile.join(', '));
   check('no console errors', errors.length === 0, errors.join(' | '));
-  const fileShell = await page.evaluate(() => ({
-    manifest: Boolean(document.querySelector('link[rel="manifest"]')),
-    touch: Boolean(document.querySelector('link[rel="apple-touch-icon"]')),
-    controller: 'serviceWorker' in navigator ? Boolean(navigator.serviceWorker.controller) : false,
-  }));
+  const fileShell = await fileShellState();
   check(
     'file:// stays a single page with no app shell requests',
     !fileShell.manifest &&
@@ -928,8 +943,7 @@ export async function run(h) {
   await page.evaluate(() => localStorage.removeItem('pinboard.snap.v1'));
   await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('#dropBtn');
-  await page.evaluate(() => document.getElementById('dropBtn').click());
-  await idle();
+  await openPickbar();
   const snapbar = await page.evaluate(() => ({
     shown: !document.getElementById('pickbar').hidden,
     snap: !document.getElementById('snapBtn').hidden,
@@ -988,8 +1002,7 @@ export async function run(h) {
    finger can be aimed before it lifts. */
   await page.keyboard.press('Escape');
   await idle();
-  await page.evaluate(() => document.getElementById('dropBtn').click());
-  await idle();
+  await openPickbar();
   await page.mouse.move(snapTarget.x, snapTarget.y);
   await page.mouse.down();
   await idle();
@@ -1045,8 +1058,7 @@ export async function run(h) {
   );
 
   /* A clean press-and-lift still places at the previewed spot. */
-  await page.evaluate(() => document.getElementById('dropBtn').click());
-  await idle();
+  await openPickbar();
   await page.mouse.click(snapTarget.x, snapTarget.y);
   await page.waitForSelector('#composer[open]');
   await idle();
@@ -1084,8 +1096,7 @@ export async function run(h) {
   await idle();
 
   /* A drag is a pan, so the preview steps aside rather than pointing at a moving spot. */
-  await page.evaluate(() => document.getElementById('dropBtn').click());
-  await idle();
+  await openPickbar();
   await page.mouse.move(snapTarget.x, snapTarget.y);
   await page.mouse.down();
   await page.mouse.move(snapTarget.x + 120, snapTarget.y + 80, { steps: 6 });
@@ -1122,8 +1133,7 @@ export async function run(h) {
   await idle();
   check('no preview before picking begins', await page.evaluate(() => document.getElementById('aim').hidden));
 
-  await page.evaluate(() => document.getElementById('dropBtn').click());
-  await idle();
+  await openPickbar();
   const entered = await page.evaluate(() => {
     const a = document.getElementById('aim');
     const r = a.getBoundingClientRect();
@@ -1154,8 +1164,7 @@ export async function run(h) {
   await page.keyboard.press('Escape');
   await idle();
 
-  await page.evaluate(() => document.getElementById('dropBtn').click());
-  await idle();
+  await openPickbar();
   await page.click('#snapBtn');
   await idle();
   const snapOff = await page.evaluate(() => ({
@@ -1178,8 +1187,7 @@ export async function run(h) {
   const keptOff = await page.evaluate(() => document.getElementById('snapBtn').getAttribute('aria-pressed'));
   check('snap stays off after a reload', keptOff === 'false', String(keptOff));
 
-  await page.evaluate(() => document.getElementById('dropBtn').click());
-  await idle();
+  await openPickbar();
   await page.mouse.click(snapTarget.x, snapTarget.y);
   await page.waitForSelector('#composer[open]');
   await idle();
@@ -1243,8 +1251,7 @@ export async function run(h) {
   await resetBoard();
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForSelector('#dropBtn');
-  await page.evaluate(() => document.getElementById('dropBtn').click());
-  await idle();
+  await openPickbar();
   await tapPlan();
   const marginNote = await page.evaluate(() => {
     const r = document.querySelector('#composer .sheet').getBoundingClientRect();
@@ -1294,8 +1301,7 @@ export async function run(h) {
   await resetBoard();
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForSelector('#dropBtn');
-  await page.evaluate(() => document.getElementById('dropBtn').click());
-  await idle();
+  await openPickbar();
   await tapPlan();
   const safeBottomSheet = await page.evaluate(() => {
     const sheet = document.querySelector('#composer .sheet');
@@ -1360,8 +1366,7 @@ export async function run(h) {
   /* Let the resize debounce from the earlier viewport test settle first. */
   await new Promise((resolve) => setTimeout(resolve, 160));
   await idle();
-  await page.evaluate(() => document.getElementById('dropBtn').click());
-  await idle();
+  await openPickbar();
   const runStart = await page.evaluate(() => ({
     cancel: document.getElementById('pickCancel').textContent,
   }));

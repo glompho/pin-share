@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SHELL_ASSETS } from './build.mjs';
 import { createReporter } from './checks/report.mjs';
 import { closeBrowser, openBrowser } from './chrome.mjs';
 
@@ -147,14 +148,7 @@ try {
   }, 'the shell cache to fill');
 
   const cachedPaths = shell.entries[CACHE];
-  const expectedPaths = [
-    `${MOUNT}index.html`,
-    `${MOUNT}manifest.webmanifest`,
-    `${MOUNT}icons/icon-192.png`,
-    `${MOUNT}icons/icon-512.png`,
-    `${MOUNT}icons/icon-maskable-512.png`,
-    `${MOUNT}icons/apple-touch-icon.png`,
-  ];
+  const expectedPaths = [`${MOUNT}index.html`, ...SHELL_ASSETS.map((file) => `${MOUNT}${file}`)];
   check(
     'first visit registers the worker and caches the whole shell',
     expectedPaths.every((path) => cachedPaths.includes(path)),

@@ -11,13 +11,14 @@ import { closeBrowser, openBrowser } from '../chrome.mjs';
 import { createReporter } from './report.mjs';
 
 const SCREENSHOTS = process.argv.includes('--screenshots');
+const DESKTOP_VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1, isMobile: false, hasTouch: false };
 
 export async function createHarness({
-  width = 1440,
-  height = 900,
-  deviceScaleFactor = 1,
-  isMobile = false,
-  hasTouch = false,
+  width = DESKTOP_VIEWPORT.width,
+  height = DESKTOP_VIEWPORT.height,
+  deviceScaleFactor = DESKTOP_VIEWPORT.deviceScaleFactor,
+  isMobile = DESKTOP_VIEWPORT.isMobile,
+  hasTouch = DESKTOP_VIEWPORT.hasTouch,
 } = {}) {
   const session = await openBrowser();
   const { browser } = session;
@@ -58,11 +59,11 @@ export async function createHarness({
      app starts from a known state. Suites call begin() at the top, so each one
      can run alone, in any order, or after another left drafts and viewports. */
   const begin = async ({
-    width = 1440,
-    height = 900,
-    deviceScaleFactor = 1,
-    isMobile = false,
-    hasTouch = false,
+    width = DESKTOP_VIEWPORT.width,
+    height = DESKTOP_VIEWPORT.height,
+    deviceScaleFactor = DESKTOP_VIEWPORT.deviceScaleFactor,
+    isMobile = DESKTOP_VIEWPORT.isMobile,
+    hasTouch = DESKTOP_VIEWPORT.hasTouch,
     snap = false,
     labels = true,
     card = true,
@@ -149,6 +150,65 @@ export async function createHarness({
   const nonFileRequests = () =>
     requests.filter((u) => !u.startsWith('file://') && !u.startsWith('data:') && !u.startsWith('blob:'));
 
+  const fileShellState = () =>
+    page.evaluate(() => ({
+      manifest: Boolean(document.querySelector('link[rel="manifest"]')),
+      touch: Boolean(document.querySelector('link[rel="apple-touch-icon"]')),
+      controller: 'serviceWorker' in navigator ? Boolean(navigator.serviceWorker.controller) : false,
+    }));
+
+  /** Feed a payload (or JSON text) through the sheet's hidden import input. */
+  const sendImportFile = (payload) => {
+    const text = typeof payload === 'string' ? payload : JSON.stringify(payload);
+    return page.evaluate((content) => {
+      const input = document.getElementById('importFile');
+      const file = new File([content], 'collections.json', { type: 'application/json' });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, text);
+  };
+
+  /** Record navigator.share payloads on `window[prop]`. */
+  const stubShare = (prop = '__shared') =>
+    page.evaluate((name) => {
+      window[name] = null;
+      Object.defineProperty(navigator, 'share', {
+        value: async (data) => {
+          window[name] = data;
+        },
+        configurable: true,
+      });
+    }, prop);
+
+  /** Record clipboard writes on `window[prop]`. */
+  const stubClipboard = (prop = '__copied') =>
+    page.evaluate((name) => {
+      window[name] = null;
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (text) => {
+            window[name] = text;
+          },
+        },
+        configurable: true,
+      });
+    }, prop);
+
+  /** Make writes to one storage key throw until window.__restoreSetItem() runs. */
+  const failStorageWrites = (key = 'pinboard.collections.v1') =>
+    page.evaluate((storageKey) => {
+      const real = Storage.prototype.setItem;
+      window.__restoreSetItem = () => {
+        Storage.prototype.setItem = real;
+      };
+      Storage.prototype.setItem = function patched(name, value) {
+        if (name === storageKey) throw new DOMException('full', 'QuotaExceededError');
+        return real.call(this, name, value);
+      };
+    }, key);
+
   const finish = async () => {
     const failed = summarise();
     await page.close();
@@ -174,6 +234,11 @@ export async function createHarness({
     rowAction,
     settle,
     nonFileRequests,
+    fileShellState,
+    sendImportFile,
+    stubShare,
+    stubClipboard,
+    failStorageWrites,
     summarise,
     finish,
   };
