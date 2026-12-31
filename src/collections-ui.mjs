@@ -54,6 +54,7 @@ import {
   setPinMode,
 } from './runtime.mjs';
 import {
+  cleanName,
   collectionById,
   IMPORTED_COLLECTION_NAME,
   LINK_NAME,
@@ -1228,7 +1229,7 @@ export function closeNewCollection({ focus = true } = {}) {
 }
 
 export function newCollection() {
-  const name = els.newCollectionName.value.trim().slice(0, MAX_NAME);
+  const name = cleanName(els.newCollectionName.value);
   if (!name) {
     setCollectionsStatus('Give the new collection a name.');
     els.newCollectionName.focus({ preventScroll: true });

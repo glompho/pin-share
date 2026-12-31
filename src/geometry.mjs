@@ -212,11 +212,10 @@ function gridRange(nx, ny, mx, my, n) {
 }
 
 /**
- * Visit each wall segment in the grid range once. Stops as soon as the visitor
- * returns false.
+ * Visit each wall segment in the grid range once.
  * @param {WallGrid} wallGrid
  * @param {{ i0: number, i1: number, j0: number, j1: number }} range
- * @param {(seg: number[]) => boolean | void} visit
+ * @param {(seg: number[]) => void} visit
  */
 function forEachWallSegment(wallGrid, range, visit) {
   const seen = new Set();
@@ -227,7 +226,7 @@ function forEachWallSegment(wallGrid, range, visit) {
       for (const seg of list) {
         if (seen.has(seg)) continue;
         seen.add(seg);
-        if (visit(seg) === false) return;
+        visit(seg);
       }
     }
   }
