@@ -22,8 +22,6 @@ _None._
 - **Smarter local note understanding**
   - Extend the existing note parser beyond circuit and number to recognise grades, attempts, styles or wall cues from natural phrases like "3 goes", "slopey V4" or "campus move", fully offline.
   - Turns quick free-text notes into useful metadata and filters without adding fields to the composer.
-- **Do some work on making the app snappy**
-  - Look for lag or hesitation on large boards, long collection lists, panning and zooming, marker placement and sheet interactions, and tighten them where it counts.
 - **Do some work to make adding a circuit ergonomic on mobile with minimal clicks as you go around the center**
   - Make entering a run of problems from the gym board fast and thumb-friendly on a phone: fewer taps per pin, natural next-pin flow and minimal interruption as you move around the centre.
 - **Dense-board pin clustering**
@@ -63,6 +61,8 @@ _None._
   - Let people sketch quick arrows, circles and short labels over the plan — meeting points, beta notes, "start here" markers — separate from problem pins.
   - Leans into the whiteboard/drafting-sheet metaphor and gives groups a way to talk about the plan itself, not just individual problems.
   - Details: Could share compact primitives (arrows, circles, short labels) in a URL section such as &a= using 2-char base36 coords, capped payload; freehand strokes are too heavy. Needs collection storage/identity, poster/print rendering and a separate annotation mode.
+- **Do some work on making the app snappy**
+  - Look for lag or hesitation on large boards, long collection lists, panning and zooming, marker placement and sheet interactions, and tighten them where it counts.
 
 ## Don't implement
 
