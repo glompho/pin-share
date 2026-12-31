@@ -62,11 +62,35 @@ export const MAX_ZOOM = 6;
 /* A zoom this close to fit still counts as un-zoomed. */
 export const ZOOM_FIT_EPSILON = 1.001;
 
-export const LABELS_KEY = 'pinboard.labels.v1';
+const LABELS_KEY = 'pinboard.labels.v1';
 
-export const SNAP_KEY = 'pinboard.snap.v1';
+const SNAP_KEY = 'pinboard.snap.v1';
 
-export const CARD_KEY = 'pinboard.card.v1';
+const CARD_KEY = 'pinboard.card.v1';
+
+/**
+ * @param {string} key
+ * @returns {string | null}
+ */
+function readSetting(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {string} key
+ * @param {string} value
+ */
+function writeSetting(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* storage may be unavailable */
+  }
+}
 
 /* ------------------------------------------------------------------ view --- */
 
@@ -207,7 +231,7 @@ export function centreOn(cx, cy, zoom, animate) {
   else apply();
 }
 
-export let animTimer = 0;
+let animTimer = 0;
 
 export function animateTransform() {
   clearTimeout(animTimer);
@@ -298,7 +322,7 @@ export function zoomAt(px, py, factor) {
 /* The zoom controls are hidden while the plan sits at fit. A pinch, wheel or
    key that starts to zoom from there peeks them in for a moment, after which
    the zoomed-in state itself keeps them on screen. */
-export let zoomPeekTimer = 0;
+let zoomPeekTimer = 0;
 
 export function scheduleZoomPeekEnd() {
   clearTimeout(zoomPeekTimer);
@@ -425,6 +449,12 @@ export function render() {
   }
   els.markers.classList.toggle('markers--dense', state.pins.length > 8);
 
+  renderDocumentTitle(hasSelection);
+  updateChromeVar();
+}
+
+/** @param {boolean} hasSelection */
+function renderDocumentTitle(hasSelection) {
   const boardName = boardTitle();
   const pinTotal = state.pins.length;
   if (!currentCollection() && pinTotal === 0) {
@@ -438,8 +468,6 @@ export function render() {
   } else {
     document.title = `${boardName} — Works Pins`;
   }
-
-  updateChromeVar();
 }
 
 /**
@@ -540,9 +568,9 @@ export function toggleCardMenu() {
   els.cardMenuBtn.setAttribute('aria-expanded', 'true');
 }
 
-export let deleteArmed = false;
+let deleteArmed = false;
 
-export let deleteTimer = 0;
+let deleteTimer = 0;
 
 export function resetDelete() {
   deleteArmed = false;
@@ -681,9 +709,9 @@ export function togglePinDone(index) {
   render();
 }
 
-export let clearDoneArmed = false;
+let clearDoneArmed = false;
 
-export let clearDoneTimer = 0;
+let clearDoneTimer = 0;
 
 export function resetClearDone() {
   clearDoneArmed = false;
@@ -725,6 +753,48 @@ function renderProblemProgress() {
 const DONE_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
 
+/**
+ * @param {{ pin: Pin, index: number, look: { bg: string }, area: string, titleText: string }} row
+ * @returns {HTMLLIElement}
+ */
+function buildProblemRow({ pin, index, look, area, titleText }) {
+  const item = document.createElement('li');
+  item.className = `problem${index === state.selected ? ' is-selected' : ''}${pin.done ? ' is-done' : ''}`;
+  const check = document.createElement('button');
+  check.type = 'button';
+  check.className = 'problem__check';
+  check.setAttribute('role', 'checkbox');
+  check.setAttribute('aria-checked', String(Boolean(pin.done)));
+  check.setAttribute('aria-label', `${pin.done ? 'Mark not done' : 'Mark done'}: ${titleText}`);
+  check.innerHTML = DONE_SVG;
+  check.addEventListener('click', (event) => {
+    event.stopPropagation();
+    togglePinDone(index);
+  });
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.className = 'problem__open';
+
+  const disc = document.createElement('span');
+  disc.className = 'problem__disc';
+  disc.style.setProperty('--pin-bg', look.bg);
+
+  const body = document.createElement('span');
+  body.className = 'problem__body';
+  const title = document.createElement('span');
+  title.className = 'problem__title';
+  title.textContent = titleText;
+  const areaEl = document.createElement('span');
+  areaEl.className = 'problem__area';
+  areaEl.textContent = area;
+  body.append(title, areaEl);
+
+  open.append(disc, body);
+  open.addEventListener('click', () => selectPin(index, { focus: true }));
+  item.append(check, open);
+  return item;
+}
+
 export function renderProblems() {
   const rows = problemOrder(state.pins, {
     circuit: state.circuitFilter,
@@ -735,42 +805,7 @@ export function renderProblems() {
   for (const { pin, index } of rows) {
     const look = lookFor(colourFor(pin.colour));
     const area = cap(areaNameAt(pin.x, pin.y));
-    const titleText = pinTitle(look, pin.number);
-    const item = document.createElement('li');
-    item.className = `problem${index === state.selected ? ' is-selected' : ''}${pin.done ? ' is-done' : ''}`;
-    const check = document.createElement('button');
-    check.type = 'button';
-    check.className = 'problem__check';
-    check.setAttribute('role', 'checkbox');
-    check.setAttribute('aria-checked', String(Boolean(pin.done)));
-    check.setAttribute('aria-label', `${pin.done ? 'Mark not done' : 'Mark done'}: ${titleText}`);
-    check.innerHTML = DONE_SVG;
-    check.addEventListener('click', (event) => {
-      event.stopPropagation();
-      togglePinDone(index);
-    });
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.className = 'problem__open';
-
-    const disc = document.createElement('span');
-    disc.className = 'problem__disc';
-    disc.style.setProperty('--pin-bg', look.bg);
-
-    const body = document.createElement('span');
-    body.className = 'problem__body';
-    const title = document.createElement('span');
-    title.className = 'problem__title';
-    title.textContent = titleText;
-    const areaEl = document.createElement('span');
-    areaEl.className = 'problem__area';
-    areaEl.textContent = area;
-    body.append(title, areaEl);
-
-    open.append(disc, body);
-    open.addEventListener('click', () => selectPin(index, { focus: true }));
-    item.append(check, open);
-    frag.append(item);
+    frag.append(buildProblemRow({ pin, index, look, area, titleText: pinTitle(look, pin.number) }));
   }
   els.problemList.replaceChildren(frag);
   els.problemEmpty.hidden = rows.length > 0;
@@ -838,24 +873,20 @@ export function setLabels(visible) {
   els.labelsBtn.setAttribute('aria-label', label);
   els.labelsBtn.title = label;
   els.labelsText.textContent = label;
-  try {
-    localStorage.setItem(LABELS_KEY, state.labels ? '1' : '0');
-  } catch {
-    /* storage may be unavailable */
-  }
+  writeSetting(LABELS_KEY, state.labels ? '1' : '0');
 }
 
-/* Snapping pulls a picked spot onto the nearest wall. It is on by default —
-   the plan is all walls, and most spots belong on one — but a pin can also
-   mark open floor, so it turns off and the choice is remembered. */
 /* The picking prompt says what the tap does, not how snapping works; the
-   composer names the wall when a spot settles on one. `message` overrides it
-   for a caller with a reason. */
+   composer names the wall when a spot settles on one. startPicking() can
+   override it for a caller with a reason. */
 /** @param {boolean} moving */
 export function pickMessage(moving) {
   return moving ? 'Tap the new spot' : 'Tap the plan to place a pin';
 }
 
+/* Snapping pulls a picked spot onto the nearest wall. It is on by default —
+   the plan is all walls, and most spots belong on one — but a pin can also
+   mark open floor, so it turns off and the choice is remembered. */
 /** @param {boolean} on */
 export function setSnap(on) {
   state.snap = Boolean(on);
@@ -864,61 +895,41 @@ export function setSnap(on) {
   els.snapBtn.setAttribute('aria-label', label);
   els.snapBtn.title = label;
   els.snapText.textContent = state.snap ? 'Snap on' : 'Snap off';
-  try {
-    localStorage.setItem(SNAP_KEY, state.snap ? '1' : '0');
-  } catch {
-    /* storage may be unavailable */
-  }
+  writeSetting(SNAP_KEY, state.snap ? '1' : '0');
 }
 
 /* Whether the user left the card open survives a reload: someone who works on
    a clean map should not have to put it away again on every visit. */
 export function loadDetails() {
-  try {
-    return localStorage.getItem(CARD_KEY) !== '0';
-  } catch {
-    return true;
-  }
+  return readSetting(CARD_KEY) !== '0';
 }
 
 export function saveDetails() {
-  try {
-    localStorage.setItem(CARD_KEY, state.details ? '1' : '0');
-  } catch {
-    /* storage may be unavailable */
-  }
+  writeSetting(CARD_KEY, state.details ? '1' : '0');
 }
 
 export function loadSnap() {
-  try {
-    return localStorage.getItem(SNAP_KEY) !== '0';
-  } catch {
-    return true;
-  }
+  return readSetting(SNAP_KEY) !== '0';
 }
 
 /* Pin display: full pins, dots, or tiny numbered dots — one button cycles
    through them, naming the mode it is on. */
-export const MODE_KEY = 'pinboard.pins.v1';
+const MODE_KEY = 'pinboard.pins.v1';
 
 /** @type {PinMode[]} */
 export const PIN_MODES = ['pin', 'dot', 'tiny'];
 
-export const PIN_MODE_ICONS = {
+const PIN_MODE_ICONS = {
   pin: '<path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/>',
   dot: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
   tiny: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
 };
 
-export const PIN_MODE_LABELS = { pin: 'Full pins', dot: 'Dots', tiny: 'Tiny pins' };
+const PIN_MODE_LABELS = { pin: 'Full pins', dot: 'Dots', tiny: 'Tiny pins' };
 
 export function loadPinMode() {
-  try {
-    const mode = localStorage.getItem(MODE_KEY);
-    return mode === 'dot' || mode === 'tiny' ? mode : 'pin';
-  } catch {
-    return 'pin';
-  }
+  const mode = readSetting(MODE_KEY);
+  return mode === 'dot' || mode === 'tiny' ? mode : 'pin';
 }
 
 /* Tidy only makes sense while markers show their full arrows; it sits first in
@@ -947,11 +958,7 @@ export function setPinMode(mode) {
   applyPinMode();
   if (mode === 'pin') hooks.placeBubbles?.();
   else hooks.resetBubbleStyles?.();
-  try {
-    localStorage.setItem(MODE_KEY, mode);
-  } catch {
-    /* storage may be unavailable */
-  }
+  writeSetting(MODE_KEY, mode);
 }
 
 export function cyclePinMode() {
@@ -960,11 +967,7 @@ export function cyclePinMode() {
 }
 
 export function loadLabels() {
-  try {
-    return localStorage.getItem(LABELS_KEY) !== '0';
-  } catch {
-    return true;
-  }
+  return readSetting(LABELS_KEY) !== '0';
 }
 
 export function updateChromeVar() {

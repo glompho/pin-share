@@ -4027,6 +4027,7 @@ dialog::backdrop {
   var WALL_GAP = 24;
   var WALL_CELLS = 16;
   var DOT_CLEAR = 12;
+  var DOT_DROP = 6.5;
   var SNAP_REACH = 0.02;
   var BUBBLE_ANGLES = (() => {
     const list = [0];
@@ -4197,7 +4198,7 @@ dialog::backdrop {
   }
   function spotPoint(spot, w, h, bw, bh) {
     const dotX = w / 2;
-    const dotY = h - 6.5;
+    const dotY = h - DOT_DROP;
     const radius = Math.max(0, dotY - bh / 2);
     const minRadius = bw / 2 + DOT_CLEAR + 0.5;
     const r = Math.max(minRadius, radius * spot.scale);
@@ -4206,7 +4207,7 @@ dialog::backdrop {
   }
   function chooseBubbleSpot({ rect, w, h, bw, bh, view, dots, occupied, stage, wallGrid, mapWidth }) {
     const dotX = w / 2;
-    const dotY = h - 6.5;
+    const dotY = h - DOT_DROP;
     const radius = Math.max(0, dotY - bh / 2);
     const minRadius = bw / 2 + DOT_CLEAR + 0.5;
     const reach = bw / 2 + DOT_CLEAR;
@@ -5353,6 +5354,19 @@ ${boardHash(entry.pins, 0)}`;
   var LABELS_KEY = "pinboard.labels.v1";
   var SNAP_KEY = "pinboard.snap.v1";
   var CARD_KEY = "pinboard.card.v1";
+  function readSetting(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+  function writeSetting(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+    }
+  }
   function chromeHeight() {
     const card = els.card.hidden ? 0 : els.card.offsetHeight;
     const note = els.boardNote.hidden ? 0 : els.boardNote.offsetHeight;
@@ -5636,6 +5650,10 @@ ${boardHash(entry.pins, 0)}`;
       renderProblems();
     }
     els.markers.classList.toggle("markers--dense", state.pins.length > 8);
+    renderDocumentTitle(hasSelection);
+    updateChromeVar();
+  }
+  function renderDocumentTitle(hasSelection) {
     const boardName = boardTitle();
     const pinTotal = state.pins.length;
     if (!currentCollection() && pinTotal === 0) {
@@ -5652,7 +5670,6 @@ ${boardHash(entry.pins, 0)}`;
     } else {
       document.title = `${boardName} \u2014 Works Pins`;
     }
-    updateChromeVar();
   }
   function replayClass(el, name) {
     el.classList.remove(name);
@@ -5858,6 +5875,40 @@ ${boardHash(entry.pins, 0)}`;
     els.clearDoneBtn.hidden = done === 0;
   }
   var DONE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
+  function buildProblemRow({ pin, index, look, area, titleText }) {
+    const item = document.createElement("li");
+    item.className = `problem${index === state.selected ? " is-selected" : ""}${pin.done ? " is-done" : ""}`;
+    const check = document.createElement("button");
+    check.type = "button";
+    check.className = "problem__check";
+    check.setAttribute("role", "checkbox");
+    check.setAttribute("aria-checked", String(Boolean(pin.done)));
+    check.setAttribute("aria-label", `${pin.done ? "Mark not done" : "Mark done"}: ${titleText}`);
+    check.innerHTML = DONE_SVG;
+    check.addEventListener("click", (event) => {
+      event.stopPropagation();
+      togglePinDone(index);
+    });
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "problem__open";
+    const disc = document.createElement("span");
+    disc.className = "problem__disc";
+    disc.style.setProperty("--pin-bg", look.bg);
+    const body = document.createElement("span");
+    body.className = "problem__body";
+    const title = document.createElement("span");
+    title.className = "problem__title";
+    title.textContent = titleText;
+    const areaEl = document.createElement("span");
+    areaEl.className = "problem__area";
+    areaEl.textContent = area;
+    body.append(title, areaEl);
+    open.append(disc, body);
+    open.addEventListener("click", () => selectPin(index, { focus: true }));
+    item.append(check, open);
+    return item;
+  }
   function renderProblems() {
     const rows = problemOrder(state.pins, {
       circuit: state.circuitFilter,
@@ -5868,39 +5919,7 @@ ${boardHash(entry.pins, 0)}`;
     for (const { pin, index } of rows) {
       const look = lookFor(colourFor(pin.colour));
       const area = cap(areaNameAt(pin.x, pin.y));
-      const titleText = pinTitle(look, pin.number);
-      const item = document.createElement("li");
-      item.className = `problem${index === state.selected ? " is-selected" : ""}${pin.done ? " is-done" : ""}`;
-      const check = document.createElement("button");
-      check.type = "button";
-      check.className = "problem__check";
-      check.setAttribute("role", "checkbox");
-      check.setAttribute("aria-checked", String(Boolean(pin.done)));
-      check.setAttribute("aria-label", `${pin.done ? "Mark not done" : "Mark done"}: ${titleText}`);
-      check.innerHTML = DONE_SVG;
-      check.addEventListener("click", (event) => {
-        event.stopPropagation();
-        togglePinDone(index);
-      });
-      const open = document.createElement("button");
-      open.type = "button";
-      open.className = "problem__open";
-      const disc = document.createElement("span");
-      disc.className = "problem__disc";
-      disc.style.setProperty("--pin-bg", look.bg);
-      const body = document.createElement("span");
-      body.className = "problem__body";
-      const title = document.createElement("span");
-      title.className = "problem__title";
-      title.textContent = titleText;
-      const areaEl = document.createElement("span");
-      areaEl.className = "problem__area";
-      areaEl.textContent = area;
-      body.append(title, areaEl);
-      open.append(disc, body);
-      open.addEventListener("click", () => selectPin(index, { focus: true }));
-      item.append(check, open);
-      frag.append(item);
+      frag.append(buildProblemRow({ pin, index, look, area, titleText: pinTitle(look, pin.number) }));
     }
     els.problemList.replaceChildren(frag);
     els.problemEmpty.hidden = rows.length > 0;
@@ -5945,10 +5964,7 @@ ${boardHash(entry.pins, 0)}`;
     els.labelsBtn.setAttribute("aria-label", label);
     els.labelsBtn.title = label;
     els.labelsText.textContent = label;
-    try {
-      localStorage.setItem(LABELS_KEY, state.labels ? "1" : "0");
-    } catch {
-    }
+    writeSetting(LABELS_KEY, state.labels ? "1" : "0");
   }
   function pickMessage(moving) {
     return moving ? "Tap the new spot" : "Tap the plan to place a pin";
@@ -5960,30 +5976,16 @@ ${boardHash(entry.pins, 0)}`;
     els.snapBtn.setAttribute("aria-label", label);
     els.snapBtn.title = label;
     els.snapText.textContent = state.snap ? "Snap on" : "Snap off";
-    try {
-      localStorage.setItem(SNAP_KEY, state.snap ? "1" : "0");
-    } catch {
-    }
+    writeSetting(SNAP_KEY, state.snap ? "1" : "0");
   }
   function loadDetails() {
-    try {
-      return localStorage.getItem(CARD_KEY) !== "0";
-    } catch {
-      return true;
-    }
+    return readSetting(CARD_KEY) !== "0";
   }
   function saveDetails() {
-    try {
-      localStorage.setItem(CARD_KEY, state.details ? "1" : "0");
-    } catch {
-    }
+    writeSetting(CARD_KEY, state.details ? "1" : "0");
   }
   function loadSnap() {
-    try {
-      return localStorage.getItem(SNAP_KEY) !== "0";
-    } catch {
-      return true;
-    }
+    return readSetting(SNAP_KEY) !== "0";
   }
   var MODE_KEY = "pinboard.pins.v1";
   var PIN_MODES = ["pin", "dot", "tiny"];
@@ -5994,12 +5996,8 @@ ${boardHash(entry.pins, 0)}`;
   };
   var PIN_MODE_LABELS = { pin: "Full pins", dot: "Dots", tiny: "Tiny pins" };
   function loadPinMode() {
-    try {
-      const mode = localStorage.getItem(MODE_KEY);
-      return mode === "dot" || mode === "tiny" ? mode : "pin";
-    } catch {
-      return "pin";
-    }
+    const mode = readSetting(MODE_KEY);
+    return mode === "dot" || mode === "tiny" ? mode : "pin";
   }
   function syncTidy() {
     els.tidyBtn.hidden = state.pins.length < 2 || state.pinMode !== "pin";
@@ -6022,21 +6020,14 @@ ${boardHash(entry.pins, 0)}`;
     applyPinMode();
     if (mode === "pin") hooks.placeBubbles?.();
     else hooks.resetBubbleStyles?.();
-    try {
-      localStorage.setItem(MODE_KEY, mode);
-    } catch {
-    }
+    writeSetting(MODE_KEY, mode);
   }
   function cyclePinMode() {
     const next = PIN_MODES[(PIN_MODES.indexOf(state.pinMode) + 1) % PIN_MODES.length];
     setPinMode(next);
   }
   function loadLabels() {
-    try {
-      return localStorage.getItem(LABELS_KEY) !== "0";
-    } catch {
-      return true;
-    }
+    return readSetting(LABELS_KEY) !== "0";
   }
   function updateChromeVar() {
     const height = mobileQuery.matches ? chromeHeight() : 0;
@@ -8363,6 +8354,18 @@ ${qrMarkup}
   var openMenuId = null;
   var deleteArmedId = null;
   var deleteArmTimer = 0;
+  var RENAME_FOCUS_SELECTORS = [
+    ".collec__inline .collec__rename-act",
+    ".collec__menu .collec__rename-act",
+    ".collec__more",
+    ".collec__body"
+  ];
+  var DELETE_FOCUS_SELECTORS = [
+    ".collec__inline .collec__delete",
+    ".collec__menu .collec__delete",
+    ".collec__more",
+    ".collec__body"
+  ];
   var aboutView = false;
   var aboutScrollTop = 0;
   var shareEntry = null;
@@ -8654,7 +8657,7 @@ ${qrMarkup}
       els.sharePreviewImg.alt = "";
       const link = shareLinkFor(shareEntry, shareWithNotes);
       els.shareLinkText.textContent = link;
-      const qrLabel = `QR code for ${shareEntry.name} with${shareWithNotes ? "" : "out"} notes`;
+      const qrLabel = qrCodeLabel(shareEntry, shareWithNotes);
       const qr = qrSvg(link, { label: qrLabel });
       els.shareLinkQr.innerHTML = qr;
       els.shareLinkQr.hidden = !qr;
@@ -8738,17 +8741,24 @@ ${qrMarkup}
     const tab = els.shareCard.querySelector('[data-share-tab="png"]');
     if (tab instanceof HTMLElement) tab.focus({ preventScroll: true });
   }
-  function closeShareCard() {
-    if (els.shareCard.open) els.shareCard.close();
+  function cleanupShareCard() {
     clearSharePreviews();
     shareEntry = null;
     restoreDialogFocus(els.shareCard);
   }
+  function closeShareCard() {
+    if (els.shareCard.open) els.shareCard.close();
+    cleanupShareCard();
+  }
   function resetShareCard() {
     if (els.shareCard.open) return;
-    clearSharePreviews();
-    shareEntry = null;
-    restoreDialogFocus(els.shareCard);
+    cleanupShareCard();
+  }
+  function qrCodeLabel(entry, withNotes) {
+    return `QR code for ${entry.name} with${withNotes ? "" : "out"} notes`;
+  }
+  function linkCopiedToast(url) {
+    return linkIsLong(url) ? "Link copied \u2014 it\u2019s long, some apps may truncate it." : "Link copied.";
   }
   async function copyShareLink() {
     if (shareBusy || !shareEntry) return;
@@ -8759,12 +8769,12 @@ ${qrMarkup}
       return;
     }
     els.shareCardStatus.textContent = "";
-    toast(linkIsLong(url) ? "Link copied \u2014 it\u2019s long, some apps may truncate it." : "Link copied.");
+    toast(linkCopiedToast(url));
   }
   function downloadShareQr() {
     if (shareBusy || !shareEntry) return;
     const link = shareLinkFor(shareEntry, shareWithNotes);
-    const label = `QR code for ${shareEntry.name} with${shareWithNotes ? "" : "out"} notes`;
+    const label = qrCodeLabel(shareEntry, shareWithNotes);
     const svg = qrSvg(link, { label });
     if (!svg) {
       els.shareCardStatus.textContent = "Link is too long for a QR code.";
@@ -8930,6 +8940,85 @@ ${qrMarkup}
     const row = els.collectionList.querySelector(".collec.is-current");
     if (row instanceof HTMLElement) scrollRowWithinList(row);
   }
+  function renderCollectionRow(entry, isCurrent) {
+    const item = document.createElement("li");
+    item.className = `collec${isCurrent ? " is-current" : ""}`;
+    item.dataset.id = entry.id;
+    if (renameId === entry.id) {
+      const input = document.createElement("input");
+      input.className = "collec__rename";
+      input.type = "text";
+      input.maxLength = MAX_NAME;
+      input.value = entry.name;
+      input.autocomplete = "off";
+      input.setAttribute("enterkeyhint", "done");
+      input.setAttribute("aria-label", `Name for ${entry.name}`);
+      wireInlineRename(input, {
+        onCommit: (value) => {
+          renameId = null;
+          renameCollection(entry, value);
+        },
+        onCancel: () => {
+          renameId = null;
+          renderCollections();
+          focusCollectionControl(entry.id, RENAME_FOCUS_SELECTORS);
+        }
+      });
+      item.append(input);
+      queueMicrotask(() => {
+        input.focus();
+        input.select();
+      });
+      return item;
+    }
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "collec__body";
+    open.setAttribute("aria-label", isCurrent ? `Current collection, ${entry.name}` : `Open ${entry.name}`);
+    const name = document.createElement("span");
+    name.className = "collec__name";
+    name.textContent = entry.name;
+    name.title = entry.name;
+    const meta = document.createElement("span");
+    meta.className = "collec__meta";
+    meta.textContent = `${pinCount(entry)} \xB7 ${formatCreatedDate(entry.createdAt)}`;
+    meta.title = formatFullDate(entry.createdAt);
+    open.append(name, meta);
+    open.addEventListener("click", () => switchCollection(entry));
+    item.append(open);
+    if (isCurrent) {
+      const badge = document.createElement("span");
+      badge.className = "collec__badge";
+      badge.textContent = "Current";
+      item.append(badge);
+    }
+    const inline = document.createElement("div");
+    inline.className = "collec__inline";
+    inline.append(rowShareButton(entry), rowRenameButton(entry), rowDeleteButton(entry));
+    item.append(inline);
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "collec__more";
+    more.textContent = "\u22EF";
+    more.setAttribute("aria-label", `Options for ${entry.name}`);
+    more.setAttribute("aria-expanded", String(openMenuId === entry.id));
+    more.addEventListener("click", () => {
+      const opening = openMenuId !== entry.id;
+      openMenuId = opening ? entry.id : null;
+      deleteArmedId = null;
+      renderCollections();
+      if (opening) focusCollectionControl(entry.id, [".collec__menu .collec__act"]);
+      else focusCollectionControl(entry.id, [".collec__more", ".collec__body"]);
+    });
+    item.append(more);
+    if (openMenuId === entry.id) {
+      const menu = document.createElement("div");
+      menu.className = "collec__menu";
+      menu.append(rowShareButton(entry), rowRenameButton(entry), rowDeleteButton(entry));
+      item.append(menu);
+    }
+    return item;
+  }
   function renderCollections() {
     const store = readCollections();
     const list = els.collectionList;
@@ -8937,103 +9026,15 @@ ${qrMarkup}
     const keepRowId = openMenuId ?? renameId ?? deleteArmedId;
     const frag = document.createDocumentFragment();
     for (const entry of store.items) {
-      const isCurrent = entry.id === state.collectionId;
-      const item = document.createElement("li");
-      item.className = `collec${isCurrent ? " is-current" : ""}`;
-      item.dataset.id = entry.id;
-      if (renameId === entry.id) {
-        const input = document.createElement("input");
-        input.className = "collec__rename";
-        input.type = "text";
-        input.maxLength = MAX_NAME;
-        input.value = entry.name;
-        input.autocomplete = "off";
-        input.setAttribute("enterkeyhint", "done");
-        input.setAttribute("aria-label", `Name for ${entry.name}`);
-        wireInlineRename(input, {
-          onCommit: (value) => {
-            renameId = null;
-            renameCollection(entry, value);
-          },
-          onCancel: () => {
-            renameId = null;
-            renderCollections();
-            focusCollectionControl(entry.id, [
-              ".collec__inline .collec__rename-act",
-              ".collec__menu .collec__rename-act",
-              ".collec__more",
-              ".collec__body"
-            ]);
-          }
-        });
-        item.append(input);
-        frag.append(item);
-        queueMicrotask(() => {
-          input.focus();
-          input.select();
-        });
-        continue;
-      }
-      const open = document.createElement("button");
-      open.type = "button";
-      open.className = "collec__body";
-      open.setAttribute("aria-label", isCurrent ? `Current collection, ${entry.name}` : `Open ${entry.name}`);
-      const name = document.createElement("span");
-      name.className = "collec__name";
-      name.textContent = entry.name;
-      name.title = entry.name;
-      const meta = document.createElement("span");
-      meta.className = "collec__meta";
-      meta.textContent = `${pinCount(entry)} \xB7 ${formatCreatedDate(entry.createdAt)}`;
-      meta.title = formatFullDate(entry.createdAt);
-      open.append(name, meta);
-      open.addEventListener("click", () => switchCollection(entry));
-      item.append(open);
-      if (isCurrent) {
-        const badge = document.createElement("span");
-        badge.className = "collec__badge";
-        badge.textContent = "Current";
-        item.append(badge);
-      }
-      const inline = document.createElement("div");
-      inline.className = "collec__inline";
-      inline.append(rowShareButton(entry), rowRenameButton(entry), rowDeleteButton(entry));
-      item.append(inline);
-      const more = document.createElement("button");
-      more.type = "button";
-      more.className = "collec__more";
-      more.textContent = "\u22EF";
-      more.setAttribute("aria-label", `Options for ${entry.name}`);
-      more.setAttribute("aria-expanded", String(openMenuId === entry.id));
-      more.addEventListener("click", () => {
-        const opening = openMenuId !== entry.id;
-        openMenuId = opening ? entry.id : null;
-        deleteArmedId = null;
-        renderCollections();
-        if (opening) focusCollectionControl(entry.id, [".collec__menu .collec__act"]);
-        else focusCollectionControl(entry.id, [".collec__more", ".collec__body"]);
-      });
-      item.append(more);
-      if (openMenuId === entry.id) {
-        const menu = document.createElement("div");
-        menu.className = "collec__menu";
-        menu.append(rowShareButton(entry), rowRenameButton(entry), rowDeleteButton(entry));
-        item.append(menu);
-      }
-      frag.append(item);
+      frag.append(renderCollectionRow(entry, entry.id === state.collectionId));
     }
     list.replaceChildren(frag);
     fitCollectionRows();
     if (keepScroll !== null) {
       list.scrollTop = keepScroll;
       if (keepRowId !== null) {
-        const keepRow = [...list.querySelectorAll(".collec")].find(
-          (item) => (
-            /** @type {HTMLElement} */
-            item.dataset.id === keepRowId
-          )
-        );
-        if (keepRow instanceof HTMLElement) scrollRowWithinList(keepRow);
+        const keepRow = collectionRow(keepRowId);
+        if (keepRow) scrollRowWithinList(keepRow);
       }
     }
     els.collectionsEmpty.hidden = store.items.length > 0;
@@ -9044,12 +9045,7 @@ ${qrMarkup}
   function renameCollection(entry, value) {
     const renamed = renameStoredCollection(entry.id, value);
     renderCollections();
-    focusCollectionControl(entry.id, [
-      ".collec__inline .collec__rename-act",
-      ".collec__menu .collec__rename-act",
-      ".collec__more",
-      ".collec__body"
-    ]);
+    focusCollectionControl(entry.id, RENAME_FOCUS_SELECTORS);
     if (renamed.ok && renamed.entry) flashCollectionsStatus(`Renamed to \u201C${renamed.entry.name}\u201D.`);
   }
   function requestDeleteCollection(entry) {
@@ -9060,14 +9056,7 @@ ${qrMarkup}
         const focused = document.activeElement instanceof HTMLElement && document.activeElement.classList.contains("collec__delete");
         deleteArmedId = null;
         renderCollections();
-        if (focused) {
-          focusCollectionControl(entry.id, [
-            ".collec__inline .collec__delete",
-            ".collec__menu .collec__delete",
-            ".collec__more",
-            ".collec__body"
-          ]);
-        }
+        if (focused) focusCollectionControl(entry.id, DELETE_FOCUS_SELECTORS);
       }, CONFIRM_TIMEOUT_MS);
       renderCollections();
       focusCollectionControl(entry.id, [".collec__inline .collec__delete", ".collec__menu .collec__delete"]);
@@ -9324,7 +9313,7 @@ ${qrMarkup}
       toast("Couldn\u2019t copy the link \u2014 select the address bar.");
       return;
     }
-    toast(linkIsLong(url) ? "Link copied \u2014 it\u2019s long, some apps may truncate it." : "Link copied.");
+    toast(linkCopiedToast(url));
   }
   function urlFor(pins) {
     return `${baseUrl()}${boardHash(pins, state.selected)}`;
@@ -9428,6 +9417,10 @@ ${qrMarkup}
   var bubblesTimer = 0;
   var bubbleSpots = /* @__PURE__ */ new WeakMap();
   var spotOrder = 0;
+  var BUBBLE_RECHECK_MS = 300;
+  var BUBBLE_RETRY_MS = 60;
+  var DENSITY_FALLOFF = 20;
+  var BUBBLE_OVERLAP_MARGIN = 2;
   function buildWalls() {
     const svg = document.querySelector("#plan svg");
     if (!svg) return null;
@@ -9546,16 +9539,46 @@ ${qrMarkup}
     if (bubblesTimer) clearTimeout(bubblesTimer);
     bubblesTimer = setTimeout(placeBubbles, reduceMotion.matches ? 0 : delay);
   }
+  function computeDensities(items) {
+    for (const item of items) {
+      let density = 0;
+      for (const other of items) {
+        if (other === item) continue;
+        const dx = other.dot.x - item.dot.x;
+        const dy = other.dot.y - item.dot.y;
+        density += 1 / (Math.hypot(dx, dy) + DENSITY_FALLOFF);
+      }
+      item.density = density;
+    }
+  }
+  function movingItems(items) {
+    const moving = /* @__PURE__ */ new Set();
+    for (const item of items) if (!item.spot) moving.add(item);
+    for (let i = 0; i < items.length; i += 1) {
+      for (let j = i + 1; j < items.length; j += 1) {
+        const a = items[i];
+        const b = items[j];
+        if (!overlaps(a.box, b.box, BUBBLE_OVERLAP_MARGIN)) continue;
+        if (!a.spot && !b.spot) {
+          moving.add(a);
+          moving.add(b);
+        } else if (!a.spot) moving.add(a);
+        else if (!b.spot) moving.add(b);
+        else moving.add(a.spot.order <= b.spot.order ? a : b);
+      }
+    }
+    return moving;
+  }
   function placeBubbles() {
     bubblesTimer = 0;
     if (state.pinMode !== "pin") return;
     if (els.stage.classList.contains("is-animating")) {
-      scheduleBubbles(300);
+      scheduleBubbles(BUBBLE_RECHECK_MS);
       return;
     }
     const stage = els.stage.getBoundingClientRect();
     if (!stage.width || !stage.height) {
-      scheduleBubbles(60);
+      scheduleBubbles(BUBBLE_RETRY_MS);
       return;
     }
     const view = els.viewport.getBoundingClientRect();
@@ -9584,38 +9607,15 @@ ${qrMarkup}
     if (!items.length) return;
     const dots = [];
     for (const item of items) {
-      item.dot = { x: item.rect.left + item.w / 2, y: item.rect.top + item.h - 6.5 };
+      item.dot = { x: item.rect.left + item.w / 2, y: item.rect.top + item.h - DOT_DROP };
       dots.push(item.dot);
       const spot = item.spot || { angle: 0, scale: 1 };
       item.center = spotPoint(spot, item.w, item.h, item.bw, item.bh);
       item.box = bubbleRect(item.rect, item.center.x, item.center.y, item.bw, item.bh);
       if (item.spot) applySpotTo(item, item.spot);
     }
-    for (const item of items) {
-      let density = 0;
-      for (const other of items) {
-        if (other === item) continue;
-        const dx = other.dot.x - item.dot.x;
-        const dy = other.dot.y - item.dot.y;
-        density += 1 / (Math.hypot(dx, dy) + 20);
-      }
-      item.density = density;
-    }
-    const moving = /* @__PURE__ */ new Set();
-    for (const item of items) if (!item.spot) moving.add(item);
-    for (let i = 0; i < items.length; i += 1) {
-      for (let j = i + 1; j < items.length; j += 1) {
-        const a = items[i];
-        const b = items[j];
-        if (!overlaps(a.box, b.box, 2)) continue;
-        if (!a.spot && !b.spot) {
-          moving.add(a);
-          moving.add(b);
-        } else if (!a.spot) moving.add(a);
-        else if (!b.spot) moving.add(b);
-        else moving.add(a.spot.order <= b.spot.order ? a : b);
-      }
-    }
+    computeDensities(items);
+    const moving = movingItems(items);
     const occupied = items.filter((item) => !moving.has(item)).map((item) => item.box);
     const queue = [...moving];
     queue.sort((a, b) => {

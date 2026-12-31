@@ -17,6 +17,7 @@
 export const WALL_GAP = 24; // preferred clear px between a bubble's edge and the ink
 export const WALL_CELLS = 16; // wall spatial-grid resolution
 export const DOT_CLEAR = 12; // clear px kept between a bubble and a pin's exact spot
+export const DOT_DROP = 6.5; // marker bottom to the pin's exact spot
 export const SNAP_REACH = 0.02; // plan-space radius a tap may travel to meet a wall
 
 /* A fine enough grid that a clear slot between two samples is not missed:
@@ -324,7 +325,7 @@ export function bubbleRect(outer, cx, cy, bw, bh) {
  */
 export function spotPoint(spot, w, h, bw, bh) {
   const dotX = w / 2;
-  const dotY = h - 6.5;
+  const dotY = h - DOT_DROP;
   const radius = Math.max(0, dotY - bh / 2);
   const minRadius = bw / 2 + DOT_CLEAR + 0.5;
   const r = Math.max(minRadius, radius * spot.scale);
@@ -353,7 +354,7 @@ export function spotPoint(spot, w, h, bw, bh) {
  */
 export function chooseBubbleSpot({ rect, w, h, bw, bh, view, dots, occupied, stage, wallGrid, mapWidth }) {
   const dotX = w / 2;
-  const dotY = h - 6.5;
+  const dotY = h - DOT_DROP;
   const radius = Math.max(0, dotY - bh / 2);
   const minRadius = bw / 2 + DOT_CLEAR + 0.5;
   const reach = bw / 2 + DOT_CLEAR;

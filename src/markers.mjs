@@ -4,6 +4,7 @@ import { toast } from './feedback.mjs';
 import {
   bubbleRect,
   chooseBubbleSpot,
+  DOT_DROP,
   numbersIn,
   overlaps,
   parseTransform,
@@ -12,6 +13,7 @@ import {
 } from './geometry.mjs';
 import { MAP } from './plan-data.mjs';
 import { selectPin } from './runtime.mjs';
+
 /**
  * Marker rendering, wall-aware bubble placement and the wall grid.
  */
@@ -44,7 +46,7 @@ import { selectPin } from './runtime.mjs';
  * }} PlacementItem
  */
 
-export const TAG_SVG =
+const TAG_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5h8l7 7-8 8-7-7v-8Z"/><circle cx="8.5" cy="8.5" r="1.2"/></svg>';
 
 /* Done tick for a map marker: an ink underlay plus a white tick on top, so the
@@ -176,13 +178,20 @@ export function buildPin(pin, { draft, index = null }) {
    outline, every <text> is an area label. So the walls are exactly the paths,
    and their centre lines can be lifted once at boot to keep the floating
    marker bubbles clear of the ink. */
-export let bubblesTimer = 0;
+let bubblesTimer = 0;
 /* A chosen marker spot is remembered per pin as an angle and leader scale,
    so a re-render or a selection change can reapply it exactly — and so a
    marker only moves when it actually has to. */
 /** @type {WeakMap<Pin, StoredSpot>} */
-export let bubbleSpots = new WeakMap();
-export let spotOrder = 0;
+let bubbleSpots = new WeakMap();
+let spotOrder = 0;
+
+/* Wait for a camera transition to settle before measuring marker positions,
+   and retry shortly if the stage has no layout yet. */
+const BUBBLE_RECHECK_MS = 300;
+const BUBBLE_RETRY_MS = 60;
+const DENSITY_FALLOFF = 20;
+const BUBBLE_OVERLAP_MARGIN = 2;
 
 export function buildWalls() {
   const svg = document.querySelector('#plan svg');
@@ -329,18 +338,61 @@ export function scheduleBubbles(delay = 0) {
   bubblesTimer = setTimeout(placeBubbles, reduceMotion.matches ? 0 : delay);
 }
 
+/**
+ * @param {PlacementItem[]} items
+ */
+function computeDensities(items) {
+  for (const item of items) {
+    let density = 0;
+    for (const other of items) {
+      if (other === item) continue;
+      const dx = other.dot.x - item.dot.x;
+      const dy = other.dot.y - item.dot.y;
+      density += 1 / (Math.hypot(dx, dy) + DENSITY_FALLOFF);
+    }
+    item.density = density;
+  }
+}
+
+/**
+ * Markers that are new or overlapping may move; everything else keeps its
+ * remembered spot.
+ * @param {PlacementItem[]} items
+ * @returns {Set<PlacementItem>}
+ */
+function movingItems(items) {
+  /** @type {Set<PlacementItem>} */
+  const moving = new Set();
+  for (const item of items) if (!item.spot) moving.add(item);
+
+  for (let i = 0; i < items.length; i += 1) {
+    for (let j = i + 1; j < items.length; j += 1) {
+      const a = items[i];
+      const b = items[j];
+      if (!overlaps(a.box, b.box, BUBBLE_OVERLAP_MARGIN)) continue;
+      if (!a.spot && !b.spot) {
+        moving.add(a);
+        moving.add(b);
+      } else if (!a.spot) moving.add(a);
+      else if (!b.spot) moving.add(b);
+      else moving.add(a.spot.order <= b.spot.order ? a : b);
+    }
+  }
+  return moving;
+}
+
 export function placeBubbles() {
   bubblesTimer = 0;
   if (state.pinMode !== 'pin') return;
   /* Mid-transition the pin positions are still moving; wait for the settle. */
   if (els.stage.classList.contains('is-animating')) {
-    scheduleBubbles(300);
+    scheduleBubbles(BUBBLE_RECHECK_MS);
     return;
   }
 
   const stage = els.stage.getBoundingClientRect();
   if (!stage.width || !stage.height) {
-    scheduleBubbles(60);
+    scheduleBubbles(BUBBLE_RETRY_MS);
     return;
   }
 
@@ -370,7 +422,7 @@ export function placeBubbles() {
   /** @type {Point[]} */
   const dots = [];
   for (const item of items) {
-    item.dot = { x: item.rect.left + item.w / 2, y: item.rect.top + item.h - 6.5 };
+    item.dot = { x: item.rect.left + item.w / 2, y: item.rect.top + item.h - DOT_DROP };
     dots.push(item.dot);
     const spot = item.spot || { angle: 0, scale: 1 };
     item.center = spotPoint(spot, item.w, item.h, item.bw, item.bh);
@@ -380,37 +432,8 @@ export function placeBubbles() {
     if (item.spot) applySpotTo(item, item.spot);
   }
 
-  for (const item of items) {
-    let density = 0;
-    for (const other of items) {
-      if (other === item) continue;
-      const dx = other.dot.x - item.dot.x;
-      const dy = other.dot.y - item.dot.y;
-      density += 1 / (Math.hypot(dx, dy) + 20);
-    }
-    item.density = density;
-  }
-
-  /* Only markers that are new or actually overlapping may move. Everything
-     else keeps the spot it already had, so selecting a pin never shuffles the
-     board. */
-  /** @type {Set<PlacementItem>} */
-  const moving = new Set();
-  for (const item of items) if (!item.spot) moving.add(item);
-
-  for (let i = 0; i < items.length; i += 1) {
-    for (let j = i + 1; j < items.length; j += 1) {
-      const a = items[i];
-      const b = items[j];
-      if (!overlaps(a.box, b.box, 2)) continue;
-      if (!a.spot && !b.spot) {
-        moving.add(a);
-        moving.add(b);
-      } else if (!a.spot) moving.add(a);
-      else if (!b.spot) moving.add(b);
-      else moving.add(a.spot.order <= b.spot.order ? a : b);
-    }
-  }
+  computeDensities(items);
+  const moving = movingItems(items);
 
   /** @type {Rect[]} */
   const occupied = items.filter((item) => !moving.has(item)).map((item) => item.box);

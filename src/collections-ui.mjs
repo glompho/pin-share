@@ -65,7 +65,8 @@ import {
   removeFromStore,
   restoreToStore,
 } from './store.mjs';
-export let remotePending = false;
+
+let remotePending = false;
 
 /** Drop a queued refresh for another tab's change; called when a new link opens. */
 export function clearRemotePending() {
@@ -198,22 +199,36 @@ export function flushRemoteChange() {
 }
 
 /** @type {CollectionsUndo | null} */
-export let collectionsUndo = null;
+let collectionsUndo = null;
 
-export let collectionsUndoTimer = 0;
+let collectionsUndoTimer = 0;
 
-export let collectionsStatusTimer = 0;
-
-/** @type {string | null} */
-export let renameId = null;
+let collectionsStatusTimer = 0;
 
 /** @type {string | null} */
-export let openMenuId = null;
+let renameId = null;
 
 /** @type {string | null} */
-export let deleteArmedId = null;
+let openMenuId = null;
 
-export let deleteArmTimer = 0;
+/** @type {string | null} */
+let deleteArmedId = null;
+
+let deleteArmTimer = 0;
+
+const RENAME_FOCUS_SELECTORS = [
+  '.collec__inline .collec__rename-act',
+  '.collec__menu .collec__rename-act',
+  '.collec__more',
+  '.collec__body',
+];
+
+const DELETE_FOCUS_SELECTORS = [
+  '.collec__inline .collec__delete',
+  '.collec__menu .collec__delete',
+  '.collec__more',
+  '.collec__body',
+];
 
 let aboutView = false;
 let aboutScrollTop = 0;
@@ -615,7 +630,7 @@ function renderShareCard() {
     els.sharePreviewImg.alt = '';
     const link = shareLinkFor(shareEntry, shareWithNotes);
     els.shareLinkText.textContent = link;
-    const qrLabel = `QR code for ${shareEntry.name} with${shareWithNotes ? '' : 'out'} notes`;
+    const qrLabel = qrCodeLabel(shareEntry, shareWithNotes);
     const qr = qrSvg(link, { label: qrLabel });
     els.shareLinkQr.innerHTML = qr;
     els.shareLinkQr.hidden = !qr;
@@ -716,19 +731,38 @@ export function openShareCard(entry) {
   if (tab instanceof HTMLElement) tab.focus({ preventScroll: true });
 }
 
-export function closeShareCard() {
-  if (els.shareCard.open) els.shareCard.close();
+function cleanupShareCard() {
   clearSharePreviews();
   shareEntry = null;
   restoreDialogFocus(els.shareCard);
 }
 
+export function closeShareCard() {
+  if (els.shareCard.open) els.shareCard.close();
+  cleanupShareCard();
+}
+
 /** Clean up after the dialog closes (for Esc / native close events). */
 export function resetShareCard() {
   if (els.shareCard.open) return;
-  clearSharePreviews();
-  shareEntry = null;
-  restoreDialogFocus(els.shareCard);
+  cleanupShareCard();
+}
+
+/**
+ * @param {Collection} entry
+ * @param {boolean} withNotes
+ * @returns {string}
+ */
+function qrCodeLabel(entry, withNotes) {
+  return `QR code for ${entry.name} with${withNotes ? '' : 'out'} notes`;
+}
+
+/**
+ * @param {string} url
+ * @returns {string}
+ */
+function linkCopiedToast(url) {
+  return linkIsLong(url) ? 'Link copied — it’s long, some apps may truncate it.' : 'Link copied.';
 }
 
 /**
@@ -745,7 +779,7 @@ export async function copyShareLink() {
     return;
   }
   els.shareCardStatus.textContent = '';
-  toast(linkIsLong(url) ? 'Link copied — it’s long, some apps may truncate it.' : 'Link copied.');
+  toast(linkCopiedToast(url));
 }
 
 /**
@@ -756,7 +790,7 @@ export async function copyShareLink() {
 export function downloadShareQr() {
   if (shareBusy || !shareEntry) return;
   const link = shareLinkFor(shareEntry, shareWithNotes);
-  const label = `QR code for ${shareEntry.name} with${shareWithNotes ? '' : 'out'} notes`;
+  const label = qrCodeLabel(shareEntry, shareWithNotes);
   const svg = qrSvg(link, { label });
   if (!svg) {
     els.shareCardStatus.textContent = 'Link is too long for a QR code.';
@@ -963,6 +997,99 @@ function scrollCurrentCollectionIntoView() {
   if (row instanceof HTMLElement) scrollRowWithinList(row);
 }
 
+/**
+ * @param {Collection} entry
+ * @param {boolean} isCurrent
+ * @returns {HTMLLIElement}
+ */
+function renderCollectionRow(entry, isCurrent) {
+  const item = document.createElement('li');
+  item.className = `collec${isCurrent ? ' is-current' : ''}`;
+  item.dataset.id = entry.id;
+
+  if (renameId === entry.id) {
+    const input = document.createElement('input');
+    input.className = 'collec__rename';
+    input.type = 'text';
+    input.maxLength = MAX_NAME;
+    input.value = entry.name;
+    input.autocomplete = 'off';
+    input.setAttribute('enterkeyhint', 'done');
+    input.setAttribute('aria-label', `Name for ${entry.name}`);
+    wireInlineRename(input, {
+      onCommit: (value) => {
+        renameId = null;
+        renameCollection(entry, value);
+      },
+      onCancel: () => {
+        renameId = null;
+        renderCollections();
+        focusCollectionControl(entry.id, RENAME_FOCUS_SELECTORS);
+      },
+    });
+    item.append(input);
+    queueMicrotask(() => {
+      input.focus();
+      input.select();
+    });
+    return item;
+  }
+
+  const open = document.createElement('button');
+  open.type = 'button';
+  open.className = 'collec__body';
+  open.setAttribute('aria-label', isCurrent ? `Current collection, ${entry.name}` : `Open ${entry.name}`);
+  const name = document.createElement('span');
+  name.className = 'collec__name';
+  name.textContent = entry.name;
+  name.title = entry.name;
+  const meta = document.createElement('span');
+  meta.className = 'collec__meta';
+  meta.textContent = `${pinCount(entry)} · ${formatCreatedDate(entry.createdAt)}`;
+  meta.title = formatFullDate(entry.createdAt);
+  open.append(name, meta);
+  open.addEventListener('click', () => switchCollection(entry));
+
+  item.append(open);
+
+  if (isCurrent) {
+    const badge = document.createElement('span');
+    badge.className = 'collec__badge';
+    badge.textContent = 'Current';
+    item.append(badge);
+  }
+
+  const inline = document.createElement('div');
+  inline.className = 'collec__inline';
+  inline.append(rowShareButton(entry), rowRenameButton(entry), rowDeleteButton(entry));
+  item.append(inline);
+
+  const more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'collec__more';
+  more.textContent = '⋯';
+  more.setAttribute('aria-label', `Options for ${entry.name}`);
+  more.setAttribute('aria-expanded', String(openMenuId === entry.id));
+  more.addEventListener('click', () => {
+    const opening = openMenuId !== entry.id;
+    openMenuId = opening ? entry.id : null;
+    deleteArmedId = null;
+    renderCollections();
+    if (opening) focusCollectionControl(entry.id, ['.collec__menu .collec__act']);
+    else focusCollectionControl(entry.id, ['.collec__more', '.collec__body']);
+  });
+  item.append(more);
+
+  if (openMenuId === entry.id) {
+    const menu = document.createElement('div');
+    menu.className = 'collec__menu';
+    menu.append(rowShareButton(entry), rowRenameButton(entry), rowDeleteButton(entry));
+    item.append(menu);
+  }
+
+  return item;
+}
+
 export function renderCollections() {
   const store = readCollections();
   const list = els.collectionList;
@@ -971,98 +1098,7 @@ export function renderCollections() {
   const frag = document.createDocumentFragment();
 
   for (const entry of store.items) {
-    const isCurrent = entry.id === state.collectionId;
-    const item = document.createElement('li');
-    item.className = `collec${isCurrent ? ' is-current' : ''}`;
-    item.dataset.id = entry.id;
-
-    if (renameId === entry.id) {
-      const input = document.createElement('input');
-      input.className = 'collec__rename';
-      input.type = 'text';
-      input.maxLength = MAX_NAME;
-      input.value = entry.name;
-      input.autocomplete = 'off';
-      input.setAttribute('enterkeyhint', 'done');
-      input.setAttribute('aria-label', `Name for ${entry.name}`);
-      wireInlineRename(input, {
-        onCommit: (value) => {
-          renameId = null;
-          renameCollection(entry, value);
-        },
-        onCancel: () => {
-          renameId = null;
-          renderCollections();
-          focusCollectionControl(entry.id, [
-            '.collec__inline .collec__rename-act',
-            '.collec__menu .collec__rename-act',
-            '.collec__more',
-            '.collec__body',
-          ]);
-        },
-      });
-      item.append(input);
-      frag.append(item);
-      queueMicrotask(() => {
-        input.focus();
-        input.select();
-      });
-      continue;
-    }
-
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.className = 'collec__body';
-    open.setAttribute('aria-label', isCurrent ? `Current collection, ${entry.name}` : `Open ${entry.name}`);
-    const name = document.createElement('span');
-    name.className = 'collec__name';
-    name.textContent = entry.name;
-    name.title = entry.name;
-    const meta = document.createElement('span');
-    meta.className = 'collec__meta';
-    meta.textContent = `${pinCount(entry)} · ${formatCreatedDate(entry.createdAt)}`;
-    meta.title = formatFullDate(entry.createdAt);
-    open.append(name, meta);
-    open.addEventListener('click', () => switchCollection(entry));
-
-    item.append(open);
-
-    if (isCurrent) {
-      const badge = document.createElement('span');
-      badge.className = 'collec__badge';
-      badge.textContent = 'Current';
-      item.append(badge);
-    }
-
-    const inline = document.createElement('div');
-    inline.className = 'collec__inline';
-    inline.append(rowShareButton(entry), rowRenameButton(entry), rowDeleteButton(entry));
-    item.append(inline);
-
-    const more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'collec__more';
-    more.textContent = '⋯';
-    more.setAttribute('aria-label', `Options for ${entry.name}`);
-    more.setAttribute('aria-expanded', String(openMenuId === entry.id));
-    more.addEventListener('click', () => {
-      const opening = openMenuId !== entry.id;
-      openMenuId = opening ? entry.id : null;
-      deleteArmedId = null;
-      renderCollections();
-      if (opening) focusCollectionControl(entry.id, ['.collec__menu .collec__act']);
-      else focusCollectionControl(entry.id, ['.collec__more', '.collec__body']);
-    });
-    item.append(more);
-
-    if (openMenuId === entry.id) {
-      const menu = document.createElement('div');
-      menu.className = 'collec__menu';
-      menu.append(rowShareButton(entry), rowRenameButton(entry), rowDeleteButton(entry));
-      item.append(menu);
-    }
-
-    frag.append(item);
+    frag.append(renderCollectionRow(entry, entry.id === state.collectionId));
   }
 
   list.replaceChildren(frag);
@@ -1070,10 +1106,8 @@ export function renderCollections() {
   if (keepScroll !== null) {
     list.scrollTop = keepScroll;
     if (keepRowId !== null) {
-      const keepRow = [...list.querySelectorAll('.collec')].find(
-        (item) => /** @type {HTMLElement} */ (item).dataset.id === keepRowId,
-      );
-      if (keepRow instanceof HTMLElement) scrollRowWithinList(keepRow);
+      const keepRow = collectionRow(keepRowId);
+      if (keepRow) scrollRowWithinList(keepRow);
     }
   }
   els.collectionsEmpty.hidden = store.items.length > 0;
@@ -1089,12 +1123,7 @@ export function renderCollections() {
 export function renameCollection(entry, value) {
   const renamed = renameStoredCollection(entry.id, value);
   renderCollections();
-  focusCollectionControl(entry.id, [
-    '.collec__inline .collec__rename-act',
-    '.collec__menu .collec__rename-act',
-    '.collec__more',
-    '.collec__body',
-  ]);
+  focusCollectionControl(entry.id, RENAME_FOCUS_SELECTORS);
   if (renamed.ok && renamed.entry) flashCollectionsStatus(`Renamed to “${renamed.entry.name}”.`);
 }
 
@@ -1108,14 +1137,7 @@ export function requestDeleteCollection(entry) {
         document.activeElement instanceof HTMLElement && document.activeElement.classList.contains('collec__delete');
       deleteArmedId = null;
       renderCollections();
-      if (focused) {
-        focusCollectionControl(entry.id, [
-          '.collec__inline .collec__delete',
-          '.collec__menu .collec__delete',
-          '.collec__more',
-          '.collec__body',
-        ]);
-      }
+      if (focused) focusCollectionControl(entry.id, DELETE_FOCUS_SELECTORS);
     }, CONFIRM_TIMEOUT_MS);
     renderCollections();
     focusCollectionControl(entry.id, ['.collec__inline .collec__delete', '.collec__menu .collec__delete']);
@@ -1448,7 +1470,7 @@ export async function shareCollection(entry, withNotes = true) {
     toast('Couldn’t copy the link — select the address bar.');
     return;
   }
-  toast(linkIsLong(url) ? 'Link copied — it’s long, some apps may truncate it.' : 'Link copied.');
+  toast(linkCopiedToast(url));
 }
 
 /**
