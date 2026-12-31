@@ -160,7 +160,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgba(20, 21, 23, 0.35);
+  background: rgba(var(--ink-rgb), 0.35);
 }
 
 /* On a desktop the composer is the same margin note as the card, in the same
@@ -172,10 +172,11 @@ dialog::backdrop {
 }
 
 #composer::backdrop {
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(var(--surface-rgb), 0.6);
 }
 
 #composer .sheet {
+  gap: 14px;
   width: 100%;
   max-height: calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
@@ -395,7 +396,7 @@ dialog::backdrop {
   flex: none;
   width: 18px;
   height: 18px;
-  border: 1.5px solid var(--ink);
+  border: var(--rule) solid var(--ink);
   border-radius: 50%;
   background: var(--chip-bg, var(--ink-soft));
   background-origin: border-box;
@@ -406,16 +407,6 @@ dialog::backdrop {
   border: var(--rule) solid var(--ink);
   border-radius: var(--radius);
   background: var(--surface);
-}
-
-.field__hint {
-  font-size: var(--text-meta);
-  line-height: 1.35;
-  color: var(--accent-deep);
-}
-
-#composer .sheet {
-  gap: 14px;
 }
 
 .field input::placeholder,
@@ -845,8 +836,6 @@ dialog::backdrop {
   }
   .card__step::before,
   .card__hide::before,
-  .card__step::before,
-  .card__hide::before,
   .board-note__hide::before {
     content: "";
     position: absolute;
@@ -924,7 +913,7 @@ dialog::backdrop {
     left: 50%;
     width: 20px;
     height: 20px;
-    border: 1.5px solid var(--line-strong);
+    border: var(--rule) solid var(--line-strong);
     border-radius: var(--radius);
     background: var(--surface);
     transform: translate(-50%, -50%);

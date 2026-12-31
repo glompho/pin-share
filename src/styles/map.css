@@ -473,8 +473,8 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   right: 7px;
   width: 5px;
   height: 5px;
-  border-right: 1.5px solid var(--muted);
-  border-bottom: 1.5px solid var(--muted);
+  border-right: var(--rule) solid var(--muted);
+  border-bottom: var(--rule) solid var(--muted);
   transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
@@ -585,7 +585,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   width: 20px;
   height: 20px;
   padding: 0;
-  border: 1.5px solid var(--line-strong);
+  border: var(--rule) solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: transparent;

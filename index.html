@@ -161,18 +161,22 @@ button:not(.pin):not(:disabled):active {
   outline-color: var(--on-dark);
 }
 /* -------------------------------------------------------------------- card --- */
-.card {
+.card,
+.board-note {
   position: absolute;
   left: 18px;
   bottom: 18px;
   z-index: 40;
-  width: min(300px, calc(100vw - 36px));
   padding: var(--panel-padding);
   border: var(--panel-border);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--panel-shadow);
   animation: card-in 0.2s ease both;
+}
+
+.card {
+  width: min(300px, calc(100vw - 36px));
 }
 
 @keyframes card-in {
@@ -229,14 +233,14 @@ button:not(.pin):not(:disabled):active {
   white-space: nowrap;
 }
 
-.card__hide {
+.card__hide,
+.board-note__hide {
   position: relative;
   display: grid;
   place-items: center;
   flex: none;
   width: 26px;
   height: 26px;
-  margin-left: auto;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -245,12 +249,17 @@ button:not(.pin):not(:disabled):active {
     background 0.15s ease,
     color 0.15s ease;
 }
+.card__hide {
+  margin-left: auto;
+}
 
-.card__hide:hover {
+.card__hide:hover,
+.board-note__hide:hover {
   background: var(--paper-deep);
   color: var(--ink);
 }
-.card__hide svg {
+.card__hide svg,
+.board-note__hide svg {
   width: 15px;
   height: 15px;
 }
@@ -431,21 +440,11 @@ button:not(.pin):not(:disabled):active {
 /* -------------------------------------------------------------- board note --- */
 /* The panel's quiet state: which board this is, and the one thing to do next. */
 .board-note {
-  position: absolute;
-  left: 18px;
-  bottom: 18px;
-  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
   width: min(330px, calc(100vw - 36px));
-  padding: var(--panel-padding);
-  border: var(--panel-border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--panel-shadow);
-  animation: card-in 0.2s ease both;
 }
 
 .board-note__title {
@@ -522,30 +521,6 @@ button:not(.pin):not(:disabled):active {
   box-shadow: none;
 }
 .board-note__add svg {
-  width: 15px;
-  height: 15px;
-}
-
-.board-note__hide {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted);
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-}
-.board-note__hide:hover {
-  background: var(--paper-deep);
-  color: var(--ink);
-}
-.board-note__hide svg {
   width: 15px;
   height: 15px;
 }
@@ -1106,8 +1081,8 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   right: 7px;
   width: 5px;
   height: 5px;
-  border-right: 1.5px solid var(--muted);
-  border-bottom: 1.5px solid var(--muted);
+  border-right: var(--rule) solid var(--muted);
+  border-bottom: var(--rule) solid var(--muted);
   transform: translateY(-70%) rotate(45deg);
   pointer-events: none;
 }
@@ -1218,7 +1193,7 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   width: 20px;
   height: 20px;
   padding: 0;
-  border: 1.5px solid var(--line-strong);
+  border: var(--rule) solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: transparent;
@@ -2441,7 +2416,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgba(20, 21, 23, 0.35);
+  background: rgba(var(--ink-rgb), 0.35);
 }
 
 /* On a desktop the composer is the same margin note as the card, in the same
@@ -2453,10 +2428,11 @@ dialog::backdrop {
 }
 
 #composer::backdrop {
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(var(--surface-rgb), 0.6);
 }
 
 #composer .sheet {
+  gap: 14px;
   width: 100%;
   max-height: calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
@@ -2676,7 +2652,7 @@ dialog::backdrop {
   flex: none;
   width: 18px;
   height: 18px;
-  border: 1.5px solid var(--ink);
+  border: var(--rule) solid var(--ink);
   border-radius: 50%;
   background: var(--chip-bg, var(--ink-soft));
   background-origin: border-box;
@@ -2687,16 +2663,6 @@ dialog::backdrop {
   border: var(--rule) solid var(--ink);
   border-radius: var(--radius);
   background: var(--surface);
-}
-
-.field__hint {
-  font-size: var(--text-meta);
-  line-height: 1.35;
-  color: var(--accent-deep);
-}
-
-#composer .sheet {
-  gap: 14px;
 }
 
 .field input::placeholder,
@@ -3126,8 +3092,6 @@ dialog::backdrop {
   }
   .card__step::before,
   .card__hide::before,
-  .card__step::before,
-  .card__hide::before,
   .board-note__hide::before {
     content: "";
     position: absolute;
@@ -3205,7 +3169,7 @@ dialog::backdrop {
     left: 50%;
     width: 20px;
     height: 20px;
-    border: 1.5px solid var(--line-strong);
+    border: var(--rule) solid var(--line-strong);
     border-radius: var(--radius);
     background: var(--surface);
     transform: translate(-50%, -50%);

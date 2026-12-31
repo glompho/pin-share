@@ -1,16 +1,20 @@
 /* -------------------------------------------------------------------- card --- */
-.card {
+.card,
+.board-note {
   position: absolute;
   left: 18px;
   bottom: 18px;
   z-index: 40;
-  width: min(300px, calc(100vw - 36px));
   padding: var(--panel-padding);
   border: var(--panel-border);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--panel-shadow);
   animation: card-in 0.2s ease both;
+}
+
+.card {
+  width: min(300px, calc(100vw - 36px));
 }
 
 @keyframes card-in {
@@ -67,14 +71,14 @@
   white-space: nowrap;
 }
 
-.card__hide {
+.card__hide,
+.board-note__hide {
   position: relative;
   display: grid;
   place-items: center;
   flex: none;
   width: 26px;
   height: 26px;
-  margin-left: auto;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -83,12 +87,17 @@
     background 0.15s ease,
     color 0.15s ease;
 }
+.card__hide {
+  margin-left: auto;
+}
 
-.card__hide:hover {
+.card__hide:hover,
+.board-note__hide:hover {
   background: var(--paper-deep);
   color: var(--ink);
 }
-.card__hide svg {
+.card__hide svg,
+.board-note__hide svg {
   width: 15px;
   height: 15px;
 }
@@ -269,21 +278,11 @@
 /* -------------------------------------------------------------- board note --- */
 /* The panel's quiet state: which board this is, and the one thing to do next. */
 .board-note {
-  position: absolute;
-  left: 18px;
-  bottom: 18px;
-  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
   width: min(330px, calc(100vw - 36px));
-  padding: var(--panel-padding);
-  border: var(--panel-border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--panel-shadow);
-  animation: card-in 0.2s ease both;
 }
 
 .board-note__title {
@@ -360,30 +359,6 @@
   box-shadow: none;
 }
 .board-note__add svg {
-  width: 15px;
-  height: 15px;
-}
-
-.board-note__hide {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--muted);
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-}
-.board-note__hide:hover {
-  background: var(--paper-deep);
-  color: var(--ink);
-}
-.board-note__hide svg {
   width: 15px;
   height: 15px;
 }
