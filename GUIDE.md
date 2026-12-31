@@ -188,7 +188,7 @@ differs from the fresh baseline) and the toast action remove the draft without
 saving; `submitPin()` deletes the draft before clearing the active context.
 `startPicking()` resumes a saved `'new'` draft directly instead of entering
 picking mode, and `openComposer()` restores the saved caption, spots, circuit
-and number (with `· draft restored` in the eyebrow). Reloading clears all
+and number (with **Draft restored** under the title). Reloading clears all
 session drafts.
 
 While picking, existing pins get `pointer-events: none` so a tap lands on the

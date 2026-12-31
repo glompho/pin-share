@@ -198,7 +198,7 @@
  * @property {HTMLInputElement} importFile
  * @property {HTMLDialogElement} composer
  * @property {HTMLFormElement} pinForm
- * @property {HTMLParagraphElement} composerEyebrow
+ * @property {HTMLParagraphElement} composerDraftNote
  * @property {HTMLHeadingElement} composerTitle
  * @property {HTMLSpanElement} composerWhere
  * @property {HTMLDivElement} colours

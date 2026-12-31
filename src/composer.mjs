@@ -398,8 +398,8 @@ export function openComposer(x, y, source, snapped = false) {
   }
 
   const area = cap(areaNameAt(state.draft.x, state.draft.y));
-  els.composerEyebrow.textContent = `${source ? 'Your pin' : 'New pin'}${saved ? ' · draft restored' : ''}`;
-  els.composerTitle.textContent = source ? 'Edit pin' : 'Drop a pin';
+  els.composerTitle.textContent = source ? 'Edit Pin' : 'New Pin';
+  els.composerDraftNote.hidden = !saved;
   /* Say when the spot was pulled onto a wall, so the move never looks like a
      mis-aimed tap. */
   els.composerWhere.textContent = activeSnapped ? `on the wall at ${area}` : `near ${area}`;

@@ -455,15 +455,6 @@ button:not(.pin):not(:disabled):active {
   min-width: 0;
 }
 
-.board-note__eyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--text-micro);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent-deep);
-}
-
 .board-note__name {
   display: -webkit-box;
   max-width: 100%;
@@ -2457,22 +2448,21 @@ dialog::backdrop {
   gap: 14px;
 }
 
-.eyebrow {
-  margin: 0 0 6px;
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-deep);
-}
-
 .sheet__head h2 {
   margin: 0;
   font-family: var(--font-hand);
   font-weight: 400;
   font-size: 36px;
   line-height: 0.95;
+}
+
+.sheet__draft {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
 }
 
 .sheet__where {
@@ -3454,7 +3444,6 @@ dialog::backdrop {
 
   <aside class="board-note" id="boardNote" aria-label="Current collection" hidden>
     <div class="board-note__title">
-      <span class="board-note__eyebrow">Current collection</span>
       <button type="button" class="board-note__name" id="boardName" title="Rename collection">New collection</button>
       <input class="board-note__rename" id="boardNameInput" type="text" maxlength="40" enterkeyhint="done" aria-label="Collection name" autocomplete="off" hidden>
       <span class="board-note__meta" id="boardCreated" hidden></span>
@@ -3542,8 +3531,8 @@ dialog::backdrop {
   <form class="sheet" id="pinForm" novalidate>
     <div class="sheet__head">
       <div>
-        <p class="eyebrow" id="composerEyebrow">New pin</p>
-        <h2 id="composerTitle">Drop a pin</h2>
+        <h2 id="composerTitle">New Pin</h2>
+        <p class="sheet__draft" id="composerDraftNote" hidden>Draft restored</p>
         <p class="sheet__where">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
           <span id="composerWhere">near the wall</span>
@@ -3591,7 +3580,6 @@ dialog::backdrop {
   <div class="sheet sheet--collections" id="collectionsView">
     <div class="sheet__head">
       <div>
-        <p class="eyebrow">Saved in this browser</p>
         <h2 id="collectionsTitle">Share &amp; save</h2>
       </div>
       <button class="iconbtn" type="button" data-collections-close aria-label="Close">
@@ -3656,8 +3644,7 @@ dialog::backdrop {
     </div>
     <div class="sheet__head">
       <div>
-        <p class="eyebrow">About</p>
-        <h2 id="aboutTitle">Works Pins</h2>
+        <h2 id="aboutTitle">About</h2>
       </div>
     </div>
     <p class="about__lead">A map of the Climbing Works where you can add pins on problems and share them with others.</p>
@@ -3674,7 +3661,6 @@ dialog::backdrop {
   <div class="sheet sheet--share">
     <div class="sheet__head">
       <div>
-        <p class="eyebrow">Share collection</p>
         <h2 id="shareCardTitle">Collection</h2>
       </div>
       <button class="iconbtn" type="button" data-share-close aria-label="Close">
@@ -4415,7 +4401,7 @@ dialog::backdrop {
     importFile: $("importFile"),
     composer: $("composer"),
     pinForm: $("pinForm"),
-    composerEyebrow: $("composerEyebrow"),
+    composerDraftNote: $("composerDraftNote"),
     composerTitle: $("composerTitle"),
     composerWhere: $("composerWhere"),
     colours: $("colours"),
@@ -9896,8 +9882,8 @@ ${qrMarkup}
       };
     }
     const area = cap(areaNameAt(state.draft.x, state.draft.y));
-    els.composerEyebrow.textContent = `${source ? "Your pin" : "New pin"}${saved ? " \xB7 draft restored" : ""}`;
-    els.composerTitle.textContent = source ? "Edit pin" : "Drop a pin";
+    els.composerTitle.textContent = source ? "Edit Pin" : "New Pin";
+    els.composerDraftNote.hidden = !saved;
     els.composerWhere.textContent = activeSnapped ? `on the wall at ${area}` : `near ${area}`;
     els.composerWhere.classList.toggle("is-snapped", Boolean(activeSnapped));
     els.caption.value = saved ? saved.caption : freshCaption;

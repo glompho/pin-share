@@ -121,7 +121,7 @@ export const els = {
   importFile: $('importFile'),
   composer: $('composer'),
   pinForm: $('pinForm'),
-  composerEyebrow: $('composerEyebrow'),
+  composerDraftNote: $('composerDraftNote'),
   composerTitle: $('composerTitle'),
   composerWhere: $('composerWhere'),
   colours: $('colours'),

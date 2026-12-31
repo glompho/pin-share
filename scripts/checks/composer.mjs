@@ -361,7 +361,7 @@ export async function run(h) {
       bottom: Math.round(window.innerHeight - rect.bottom),
     };
   });
-  check('tap → composer opens', composer.open && composer.title === 'Drop a pin');
+  check('tap → composer opens', composer.open && composer.title === 'New Pin');
   check(
     'the composer takes the margin note’s place as the only panel',
     composer.cardHidden &&
@@ -780,7 +780,7 @@ export async function run(h) {
   }));
   check(
     'edit → composer opens straight from the menu',
-    edit.title === 'Edit pin' && edit.caption === 'The good crimp',
+    edit.title === 'Edit Pin' && edit.caption === 'The good crimp',
     JSON.stringify(edit),
   );
   check('edit → colour preselected', edit.selected === 'green', String(edit.selected));
@@ -824,7 +824,7 @@ export async function run(h) {
     open: document.getElementById('composer').open,
     title: document.getElementById('composerTitle').textContent,
   }));
-  check('keyboard → Enter on the map opens the composer', kb.open && kb.title === 'Drop a pin');
+  check('keyboard → Enter on the map opens the composer', kb.open && kb.title === 'New Pin');
   await page.keyboard.press('Escape');
   await idle();
   const kbClosed = await page.evaluate(() => ({
@@ -915,7 +915,8 @@ export async function run(h) {
     colour: document.querySelector('.colour.is-selected')?.dataset.colour,
     number: document.getElementById('number').value,
     where: document.getElementById('composerWhere').textContent,
-    eyebrow: document.getElementById('composerEyebrow').textContent,
+    title: document.getElementById('composerTitle').textContent,
+    draftNoteHidden: document.getElementById('composerDraftNote').hidden,
     discardHidden: document.getElementById('discardDraftBtn').hidden,
     preview: document.querySelectorAll('.pin--draft').length,
     pickbarHidden: document.getElementById('pickbar').hidden,
@@ -927,7 +928,8 @@ export async function run(h) {
       restoredNew.colour === 'blue' &&
       restoredNew.number === '24' &&
       restoredNew.where === typedDraft.where &&
-      restoredNew.eyebrow === 'New pin · draft restored' &&
+      restoredNew.title === 'New Pin' &&
+      !restoredNew.draftNoteHidden &&
       !restoredNew.discardHidden &&
       restoredNew.preview === 1 &&
       restoredNew.pickbarHidden,
@@ -1122,14 +1124,16 @@ export async function run(h) {
   const acrossCollections = await page.evaluate(() => ({
     composer: document.getElementById('composer').open,
     caption: document.getElementById('caption').value,
-    eyebrow: document.getElementById('composerEyebrow').textContent,
+    title: document.getElementById('composerTitle').textContent,
+    draftNoteHidden: document.getElementById('composerDraftNote').hidden,
     board: document.getElementById('boardName').textContent,
   }));
   check(
     'a new-pin draft survives switching collections within the page session',
     acrossCollections.composer &&
       acrossCollections.caption === 'Across collections' &&
-      acrossCollections.eyebrow === 'New pin · draft restored' &&
+      acrossCollections.title === 'New Pin' &&
+      !acrossCollections.draftNoteHidden &&
       acrossCollections.board === 'Draft board',
     JSON.stringify(acrossCollections),
   );
@@ -1166,11 +1170,15 @@ export async function run(h) {
   const otherPinEdit = await page.evaluate(() => ({
     caption: document.getElementById('caption').value,
     discardHidden: document.getElementById('discardDraftBtn').hidden,
-    eyebrow: document.getElementById('composerEyebrow').textContent,
+    title: document.getElementById('composerTitle').textContent,
+    draftNoteHidden: document.getElementById('composerDraftNote').hidden,
   }));
   check(
     'editing another pin starts fresh instead of restoring the wrong draft',
-    otherPinEdit.caption === 'Second' && otherPinEdit.discardHidden && otherPinEdit.eyebrow === 'Your pin',
+    otherPinEdit.caption === 'Second' &&
+      otherPinEdit.discardHidden &&
+      otherPinEdit.title === 'Edit Pin' &&
+      otherPinEdit.draftNoteHidden,
     JSON.stringify(otherPinEdit),
   );
   await page.keyboard.press('Escape');
@@ -1184,14 +1192,16 @@ export async function run(h) {
   const editRestored = await page.evaluate(() => ({
     caption: document.getElementById('caption').value,
     discardHidden: document.getElementById('discardDraftBtn').hidden,
-    eyebrow: document.getElementById('composerEyebrow').textContent,
+    title: document.getElementById('composerTitle').textContent,
+    draftNoteHidden: document.getElementById('composerDraftNote').hidden,
     button: document.getElementById('savePin').textContent,
   }));
   check(
     'reopening Edit on the same pin restores its draft',
     editRestored.caption === 'First half' &&
       !editRestored.discardHidden &&
-      editRestored.eyebrow === 'Your pin · draft restored' &&
+      editRestored.title === 'Edit Pin' &&
+      !editRestored.draftNoteHidden &&
       editRestored.button === 'Update Pin',
     JSON.stringify(editRestored),
   );
@@ -1213,13 +1223,15 @@ export async function run(h) {
   const editFreshAfterSave = await page.evaluate(() => ({
     caption: document.getElementById('caption').value,
     discardHidden: document.getElementById('discardDraftBtn').hidden,
-    eyebrow: document.getElementById('composerEyebrow').textContent,
+    title: document.getElementById('composerTitle').textContent,
+    draftNoteHidden: document.getElementById('composerDraftNote').hidden,
   }));
   check(
     'editing again after saving shows the saved pin, not a stale draft',
     editFreshAfterSave.caption === 'First half' &&
       editFreshAfterSave.discardHidden &&
-      editFreshAfterSave.eyebrow === 'Your pin',
+      editFreshAfterSave.title === 'Edit Pin' &&
+      editFreshAfterSave.draftNoteHidden,
     JSON.stringify(editFreshAfterSave),
   );
   await page.keyboard.press('Escape');

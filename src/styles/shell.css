@@ -201,22 +201,21 @@ dialog::backdrop {
   gap: 14px;
 }
 
-.eyebrow {
-  margin: 0 0 6px;
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-deep);
-}
-
 .sheet__head h2 {
   margin: 0;
   font-family: var(--font-hand);
   font-weight: 400;
   font-size: 36px;
   line-height: 0.95;
+}
+
+.sheet__draft {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
 }
 
 .sheet__where {

@@ -115,6 +115,7 @@ export async function run(h) {
       saveForm: Boolean(document.getElementById('savedName')),
       startAgain: Boolean(document.getElementById('startAgainBtn') || document.getElementById('startAgainAsk')),
       heading: document.getElementById('collectionsTitle').textContent,
+      eyebrowCount: document.querySelectorAll('#collections .eyebrow').length,
       lead: document.querySelector('#collections .collections__lead').textContent,
       savedAria: document.getElementById('savedBtn').getAttribute('aria-label'),
       savedTitle: document.getElementById('savedBtn').title,
@@ -149,8 +150,11 @@ export async function run(h) {
   );
   check(
     'the sheet is named Share & save and leads with both jobs',
-    col_sheet.heading === 'Share & save' && /share/i.test(col_sheet.lead) && /collections/i.test(col_sheet.lead),
-    JSON.stringify({ heading: col_sheet.heading, lead: col_sheet.lead }),
+    col_sheet.heading === 'Share & save' &&
+      col_sheet.eyebrowCount === 0 &&
+      /share/i.test(col_sheet.lead) &&
+      /collections/i.test(col_sheet.lead),
+    JSON.stringify({ heading: col_sheet.heading, eyebrowCount: col_sheet.eyebrowCount, lead: col_sheet.lead }),
   );
   check(
     'Share & save shows when the current collection was saved',
@@ -1311,7 +1315,7 @@ export async function run(h) {
       aboutShown: !about.hidden,
       label: dialog.getAttribute('aria-labelledby'),
       title: document.getElementById('aboutTitle').textContent,
-      eyebrow: about.querySelector('.eyebrow').textContent,
+      eyebrowCount: about.querySelectorAll('.eyebrow').length,
       back: Boolean(document.getElementById('aboutBackBtn')),
       close: Boolean(about.querySelector('[data-collections-close]')),
       focusedBack: document.activeElement === document.getElementById('aboutBackBtn'),
@@ -1331,8 +1335,8 @@ export async function run(h) {
       aboutOpen.mainHidden &&
       aboutOpen.aboutShown &&
       aboutOpen.label === 'aboutTitle' &&
-      aboutOpen.title === 'Works Pins' &&
-      aboutOpen.eyebrow === 'About' &&
+      aboutOpen.title === 'About' &&
+      aboutOpen.eyebrowCount === 0 &&
       aboutOpen.back &&
       aboutOpen.close &&
       aboutOpen.focusedBack,
