@@ -15,6 +15,9 @@ export const MAX_PINS = 40;
 export const MAX_NOTE = 140;
 export const MAX_HASH = 4000;
 
+const NUMBER_DIGITS = 4;
+const MAX_NUMBER = 10 ** NUMBER_DIGITS - 1;
+
 /* No circuit: a problem that is not on one of the colour-coded sets. */
 export const OFF_PISTE = 'Off-piste';
 /* Off-piste gets its own link section just like a circuit. */
@@ -44,10 +47,33 @@ export function colourFor(id) {
   return COLOURS.find((colour) => colour.id === id) || null;
 }
 
+/**
+ * Shallow-copy a pin list so callers can edit independently.
+ * @param {Pin[]} pins
+ * @returns {Pin[]}
+ */
+export const copyPins = (pins) => pins.map((pin) => ({ ...pin }));
+
+/**
+ * Compare pin lists by the shared link identity, ignoring local done ticks.
+ * @param {Pin[]} a
+ * @param {Pin[]} b
+ * @returns {boolean}
+ */
+export const samePinList = (a, b) => a.length === b.length && boardHash(a, 0) === boardHash(b, 0);
+
 /** @typedef {'plan'|'circuit'|'recent'} ProblemSort */
 
 /** @type {ReadonlyMap<string, number>} */
 const CIRCUIT_RANK = new Map(COLOURS.map((colour, index) => [colour.id, index]));
+
+/**
+ * @param {string|null} colour
+ * @returns {number}
+ */
+function circuitRank(colour) {
+  return colour ? (CIRCUIT_RANK.get(colour) ?? COLOURS.length) : COLOURS.length;
+}
 
 /**
  * Compare two problem-list rows for the circuit-then-number sort.
@@ -59,8 +85,8 @@ const CIRCUIT_RANK = new Map(COLOURS.map((colour, index) => [colour.id, index]))
  * @returns {number}
  */
 function compareProblemRows(a, b) {
-  const rankA = a.pin.colour ? (CIRCUIT_RANK.get(a.pin.colour) ?? COLOURS.length) : COLOURS.length;
-  const rankB = b.pin.colour ? (CIRCUIT_RANK.get(b.pin.colour) ?? COLOURS.length) : COLOURS.length;
+  const rankA = circuitRank(a.pin.colour);
+  const rankB = circuitRank(b.pin.colour);
   if (rankA !== rankB) return rankA - rankB;
   const numberA = a.pin.number ? Number(a.pin.number) : null;
   const numberB = b.pin.number ? Number(b.pin.number) : null;
@@ -111,9 +137,10 @@ COLOUR_WORDS.set('irnbru', 'irn-bru');
 export function detectColour(text) {
   const tokens = normalise(text).split(' ').filter(Boolean);
   for (let i = 0; i < tokens.length; i += 1) {
-    const pair = `${tokens[i]} ${tokens[i + 1]}`;
-    if (COLOUR_WORDS.has(pair)) return COLOUR_WORDS.get(pair) ?? null;
-    if (COLOUR_WORDS.has(tokens[i])) return COLOUR_WORDS.get(tokens[i]) ?? null;
+    const pair = COLOUR_WORDS.get(`${tokens[i]} ${tokens[i + 1]}`);
+    if (pair !== undefined) return pair;
+    const single = COLOUR_WORDS.get(tokens[i]);
+    if (single !== undefined) return single;
   }
   return null;
 }
@@ -125,7 +152,7 @@ export function detectColour(text) {
  */
 export function detectNumber(text) {
   const match = String(text).match(/\d+/);
-  return match ? match[0].slice(0, 4) : '';
+  return match ? match[0].slice(0, NUMBER_DIGITS) : '';
 }
 
 /**
@@ -133,7 +160,7 @@ export function detectNumber(text) {
  * @returns {string}
  */
 export function cleanNumber(value) {
-  return String(value).replace(/\D+/g, '').slice(0, 4);
+  return String(value).replace(/\D+/g, '').slice(0, NUMBER_DIGITS);
 }
 
 /* The next pin in a numbered circuit: 24 → 25, 009 → 010. */
@@ -144,8 +171,8 @@ export function cleanNumber(value) {
 export function nextNumber(value) {
   const digits = cleanNumber(value);
   if (!digits) return '';
-  const next = Math.min(Number(digits) + 1, 9999);
-  return String(next).padStart(digits.length, '0').slice(0, 4);
+  const next = Math.min(Number(digits) + 1, MAX_NUMBER);
+  return String(next).padStart(digits.length, '0').slice(0, NUMBER_DIGITS);
 }
 
 /**

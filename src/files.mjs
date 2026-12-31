@@ -8,7 +8,7 @@
  * @typedef {import('./types.js').Store} Store
  */
 
-import { cleanPins } from './board.mjs';
+import { cleanPins, copyPins } from './board.mjs';
 import { MAX_COLLECTIONS } from './store.mjs';
 
 export const EXPORT_APP = 'pin-share';
@@ -40,7 +40,7 @@ export function exportPayload({ store, pins, selected, labels, pinMode }) {
     version: EXPORT_VERSION,
     collections: store.items,
     current: store.current,
-    board: pins.map((pin) => ({ ...pin })),
+    board: copyPins(pins),
     selected,
     prefs: { labels, pinMode },
   };

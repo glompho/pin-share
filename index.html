@@ -3785,6 +3785,8 @@ dialog::backdrop {
   var MAX_PINS = 40;
   var MAX_NOTE = 140;
   var MAX_HASH = 4e3;
+  var NUMBER_DIGITS = 4;
+  var MAX_NUMBER = 10 ** NUMBER_DIGITS - 1;
   var OFF_PISTE = "Off-piste";
   var OFF_PISTE_CODE = "o";
   var COLOURS = [
@@ -3801,10 +3803,15 @@ dialog::backdrop {
   function colourFor(id) {
     return COLOURS.find((colour) => colour.id === id) || null;
   }
+  var copyPins = (pins) => pins.map((pin) => ({ ...pin }));
+  var samePinList = (a, b) => a.length === b.length && boardHash(a, 0) === boardHash(b, 0);
   var CIRCUIT_RANK = new Map(COLOURS.map((colour, index) => [colour.id, index]));
+  function circuitRank(colour) {
+    return colour ? CIRCUIT_RANK.get(colour) ?? COLOURS.length : COLOURS.length;
+  }
   function compareProblemRows(a, b) {
-    const rankA = a.pin.colour ? CIRCUIT_RANK.get(a.pin.colour) ?? COLOURS.length : COLOURS.length;
-    const rankB = b.pin.colour ? CIRCUIT_RANK.get(b.pin.colour) ?? COLOURS.length : COLOURS.length;
+    const rankA = circuitRank(a.pin.colour);
+    const rankB = circuitRank(b.pin.colour);
     if (rankA !== rankB) return rankA - rankB;
     const numberA = a.pin.number ? Number(a.pin.number) : null;
     const numberB = b.pin.number ? Number(b.pin.number) : null;
@@ -3831,24 +3838,25 @@ dialog::backdrop {
   function detectColour(text) {
     const tokens = normalise(text).split(" ").filter(Boolean);
     for (let i = 0; i < tokens.length; i += 1) {
-      const pair = `${tokens[i]} ${tokens[i + 1]}`;
-      if (COLOUR_WORDS.has(pair)) return COLOUR_WORDS.get(pair) ?? null;
-      if (COLOUR_WORDS.has(tokens[i])) return COLOUR_WORDS.get(tokens[i]) ?? null;
+      const pair = COLOUR_WORDS.get(`${tokens[i]} ${tokens[i + 1]}`);
+      if (pair !== void 0) return pair;
+      const single = COLOUR_WORDS.get(tokens[i]);
+      if (single !== void 0) return single;
     }
     return null;
   }
   function detectNumber(text) {
     const match = String(text).match(/\d+/);
-    return match ? match[0].slice(0, 4) : "";
+    return match ? match[0].slice(0, NUMBER_DIGITS) : "";
   }
   function cleanNumber(value) {
-    return String(value).replace(/\D+/g, "").slice(0, 4);
+    return String(value).replace(/\D+/g, "").slice(0, NUMBER_DIGITS);
   }
   function nextNumber(value) {
     const digits = cleanNumber(value);
     if (!digits) return "";
-    const next = Math.min(Number(digits) + 1, 9999);
-    return String(next).padStart(digits.length, "0").slice(0, 4);
+    const next = Math.min(Number(digits) + 1, MAX_NUMBER);
+    return String(next).padStart(digits.length, "0").slice(0, NUMBER_DIGITS);
   }
   function suggestedPinNumber(pins, colour) {
     const last = pins[pins.length - 1];
@@ -4699,7 +4707,11 @@ dialog::backdrop {
   var NEW_NAME = "New collection";
   var LINK_NAME = "Shared collection";
   var IMPORTED_COLLECTION_NAME = "Imported collection";
-  var copyPins = (pins) => pins.map((pin) => ({ ...pin }));
+  var MAX_IMPORTED_FROM = 80;
+  var MAX_IMPORTED_VERSION = 16;
+  function cleanName(value) {
+    return String(value || "").trim().slice(0, MAX_NAME);
+  }
   function defaultStorage() {
     try {
       const host = (
@@ -4732,10 +4744,10 @@ dialog::backdrop {
       pins: cleanPins(candidate.pins)
     };
     if (typeof candidate.importedFrom === "string" && candidate.importedFrom) {
-      keep.importedFrom = candidate.importedFrom.slice(0, 80);
+      keep.importedFrom = candidate.importedFrom.slice(0, MAX_IMPORTED_FROM);
     }
     if (typeof candidate.importedVersion === "string" && candidate.importedVersion) {
-      keep.importedVersion = candidate.importedVersion.slice(0, 16);
+      keep.importedVersion = candidate.importedVersion.slice(0, MAX_IMPORTED_VERSION);
     }
     return keep;
   }
@@ -4779,7 +4791,7 @@ dialog::backdrop {
   }
   function samePins(a, b) {
     if (!a || !b) return false;
-    return a.pins.length === b.pins.length && boardHash(a.pins, 0) === boardHash(b.pins, 0);
+    return samePinList(a.pins, b.pins);
   }
   function sameCollection(a, b) {
     if (!a || !b) return false;
@@ -4846,30 +4858,24 @@ ${boardHash(entry.pins, 0)}`;
       entry
     };
   }
+  function replaceEntry(store, id, entry) {
+    return {
+      current: store.current,
+      items: store.items.map((item) => item.id === id ? entry : item)
+    };
+  }
   function savePinsInStore(store, id, pins, now = Date.now()) {
     const found = collectionById(store, id);
     if (!found) return { store, entry: null };
     const entry = { ...found, savedAt: now, pins: copyPins(pins) };
-    return {
-      store: {
-        current: store.current,
-        items: store.items.map((item) => item.id === id ? entry : item)
-      },
-      entry
-    };
+    return { store: replaceEntry(store, id, entry), entry };
   }
   function renameInStore(store, id, name) {
-    const clean = String(name || "").trim().slice(0, MAX_NAME);
+    const clean = cleanName(name);
     const found = collectionById(store, id);
     if (!clean || !found) return { store, entry: null };
     const entry = { ...found, name: clean };
-    return {
-      store: {
-        current: store.current,
-        items: store.items.map((item) => item.id === id ? entry : item)
-      },
-      entry
-    };
+    return { store: replaceEntry(store, id, entry), entry };
   }
   function removeFromStore(store, id) {
     const index = store.items.findIndex((entry2) => entry2.id === id);
@@ -5170,7 +5176,7 @@ ${boardHash(entry.pins, 0)}`;
       version: EXPORT_VERSION,
       collections: store.items,
       current: store.current,
-      board: pins.map((pin) => ({ ...pin })),
+      board: copyPins(pins),
       selected,
       prefs: { labels, pinMode }
     };
@@ -5235,17 +5241,19 @@ ${boardHash(entry.pins, 0)}`;
     if (entry) return entry.name;
     return state.pins.length ? "Unsaved collection" : "New collection";
   }
+  var DATE_LOCALE = "en-GB";
   var formatCreatedDate = (ts, now = Date.now()) => {
     if (!ts) return "";
-    const sameYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
-    return new Date(ts).toLocaleDateString(
-      "en-GB",
+    const date = new Date(ts);
+    const sameYear = date.getFullYear() === new Date(now).getFullYear();
+    return date.toLocaleDateString(
+      DATE_LOCALE,
       sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" }
     );
   };
   var formatFullDate = (ts) => {
     if (!ts) return "";
-    return new Date(ts).toLocaleDateString("en-GB", {
+    return new Date(ts).toLocaleDateString(DATE_LOCALE, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -5254,7 +5262,7 @@ ${boardHash(entry.pins, 0)}`;
   };
   var pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? "pin" : "pins"}`;
   function renameStoredCollection(id, value) {
-    const name = String(value || "").trim().slice(0, MAX_NAME);
+    const name = cleanName(value);
     if (!name) return { ok: false, reason: "empty", entry: null };
     const store = readCollections();
     const entry = id ? collectionById(store, id) : null;
@@ -5266,7 +5274,7 @@ ${boardHash(entry.pins, 0)}`;
     return { ok: true, entry: renamed.entry, previous: entry.name };
   }
   function renameCurrentCollection(value) {
-    const name = String(value || "").trim().slice(0, MAX_NAME);
+    const name = cleanName(value);
     if (!name) return { ok: false, reason: "empty", entry: null };
     const entry = currentCollection();
     if (!entry) {
@@ -5297,8 +5305,7 @@ ${boardHash(entry.pins, 0)}`;
   function addCollection(name, pins, { makeCurrent = true } = {}) {
     const result = addCollectionToStore(readCollections(), name, pins, { makeCurrent });
     if (!result.ok) return result;
-    if (!writeCollections(result.store)) {
-      setSaveProblem("write");
+    if (!writeStore(result.store)) {
       return { ok: false, reason: "write", store: result.store, entry: result.entry };
     }
     if (makeCurrent && result.entry) {
@@ -5328,14 +5335,11 @@ ${boardHash(entry.pins, 0)}`;
       state.pendingCollectionName = NEW_NAME;
       return saveCurrentCollection();
     }
-    if (!writeCollections(saved.store)) {
-      setSaveProblem("write");
-      return false;
-    }
+    if (!writeStore(saved.store)) return false;
     setSaveProblem("");
     return true;
   }
-  var sameBoard = (a, b) => a.length === b.length && boardHash(a, 0) === boardHash(b, 0);
+  var sameBoard = samePinList;
   function sameBoardState(a, b) {
     if (a.length !== b.length) return false;
     return a.every((pin, index) => {
@@ -6040,7 +6044,7 @@ ${boardHash(entry.pins, 0)}`;
   var redoStack = [];
   var restoring = false;
   var snapshot = () => ({
-    pins: state.pins.map((pin) => ({ ...pin })),
+    pins: copyPins(state.pins),
     selected: state.selected
   });
   function commit(label) {
@@ -6052,7 +6056,7 @@ ${boardHash(entry.pins, 0)}`;
   }
   function applySnapshot(snap) {
     restoring = true;
-    state.pins = snap.pins.map((pin2) => ({ ...pin2 }));
+    state.pins = copyPins(snap.pins);
     state.selected = snap.selected !== null && state.pins[snap.selected] ? snap.selected : null;
     clearEditingState();
     state.cardView = "details";
@@ -6068,27 +6072,22 @@ ${boardHash(entry.pins, 0)}`;
     restoring = false;
     saveCurrentCollection();
   }
-  function undo() {
-    const step = undoStack.pop();
+  function moveHistory(from, to, verb, emptyMessage) {
+    const step = from.pop();
     if (!step) {
-      toast("Nothing to undo");
+      toast(emptyMessage);
       return;
     }
-    redoStack.push({ ...snapshot(), label: step.label });
+    to.push({ ...snapshot(), label: step.label });
     applySnapshot(step);
-    toast(`Undid ${step.label}`);
+    toast(`${verb} ${step.label}`);
     refreshUndoControls();
   }
+  function undo() {
+    moveHistory(undoStack, redoStack, "Undid", "Nothing to undo");
+  }
   function redo() {
-    const step = redoStack.pop();
-    if (!step) {
-      toast("Nothing to redo");
-      return;
-    }
-    undoStack.push({ ...snapshot(), label: step.label });
-    applySnapshot(step);
-    toast(`Redid ${step.label}`);
-    refreshUndoControls();
+    moveHistory(redoStack, undoStack, "Redid", "Nothing to redo");
   }
   function clearHistory() {
     undoStack = [];
@@ -8143,7 +8142,7 @@ ${qrMarkup}
   }
   function posterInput(entry, pinsOverride = null) {
     const current = entry.id === state.collectionId;
-    const pins = (pinsOverride ?? (current ? state.pins : entry.pins)).map((pin) => ({ ...pin }));
+    const pins = copyPins(pinsOverride ?? (current ? state.pins : entry.pins));
     const map = document.querySelector("#plan svg");
     if (!map) throw new Error("The plan is not ready");
     const date = entry.createdAt ? new Date(entry.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
@@ -8265,7 +8264,7 @@ ${qrMarkup}
       }
       state.collectionId = known.id;
       state.pendingCollectionName = "";
-      state.pins = known.pins.map((pin) => ({ ...pin }));
+      state.pins = copyPins(known.pins);
       state.selected = Math.min(selected, state.pins.length - 1);
       if (!pointerFailed) setSaveProblem("");
       return { ok: true, entry: known };
@@ -8279,7 +8278,7 @@ ${qrMarkup}
       return { ok: true, entry: active };
     }
     const added = addCollection(LINK_NAME, pins);
-    state.pins = pins.map((pin) => ({ ...pin }));
+    state.pins = copyPins(pins);
     state.selected = Math.min(selected, state.pins.length - 1);
     if (!added.ok || !added.entry) {
       state.collectionId = null;
@@ -8330,7 +8329,7 @@ ${qrMarkup}
       toast("Changed in another tab \u2014 finish what you are doing to refresh");
       return;
     }
-    state.pins = entry.pins.map((pin) => ({ ...pin }));
+    state.pins = copyPins(entry.pins);
     if (state.selected !== null) {
       state.selected = state.pins.length ? Math.min(state.selected, state.pins.length - 1) : null;
     }
@@ -9093,7 +9092,7 @@ ${qrMarkup}
   }
   function loadCurrentOrEmpty() {
     const current = currentCollection();
-    state.pins = current ? current.pins.map((pin) => ({ ...pin })) : [];
+    state.pins = current ? copyPins(current.pins) : [];
     state.selected = state.pins.length ? 0 : null;
     resetLoadedBoardState();
     clearHistory();
@@ -9230,7 +9229,7 @@ ${qrMarkup}
         boardNote = addedBoard.reason === "full" ? " The file\u2019s collection was skipped because the list is full." : " The file\u2019s collection could not be saved.";
       } else {
         clearHistory();
-        state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
+        state.pins = copyPins(addedBoard.entry.pins);
         state.selected = parsed.selected;
         resetLoadedBoardState();
         writeHash(state.pins);
@@ -10638,7 +10637,7 @@ ${qrMarkup}
       const current = collectionById(store, store.current);
       if (current) {
         state.collectionId = current.id;
-        state.pins = current.pins.map((pin) => ({ ...pin }));
+        state.pins = copyPins(current.pins);
         state.selected = state.pins.length ? 0 : null;
         if (state.pins.length) writeHash(state.pins);
       }

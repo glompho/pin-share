@@ -7,7 +7,7 @@
  * @typedef {{ entry: Collection, index: number }} CollectionsUndo
  * @typedef {{ keepUndo?: boolean }} StatusOptions
  */
-import { boardHash, linkIsLong, linkLengthNotice } from './board.mjs';
+import { boardHash, copyPins, linkIsLong, linkLengthNotice } from './board.mjs';
 import {
   areaNameAt,
   baseUrl,
@@ -97,7 +97,7 @@ export function adoptHashBoard(pins, selected) {
     }
     state.collectionId = known.id;
     state.pendingCollectionName = '';
-    state.pins = known.pins.map((pin) => ({ ...pin }));
+    state.pins = copyPins(known.pins);
     state.selected = Math.min(selected, state.pins.length - 1);
     /* The board itself is already in Saved; only clear a previous warning
        when the pointer write (if one was needed) actually succeeded. */
@@ -114,7 +114,7 @@ export function adoptHashBoard(pins, selected) {
   }
 
   const added = addCollection(LINK_NAME, pins);
-  state.pins = pins.map((pin) => ({ ...pin }));
+  state.pins = copyPins(pins);
   state.selected = Math.min(selected, state.pins.length - 1);
   if (!added.ok || !added.entry) {
     state.collectionId = null;
@@ -179,7 +179,7 @@ export function syncFromOtherTab() {
     return;
   }
 
-  state.pins = entry.pins.map((pin) => ({ ...pin }));
+  state.pins = copyPins(entry.pins);
   if (state.selected !== null) {
     state.selected = state.pins.length ? Math.min(state.selected, state.pins.length - 1) : null;
   }
@@ -1181,7 +1181,7 @@ export function requestDeleteCollection(entry) {
    saved collection behind it (a full list left a shared link unsaved). */
 export function loadCurrentOrEmpty() {
   const current = currentCollection();
-  state.pins = current ? current.pins.map((pin) => ({ ...pin })) : [];
+  state.pins = current ? copyPins(current.pins) : [];
   state.selected = state.pins.length ? 0 : null;
   resetLoadedBoardState();
   clearHistory();
@@ -1359,7 +1359,7 @@ export function applyImport(data) {
           : ' The file’s collection could not be saved.';
     } else {
       clearHistory();
-      state.pins = addedBoard.entry.pins.map((pin) => ({ ...pin }));
+      state.pins = copyPins(addedBoard.entry.pins);
       state.selected = parsed.selected;
       resetLoadedBoardState();
       writeHash(state.pins);

@@ -4,6 +4,7 @@
  * snapshot the collection, build the pure SVG, rasterise when needed and hand
  * the file to the native share sheet or download it.
  */
+import { copyPins } from './board.mjs';
 import { els, state, world } from './core.mjs';
 import { buildPoster, posterFileName } from './poster.mjs';
 
@@ -46,7 +47,7 @@ function pinCountLabel(count) {
  */
 function posterInput(entry, pinsOverride = null) {
   const current = entry.id === state.collectionId;
-  const pins = (pinsOverride ?? (current ? state.pins : entry.pins)).map((pin) => ({ ...pin }));
+  const pins = copyPins(pinsOverride ?? (current ? state.pins : entry.pins));
   const map = document.querySelector('#plan svg');
   if (!map) throw new Error('The plan is not ready');
   const date = entry.createdAt

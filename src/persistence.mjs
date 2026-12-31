@@ -1,10 +1,10 @@
-import { boardHash } from './board.mjs';
+import { samePinList } from './board.mjs';
 import { state } from './core.mjs';
 import { setSaveProblem } from './feedback.mjs';
 import {
   addCollectionToStore,
+  cleanName,
   collectionById,
-  MAX_NAME,
   NEW_NAME,
   readCollections,
   renameInStore,
@@ -27,12 +27,15 @@ export function boardTitle() {
   return state.pins.length ? 'Unsaved collection' : 'New collection';
 }
 
+const DATE_LOCALE = 'en-GB';
+
 /** @param {number} ts @param {number} [now] @returns {string} */
 export const formatCreatedDate = (ts, now = Date.now()) => {
   if (!ts) return '';
-  const sameYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
-  return new Date(ts).toLocaleDateString(
-    'en-GB',
+  const date = new Date(ts);
+  const sameYear = date.getFullYear() === new Date(now).getFullYear();
+  return date.toLocaleDateString(
+    DATE_LOCALE,
     sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' },
   );
 };
@@ -40,7 +43,7 @@ export const formatCreatedDate = (ts, now = Date.now()) => {
 /** @param {number} ts @returns {string} */
 export const formatFullDate = (ts) => {
   if (!ts) return '';
-  return new Date(ts).toLocaleDateString('en-GB', {
+  return new Date(ts).toLocaleDateString(DATE_LOCALE, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -57,9 +60,7 @@ export const pinCount = (entry) => `${entry.pins.length} ${entry.pins.length ===
  * @returns {{ ok: boolean, reason?: string, entry: Collection|null, previous?: string }}
  */
 export function renameStoredCollection(id, value) {
-  const name = String(value || '')
-    .trim()
-    .slice(0, MAX_NAME);
+  const name = cleanName(value);
   if (!name) return { ok: false, reason: 'empty', entry: null };
   const store = readCollections();
   const entry = id ? collectionById(store, id) : null;
@@ -79,9 +80,7 @@ export function renameStoredCollection(id, value) {
  * @returns {{ ok: boolean, reason?: string, entry: Collection|null, previous?: string, created?: boolean }}
  */
 export function renameCurrentCollection(value) {
-  const name = String(value || '')
-    .trim()
-    .slice(0, MAX_NAME);
+  const name = cleanName(value);
   if (!name) return { ok: false, reason: 'empty', entry: null };
   const entry = currentCollection();
   if (!entry) {
@@ -134,8 +133,7 @@ export function writeStore(store) {
 export function addCollection(name, pins, { makeCurrent = true } = {}) {
   const result = addCollectionToStore(readCollections(), name, pins, { makeCurrent });
   if (!result.ok) return result;
-  if (!writeCollections(result.store)) {
-    setSaveProblem('write');
+  if (!writeStore(result.store)) {
     return { ok: false, reason: 'write', store: result.store, entry: result.entry };
   }
   if (makeCurrent && result.entry) {
@@ -173,10 +171,7 @@ export function saveCurrentCollection() {
     state.pendingCollectionName = NEW_NAME;
     return saveCurrentCollection();
   }
-  if (!writeCollections(saved.store)) {
-    setSaveProblem('write');
-    return false;
-  }
+  if (!writeStore(saved.store)) return false;
   setSaveProblem('');
   return true;
 }
@@ -186,7 +181,7 @@ export function saveCurrentCollection() {
  * @param {Pin[]} b
  * @returns {boolean}
  */
-export const sameBoard = (a, b) => a.length === b.length && boardHash(a, 0) === boardHash(b, 0);
+export const sameBoard = samePinList;
 
 /**
  * Compare full local pin state, including the local-only done ticks that

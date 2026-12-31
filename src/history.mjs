@@ -1,7 +1,9 @@
+import { copyPins } from './board.mjs';
 import { clearEditingState, els, state, writeHash } from './core.mjs';
 import { toast } from './feedback.mjs';
 import { saveCurrentCollection } from './persistence.mjs';
 import { centreOn, endZoomPeek, focusPin, relayout, render } from './runtime.mjs';
+
 /**
  * Undo and redo snapshots for the board.
  *
@@ -20,19 +22,19 @@ import { centreOn, endZoomPeek, focusPin, relayout, render } from './runtime.mjs
    boards are at most 40 pins, so the memory is trivial and restoring one can
    never leave a half-applied change behind. Redo is the mirror: undoing moves
    the current snapshot onto the redo pile, and any fresh change clears it. */
-export const UNDO_LIMIT = 30;
+const UNDO_LIMIT = 30;
 
 /** @type {UndoStep[]} */
-export let undoStack = []; // [{ pins: [...], selected, label }]
+let undoStack = []; // [{ pins: [...], selected, label }]
 /** @type {UndoStep[]} */
-export let redoStack = [];
+let redoStack = [];
 /* A change that arrives while a snapshot is being restored would record the
    restored board as if the user had done it; this flag suppresses that. */
 export let restoring = false;
 
 /** @returns {UndoSnapshot} */
-export const snapshot = () => ({
-  pins: state.pins.map((pin) => ({ ...pin })),
+const snapshot = () => ({
+  pins: copyPins(state.pins),
   selected: state.selected,
 });
 
@@ -50,9 +52,9 @@ export function commit(label) {
 
 /* Put a snapshot back on screen: pins, selection, link and layout. */
 /** @param {UndoStep} snap */
-export function applySnapshot(snap) {
+function applySnapshot(snap) {
   restoring = true;
-  state.pins = snap.pins.map((pin) => ({ ...pin }));
+  state.pins = copyPins(snap.pins);
   state.selected = snap.selected !== null && state.pins[snap.selected] ? snap.selected : null;
   clearEditingState();
   /* Undo restores the board, not the panel: a card put away stays away. */
@@ -72,28 +74,30 @@ export function applySnapshot(snap) {
   saveCurrentCollection();
 }
 
-export function undo() {
-  const step = undoStack.pop();
+/**
+ * @param {UndoStep[]} from
+ * @param {UndoStep[]} to
+ * @param {string} verb
+ * @param {string} emptyMessage
+ */
+function moveHistory(from, to, verb, emptyMessage) {
+  const step = from.pop();
   if (!step) {
-    toast('Nothing to undo');
+    toast(emptyMessage);
     return;
   }
-  redoStack.push({ ...snapshot(), label: step.label });
+  to.push({ ...snapshot(), label: step.label });
   applySnapshot(step);
-  toast(`Undid ${step.label}`);
+  toast(`${verb} ${step.label}`);
   refreshUndoControls();
 }
 
+export function undo() {
+  moveHistory(undoStack, redoStack, 'Undid', 'Nothing to undo');
+}
+
 export function redo() {
-  const step = redoStack.pop();
-  if (!step) {
-    toast('Nothing to redo');
-    return;
-  }
-  undoStack.push({ ...snapshot(), label: step.label });
-  applySnapshot(step);
-  toast(`Redid ${step.label}`);
-  refreshUndoControls();
+  moveHistory(redoStack, undoStack, 'Redid', 'Nothing to redo');
 }
 
 /* A fresh link is a new board, not an edit of this one: history would let a

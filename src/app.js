@@ -1,4 +1,12 @@
-import { boardHash, detectColour, detectNumber, readBoard, readSelected, suggestedPinNumber } from './board.mjs';
+import {
+  boardHash,
+  copyPins,
+  detectColour,
+  detectNumber,
+  readBoard,
+  readSelected,
+  suggestedPinNumber,
+} from './board.mjs';
 import {
   adoptHashBoard,
   askNewCollection,
@@ -764,7 +772,7 @@ export function boot() {
     const current = collectionById(store, store.current);
     if (current) {
       state.collectionId = current.id;
-      state.pins = current.pins.map((pin) => ({ ...pin }));
+      state.pins = copyPins(current.pins);
       state.selected = state.pins.length ? 0 : null;
       if (state.pins.length) writeHash(state.pins);
     }

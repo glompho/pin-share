@@ -11,7 +11,7 @@
  * @typedef {import('./types.js').Store} Store
  * @typedef {import('./types.js').KeyValueStorage} KeyValueStorage
  */
-import { boardHash, cleanPins } from './board.mjs';
+import { boardHash, cleanPins, copyPins, samePinList } from './board.mjs';
 
 export const COLLECTIONS_KEY = 'pinboard.collections.v1';
 export const LEGACY_SAVED_KEY = 'pinboard.saved.v1';
@@ -21,8 +21,19 @@ export const NEW_NAME = 'New collection';
 export const LINK_NAME = 'Shared collection';
 export const IMPORTED_COLLECTION_NAME = 'Imported collection';
 
-/** @param {Pin[]} pins @returns {Pin[]} */
-const copyPins = (pins) => pins.map((pin) => ({ ...pin }));
+const MAX_IMPORTED_FROM = 80;
+const MAX_IMPORTED_VERSION = 16;
+
+/**
+ * Trim a collection name to the stored limit.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function cleanName(value) {
+  return String(value || '')
+    .trim()
+    .slice(0, MAX_NAME);
+}
 
 /** @returns {KeyValueStorage|null} */
 function defaultStorage() {
@@ -60,10 +71,10 @@ export function cleanCollection(entry) {
      Remember which original it came from so importing the same file again
      recognises its own copy instead of making a new one each time. */
   if (typeof candidate.importedFrom === 'string' && candidate.importedFrom) {
-    keep.importedFrom = candidate.importedFrom.slice(0, 80);
+    keep.importedFrom = candidate.importedFrom.slice(0, MAX_IMPORTED_FROM);
   }
   if (typeof candidate.importedVersion === 'string' && candidate.importedVersion) {
-    keep.importedVersion = candidate.importedVersion.slice(0, 16);
+    keep.importedVersion = candidate.importedVersion.slice(0, MAX_IMPORTED_VERSION);
   }
   return keep;
 }
@@ -135,7 +146,7 @@ export function newId(items = []) {
  */
 export function samePins(a, b) {
   if (!a || !b) return false;
-  return a.pins.length === b.pins.length && boardHash(a.pins, 0) === boardHash(b.pins, 0);
+  return samePinList(a.pins, b.pins);
 }
 
 /* Compare what a person would call the collection's contents. savedAt and
@@ -250,6 +261,19 @@ export function addCollectionToStore(store, name, pins, { makeCurrent = true, no
   };
 }
 
+/**
+ * @param {Store} store
+ * @param {string|null} id
+ * @param {Collection} entry
+ * @returns {Store}
+ */
+function replaceEntry(store, id, entry) {
+  return {
+    current: store.current,
+    items: store.items.map((item) => (item.id === id ? entry : item)),
+  };
+}
+
 /* Edit the named collection, never whichever one another tab last selected.
    Returns the unchanged store and a null entry when the collection is gone. */
 /**
@@ -263,13 +287,7 @@ export function savePinsInStore(store, id, pins, now = Date.now()) {
   const found = collectionById(store, id);
   if (!found) return { store, entry: null };
   const entry = { ...found, savedAt: now, pins: copyPins(pins) };
-  return {
-    store: {
-      current: store.current,
-      items: store.items.map((item) => (item.id === id ? entry : item)),
-    },
-    entry,
-  };
+  return { store: replaceEntry(store, id, entry), entry };
 }
 
 /**
@@ -279,19 +297,11 @@ export function savePinsInStore(store, id, pins, now = Date.now()) {
  * @returns {{ store: Store, entry: Collection|null }}
  */
 export function renameInStore(store, id, name) {
-  const clean = String(name || '')
-    .trim()
-    .slice(0, MAX_NAME);
+  const clean = cleanName(name);
   const found = collectionById(store, id);
   if (!clean || !found) return { store, entry: null };
   const entry = { ...found, name: clean };
-  return {
-    store: {
-      current: store.current,
-      items: store.items.map((item) => (item.id === id ? entry : item)),
-    },
-    entry,
-  };
+  return { store: replaceEntry(store, id, entry), entry };
 }
 
 /**
