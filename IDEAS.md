@@ -9,18 +9,13 @@ _None._
 
 ## Ready to Implement
 
-- **Let Escape back out of a Saved row menu or armed delete first**
-  - Escape on the collections sheet closes the whole dialog even when a row's ⋯ menu is open or Delete is armed.
-  - Close that row state first, returning focus to the row's control, and close the sheet only on the next Escape.
+_None._
 
 ## Needs fleshing out
 
 - **Make it a stronger session companion**
   - Move beyond marking and sharing pins toward supporting an actual climbing session: session progress summaries, per-visit history, and a clearer distinction between today's plan and the saved collection.
   - Revisit how done ticks persist and reset so a collection can be worked through across visits without losing its identity.
-- **Give the plan a real underlying map model**
-  - Replace nearest-anchor guesses with structured wall and area regions so names stay consistent across cards, lists, posters and snap labels.
-  - Use the model for better wall naming and zone boundaries, and as a base for quick navigation by area.
 - **Rich local problem scrapbook**
   - Add optional local-only detail per pin: photos of the problem, longer notes, attempts, grade or style tags kept in this browser instead of the link.
   - Links, QR codes, posters and snap marks stay lightweight; the extra depth is private context when returning to a collection.
@@ -145,3 +140,10 @@ _None._
   - Audit every control for an accessible name, visible focus ring, sensible tab order and usable target size; announce toasts and picking prompts politely to screen readers, and return focus to the opener when a dialog closes.
   - Add automated checks for names, focus return and reduced-motion handling to the browser suites.
   - Details: Fleshed out: full accessibility audit and fix across desktop and phone (accessible names, tab order, target sizes, focus rings, reduced-motion handling), polite announcements for toasts and picking prompts, and dialog close returning focus to the opener even when its row was re-rendered. Add automated browser checks for names, focus return and reduced motion.
+- **Let Escape back out of a Saved row menu or armed delete first**
+  - Escape on the collections sheet closes the whole dialog even when a row's ⋯ menu is open or Delete is armed.
+  - Close that row state first, returning focus to the row's control, and close the sheet only on the next Escape.
+- **Give the plan a real underlying map model**
+  - Replace nearest-anchor guesses with structured wall and area regions so names stay consistent across cards, lists, posters and snap labels.
+  - Use the model for better wall naming and zone boundaries, and as a base for quick navigation by area.
+  - Details: Fleshed out: keep map.svg for the drawing/label anchors and add a sidecar region table (stable ids, display names, normalised polygon per region). Build validates labels, bounds, overlaps and gaps. Use one polygon per region forming a non-overlapping tiling that covers the whole plan. Use only the 16 curated climbing labels everywhere (cards, lists, toasts, posters and snap), excluding circuits, front desk, near/far sofas and toilets. Seed initial polygons from current anchors (Voronoi/nearest-label) and review the regions on a diagram before wiring in. First pass is internal consistency only: pins keep x,y; one pure region lookup drives all area/wall names (including poster) and snapped names match saved cards/toasts; no visible area filter or navigation yet.
