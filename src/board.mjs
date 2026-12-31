@@ -148,6 +148,24 @@ export function nextNumber(value) {
   return String(next).padStart(digits.length, '0').slice(0, 4);
 }
 
+/**
+ * Suggested number for a new pin in a circuit, from the collection's pins.
+ * A brand-new named circuit starts at 1; a circuit with unnumbered pins, or
+ * whose last pin was left unnumbered, stays blank. Off-piste never starts at
+ * 1, but once it has a numbered last pin it keeps counting from that.
+ *
+ * @param {{ colour: string|null, number: string }[]} pins
+ * @param {string|null} colour
+ * @returns {string}
+ */
+export function suggestedPinNumber(pins, colour) {
+  const last = pins[pins.length - 1];
+  if (!colour) return last && last.colour === null && last.number ? nextNumber(last.number) : '';
+  if (!pins.some((pin) => pin.colour === colour)) return '1';
+  if (last && last.colour === colour && last.number) return nextNumber(last.number);
+  return '';
+}
+
 /* ------------------------------------------------------------ the link codec --- */
 
 /** @param {number} value @returns {number} */

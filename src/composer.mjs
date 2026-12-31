@@ -6,8 +6,8 @@ import {
   detectNumber,
   MAX_NOTE,
   MAX_PINS,
-  nextNumber,
   OFF_PISTE,
+  suggestedPinNumber,
 } from './board.mjs';
 import { flushRemoteChange, remoteCopyContext, saveBoardEdit } from './collections-ui.mjs';
 import {
@@ -61,6 +61,8 @@ let activeDraft = null;
 let pickingOpener = null;
 /** @type {HTMLElement | null} */
 let pickingFallback = null;
+/* Next Pin closes the composer without ending picking mode. */
+let resumePickingOnClose = false;
 
 function composerOpenerFallback() {
   if (!els.card.hidden && !els.cardMenuBtn.hidden) return els.cardMenuBtn;
@@ -166,6 +168,13 @@ export function selectColour(id, { picked = true, close = true } = {}) {
   if (picked) {
     state.draft.colourPicked = true;
     state.draft.colourDetected = false;
+  }
+  if (!state.draft.numberPicked && !state.draft.numberDetected) {
+    const suggested = suggestedPinNumber(state.pins, state.draft.colour);
+    state.draft.number = suggested;
+    state.draft.numberBase = suggested;
+    els.number.value = suggested;
+    updateNumberField();
   }
   syncColours();
   syncComposerDraft();
@@ -342,9 +351,8 @@ export function openComposer(x, y, source, snapped = false) {
   closeCardMenu();
   closeColourPicker();
   const last = state.pins[state.pins.length - 1];
-  const inherit = !source && last && last.colour && last.number ? last : null;
-  const colourBase = source ? source.colour : inherit ? inherit.colour : null;
-  const numberBase = source ? source.number : inherit ? nextNumber(inherit.number) : '';
+  const colourBase = source ? source.colour : last ? last.colour : null;
+  const numberBase = source ? source.number : suggestedPinNumber(state.pins, colourBase);
   const freshCaption = source ? source.caption : '';
 
   state.draft = {
@@ -367,7 +375,9 @@ export function openComposer(x, y, source, snapped = false) {
   }
   if (!state.draft.numberPicked) {
     const found = detectNumber(freshCaption);
-    state.draft.number = found || numberBase;
+    const suggested = source ? numberBase : suggestedPinNumber(state.pins, state.draft.colour);
+    state.draft.number = found || suggested;
+    state.draft.numberBase = suggested;
     state.draft.numberDetected = Boolean(found);
   }
 
@@ -401,7 +411,9 @@ export function openComposer(x, y, source, snapped = false) {
   els.composerWhere.classList.toggle('is-snapped', Boolean(activeSnapped));
   els.caption.value = saved ? saved.caption : freshCaption;
   els.number.value = state.draft.number;
-  els.savePin.textContent = source ? 'Update Pin' : 'Add Pin';
+  els.savePin.textContent = source ? 'Update Pin' : 'Add';
+  els.savePin.classList.toggle('btn--primary', Boolean(source));
+  els.nextPinBtn.hidden = Boolean(source);
   activeDraft = {
     key,
     initial: saved?.initial ?? baseline,
@@ -429,18 +441,33 @@ export function closeComposer() {
 
 export function resetComposer() {
   const kept = keepDraftBeforeClose();
+  const resume = resumePickingOnClose;
+  resumePickingOnClose = false;
   clearEditingState();
   state.composing = false;
   closeColourPicker();
-  stopPicking();
   syncComposerDraft();
+  if (resume) {
+    state.picking = true;
+    state.addingNext = true;
+    state.moving = false;
+    state.editingIndex = null;
+    els.pickText.textContent = pickMessage(false);
+    render();
+    flushRemoteChange();
+    els.viewport.focus({ preventScroll: true });
+    announce(els.pickText.textContent);
+    previewAtCursor();
+    return;
+  }
+  stopPicking();
   render();
   flushRemoteChange();
   restoreDialogFocus(els.composer);
   if (kept) showDraftKeptToast(kept);
 }
 
-/** @param {Event} event */
+/** @param {SubmitEvent} event */
 export function submitPin(event) {
   event.preventDefault();
   if (!state.draft) return;
@@ -458,13 +485,14 @@ export function submitPin(event) {
   const editingIndex = state.editingIndex;
   const previous = editingIndex !== null ? state.pins[editingIndex] : null;
   const editing = Boolean(previous);
+  const next = !editing && event.submitter === els.nextPinBtn;
   if (previous?.done) pin.done = true;
   const draftKey = activeDraft?.key ?? null;
   activeDraft = null;
   if (draftKey) savedDrafts.delete(draftKey);
   clearEditingState();
-  /* Saving does not reopen a card that was put away: the pin lands selected
-     and the toast says so, which is the confirmation the card was giving. */
+  /* New pins save without selecting anything: Add and Next Pin leave the
+     board still, and the toast is the confirmation. */
 
   const { remote, separateCopy } = remoteCopyContext();
   const look = lookFor(colourFor(pin.colour));
@@ -477,14 +505,17 @@ export function submitPin(event) {
   } else {
     commit(`pin ${name}`);
     state.pins.push(pin);
-    state.selected = state.pins.length - 1;
+    state.selected = null;
   }
 
   const copyWhere = saveBoardEdit(separateCopy, remote);
+  if (next) resumePickingOnClose = true;
   closeComposer();
   render();
-  relayout();
-  centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
+  if (editing) {
+    relayout();
+    centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
+  }
   const area = cap(areaNameAt(pin.x, pin.y));
   toast(`${editing ? 'Pin updated' : `${area} pinned`}${copyWhere}`);
 }
@@ -518,6 +549,8 @@ export function moveSelectedPin(spot) {
 
 export function startPicking({ moving = false, message = '' } = {}) {
   closeCardMenu();
+  resumePickingOnClose = false;
+  state.addingNext = false;
   if (!moving && state.pins.length >= MAX_PINS) {
     toast(`That's ${MAX_PINS} pins - the limit for one link`);
     return;

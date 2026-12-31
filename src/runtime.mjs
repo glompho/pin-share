@@ -401,6 +401,7 @@ export function render() {
   els.deleteBtn.hidden = listing;
   document.body.classList.toggle('is-picking', state.picking);
   els.pickbar.hidden = !state.picking || state.composing;
+  els.pickCancel.textContent = state.addingNext ? 'Done' : 'Cancel';
 
   if (listing) {
     renderProblemProgress();

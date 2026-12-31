@@ -3515,7 +3515,8 @@ dialog::backdrop {
     <div class="sheet__foot">
       <button class="btn btn--quiet composer__discard" type="button" id="discardDraftBtn" hidden>Discard draft</button>
       <button class="btn btn--quiet" type="button" data-close>Close</button>
-      <button class="btn btn--primary" type="submit" id="savePin">Add Pin</button>
+      <button class="btn" type="submit" id="savePin">Add</button>
+      <button class="btn btn--primary" type="submit" id="nextPinBtn">Next Pin</button>
     </div>
   </form>
 </dialog>
@@ -3717,6 +3718,13 @@ dialog::backdrop {
     if (!digits) return "";
     const next = Math.min(Number(digits) + 1, 9999);
     return String(next).padStart(digits.length, "0").slice(0, 4);
+  }
+  function suggestedPinNumber(pins, colour) {
+    const last = pins[pins.length - 1];
+    if (!colour) return last && last.colour === null && last.number ? nextNumber(last.number) : "";
+    if (!pins.some((pin) => pin.colour === colour)) return "1";
+    if (last && last.colour === colour && last.number) return nextNumber(last.number);
+    return "";
   }
   var clamp01 = (value) => Math.min(1, Math.max(0, value));
   function encodeField(value) {
@@ -4309,6 +4317,7 @@ dialog::backdrop {
     number: $("number"),
     discardDraftBtn: $("discardDraftBtn"),
     savePin: $("savePin"),
+    nextPinBtn: $("nextPinBtn"),
     toastStack: $("toastStack"),
     toast: $("toast"),
     toastText: $("toastText"),
@@ -4334,6 +4343,8 @@ dialog::backdrop {
     composing: false,
     // the annotation panel is showing the composer
     picking: false,
+    addingNext: false,
+    // a Next Pin loop is active, so the pickbar exits with Done
     zoom: 1,
     tx: 0,
     ty: 0,
@@ -4369,11 +4380,13 @@ dialog::backdrop {
   }
   function clearPickingState() {
     state.picking = false;
+    state.addingNext = false;
     state.moving = false;
     state.editingIndex = null;
   }
   function resetLoadedBoardState() {
     clearEditingState();
+    state.addingNext = false;
     state.details = true;
     state.cardView = "details";
     state.pendingCollectionName = "";
@@ -5454,6 +5467,7 @@ ${boardHash(entry.pins, 0)}`;
     els.deleteBtn.hidden = listing;
     document.body.classList.toggle("is-picking", state.picking);
     els.pickbar.hidden = !state.picking || state.composing;
+    els.pickCancel.textContent = state.addingNext ? "Done" : "Cancel";
     if (listing) {
       renderProblemProgress();
       renderCircuitFilter();
@@ -9470,6 +9484,7 @@ ${qrMarkup}
   var activeDraft = null;
   var pickingOpener = null;
   var pickingFallback = null;
+  var resumePickingOnClose = false;
   function composerOpenerFallback() {
     if (!els.card.hidden && !els.cardMenuBtn.hidden) return els.cardMenuBtn;
     if (!els.addBtn.hidden) return els.addBtn;
@@ -9552,6 +9567,13 @@ ${qrMarkup}
     if (picked) {
       state.draft.colourPicked = true;
       state.draft.colourDetected = false;
+    }
+    if (!state.draft.numberPicked && !state.draft.numberDetected) {
+      const suggested = suggestedPinNumber(state.pins, state.draft.colour);
+      state.draft.number = suggested;
+      state.draft.numberBase = suggested;
+      els.number.value = suggested;
+      updateNumberField();
     }
     syncColours();
     syncComposerDraft();
@@ -9672,9 +9694,8 @@ ${qrMarkup}
     closeCardMenu();
     closeColourPicker();
     const last = state.pins[state.pins.length - 1];
-    const inherit = !source && last && last.colour && last.number ? last : null;
-    const colourBase = source ? source.colour : inherit ? inherit.colour : null;
-    const numberBase = source ? source.number : inherit ? nextNumber(inherit.number) : "";
+    const colourBase = source ? source.colour : last ? last.colour : null;
+    const numberBase = source ? source.number : suggestedPinNumber(state.pins, colourBase);
     const freshCaption = source ? source.caption : "";
     state.draft = {
       x,
@@ -9695,7 +9716,9 @@ ${qrMarkup}
     }
     if (!state.draft.numberPicked) {
       const found = detectNumber(freshCaption);
-      state.draft.number = found || numberBase;
+      const suggested = source ? numberBase : suggestedPinNumber(state.pins, state.draft.colour);
+      state.draft.number = found || suggested;
+      state.draft.numberBase = suggested;
       state.draft.numberDetected = Boolean(found);
     }
     const baseline = { caption: freshCaption, colour: state.draft.colour, number: state.draft.number };
@@ -9725,7 +9748,9 @@ ${qrMarkup}
     els.composerWhere.classList.toggle("is-snapped", Boolean(activeSnapped));
     els.caption.value = saved ? saved.caption : freshCaption;
     els.number.value = state.draft.number;
-    els.savePin.textContent = source ? "Update Pin" : "Add Pin";
+    els.savePin.textContent = source ? "Update Pin" : "Add";
+    els.savePin.classList.toggle("btn--primary", Boolean(source));
+    els.nextPinBtn.hidden = Boolean(source);
     activeDraft = {
       key,
       initial: saved?.initial ?? baseline,
@@ -9750,11 +9775,26 @@ ${qrMarkup}
   }
   function resetComposer() {
     const kept = keepDraftBeforeClose();
+    const resume = resumePickingOnClose;
+    resumePickingOnClose = false;
     clearEditingState();
     state.composing = false;
     closeColourPicker();
-    stopPicking();
     syncComposerDraft();
+    if (resume) {
+      state.picking = true;
+      state.addingNext = true;
+      state.moving = false;
+      state.editingIndex = null;
+      els.pickText.textContent = pickMessage(false);
+      render();
+      flushRemoteChange();
+      els.viewport.focus({ preventScroll: true });
+      announce(els.pickText.textContent);
+      previewAtCursor();
+      return;
+    }
+    stopPicking();
     render();
     flushRemoteChange();
     restoreDialogFocus(els.composer);
@@ -9774,6 +9814,7 @@ ${qrMarkup}
     const editingIndex = state.editingIndex;
     const previous = editingIndex !== null ? state.pins[editingIndex] : null;
     const editing = Boolean(previous);
+    const next = !editing && event.submitter === els.nextPinBtn;
     if (previous?.done) pin.done = true;
     const draftKey = activeDraft?.key ?? null;
     activeDraft = null;
@@ -9789,13 +9830,16 @@ ${qrMarkup}
     } else {
       commit(`pin ${name}`);
       state.pins.push(pin);
-      state.selected = state.pins.length - 1;
+      state.selected = null;
     }
     const copyWhere = saveBoardEdit(separateCopy, remote);
+    if (next) resumePickingOnClose = true;
     closeComposer();
     render();
-    relayout();
-    centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
+    if (editing) {
+      relayout();
+      centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
+    }
     const area = cap(areaNameAt(pin.x, pin.y));
     toast(`${editing ? "Pin updated" : `${area} pinned`}${copyWhere}`);
   }
@@ -9822,6 +9866,8 @@ ${qrMarkup}
   }
   function startPicking({ moving = false, message = "" } = {}) {
     closeCardMenu();
+    resumePickingOnClose = false;
+    state.addingNext = false;
     if (!moving && state.pins.length >= MAX_PINS) {
       toast(`That's ${MAX_PINS} pins - the limit for one link`);
       return;
@@ -10226,7 +10272,9 @@ ${qrMarkup}
       }
       if (!state.draft.numberPicked) {
         const found = detectNumber(els.caption.value);
-        state.draft.number = found || state.draft.numberBase;
+        const suggested = suggestedPinNumber(state.pins, state.draft.colour);
+        state.draft.number = found || suggested;
+        state.draft.numberBase = suggested;
         state.draft.numberDetected = Boolean(found);
         els.number.value = state.draft.number;
         updateNumberField();

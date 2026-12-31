@@ -1,4 +1,4 @@
-import { boardHash, detectColour, detectNumber, readBoard, readSelected } from './board.mjs';
+import { boardHash, detectColour, detectNumber, readBoard, readSelected, suggestedPinNumber } from './board.mjs';
 import {
   adoptHashBoard,
   askNewCollection,
@@ -529,7 +529,9 @@ export function bind() {
     }
     if (!state.draft.numberPicked) {
       const found = detectNumber(els.caption.value);
-      state.draft.number = found || state.draft.numberBase;
+      const suggested = suggestedPinNumber(state.pins, state.draft.colour);
+      state.draft.number = found || suggested;
+      state.draft.numberBase = suggested;
       state.draft.numberDetected = Boolean(found);
       els.number.value = state.draft.number;
       updateNumberField();

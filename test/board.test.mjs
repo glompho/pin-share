@@ -22,6 +22,7 @@ import {
   readBoard,
   readSelected,
   SCALE,
+  suggestedPinNumber,
 } from '../src/board.mjs';
 
 test('the circuit catalogue is complete', () => {
@@ -69,6 +70,22 @@ test('nextNumber continues a circuit, keeping leading zeros', () => {
   assert.equal(nextNumber('099'), '100');
   assert.equal(nextNumber('9999'), '9999');
   assert.equal(nextNumber(''), '');
+});
+
+test('suggestedPinNumber starts fresh circuits, follows numbers and respects blanks', () => {
+  /** @param {string|null} colour @param {string} number */
+  const pin = (colour, number) => ({ colour, number });
+  assert.equal(suggestedPinNumber([], 'green'), '1');
+  assert.equal(suggestedPinNumber([], null), '');
+  assert.equal(suggestedPinNumber([pin('green', '')], 'green'), '');
+  assert.equal(suggestedPinNumber([pin('green', '7')], 'green'), '8');
+  assert.equal(suggestedPinNumber([pin('green', '07')], 'green'), '08');
+  assert.equal(suggestedPinNumber([pin('green', '7'), pin('green', '')], 'green'), '');
+  assert.equal(suggestedPinNumber([pin('green', '7')], 'purple'), '1');
+  assert.equal(suggestedPinNumber([pin('green', '7'), pin('purple', '')], 'purple'), '');
+  assert.equal(suggestedPinNumber([pin('green', '')], null), '');
+  assert.equal(suggestedPinNumber([pin(null, '3')], null), '4');
+  assert.equal(suggestedPinNumber([pin(null, '3')], 'green'), '1');
 });
 
 test('detectColour reads a circuit out of the note', () => {

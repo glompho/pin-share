@@ -352,6 +352,8 @@ export async function run(h) {
       draft: document.querySelectorAll('.pin--draft').length,
       colours: document.querySelectorAll('.colour').length,
       button: document.getElementById('savePin').textContent,
+      nextButton: document.getElementById('nextPinBtn').textContent,
+      nextHidden: document.getElementById('nextPinBtn').hidden,
       cardHidden: document.getElementById('card').hidden,
       noteHidden: document.getElementById('boardNote').hidden,
       pickbarHidden: document.getElementById('pickbar').hidden,
@@ -372,7 +374,11 @@ export async function run(h) {
   check('composer names the area', /near /.test(composer.where), composer.where);
   check('composer previews a draft pin', composer.draft === 1);
   check('composer lists 9 colours + off-piste', composer.colours === 10, String(composer.colours));
-  check('the button offers to add the pin', composer.button === 'Add Pin', composer.button);
+  check(
+    'the new-pin composer offers Add and Next Pin',
+    composer.button === 'Add' && composer.nextButton === 'Next Pin' && !composer.nextHidden,
+    JSON.stringify({ save: composer.button, next: composer.nextButton, hidden: composer.nextHidden }),
+  );
 
   const swatches = await page.evaluate(() => ({
     order: [...document.querySelectorAll('.colour')].map((b) => b.querySelector('.colour__label').textContent),
@@ -467,7 +473,8 @@ export async function run(h) {
       number: fields[2] || '',
       caption: fields[3] ? decodeURIComponent(fields[3].replace(/\+/g, '%20')) : '',
       dialogOpen: document.getElementById('composer').open,
-      spotTitle: document.getElementById('spotTitle').textContent,
+      pinLabel: document.querySelector('.pin')?.getAttribute('aria-label') || '',
+      selected: document.querySelectorAll('.pin.is-selected').length,
       pinCount: document.querySelectorAll('.pin').length,
       draftCount: document.querySelectorAll('.pin--draft').length,
       toast: document.getElementById('toast').textContent,
@@ -483,9 +490,14 @@ export async function run(h) {
     created.hash,
   );
   check('create → colour in hash', created.colour === 'green', String(created.colour));
+  check('create → first pin in a fresh circuit starts at 1', created.number === '1', created.number);
   check('create → caption in hash', created.caption === 'The good crimp', String(created.caption));
   check('create → dialog closed', !created.dialogOpen);
-  check('create → panel updated', created.spotTitle === 'Green', created.spotTitle);
+  check(
+    'create → board stays still without selecting the new pin',
+    created.selected === 0 && /^Green 1 pin at /.test(created.pinLabel),
+    JSON.stringify({ selected: created.selected, label: created.pinLabel }),
+  );
   check('create → single pin, no draft', created.pinCount === 1 && created.draftCount === 0);
   check('create → toast confirms the pin', /pinned/.test(created.toast), created.toast);
   check('create → does not copy the link to the clipboard', created.copied === null, String(created.copied));
@@ -545,14 +557,20 @@ export async function run(h) {
   check('detected colour travels in the link', detectedCode === 'i', detectedHash);
   check('detected number travels in the link', detectedFields[2] === 'o', detectedHash);
   const numbered = await page.evaluate(() => ({
-    title: document.getElementById('spotTitle').textContent,
+    pinLabel: document.querySelector('.pin')?.getAttribute('aria-label') || '',
     pinNumber: document.querySelector('.pin .pin__num')?.textContent || '',
   }));
-  check('number shows on the card', numbered.title === 'Irn Bru 24', numbered.title);
+  check(
+    'detected circuit and number show on the pin',
+    /^Irn Bru 24 pin at /.test(numbered.pinLabel),
+    numbered.pinLabel,
+  );
   check('number shows on the pin', numbered.pinNumber === '24', JSON.stringify(numbered));
 
   await page.goto(`${url}${detectedHash}`, { waitUntil: 'load' });
+  await page.reload({ waitUntil: 'load' });
   await page.waitForSelector('.pin');
+  await idle();
   const numberedRoundTrip = await page.evaluate(() => ({
     title: document.getElementById('spotTitle').textContent,
     pinNumber: document.querySelector('.pin .pin__num')?.textContent || '',
@@ -676,7 +694,7 @@ export async function run(h) {
     caption: document.getElementById('spotCaption').textContent,
     area: document.getElementById('spotArea').textContent,
   }));
-  check('round-trip → colour', reopened.title === 'Green', reopened.title);
+  check('round-trip → circuit and default number', reopened.title === 'Green 1', reopened.title);
   check('round-trip → caption', reopened.caption === 'The good crimp', reopened.caption);
 
   /* 5b — move a pin: only its spot changes, with no composer in the way */
@@ -949,16 +967,18 @@ export async function run(h) {
   await idle();
   const savedDraftPin = await page.evaluate(() => ({
     pinCount: document.querySelectorAll('.pin').length,
-    caption: document.getElementById('spotCaption').textContent,
-    title: document.getElementById('spotTitle').textContent,
+    pinLabel: document.querySelector('.pin')?.getAttribute('aria-label') || '',
+    selected: document.querySelectorAll('.pin.is-selected').length,
+    hash: location.hash,
     open: document.getElementById('composer').open,
     toast: document.getElementById('toastText').textContent,
   }));
   check(
     'saving the restored draft clears it and adds the pin',
     savedDraftPin.pinCount === 1 &&
-      savedDraftPin.caption === 'Blue 24 project line' &&
-      savedDraftPin.title === 'Blue 24' &&
+      /^Blue 24 pin at /.test(savedDraftPin.pinLabel) &&
+      savedDraftPin.hash.includes('Blue+24+project+line') &&
+      savedDraftPin.selected === 0 &&
       !savedDraftPin.open &&
       /pinned/i.test(savedDraftPin.toast),
     JSON.stringify(savedDraftPin),

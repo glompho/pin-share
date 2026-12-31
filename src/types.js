@@ -77,6 +77,7 @@
  * @property {DraftPin|null} draft
  * @property {boolean} composing
  * @property {boolean} picking
+ * @property {boolean} addingNext
  * @property {number} zoom
  * @property {number} tx
  * @property {number} ty
@@ -208,6 +209,7 @@
  * @property {HTMLInputElement} number
  * @property {HTMLButtonElement} discardDraftBtn
  * @property {HTMLButtonElement} savePin
+ * @property {HTMLButtonElement} nextPinBtn
  * @property {HTMLDivElement} toastStack
  * @property {HTMLDivElement} toast
  * @property {HTMLSpanElement} toastText

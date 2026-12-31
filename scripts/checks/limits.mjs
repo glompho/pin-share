@@ -258,11 +258,33 @@ export async function run(h) {
   await page.goto(`${url}#pins=5109,4714,murple,,First`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
   await addPinAt(0.6, 0.35);
-  const noInherit = await draftValues();
+  const unnumbered = await draftValues();
   check(
-    'no number on the last pin means no inheritance',
-    noInherit.colour === '' && noInherit.number === '',
-    JSON.stringify(noInherit),
+    'a circuit with unnumbered pins keeps the colour but leaves the number blank',
+    unnumbered.colour === 'murple' && unnumbered.number === '',
+    JSON.stringify(unnumbered),
+  );
+  await page.evaluate(() => document.getElementById('composer').close());
+
+  await page.goto(`${url}#pins=5109,4714,wasp,07,First;3100,6200,wasp,,Blank`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await addPinAt(0.6, 0.35);
+  const respectedBlank = await draftValues();
+  check(
+    'leaving a pin unnumbered in a numbered circuit keeps the next pin blank too',
+    respectedBlank.colour === 'wasp' && respectedBlank.number === '',
+    JSON.stringify(respectedBlank),
+  );
+  await page.evaluate(() => document.getElementById('composer').close());
+
+  await page.goto(`${url}#pins=5109,4714,,3,Off-piste+three`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await addPinAt(0.6, 0.35);
+  const offPiste = await draftValues();
+  check(
+    'numbered off-piste pins keep counting in sequence',
+    offPiste.colour === '' && offPiste.number === '4',
+    JSON.stringify(offPiste),
   );
   await page.evaluate(() => document.getElementById('composer').close());
 

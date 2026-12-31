@@ -22,8 +22,10 @@ it offline after the first visit.
 2. Optionally add a note. Circuit and number sit under it as chips: a circuit named in the
    note or its first number fills them and marks them **note**. Open the Circuit chip to pick
    another colour, or type a number straight into the Number chip.
-3. **Add Pin** records it and puts it in the collection's link - including which pin is
-   selected. Copy the URL when you want to send it. **Edit** (in the card's **⋯** menu)
+3. **Add** records it in the collection's link and leaves the board where it is, without
+   selecting the new pin. **Next Pin** saves it and goes back to picking for the next
+   problem, remembering the circuit and next number; **Done** in the picking bar ends the
+   run. Copy the URL when you want to send it. **Edit** (in the card's **⋯** menu)
    then offers **Update Pin** instead.
 4. Tap a pin to select it and use the card's **‹ / ›** to walk the collection; tap the pin
    counter (**1 / 3**) to swap the card for the list and jump between them.
@@ -44,8 +46,11 @@ it offline after the first visit.
   restores it: new-pin drafts follow the page across collection switches, and edit drafts
   return to the same pin. **Discard draft** throws it away, saving clears it, and an empty
   composer closes silently. Reloading starts fresh.
-- **Circuits flow.** A new pin takes the last pin's colour and its number + 1 — Murple 24 is
-  followed by Murple 25 — while a colour or number typed in the note still wins.
+- **Circuits flow.** A new pin takes the last pin's colour, and when the last pin has a
+  number the next one follows it — Murple 24 is followed by Murple 25 — while a colour or
+  number typed in the note still wins. A fresh coloured circuit starts at **1**; Off-piste
+  never invents a number, but numbered Off-piste pins keep counting. Leaving a pin blank in
+  a circuit that already has pins keeps the next pin blank too.
 - **The page is a drafting sheet.** The plan sits on a plain white sheet in graphite ink;
   controls are flat square-cornered notes with no drop shadow, labels are technical mono,
   and safety orange marks the action to take. Circuit colours are reserved for the pins.
@@ -54,9 +59,10 @@ it offline after the first visit.
   made and its pin count (or **Empty**), and offers **Drop a pin** or **Add pin**; click the
   collection name to rename it in place (renames offer **Undo** in the toast), and on a
   board with pins its chevron tucks it behind **Details**. With a pin selected it shows that
-  pin and its list; while picking it carries
-  **Snap** and **Cancel**; while adding, it is the composer. Only one is shown at a
-  time, and the plan stays visible behind the composer on a wash of paper.
+  pin and its list; while picking it carries **Snap** and **Cancel** (or **Done** during a
+  **Next Pin** run); while adding, it is the composer with **Add** and **Next Pin**. Only
+  one is shown at a time, and the plan stays visible behind the composer on a wash of
+  paper.
 - **Delete** asks once, then deletes it. **Move** changes only where the pin sits, and
   **Edit** changes its note, circuit and number without moving it — all three live in the
   card's **⋯** menu beside the chevron, so they only cost a click when needed. Deleting

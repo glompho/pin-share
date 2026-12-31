@@ -132,6 +132,7 @@ export const els = {
   number: $('number'),
   discardDraftBtn: $('discardDraftBtn'),
   savePin: $('savePin'),
+  nextPinBtn: $('nextPinBtn'),
   toastStack: $('toastStack'),
   toast: $('toast'),
   toastText: $('toastText'),
@@ -156,6 +157,7 @@ export const state = {
   draft: null, // { x, y, colour, picked } while the composer is open
   composing: false, // the annotation panel is showing the composer
   picking: false,
+  addingNext: false, // a Next Pin loop is active, so the pickbar exits with Done
   zoom: 1,
   tx: 0,
   ty: 0,
@@ -228,6 +230,7 @@ export function clearEditingState() {
 /** End picking mode without touching the composer's own state. */
 export function clearPickingState() {
   state.picking = false;
+  state.addingNext = false;
   state.moving = false;
   state.editingIndex = null;
 }
@@ -235,6 +238,7 @@ export function clearPickingState() {
 /** Prepare the visible board state after loading or importing a collection. */
 export function resetLoadedBoardState() {
   clearEditingState();
+  state.addingNext = false;
   state.details = true;
   state.cardView = 'details';
   state.pendingCollectionName = '';

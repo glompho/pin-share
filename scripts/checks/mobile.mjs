@@ -1065,15 +1065,20 @@ export async function run(h) {
   check('the preview is gone once the composer opens', released.aimHidden && released.wallHidden);
   await page.click('#savePin');
   await idle();
+  const savedPinLabel = await page.evaluate(() => document.querySelector('.pin')?.getAttribute('aria-label') || '');
+  await page.click('.pin');
+  await idle();
   const savedSnap = await page.evaluate(() => ({
     area: document.getElementById('spotArea').textContent,
     toast: document.getElementById('toastText').textContent,
   }));
   const wallName = released.where.replace(/^on the wall at /, '');
   check(
-    'the saved pin card and toast use the same region name as live aiming',
-    savedSnap.area === wallName && savedSnap.toast === `${wallName} pinned`,
-    JSON.stringify({ wallName, savedSnap }),
+    'the saved pin, card and toast use the same region name as live aiming',
+    savedPinLabel.includes(`pin at ${wallName}`) &&
+      savedSnap.area === wallName &&
+      savedSnap.toast === `${wallName} pinned`,
+    JSON.stringify({ wallName, savedPinLabel, savedSnap }),
   );
   await page.click('#undoBtn');
   await idle();
@@ -1346,5 +1351,157 @@ export async function run(h) {
       boardTitleHit.dropW >= 44 &&
       boardTitleHit.dropH >= 44,
     JSON.stringify(boardTitleHit),
+  );
+
+  /* 12 - Add and Next Pin keep a circuit run moving and the board still. */
+  await resetBoard();
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForSelector('#dropBtn');
+  /* Let the resize debounce from the earlier viewport test settle first. */
+  await new Promise((resolve) => setTimeout(resolve, 160));
+  await idle();
+  await page.evaluate(() => document.getElementById('dropBtn').click());
+  await idle();
+  const runStart = await page.evaluate(() => ({
+    cancel: document.getElementById('pickCancel').textContent,
+  }));
+  check('add run → the first picking bar says Cancel', runStart.cancel === 'Cancel', runStart.cancel);
+  await tapPlan();
+  const runComposer = await page.evaluate(() => ({
+    save: document.getElementById('savePin').textContent,
+    next: document.getElementById('nextPinBtn').textContent,
+    nextHidden: document.getElementById('nextPinBtn').hidden,
+    colour: document.querySelector('.colour.is-selected')?.dataset.colour,
+    number: document.getElementById('number').value,
+  }));
+  check(
+    'add run → the composer offers Add and Next Pin',
+    runComposer.save === 'Add' &&
+      runComposer.next === 'Next Pin' &&
+      !runComposer.nextHidden &&
+      runComposer.colour === '' &&
+      runComposer.number === '',
+    JSON.stringify(runComposer),
+  );
+  await page.click('#colourChip');
+  await page.click('[data-colour="green"]');
+  const runDefault = await page.evaluate(() => ({
+    colour: document.querySelector('.colour.is-selected')?.dataset.colour,
+    number: document.getElementById('number').value,
+    detected: document.getElementById('numberChip').classList.contains('is-detected'),
+  }));
+  check(
+    'add run → a fresh circuit defaults to 1 without claiming the note supplied it',
+    runDefault.colour === 'green' && runDefault.number === '1' && !runDefault.detected,
+    JSON.stringify(runDefault),
+  );
+  const beforeFirstSave = await page.evaluate(() => document.getElementById('stage').style.transform);
+  await page.click('#nextPinBtn');
+  await idle();
+  const afterNext = await page.evaluate(() => ({
+    composer: document.getElementById('composer').open,
+    pickbar: !document.getElementById('pickbar').hidden,
+    cancel: document.getElementById('pickCancel').textContent,
+    pins: document.querySelectorAll('.pin').length,
+    selected: document.querySelectorAll('.pin.is-selected').length,
+    cardHidden: document.getElementById('card').hidden,
+    label: document.querySelector('.pin:last-child')?.getAttribute('aria-label') || '',
+    transform: document.getElementById('stage').style.transform,
+    toast: document.getElementById('toastText').textContent,
+  }));
+  check(
+    'Next Pin saves, returns to picking with Done, and keeps the board still',
+    !afterNext.composer &&
+      afterNext.pickbar &&
+      afterNext.cancel === 'Done' &&
+      afterNext.pins === 1 &&
+      afterNext.selected === 0 &&
+      afterNext.cardHidden &&
+      /^Green 1 pin at /.test(afterNext.label) &&
+      afterNext.transform === beforeFirstSave &&
+      /pinned/i.test(afterNext.toast),
+    JSON.stringify({ ...afterNext, beforeFirstSave }),
+  );
+  await tapPlan();
+  const secondDraft = await page.evaluate(() => ({
+    colour: document.querySelector('.colour.is-selected')?.dataset.colour,
+    number: document.getElementById('number').value,
+  }));
+  check(
+    'the next spot reopens on Green 2',
+    secondDraft.colour === 'green' && secondDraft.number === '2',
+    JSON.stringify(secondDraft),
+  );
+  const beforeSecondSave = await page.evaluate(() => document.getElementById('stage').style.transform);
+  await page.click('#nextPinBtn');
+  await idle();
+  const afterSecond = await page.evaluate(() => ({
+    pickbar: !document.getElementById('pickbar').hidden,
+    cancel: document.getElementById('pickCancel').textContent,
+    pins: document.querySelectorAll('.pin').length,
+    transform: document.getElementById('stage').style.transform,
+  }));
+  check(
+    'a second Next Pin keeps the loop and the map still',
+    afterSecond.pickbar &&
+      afterSecond.cancel === 'Done' &&
+      afterSecond.pins === 2 &&
+      afterSecond.transform === beforeSecondSave,
+    JSON.stringify({ ...afterSecond, beforeSecondSave }),
+  );
+  await page.click('#pickCancel');
+  await idle();
+  const afterDone = await page.evaluate(() => ({
+    pickbarHidden: document.getElementById('pickbar').hidden,
+    selected: document.querySelectorAll('.pin.is-selected').length,
+    cardHidden: document.getElementById('card').hidden,
+    transform: document.getElementById('stage').style.transform,
+    labels: [...document.querySelectorAll('.pin')].map((pin) => pin.getAttribute('aria-label') || ''),
+    cancel: document.getElementById('pickCancel').textContent,
+  }));
+  check(
+    'Done ends the run without moving the board or opening a card',
+    afterDone.pickbarHidden &&
+      afterDone.selected === 0 &&
+      afterDone.cardHidden &&
+      afterDone.transform === afterSecond.transform &&
+      afterDone.labels.every((label, index) => label.startsWith(`Green ${index + 1} pin at `)) &&
+      afterDone.cancel === 'Cancel',
+    JSON.stringify(afterDone),
+  );
+  await page.click('#addBtn');
+  await idle();
+  await tapPlan();
+  const thirdDraft = await page.evaluate(() => ({
+    colour: document.querySelector('.colour.is-selected')?.dataset.colour,
+    number: document.getElementById('number').value,
+  }));
+  check(
+    'Add pin picks the circuit sequence up at Green 3',
+    thirdDraft.colour === 'green' && thirdDraft.number === '3',
+    JSON.stringify(thirdDraft),
+  );
+  const beforeAdd = await page.evaluate(() => document.getElementById('stage').style.transform);
+  await page.click('#savePin');
+  await idle();
+  const afterAdd = await page.evaluate(() => ({
+    composer: document.getElementById('composer').open,
+    pickbarHidden: document.getElementById('pickbar').hidden,
+    selected: document.querySelectorAll('.pin.is-selected').length,
+    cardHidden: document.getElementById('card').hidden,
+    pins: document.querySelectorAll('.pin').length,
+    transform: document.getElementById('stage').style.transform,
+    label: document.querySelector('.pin:last-child')?.getAttribute('aria-label') || '',
+  }));
+  check(
+    'Add saves and finishes with the board still',
+    !afterAdd.composer &&
+      afterAdd.pickbarHidden &&
+      afterAdd.selected === 0 &&
+      afterAdd.cardHidden &&
+      afterAdd.pins === 3 &&
+      afterAdd.transform === beforeAdd &&
+      /^Green 3 pin at /.test(afterAdd.label),
+    JSON.stringify({ ...afterAdd, beforeAdd }),
   );
 }

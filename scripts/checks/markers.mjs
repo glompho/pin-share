@@ -369,15 +369,20 @@ export async function run(h) {
       .split('&')
       .filter((part) => !part.startsWith('sel='))
       .reduce((count, part) => count + (part.split('=')[1] || '').split(';').filter(Boolean).length, 0),
-    title: document.getElementById('spotTitle').textContent,
-    count: document.getElementById('pinPos').textContent,
+    label: document.querySelector('.pin:last-child')?.getAttribute('aria-label') || '',
+    selected: document.querySelectorAll('.pin.is-selected').length,
   }));
   check('add → a fourth pin appears', added.pins === 4, String(added.pins));
   check('add → the link carries four pins', added.tuples === 4, String(added.tuples));
-  check('add → the new pin is selected', added.title === 'Blue 9', added.title);
-  check('add → the pin counter follows', added.count === '4 / 4', added.count);
+  check(
+    'add → the new pin appears without selecting it or moving the board',
+    added.selected === 0 && /^Blue 9 pin at /.test(added.label),
+    JSON.stringify(added),
+  );
 
   /* removing a pin */
+  await page.click('.pin:last-child');
+  await idle();
   await cardAction(page, 'deleteBtn');
   const armedText = await page.evaluate(() => document.getElementById('deleteBtn').textContent);
   await cardAction(page, 'deleteBtn');

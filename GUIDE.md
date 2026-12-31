@@ -114,6 +114,8 @@ State lives in one `state` object in `src/core.mjs`:
 - `pins` - `{ x, y, colour, number, caption, done? }[]`, with `x`/`y` normalized
   0-1 on the plan. `done` is local-only and never encoded in links or posters.
 - `selected` — index into `pins`, or `null`.
+- `addingNext` — a **Next Pin** loop is active, so the picking bar exits with **Done**
+  instead of **Cancel**; cleared whenever picking ends.
 - `collectionId` — the saved collection this tab is editing (may be `null` for an
   unsaved link follow-up, with `pendingCollectionName` carrying the name).
 - `cardView` — `'details'` or `'list'`; `details` remembers whether the card
@@ -154,7 +156,13 @@ every board edit for undo/redo; call it before mutating the board, then
 The card's `⋯` menu (`#cardMenu`) has **Delete**, **Move**, **Edit**:
 
 - **Add pin** — `startPicking()` → `handleTap()` → `openComposer(..., source
-  null)` → `submitPin()` pushes a pin and commits.
+  null)` → `submitPin()` pushes a pin, commits and leaves the camera, zoom and
+  selection alone. The composer offers **Add** (finish) and **Next Pin**
+  (`#nextPinBtn` saves and sets `resumePickingOnClose`, so `resetComposer()` keeps
+  picking alive with `addingNext` and the pickbar says **Done**). Number
+  defaults come from `suggestedPinNumber()` in `board.mjs`: fresh coloured
+  circuits start at 1, numbered last pins continue, unnumbered or already-seen
+  circuits stay blank, and Off-piste only continues after a numbered pin.
 - **Move** — `startPicking({ moving: true })` → `handleTap()` calls
   `moveSelectedPin(spot)`. It changes only `x`/`y`, keeps every other field,
   saves immediately, recentres and shows a toast. **No composer opens.**
