@@ -25,6 +25,8 @@ _None._
 - **Dense-board pin clustering**
   - When pins crowd a wall or the plan is zoomed out, stack nearby pins into a small numbered cluster that expands on tap or zoom.
   - Keeps plans up to 40 pins readable without moving the real pin positions.
+- **Add an info card somewhere that explains the app**
+  - Put a short info card somewhere in the app that explains what the app is and how to use it.
 
 ## Save for later
 
