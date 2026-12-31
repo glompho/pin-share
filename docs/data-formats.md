@@ -146,7 +146,7 @@ uses these keys:
 | `pinboard.labels.v1` | `'1'` or `'0'` — Places labels, default on (`!== '0'`) |
 | `pinboard.snap.v1` | `'1'` or `'0'` — snap to walls, default on (`!== '0'`) |
 | `pinboard.card.v1` | `'1'` or `'0'` — card/details open, default on (`!== '0'`) |
-| `pinboard.pins.v1` | `'pin'`, `'dot'` or `'tiny'` — pin display mode, default `'pin'` (any other value falls back to `'pin'`) |
+| `pinboard.pins.v1` | `'pin'`, `'separate'`, `'dot'` or `'tiny'` - pin display mode, default `'pin'` (any other value falls back to `'pin'`) |
 
 Preference keys are read/written with try/catch in [src/runtime.mjs](../src/runtime.mjs);
 storage failures are ignored for preferences. A failed collection write is
@@ -246,8 +246,8 @@ by **Export everything**, which downloads a file named pin-share-all.json:
   `null`.
 - `board` is a copy of the pins on the current board (normalised `0–1` shape),
   `selected` is the current selection index or `null`.
-- `prefs` contains `labels` (boolean) and `pinMode` (`'pin'`, `'dot'` or
-  `'tiny'`).
+- `prefs` contains `labels` (boolean) and `pinMode` (`'pin'`, `'separate'`,
+  `'dot'` or `'tiny'`).
 - Pins in `collections` and `board` keep their local `"done": true` ticks when
   present; a tick is never added to a shared URL.
 - Exports do not include display preferences from the other keys or any
@@ -264,7 +264,7 @@ by **Export everything**, which downloads a file named pin-share-all.json:
 - Optional `selected`: kept only when it is a number with
   `0 <= selected < pins.length`; otherwise `0`. With no/empty board it is `0`.
 - Optional `prefs`: `labels` only if boolean; `pinMode` only if `'pin'`,
-  `'dot'` or `'tiny'`; other values are dropped.
+  `'separate'`, `'dot'` or `'tiny'`; other values are dropped.
 
 The `app` and `version` fields are not required or checked on import. Invalid
 JSON or an unreadable file reports “Couldn’t read that file.” A valid file with

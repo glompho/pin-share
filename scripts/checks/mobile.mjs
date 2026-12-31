@@ -558,6 +558,15 @@ export async function run(h) {
   );
   await page.click('#pinSizeBtn');
   await idle();
+  const mobileSeparateRail = await mobileRailState();
+  check(
+    'mobile → separate full pins keep Tidy without moving the row',
+    mobileSeparateRail.tidyShown &&
+      JSON.stringify(mobileSeparateRail.positions) === JSON.stringify(mobileFullRail.positions),
+    JSON.stringify({ mobileFullRail, mobileSeparateRail }),
+  );
+  await page.click('#pinSizeBtn');
+  await idle();
   const mobileDotRail = await mobileRailState();
   check(
     'mobile → dots hide Tidy without moving the row',
@@ -1491,7 +1500,7 @@ export async function run(h) {
     cardHidden: document.getElementById('card').hidden,
     pins: document.querySelectorAll('.pin').length,
     transform: document.getElementById('stage').style.transform,
-    label: document.querySelector('.pin:last-child')?.getAttribute('aria-label') || '',
+    label: document.querySelector('.pin[aria-label^="Green 3"]')?.getAttribute('aria-label') || '',
   }));
   check(
     'Add saves and finishes with the board still',
@@ -1503,5 +1512,56 @@ export async function run(h) {
       afterAdd.transform === beforeAdd &&
       /^Green 3 pin at /.test(afterAdd.label),
     JSON.stringify({ ...afterAdd, beforeAdd }),
+  );
+
+  /* 13 - clusters are a 44px pill and tapping one on a phone zooms to split it. */
+  await resetBoard();
+  await page.goto('about:blank');
+  await page.goto(`${url}#pins=5000,4714,green,1;5600,4714,green,2`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  const blank = await page.evaluate(() => {
+    const viewport = document.getElementById('viewport').getBoundingClientRect();
+    const stage = document.getElementById('stage').getBoundingClientRect();
+    const left = Math.max(viewport.left, stage.left);
+    const top = Math.max(viewport.top, stage.top);
+    return { x: left + 28, y: top + 28 };
+  });
+  await page.touchscreen.tap(blank.x, blank.y);
+  await page.waitForSelector('.cluster', { timeout: 3000 });
+  await idle();
+  const mobileCluster = await page.evaluate(() => {
+    const cluster = document.querySelector('.cluster');
+    const rect = cluster.getBoundingClientRect();
+    return {
+      count: document.querySelectorAll('.cluster').length,
+      label: cluster.getAttribute('aria-label'),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+      hidden: document.querySelectorAll('.pin[hidden]').length,
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    };
+  });
+  check(
+    'mobile → a cluster pill is a 44px tap target with both pins hidden',
+    mobileCluster.count === 1 &&
+      mobileCluster.height === 44 &&
+      mobileCluster.width >= 44 &&
+      mobileCluster.hidden === 2 &&
+      mobileCluster.label.startsWith('2 pins here: Green 1, 2.'),
+    JSON.stringify(mobileCluster),
+  );
+  await page.touchscreen.tap(mobileCluster.x, mobileCluster.y);
+  await idle();
+  const mobileSplit = await page.evaluate(() => ({
+    clusters: document.querySelectorAll('.cluster').length,
+    hidden: document.querySelectorAll('.pin[hidden]').length,
+    visible: document.querySelectorAll('.pin:not([hidden])').length,
+  }));
+  check(
+    'mobile → tapping a cluster zooms until both pins are visible',
+    mobileSplit.clusters === 0 && mobileSplit.hidden === 0 && mobileSplit.visible === 2,
+    JSON.stringify(mobileSplit),
   );
 }

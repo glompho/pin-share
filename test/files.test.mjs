@@ -65,6 +65,7 @@ test('parseImportFile filters display preferences', () => {
     labels: false,
     pinMode: 'tiny',
   });
+  assert.deepEqual(parseImportFile({ prefs: { pinMode: 'separate' } }).prefs, { pinMode: 'separate' });
   assert.deepEqual(parseImportFile({ prefs: { labels: 'no', pinMode: 'huge' } }).prefs, {});
   assert.deepEqual(parseImportFile({ prefs: 'nope' }).prefs, {});
 });

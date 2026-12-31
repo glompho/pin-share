@@ -1,4 +1,5 @@
 import { colourFor, problemOrder } from './board.mjs';
+import { orderClusterIndices } from './clusters.mjs';
 import {
   areaNameAt,
   cap,
@@ -28,13 +29,14 @@ import { MAP } from './plan-data.mjs';
  * module never imports feature modules.
  *
  * @typedef {import('./types.js').Pin} Pin
- * @typedef {'pin'|'dot'|'tiny'} PinMode
+ * @typedef {'pin'|'separate'|'dot'|'tiny'} PinMode
  */
 
 /**
  * @typedef {{
  *   renderMarkers?: () => void,
  *   scheduleBubbles?: (delay?: number) => void,
+ *   scheduleClusters?: (delay?: number) => void,
  *   placeBubbles?: () => void,
  *   resetBubbleStyles?: () => void,
  *   commit?: (label: string) => void,
@@ -158,7 +160,10 @@ export function apply() {
   /* While the plan sits at fit, zooming is a no-op beyond fit — so the
      zoom controls stay out of the way until the view is actually zoomed in. */
   document.body.classList.toggle('is-zoomed', state.zoom > 1.001);
-  if (!els.stage.classList.contains('is-animating')) hooks.scheduleBubbles?.(120);
+  if (!els.stage.classList.contains('is-animating')) {
+    hooks.scheduleBubbles?.(120);
+    hooks.scheduleClusters?.(120);
+  }
 }
 
 export function clampPan() {
@@ -200,6 +205,7 @@ export function animateTransform() {
     els.stage.classList.remove('is-animating');
     apply();
     hooks.scheduleBubbles?.();
+    hooks.scheduleClusters?.();
     return;
   }
   els.stage.classList.add('is-animating');
@@ -207,6 +213,7 @@ export function animateTransform() {
   animTimer = setTimeout(() => {
     els.stage.classList.remove('is-animating');
     hooks.scheduleBubbles?.();
+    hooks.scheduleClusters?.();
   }, 640);
 }
 
@@ -352,9 +359,12 @@ export function render() {
   hooks.renderMarkers?.();
   renderCard();
   const { hasPins, hasSelection, busy, card, cardShow, boardNote } = panelStates();
-  els.card.hidden = !card;
-  els.cardShow.hidden = !cardShow;
-  els.boardNote.hidden = !boardNote;
+  const chooser = Boolean(state.clusterChooser);
+  els.card.hidden = !card || chooser;
+  els.cardShow.hidden = !cardShow || chooser;
+  els.boardNote.hidden = !boardNote || chooser;
+  els.clusterChooser.hidden = !chooser;
+  if (chooser) renderClusterChooser();
   const showCollection = !hasSelection;
   const showLabel = showCollection ? 'Show collection details' : 'Show pin details';
   els.cardShow.setAttribute('aria-label', showLabel);
@@ -450,6 +460,64 @@ export function renderBoardNote() {
   els.boardCreated.hidden = !current;
 }
 
+function renderClusterChooser() {
+  const indices = (state.clusterChooser || []).filter((index) => state.pins[index]);
+  if (indices.length < 2) {
+    state.clusterChooser = null;
+    els.clusterChooser.hidden = true;
+    return;
+  }
+  const ordered = orderClusterIndices(state.pins, indices);
+  els.clusterChooserTitle.textContent = `${ordered.length} pins here`;
+  const frag = document.createDocumentFragment();
+  for (const index of ordered) {
+    const pin = state.pins[index];
+    const look = lookFor(colourFor(pin.colour));
+    const area = cap(areaNameAt(pin.x, pin.y));
+    const titleText = pin.number ? `${look.label} ${pin.number}` : look.label;
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'cluster-choice';
+    const disc = document.createElement('span');
+    disc.className = 'problem__disc';
+    disc.style.setProperty('--pin-bg', look.bg);
+    disc.setAttribute('aria-hidden', 'true');
+    const body = document.createElement('span');
+    body.className = 'problem__body';
+    const title = document.createElement('span');
+    title.className = 'problem__title';
+    title.textContent = titleText;
+    const areaEl = document.createElement('span');
+    areaEl.className = 'problem__area';
+    areaEl.textContent = area;
+    body.append(title, areaEl);
+    button.append(disc, body);
+    button.addEventListener('click', () => selectPin(index, { focus: true }));
+    item.append(button);
+    frag.append(item);
+  }
+  els.clusterChooserList.replaceChildren(frag);
+}
+
+/** @param {number[]} indices */
+export function openClusterChooser(indices) {
+  const valid = indices.filter((index) => state.pins[index]);
+  if (valid.length < 2) return;
+  state.clusterChooser = valid;
+  state.cardView = 'details';
+  render();
+  els.clusterChooser.focus({ preventScroll: true });
+}
+
+/** @param {{ focus?: boolean }} [options] */
+export function closeClusterChooser({ focus = false } = {}) {
+  if (!state.clusterChooser) return;
+  state.clusterChooser = null;
+  render();
+  if (focus) els.viewport.focus({ preventScroll: true });
+}
+
 export function renderCard() {
   if (state.selected === null) return;
   const pin = state.pins[state.selected];
@@ -484,6 +552,7 @@ export function renderCard() {
  */
 export function selectPin(index, { focus = false } = {}) {
   if (!state.pins[index]) return;
+  state.clusterChooser = null;
   if (state.selected !== index) {
     const pulsed = state.pins[index];
     state.pulsedPin = pulsed;
@@ -892,41 +961,53 @@ export function loadSnap() {
   }
 }
 
-/* Pin display: full pins, dots, or tiny numbered dots — one button cycles
-   through them, naming the mode it is on. */
+/* Pin display: full pins with clusters, full pins without clusters, dots with
+   clusters, or tiny unclustered dots - one button cycles through them. */
 export const MODE_KEY = 'pinboard.pins.v1';
 
 /** @type {PinMode[]} */
-export const PIN_MODES = ['pin', 'dot', 'tiny'];
+export const PIN_MODES = ['pin', 'separate', 'dot', 'tiny'];
 
 export const PIN_MODE_ICONS = {
   pin: '<path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/>',
+  separate: '<path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/>',
   dot: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
   tiny: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
 };
 
-export const PIN_MODE_LABELS = { pin: 'Full pins', dot: 'Dots', tiny: 'Tiny pins' };
+export const PIN_MODE_LABELS = { pin: 'Full pins', separate: 'Separate pins', dot: 'Dots', tiny: 'Tiny pins' };
+
+export const PIN_MODE_ARIA = {
+  pin: 'Pin size: full pins, clustered',
+  separate: 'Pin size: full pins, unclustered',
+  dot: 'Pin size: dots, clustered',
+  tiny: 'Pin size: tiny pins, unclustered',
+};
 
 export function loadPinMode() {
   try {
     const mode = localStorage.getItem(MODE_KEY);
-    return mode === 'dot' || mode === 'tiny' ? mode : 'pin';
+    return PIN_MODES.includes(/** @type {PinMode} */ (mode)) ? /** @type {PinMode} */ (mode) : 'pin';
   } catch {
     return 'pin';
   }
 }
 
+export function fullPinsMode(mode = state.pinMode) {
+  return mode === 'pin' || mode === 'separate';
+}
+
 /* Tidy only makes sense while markers show their full arrows; it sits first in
    the rail so showing or hiding it grows away from the anchored tools. */
 export function syncTidy() {
-  els.tidyBtn.hidden = state.pins.length < 2 || state.pinMode !== 'pin';
+  els.tidyBtn.hidden = state.pins.length < 2 || !fullPinsMode();
 }
 
 export function applyPinMode() {
   els.markers.classList.toggle('markers--dots', state.pinMode === 'dot');
   els.markers.classList.toggle('markers--tiny', state.pinMode === 'tiny');
   syncTidy();
-  const label = `Pin size: ${PIN_MODE_LABELS[state.pinMode]}`;
+  const label = PIN_MODE_ARIA[state.pinMode];
   els.pinSizeBtn.setAttribute('aria-label', label);
   els.pinSizeBtn.title = label;
   els.pinSizeBtn.dataset.mode = state.pinMode;
@@ -940,8 +1021,8 @@ export function setPinMode(mode) {
   if (!PIN_MODES.includes(mode) || mode === state.pinMode) return;
   state.pinMode = mode;
   applyPinMode();
-  if (mode === 'pin') hooks.placeBubbles?.();
-  else hooks.resetBubbleStyles?.();
+  hooks.renderMarkers?.();
+  if (!fullPinsMode()) hooks.resetBubbleStyles?.();
   try {
     localStorage.setItem(MODE_KEY, mode);
   } catch {

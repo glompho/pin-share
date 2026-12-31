@@ -124,7 +124,7 @@ button {
 
 /* Every control answers a press the same way, apart from pins, whose own
    transform places them on the plan. */
-button:not(.pin):not(:disabled):active {
+button:not(.pin):not(.cluster):not(:disabled):active {
   transform: translateY(1px);
 }
 .btn--primary:focus-visible,

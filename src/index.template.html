@@ -190,6 +190,21 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       <p class="problem-empty" id="problemEmpty" hidden></p>
     </div>
   </section>
+
+  <section class="card cluster-chooser" id="clusterChooser" aria-labelledby="clusterChooserTitle" tabindex="-1" hidden>
+    <div class="card__head">
+      <div class="card__names">
+        <h2 class="card__title" id="clusterChooserTitle">Pins here</h2>
+        <p class="card__area">Choose a pin</p>
+      </div>
+      <div class="card__headnav">
+        <button class="card__hide cluster-chooser__close" id="clusterChooserClose" type="button" aria-label="Close pin chooser" title="Close pin chooser">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <ul class="cluster-chooser__list" id="clusterChooserList"></ul>
+  </section>
 </main>
 
 <dialog id="composer" aria-labelledby="composerTitle" tabindex="-1">

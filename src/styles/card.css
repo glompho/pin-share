@@ -266,6 +266,40 @@
 .card__headnav .card__hide {
   margin-left: 0;
 }
+/* ------------------------------------------------------ cluster chooser --- */
+.cluster-chooser__close {
+  margin-left: 0;
+}
+.cluster-chooser__list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: min(34vh, 280px);
+  margin: 10px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.cluster-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px 4px 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cluster-choice:hover,
+.cluster-choice:focus-visible {
+  background: var(--sunken);
+}
+
 /* -------------------------------------------------------------- board note --- */
 /* The panel's quiet state: which board this is, and the one thing to do next. */
 .board-note {

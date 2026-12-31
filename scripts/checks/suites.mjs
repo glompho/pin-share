@@ -3,6 +3,7 @@
  * order used when no suite names are requested on the command line.
  */
 import * as a11y from './a11y.mjs';
+import * as clusters from './clusters.mjs';
 import * as collections from './collections.mjs';
 import * as composer from './composer.mjs';
 import * as files from './files.mjs';
@@ -16,6 +17,7 @@ export const suites = {
   links,
   a11y,
   composer,
+  clusters,
   markers,
   collections,
   files,

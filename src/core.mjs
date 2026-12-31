@@ -56,6 +56,10 @@ export const els = {
   problemsBtn: $('problemsBtn'),
   cardDetails: $('cardDetails'),
   cardList: $('cardList'),
+  clusterChooser: $('clusterChooser'),
+  clusterChooserTitle: $('clusterChooserTitle'),
+  clusterChooserList: $('clusterChooserList'),
+  clusterChooserClose: $('clusterChooserClose'),
   pinPos: $('pinPos'),
   prevPin: $('prevPin'),
   nextPin: $('nextPin'),
@@ -168,6 +172,7 @@ export const state = {
   snap: true,
   cardView: 'details',
   pinMode: 'pin',
+  clusterChooser: null,
   moving: false,
   editingIndex: null,
   circuitFilter: null,
@@ -241,6 +246,7 @@ export function resetLoadedBoardState() {
   state.addingNext = false;
   state.details = true;
   state.cardView = 'details';
+  state.clusterChooser = null;
   state.pendingCollectionName = '';
   state.detached = null;
   state.circuitFilter = null;

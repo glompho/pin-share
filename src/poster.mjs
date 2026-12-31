@@ -10,7 +10,7 @@
  * @typedef {import('./geometry.mjs').WallGrid} WallGrid
  * @typedef {import('./regions.mjs').PlanRegion} PlanRegion
  * @typedef {{ x: number, y: number }} Point
- * @typedef {'pin'|'dot'|'tiny'} PosterPinMode
+ * @typedef {'pin'|'separate'|'dot'|'tiny'} PosterPinMode
  * @typedef {{
  *   title: string,
  *   meta: string,
