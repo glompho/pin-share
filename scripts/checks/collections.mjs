@@ -1340,7 +1340,7 @@ export async function run(h) {
   );
   check(
     'the about card says what the app is and how sharing and saving work',
-    /^A floor plan for the Climbing Works/.test(aboutOpen.lead) &&
+    /^A map of the Climbing Works where you can add pins/.test(aboutOpen.lead) &&
       aboutOpen.points.length === 3 &&
       /Nothing is uploaded and no account is needed/.test(aboutOpen.points[0]) &&
       /Collections stay in this browser/.test(aboutOpen.points[1]) &&
