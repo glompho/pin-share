@@ -7,6 +7,7 @@ import {
   BUBBLE_SCALES,
   bubbleCandidates,
   bubbleRect,
+  choosePillSpot,
   closestPointOnSegment,
   DOT_CLEAR,
   identityMatrix,
@@ -169,4 +170,53 @@ test('bubbleRect and spotPoint place a bubble relative to the pin', () => {
   );
   const minimum = spotPoint({ angle: 0, scale: 0.1 }, 40, 60, 20, 20);
   close(minimum.y, 53.5 - (20 / 2 + DOT_CLEAR + 0.5));
+});
+
+test('choosePillSpot places a pill around its anchor with the bubble preferences', () => {
+  const stage = { left: 0, top: 0, width: 400, height: 400 };
+  const view = { left: 0, top: 0, right: 400, bottom: 400 };
+  const free = choosePillSpot({
+    anchor: { x: 200, y: 200 },
+    bw: 100,
+    bh: 44,
+    view,
+    dots: [],
+    occupied: [],
+    stage,
+    wallGrid: null,
+    mapWidth: 400,
+  });
+  assert.equal(free.angle, 0);
+  assert.equal(free.scale, 1);
+  close(free.dx, 0);
+  close(free.dy, -(22 + DOT_CLEAR));
+  assert.deepEqual(free.box, { left: 150, top: 144, right: 250, bottom: 188 });
+
+  const wall = { n: 1, cells: new Map([['0,0', [[0, 0.5, 1, 0.5]]]]) };
+  const belowWall = choosePillSpot({
+    anchor: { x: 200, y: 210 },
+    bw: 80,
+    bh: 44,
+    view,
+    dots: [],
+    occupied: [],
+    stage,
+    wallGrid: wall,
+    mapWidth: 400,
+  });
+  assert.ok(belowWall.box.top > 200, JSON.stringify(belowWall));
+
+  const occupied = [{ left: 140, top: 130, right: 260, bottom: 190 }];
+  const clear = choosePillSpot({
+    anchor: { x: 200, y: 200 },
+    bw: 100,
+    bh: 44,
+    view,
+    dots: [],
+    occupied,
+    stage,
+    wallGrid: null,
+    mapWidth: 400,
+  });
+  assert.equal(overlaps(clear.box, occupied[0], 0), false, JSON.stringify(clear));
 });

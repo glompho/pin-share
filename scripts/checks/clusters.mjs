@@ -49,6 +49,7 @@ export async function run(h) {
   const pill = await page.evaluate(() => {
     const clusters = [...document.querySelectorAll('.cluster')];
     const cluster = clusters[0];
+    const wrap = cluster?.closest('.cluster-wrap');
     const rect = cluster?.getBoundingClientRect();
     return {
       clusters: clusters.length,
@@ -68,6 +69,12 @@ export async function run(h) {
       clustered: document.querySelectorAll('.pin.is-clustered').length,
       visible: [...document.querySelectorAll('.pin:not([hidden])')].map((pin) => pin.getAttribute('aria-label')),
       allPins: document.querySelectorAll('.pin').length,
+      wrap: Boolean(wrap),
+      spots: wrap?.querySelectorAll('.cluster__spot').length || 0,
+      leaders: wrap?.querySelectorAll('.cluster__leader').length || 0,
+      left: cluster?.style.left || '',
+      top: cluster?.style.top || '',
+      spotsAriaHidden: wrap?.querySelector('.cluster__leaders')?.getAttribute('aria-hidden') || '',
     };
   });
   check(
@@ -82,7 +89,13 @@ export async function run(h) {
       pill.hidden === 8 &&
       pill.clustered === 8 &&
       pill.allPins === 9 &&
-      pill.visible.every((label) => /^Purple 20 pin at /.test(label)),
+      pill.visible.every((label) => /^Purple 20 pin at /.test(label)) &&
+      pill.wrap &&
+      pill.spotsAriaHidden === 'true' &&
+      pill.spots === 8 &&
+      pill.leaders === 8 &&
+      pill.left.endsWith('px') &&
+      pill.top.endsWith('px'),
     JSON.stringify(pill),
   );
   check(
@@ -122,6 +135,8 @@ export async function run(h) {
       hidden: document.querySelectorAll('.pin[hidden]').length,
       dots: document.getElementById('markers').classList.contains('markers--dots'),
       tiny: document.getElementById('markers').classList.contains('markers--tiny'),
+      spots: document.querySelectorAll('.cluster__spot').length,
+      leaders: document.querySelectorAll('.cluster__leader').length,
     }));
   const initialMode = await modeState();
   await page.click('#pinSizeBtn');
@@ -141,23 +156,31 @@ export async function run(h) {
     initialMode.mode === 'pin' &&
       initialMode.label === 'Full pins' &&
       initialMode.clusters === 1 &&
+      initialMode.spots === 8 &&
+      initialMode.leaders === 8 &&
       separateMode.mode === 'separate' &&
       separateMode.label === 'Separate pins' &&
       separateMode.clusters === 0 &&
       separateMode.hidden === 0 &&
+      separateMode.spots === 0 &&
       !separateMode.dots &&
       dotMode.mode === 'dot' &&
       dotMode.label === 'Dots' &&
       dotMode.dots &&
       dotMode.clusters === 1 &&
       dotMode.hidden === 8 &&
+      dotMode.spots === 0 &&
+      dotMode.leaders === 0 &&
       tinyMode.mode === 'tiny' &&
       tinyMode.label === 'Tiny pins' &&
       tinyMode.tiny &&
       tinyMode.clusters === 0 &&
       tinyMode.hidden === 0 &&
+      tinyMode.spots === 0 &&
       backMode.mode === 'pin' &&
-      backMode.clusters === 1,
+      backMode.clusters === 1 &&
+      backMode.spots === 8 &&
+      backMode.leaders === 8,
     JSON.stringify({ initialMode, separateMode, dotMode, tinyMode, backMode }),
   );
 

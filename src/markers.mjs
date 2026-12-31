@@ -11,6 +11,7 @@ import { toast } from './feedback.mjs';
 import {
   bubbleRect,
   chooseBubbleSpot,
+  choosePillSpot,
   numbersIn,
   overlaps,
   parseTransform,
@@ -37,6 +38,13 @@ import { centreOn, closeClusterChooser, MAX_ZOOM, openClusterChooser, selectPin 
  *   __clusterTokens?: ClusterToken[],
  *   __clusterTail?: HTMLElement,
  * }} ClusterElement
+ * @typedef {HTMLDivElement & {
+ *   __clusterPill?: ClusterElement,
+ *   __clusterLeaders?: HTMLElement,
+ *   __clusterX?: number,
+ *   __clusterY?: number,
+ *   __clusterIndices?: number[],
+ * }} ClusterWrapper
  * @typedef {{ angle: number, scale: number }} Spot
  * @typedef {{ angle: number, scale: number, order: number }} StoredSpot
  * @typedef {{
@@ -168,20 +176,27 @@ export function renderMarkers() {
  * @param {number[]} indices
  * @param {number} x
  * @param {number} y
- * @returns {ClusterElement}
+ * @returns {ClusterWrapper}
  */
 function buildCluster(indices, x, y) {
+  const wrap = /** @type {ClusterWrapper} */ (document.createElement('div'));
+  wrap.className = 'cluster-wrap';
+  wrap.style.left = `${x * 100}%`;
+  wrap.style.top = `${y * 100}%`;
+  const leaders = document.createElement('span');
+  leaders.className = 'cluster__leaders';
+  leaders.setAttribute('aria-hidden', 'true');
+  wrap.append(leaders);
   const button = /** @type {ClusterElement} */ (document.createElement('button'));
   button.type = 'button';
   button.className = 'cluster';
-  button.style.left = `${x * 100}%`;
-  button.style.top = `${y * 100}%`;
   const aria = clusterAriaLabel(state.pins, indices);
   button.setAttribute('aria-label', aria);
   button.title = 'Zoom in to separate pins';
   const filter = state.circuitFilter;
   const groups = formatClusterGroups(state.pins, indices);
   const matched = !filter || groups.some((group) => circuitKey(group.colour) === filter);
+  if (filter && !matched) wrap.classList.add('is-filtered-out');
   /** @type {ClusterToken[]} */
   const tokens = [];
   for (const group of groups) {
@@ -220,7 +235,87 @@ function buildCluster(indices, x, y) {
     if (state.picking) return;
     expandCluster(indices);
   });
-  return button;
+  wrap.append(button);
+  wrap.__clusterPill = button;
+  wrap.__clusterLeaders = leaders;
+  wrap.__clusterX = x;
+  wrap.__clusterY = y;
+  wrap.__clusterIndices = indices;
+  return wrap;
+}
+
+function placeClusterPills() {
+  if (state.pinMode !== 'pin') return;
+  const stage = els.stage.getBoundingClientRect();
+  if (!stage.width || !stage.height) return;
+  const view = els.viewport.getBoundingClientRect();
+  const dots = state.pins.map((pin) => ({
+    x: stage.left + pin.x * stage.width,
+    y: stage.top + pin.y * stage.height,
+  }));
+  /** @type {Rect[]} */
+  const occupied = [];
+  for (const raw of els.markers.querySelectorAll('.pin:not([hidden]) .pin__bubble')) {
+    const rect = raw.getBoundingClientRect();
+    if (rect.width && rect.height)
+      occupied.push({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
+  }
+  const filter = state.circuitFilter;
+  for (const raw of els.markers.querySelectorAll('.cluster-wrap')) {
+    const wrap = /** @type {ClusterWrapper} */ (raw);
+    const pill = wrap.__clusterPill;
+    const leaders = wrap.__clusterLeaders;
+    const indices = wrap.__clusterIndices;
+    if (!pill || !leaders || !indices) continue;
+    const x = wrap.__clusterX ?? 0.5;
+    const y = wrap.__clusterY ?? 0.5;
+    const anchor = { x: stage.left + x * stage.width, y: stage.top + y * stage.height };
+    const bw = pill.offsetWidth || 44;
+    const bh = pill.offsetHeight || 44;
+    const choice = choosePillSpot({
+      anchor,
+      bw,
+      bh,
+      view,
+      dots,
+      occupied,
+      stage,
+      wallGrid: world.wallGrid,
+      mapWidth: MAP.w,
+    });
+    pill.style.left = `${choice.dx}px`;
+    pill.style.top = `${choice.dy}px`;
+    occupied.push(choice.box);
+
+    leaders.replaceChildren();
+    for (const index of indices) {
+      const pin = state.pins[index];
+      if (!pin) continue;
+      const look = lookFor(colourFor(pin.colour));
+      const dx = (pin.x - x) * stage.width;
+      const dy = (pin.y - y) * stage.height;
+      const dim = Boolean(filter) && circuitKey(pin.colour) !== filter;
+      const vx = choice.dx - dx;
+      const vy = choice.dy - dy;
+      const length = Math.hypot(vx, vy);
+      if (length > 0.5) {
+        const leader = document.createElement('span');
+        leader.className = `cluster__leader${dim ? ' is-filtered-out' : ''}`;
+        leader.style.left = `${dx - 1}px`;
+        leader.style.top = `${dy - length}px`;
+        leader.style.height = `${length}px`;
+        leader.style.setProperty('--pin-bg', look.bg);
+        leader.style.transform = `rotate(${(Math.atan2(vx, -vy) * 180) / Math.PI}deg)`;
+        leaders.append(leader);
+      }
+      const spot = document.createElement('span');
+      spot.className = `cluster__spot${dim ? ' is-filtered-out' : ''}`;
+      spot.style.left = `${dx}px`;
+      spot.style.top = `${dy}px`;
+      spot.style.setProperty('--pin-bg', look.bg);
+      leaders.append(spot);
+    }
+  }
 }
 
 /** @param {ClusterElement} button */
@@ -568,7 +663,10 @@ export function placeBubbles() {
       density: 0,
     });
   }
-  if (!items.length) return;
+  if (!items.length) {
+    placeClusterPills();
+    return;
+  }
 
   /** @type {Point[]} */
   const dots = [];
@@ -656,6 +754,7 @@ export function placeBubbles() {
     occupied.push(choice.box);
   }
   spotOrder = nextOrder;
+  placeClusterPills();
 }
 
 /* Forget every remembered spot and lay the whole board out from scratch. */

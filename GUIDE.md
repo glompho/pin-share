@@ -59,8 +59,8 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 - `src/store.mjs` — pure collection store: cleaning, limits, migration,
   merging and import conflicts. Unit-tested directly.
 - `src/geometry.mjs` — pure plan geometry shared by `scripts/build.mjs`, the app and
-  the unit tests: SVG transforms, wall snapping, bubble placement and marker
-  spots.
+  the unit tests: SVG transforms, wall snapping, bubble and cluster-pill
+  placement, and marker spots.
 - `src/files.mjs` — pure JSON export payload, import parsing (current and
   legacy shapes) and import status text; unit-tested.
 - `src/plan-data.mjs` — plan dimensions and region polygons. Its two placeholder
@@ -318,6 +318,16 @@ tag icons for unnumbered pins and a measured `+N` tail beyond 220px. The
 accessible label keeps the full list. Circuit filters dim non-matching groups
 or the whole pill; done state is not shown. `apply()` schedules
 `scheduleClusters()` after zoom settles so clusters split as you zoom in.
+
+In full-pins clustered mode, each `.cluster-wrap` anchors at the cluster
+centroid and scales by `--pin-scale` so its children work in screen pixels. At
+the end of `placeBubbles()`, `placeClusterPills()` positions each pill with
+`choosePillSpot()` in `geometry.mjs` — the same candidate order and
+occupied/dot/wall preference as `chooseBubbleSpot` — and draws circuit-coloured
+leader lines plus exact-location dots for every member in `.cluster__leaders`.
+Dots mode keeps its pills centred with no leaders; Separate and Tiny have no
+clusters. Wall placement uses the same `world.wallGrid` and capsule clearance
+along the pill.
 
 Tapping a cluster zooms around its member bounds (with a minimum 1.5× step and
 max `MAX_ZOOM`) and re-renders markers. If the members would still be closer

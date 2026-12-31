@@ -194,11 +194,13 @@ it offline after the first visit.
 - **Clusters** — when two pins are within 44 screen pixels, a pill replaces them at their
   centre. It groups numbers by circuit in Works order with a colour dot per group, sorts
   numbers ascending, compresses runs of three or more (`1–3`), shows unnumbered pins as tag
-  icons, and truncates long lists with `+N`. The selected pin always stays on its own, and a
-  circuit filter dims non-matching groups. Tapping a cluster zooms to separate its pins; if
-  they still collide at max zoom, a small chooser lists them by circuit and number so one
-  can be selected. Clustering is view-only: coordinates, links, posters and collections
-  never change.
+  icons, and truncates long lists with `+N`. In full-pin mode each pill still draws
+  circuit-coloured leader lines down to a spot at every member’s exact location, and uses
+  the same wall-aware placement as pin bubbles to keep pills clear of walls and other
+  markers. The selected pin always stays on its own, and a circuit filter dims non-matching
+  groups. Tapping a cluster zooms to separate its pins; if they still collide at max zoom,
+  a small chooser lists them by circuit and number so one can be selected. Clustering is
+  view-only: coordinates, links, posters and collections never change.
 - **Markers** — each pin's number bubble keeps a remembered spot around its pin.
   Selecting a pin or adding another never shuffles the settled ones; a bubble only
   moves when it would overlap another, and the stem still points at the exact spot.
