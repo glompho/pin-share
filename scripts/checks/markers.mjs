@@ -23,7 +23,41 @@ export async function run(h) {
   check('bare coordinate → no caption row', bare.captionHidden);
   check('bare coordinate → pin shows the tag icon', bare.tag, String(bare.tag));
 
-  /* 6b — a board of several pins */
+  /* Region labels are the 16 climbing areas only, even near facility labels. */
+  const facilityBoard =
+    '466,3912,blue,1,Near+toilets;892,8466,green,2,Near+sofas;907,7134,purple,3,At+desk;492,9573,red,4,Near+circuits;1001,1339,wasp,5,Far+sofas';
+  await page.goto(`${url}#pins=${facilityBoard}`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await page.click('#problemsBtn');
+  await idle();
+  const facilityAreas = await page.evaluate(() => ({
+    areas: [...document.querySelectorAll('#problemList .problem__area')].map((el) => el.textContent),
+  }));
+  const curatedAreas = new Set([
+    'Back Board',
+    'Back Cave',
+    'Back Slab',
+    'Barrel',
+    'Comp Wall',
+    'Far Comp Slab',
+    'Far Prow',
+    'Front Slab',
+    'Mother Board',
+    'Near Comp Slab',
+    'Near Prow',
+    'Portal Room',
+    'Rab Wall',
+    'Room of Doom',
+    'Skip',
+    'Training',
+  ]);
+  check(
+    'pin areas use the curated climbing regions and never facility labels',
+    facilityAreas.areas.length === 5 && facilityAreas.areas.every((area) => curatedAreas.has(area)),
+    JSON.stringify(facilityAreas),
+  );
+
+  /* 6b - a board of several pins */
   const board = ['5109,4714,murple,24,Nice+crimp', '3100,6200,green,,The+good+crimp', '7000,7000,wasp,7,Wasp+7'].join(
     ';',
   );
@@ -43,7 +77,7 @@ export async function run(h) {
   check('board → the pin counter counts them', boardView.problems && boardView.count === '1 / 3', boardView.count);
   check(
     'board → document title leads with the collection and counts pins',
-    boardView.docTitle === 'Shared collection 2 · 3 pins — Works Pins',
+    boardView.docTitle === 'Shared collection 3 · 3 pins — Works Pins',
     boardView.docTitle,
   );
 

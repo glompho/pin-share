@@ -60,13 +60,20 @@ and `docs/data-formats.md` documents links, storage and export shapes.
   spots.
 - `src/files.mjs` — pure JSON export payload, import parsing (current and
   legacy shapes) and import status text; unit-tested.
-- `src/plan-data.mjs` — plan dimensions and area anchors. Its two placeholder
-  expressions are replaced by `scripts/build.mjs` with values generated from `map.svg`.
+- `src/plan-data.mjs` — plan dimensions and region polygons. Its two placeholder
+  expressions are replaced by `scripts/build.mjs` with values generated from
+  `map.svg` and `src/plan-regions.json`.
+- `src/plan-regions.json` — sidecar region table: 16 curated climbing regions,
+  each with a stable id, name and normalised polygon. One polygon per region,
+  non-overlapping and tiling the whole 0..1 plan. Facility labels (`circuits`,
+  `far sofas`, `front desk`, `near sofas`, `toilets`) are excluded.
+- `src/regions.mjs` — pure region lookup (`pointInPolygon`, `regionAt`) and
+  `validateRegions()` for the build; unit-tested, including the checked-in table.
 - `src/svg-plan.mjs` — reads `map.svg`'s viewBox and area-label anchors for
   the build; unit-tested with small fixture SVGs.
-- `src/map.svg` — source of the plan. `scripts/build.mjs` reads its text labels to
-  generate the area-name table and map dimensions, and uses `--ink` from the
-  stylesheet so the drawing and chrome stay in step.
+- `src/map.svg` — source of the plan. `scripts/build.mjs` reads its text labels
+  for the label anchors and validates them against the region table, and uses
+  `--ink` from the stylesheet so the drawing and chrome stay in step.
 - `scripts/build.mjs` — exports `generateSite()` (the pure assemble step) and its CLI
   bundles `src/app.js` and its module imports with esbuild into one IIFE,
   inlines that with the template, styles and map into `index.html`, and derives
@@ -269,19 +276,22 @@ Other invariants:
 
 ### Map and markers
 
-`map.svg` is the source of truth for plan drawing, dimensions and area label
-anchors. `scripts/build.mjs` derives `MAP` and `AREAS` from it; update the drawing and
-rebuild when labels/areas move. Bubble placement (`placeBubbles`,
-`bubbleCandidates`, etc.) keeps numbered heads from overlapping each other or
-walls and remembers settled spots per pin object; **Tidy** resets that memory.
-Pin modes are class switches on `#markers` (`markers--dots`, `markers--tiny`,
-`markers--dense`). Full pins use inline spot transforms; dots/tiny use CSS.
-`buildWalls()` tags each grid segment with `wallAreaName(midX, midY)` — the
-nearest climbing area from `AREAS` excluding facilities/rooms (`circuits`,
-`far sofas`, `front desk`, `near sofas`, `toilets`). `nearestWallPoint()`
-returns that `wall` label, `showAim()` shows it in `#pickWall` under `#pickText`,
-and the composer uses `wallNameAtPoint()` when the spot was snapped so both
-labels agree.
+`map.svg` is the source of truth for the plan drawing and label anchors;
+`src/plan-regions.json` supplies the polygon regions (validated at build time
+against the map's labels, bounds, overlaps and gaps). `scripts/build.mjs`
+derives `MAP` and `REGIONS`; update the sidecar table when boundaries move.
+`areaNameAt(x, y)` in core is the single lookup from a plan point to a curated
+climbing region name: cards, lists, titles, toasts, share text, poster note
+lists and snap labels all use it. `buildWalls()` lifts geometry only;
+`snappedPoint()` labels the snapped point from `areaNameAt()`, `showAim()`
+shows it in `#pickWall` under `#pickText`, and the composer uses the same
+region name so live and saved labels agree.
+
+Bubble placement (`placeBubbles`, `bubbleCandidates`, etc.) keeps numbered
+heads from overlapping each other or walls and remembers settled spots per pin
+object; **Tidy** resets that memory. Pin modes are class switches on `#markers`
+(`markers--dots`, `markers--tiny`, `markers--dense`). Full pins use inline spot
+transforms; dots/tiny use CSS.
 
 ### Map done ticks
 

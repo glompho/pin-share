@@ -1,12 +1,12 @@
 import { colourFor, problemOrder } from './board.mjs';
 import {
+  areaNameAt,
   cap,
   circuitKey,
   clamp,
   els,
   lookFor,
   mobileQuery,
-  nearestArea,
   reduceMotion,
   state,
   writeHash,
@@ -415,7 +415,7 @@ export function render() {
     document.title = 'Works Pins — The Climbing Works';
   } else if (pinTotal === 1 && hasSelection) {
     const pin = state.pins[/** @type {number} */ (state.selected)];
-    const area = cap(nearestArea(pin.x, pin.y));
+    const area = cap(areaNameAt(pin.x, pin.y));
     document.title = `${boardName} · ${pin.caption || area} — Works Pins`;
   } else if (pinTotal > 0) {
     document.title = `${boardName} · ${pinTotal} ${pinTotal === 1 ? 'pin' : 'pins'} — Works Pins`;
@@ -456,7 +456,7 @@ export function renderCard() {
 
   const colour = colourFor(pin.colour);
   const look = lookFor(colour);
-  const area = cap(nearestArea(pin.x, pin.y));
+  const area = cap(areaNameAt(pin.x, pin.y));
   const list = state.cardView === 'list';
   const title = list ? boardTitle() : pin.number ? `${look.label} ${pin.number}` : look.label;
   const where = list ? `${state.pins.length} pins in this collection` : area;
@@ -728,7 +728,7 @@ export function renderProblems() {
   const frag = document.createDocumentFragment();
   for (const { pin, index } of rows) {
     const look = lookFor(colourFor(pin.colour));
-    const area = cap(nearestArea(pin.x, pin.y));
+    const area = cap(areaNameAt(pin.x, pin.y));
     const titleText = pin.number ? `${look.label} ${pin.number}` : look.label;
     const item = document.createElement('li');
     item.className = `problem${index === state.selected ? ' is-selected' : ''}${pin.done ? ' is-done' : ''}`;

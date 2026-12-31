@@ -9,13 +9,13 @@
  */
 import { boardHash, colourFor, linkIsLong, linkLengthNotice } from './board.mjs';
 import {
+  areaNameAt,
   baseUrl,
   cap,
   circuitKey,
   clearEditingState,
   els,
   lookFor,
-  nearestArea,
   resetLoadedBoardState,
   state,
   writeHash,
@@ -1382,7 +1382,7 @@ export function shareTextFor(pins) {
   if (count > 1) return `${count} pins on The Climbing Works plan`;
   if (!count) return 'The Climbing Works plan';
   const pin = pins[0];
-  const area = cap(nearestArea(pin.x, pin.y));
+  const area = cap(areaNameAt(pin.x, pin.y));
   return pin.caption ? `${pin.caption} - ${area}, The Climbing Works` : `${area} - The Climbing Works`;
 }
 

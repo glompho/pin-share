@@ -8,8 +8,7 @@
  *
  * @typedef {{ a: number, b: number, c: number, d: number, e: number, f: number }} Matrix
  * @typedef {{ left: number, top: number, right: number, bottom: number }} Rect
- * @typedef {number[] & { wall?: string }} WallSegment
- * @typedef {{ n: number, cells: Map<string, WallSegment[]> }} WallGrid
+ * @typedef {{ n: number, cells: Map<string, number[][]> }} WallGrid
  * @typedef {{ x: number, y: number }} Point
  * @typedef {{ left: number, top: number, width: number, height: number }} Stage
  * @typedef {{ angle: number, scale: number, box: Rect }} BubbleChoice
@@ -202,7 +201,7 @@ export function wallDistance(cx, cy, radius, stage, wallGrid, mapWidth) {
  * @param {number} ny
  * @param {WallGrid|null} wallGrid
  * @param {number} [reach]
- * @returns {{ x: number, y: number, wall?: string } | null}
+ * @returns {Point|null}
  */
 export function nearestWallPoint(nx, ny, wallGrid, reach = SNAP_REACH) {
   if (!wallGrid) return null;
@@ -213,7 +212,7 @@ export function nearestWallPoint(nx, ny, wallGrid, reach = SNAP_REACH) {
   const j1 = Math.min(n - 1, Math.floor((ny + reach) * n));
 
   const seen = new Set();
-  /** @type {{ x: number, y: number, wall?: string } | null} */
+  /** @type {Point|null} */
   let best = null;
   let bestDistance = reach;
   for (let i = i0; i <= i1; i += 1) {
@@ -227,7 +226,7 @@ export function nearestWallPoint(nx, ny, wallGrid, reach = SNAP_REACH) {
         const closest = closestPointOnSegment(nx, ny, ax, ay, bx, by);
         if (closest.distance < bestDistance) {
           bestDistance = closest.distance;
-          best = seg.wall ? { x: closest.x, y: closest.y, wall: seg.wall } : { x: closest.x, y: closest.y };
+          best = { x: closest.x, y: closest.y };
         }
       }
     }

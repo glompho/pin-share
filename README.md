@@ -32,7 +32,8 @@ it offline after the first visit.
 
 - Colours are the Works circuits: Blue, Green, Purple, Red, Irn Bru, Mint, Wasp, Murple
   (purple + mint) and Yellow — or **Off-piste**.
-- The area (“Barrel”, “Room of Doom”) is guessed from the nearest label and never stored.
+- The area (“Barrel”, “Room of Doom”) is read from the plan’s climbing regions and never
+  stored; rooms and facilities are not used as pin areas.
 - **Notes lead, details follow.** The note is the first field. The circuit and number found
   in it fill their chips and mark them **note**; open **Circuit** to choose a different
   colour, or type in the inline **Number** field. A choice you make is never overwritten by
@@ -69,7 +70,7 @@ it offline after the first visit.
 - **Snap** (in the picking bar, on by default) pulls a tap onto the nearest wall and names the
   wall in the composer — most spots are problems *on* a wall. The picking prompt itself just
   asks you to tap the plan, with a quiet live **Aiming at …** wall name beneath it while a
-  wall is under the aim (using the map's climbing wall/area labels, not rooms or facilities).
+  wall is under the aim (using the plan’s climbing regions, not rooms or facilities).
   Turn Snap off to mark open floor; the choice is remembered. With
   it off, the tap lands exactly where you pressed. While the
   pointer is held the landing spot previews live: a dot on the wall it will settle on, a

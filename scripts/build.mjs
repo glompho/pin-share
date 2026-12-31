@@ -9,8 +9,8 @@
  * carries the Excalifont as a data URI, so the headings and the plan labels
  * share one embedded font.
  *
- * The map's own <text> labels are read here to produce the AREAS table and the
- * MAP dimensions, so the drawing is the single source of truth for area names.
+ * The map's own <text> labels are read here for the label anchors and label
+ * validation; the sidecar region table supplies the plan regions and names.
  *
  * Edit the sources under `src/`. Never hand-edit `index.html` or the cache name
  * in `sw.js`: both are generated from those sources.
@@ -20,6 +20,7 @@ import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as esbuild } from 'esbuild';
+import { validateRegions } from '../src/regions.mjs';
 import { readAreaLabels } from '../src/svg-plan.mjs';
 
 const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -42,7 +43,7 @@ export const STYLE_FILES = [
 ];
 
 const MAP_PLACEHOLDER = '/*MAP_DIMS*/ { w: 1, h: 1 }';
-const AREAS_PLACEHOLDER = '/*AREAS_TABLE*/ []';
+const REGIONS_PLACEHOLDER = '/*REGIONS_TABLE*/ []';
 const CACHE_LINE = /^const CACHE = '[^']*';$/m;
 
 /**
@@ -60,7 +61,12 @@ const withoutEol = (text) => text.replace(/\r\n/g, '\n');
  *   html: string,
  *   swExpected: string,
  *   cacheName: string,
- *   plan: { w: number, h: number, areas: { name: string, x: number, y: number }[] },
+ *   plan: {
+ *     w: number,
+ *     h: number,
+ *     areas: { name: string, x: number, y: number }[],
+ *     regions: import('../src/regions.mjs').PlanRegion[],
+ *   },
  *   scriptBytes: number,
  *   cssBytes: number,
  *   indexPath: string,
@@ -93,39 +99,38 @@ export async function generateSite(root = DEFAULT_ROOT) {
 
   /* ------------------------------------------------------- the plan's labels --- */
 
-  const plan = readAreaLabels(svg);
-  if (!plan.areas.length) throw new Error('map.svg contains no area labels');
+  const labels = readAreaLabels(svg);
+  if (!labels.areas.length) throw new Error('map.svg contains no area labels');
+  /** @type {import('../src/regions.mjs').PlanRegion[]} */
+  const regions = JSON.parse(readFileSync(pathOf('src/plan-regions.json'), 'utf8'));
+  const regionErrors = validateRegions(
+    regions,
+    labels.areas.map((area) => area.name),
+  );
+  if (regionErrors.length) throw new Error(`src/plan-regions.json: ${regionErrors[0]}`);
+  const plan = { ...labels, regions };
 
   const mapDims = `{ w: ${plan.w}, h: ${plan.h} }`;
-  /**
-   * @param {string} name
-   * @returns {string}
-   */
-  const quoteName = (name) => `'${name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
   /* The generated lines are the only ones this file writes, so they take their
      newline from the template. Git hands out CRLF on a Windows checkout, and
      hard-coding `\n` here left the page with mixed endings, which made
      `--check` fail on exactly the checkouts it is meant to guard. */
   const EOL = template.includes('\r\n') ? '\r\n' : '\n';
-  const areaTable = [
-    '[',
-    ...plan.areas.map((area) => `    { name: ${quoteName(area.name)}, x: ${area.x}, y: ${area.y} },`),
-    '  ]',
-  ].join(EOL);
+  const regionTable = ['[', ...regions.map((region) => `    ${JSON.stringify(region)},`), '  ]'].join(EOL);
 
   for (const marker of ['<!--MAP-->', '<!--STYLES-->', '<!--SCRIPT-->']) {
     if (!template.includes(marker)) throw new Error(`template is missing the ${marker} placeholder`);
   }
 
-  /* The plan dimensions and area table live in a real module so the browser
+  /* The plan dimensions and region table live in a real module so the browser
      bundle and unit tests can import them; esbuild gets the generated copy. */
   const planDataSource = readFileSync(pathOf('src/plan-data.mjs'), 'utf8');
-  for (const token of [MAP_PLACEHOLDER, AREAS_PLACEHOLDER]) {
+  for (const token of [MAP_PLACEHOLDER, REGIONS_PLACEHOLDER]) {
     if (!planDataSource.includes(token)) throw new Error(`src/plan-data.mjs is missing the ${token} placeholder`);
   }
   const generatedPlanData = planDataSource
     .replace(MAP_PLACEHOLDER, () => mapDims)
-    .replace(AREAS_PLACEHOLDER, () => areaTable);
+    .replace(REGIONS_PLACEHOLDER, () => regionTable);
 
   const planDataPlugin = {
     name: 'plan-data',
@@ -229,6 +234,7 @@ async function main() {
   const kb = (n) => `${(n / 1024).toFixed(1)} kB`;
   console.log(`map.svg      ${kb(statSync(join(DEFAULT_ROOT, 'src/map.svg')).size)}`);
   console.log(`areas        ${site.plan.areas.length} labels from map.svg`);
+  console.log(`regions      ${site.plan.regions.length} polygons from plan-regions.json`);
   console.log(`styles       ${kb(site.cssBytes)} from ${STYLE_FILES.length} files`);
   console.log(`script       ${kb(site.scriptBytes)} from src/app.js + modules`);
   console.log(`index.html   ${kb(statSync(site.indexPath).size)} · one file, no requests`);

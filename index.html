@@ -4013,7 +4013,7 @@ dialog::backdrop {
           const closest = closestPointOnSegment(nx, ny, ax, ay, bx, by);
           if (closest.distance < bestDistance) {
             bestDistance = closest.distance;
-            best = seg.wall ? { x: closest.x, y: closest.y, wall: seg.wall } : { x: closest.x, y: closest.y };
+            best = { x: closest.x, y: closest.y };
           }
         }
       }
@@ -4104,29 +4104,77 @@ dialog::backdrop {
 
   // src/plan-data.mjs
   var MAP = { w: 467.05213068541156, h: 729.3004009097243 };
-  var AREAS = [
-    { name: "back board", x: 0.8827, y: 0.6075 },
-    { name: "back cave", x: 0.8785, y: 0.8729 },
-    { name: "back slab", x: 0.804, y: 0.5381 },
-    { name: "barrel", x: 0.5109, y: 0.4714 },
-    { name: "circuits", x: 0.0492, y: 0.9573 },
-    { name: "comp wall", x: 0.5744, y: 0.0701 },
-    { name: "far comp slab", x: 0.8977, y: 0.1303 },
-    { name: "far prow", x: 0.7001, y: 0.1551 },
-    { name: "far sofas", x: 0.1001, y: 0.1339 },
-    { name: "front desk", x: 0.0907, y: 0.7134 },
-    { name: "front slab", x: 0.1915, y: 0.4167 },
-    { name: "mother board", x: 0.1833, y: 0.9162 },
-    { name: "near comp slab", x: 0.1254, y: 0.0646 },
-    { name: "near prow", x: 0.3276, y: 0.1276 },
-    { name: "near sofas", x: 0.0894, y: 0.8466 },
-    { name: "portal room", x: 0.5349, y: 0.6643 },
-    { name: "rab wall", x: 0.3954, y: 0.9581 },
-    { name: "room of doom", x: 0.4854, y: 0.3895 },
-    { name: "skip", x: 0.3963, y: 0.8092 },
-    { name: "toilets", x: 0.0466, y: 0.3912 },
-    { name: "training", x: 0.8689, y: 0.417 }
+  var REGIONS = [
+    { "id": "back-board", "name": "back board", "polygon": [[1, 0.50856], [1, 0.74097], [0.74999, 0.73935], [0.70862, 0.63546], [0.98021, 0.50915]] },
+    { "id": "back-cave", "name": "back cave", "polygon": [[1, 0.74097], [1, 1], [0.67329, 1], [0.6235, 0.88421], [0.64795, 0.80829], [0.74999, 0.73935]] },
+    { "id": "back-slab", "name": "back slab", "polygon": [[0.98021, 0.50915], [0.70862, 0.63546], [0.62534, 0.56262], [0.69036, 0.44544]] },
+    { "id": "barrel", "name": "barrel", "polygon": [[0.69036, 0.44544], [0.62534, 0.56262], [0.29464, 0.5795], [0.34892, 0.44951], [0.67637, 0.40769]] },
+    { "id": "comp-wall", "name": "comp wall", "polygon": [[0.39485, 0], [0.78154, 0], [0.76583, 0.03462], [0.50454, 0.19309]] },
+    { "id": "far-comp-slab", "name": "far comp slab", "polygon": [[0.78154, 0], [1, 0], [1, 0.27846], [0.83841, 0.2718], [0.76583, 0.03462]] },
+    { "id": "far-prow", "name": "far prow", "polygon": [[0.69343, 0.31012], [0.49677, 0.23624], [0.50454, 0.19309], [0.76583, 0.03462], [0.83841, 0.2718]] },
+    { "id": "front-slab", "name": "front slab", "polygon": [[0.34892, 0.44951], [0.29464, 0.5795], [0.2008, 0.63287], [0.04827, 0.66551], [0, 0.66519], [0, 0.25285], [0.11409, 0.24407], [0.31115, 0.28211]] },
+    { "id": "mother-board", "name": "mother board", "polygon": [[0.25908, 1], [0, 1], [0, 0.66519], [0.04827, 0.66551], [0.31522, 0.88345]] },
+    { "id": "near-comp-slab", "name": "near comp slab", "polygon": [[0, 0], [0.29951, 0], [0.11409, 0.24407], [0, 0.25285]] },
+    { "id": "near-prow", "name": "near prow", "polygon": [[0.29951, 0], [0.39485, 0], [0.50454, 0.19309], [0.49677, 0.23624], [0.31115, 0.28211], [0.11409, 0.24407]] },
+    { "id": "portal-room", "name": "portal room", "polygon": [[0.70862, 0.63546], [0.74999, 0.73935], [0.64795, 0.80829], [0.2008, 0.63287], [0.29464, 0.5795], [0.62534, 0.56262]] },
+    { "id": "rab-wall", "name": "rab wall", "polygon": [[0.67329, 1], [0.25908, 1], [0.31522, 0.88345], [0.6235, 0.88421]] },
+    { "id": "room-of-doom", "name": "room of doom", "polygon": [[0.67637, 0.40769], [0.34892, 0.44951], [0.31115, 0.28211], [0.49677, 0.23624], [0.69343, 0.31012]] },
+    { "id": "skip", "name": "skip", "polygon": [[0.31522, 0.88345], [0.04827, 0.66551], [0.2008, 0.63287], [0.64795, 0.80829], [0.6235, 0.88421]] },
+    { "id": "training", "name": "training", "polygon": [[1, 0.27846], [1, 0.50856], [0.98021, 0.50915], [0.69036, 0.44544], [0.67637, 0.40769], [0.69343, 0.31012], [0.83841, 0.2718]] }
   ];
+
+  // src/regions.mjs
+  var EPS = 1e-9;
+  function onSegment(px, py, ax, ay, bx, by) {
+    const cross = (px - ax) * (by - ay) - (py - ay) * (bx - ax);
+    if (Math.abs(cross) > 1e-7) return false;
+    const dot = (px - ax) * (bx - ax) + (py - ay) * (by - ay);
+    if (dot < -EPS) return false;
+    const lengthSq = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
+    return dot <= lengthSq + EPS;
+  }
+  function pointInPolygon(x, y, polygon) {
+    if (polygon.length < 3) return false;
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
+      const [xi, yi] = polygon[i];
+      const [xj, yj] = polygon[j];
+      if (onSegment(x, y, xi, yi, xj, yj)) return true;
+      if (yi > y !== yj > y) {
+        const atX = xi + (y - yi) * (xj - xi) / (yj - yi);
+        if (x < atX) inside = !inside;
+      }
+    }
+    return inside;
+  }
+  function distanceToPolygon(px, py, polygon) {
+    let best = Infinity;
+    for (let i = 0; i < polygon.length; i += 1) {
+      const [ax, ay] = polygon[i];
+      const [bx, by] = polygon[(i + 1) % polygon.length];
+      const dx = bx - ax;
+      const dy = by - ay;
+      const len = dx * dx + dy * dy;
+      const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+      const x = ax + t * dx;
+      const y = ay + t * dy;
+      best = Math.min(best, Math.hypot(px - x, py - y));
+    }
+    return best;
+  }
+  function regionAt(regions, x, y) {
+    let best = null;
+    let bestDistance = Infinity;
+    for (const region of regions) {
+      if (pointInPolygon(x, y, region.polygon)) return region;
+      const distance = distanceToPolygon(x, y, region.polygon);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = region;
+      }
+    }
+    return best;
+  }
 
   // src/core.mjs
   var world = (
@@ -4334,31 +4382,8 @@ dialog::backdrop {
     state.problemSort = "plan";
     state.hideDone = false;
   }
-  var NON_WALL_AREAS = /* @__PURE__ */ new Set(["circuits", "far sofas", "front desk", "near sofas", "toilets"]);
-  var WALL_AREAS = AREAS.filter((area) => !NON_WALL_AREAS.has(area.name));
-  function nearestAreaFrom(x, y, areas) {
-    let best = areas[0];
-    let bestDistance = Infinity;
-    for (const area of areas) {
-      const dx = (x - area.x) * MAP.w;
-      const dy = (y - area.y) * MAP.h;
-      const distance = dx * dx + dy * dy;
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = area;
-      }
-    }
-    return best.name;
-  }
-  function nearestArea(x, y) {
-    return nearestAreaFrom(x, y, AREAS);
-  }
-  function wallAreaName(x, y) {
-    return nearestAreaFrom(x, y, WALL_AREAS.length ? WALL_AREAS : AREAS);
-  }
-  function wallNameAtPoint(x, y) {
-    const wall = nearestWallPoint(x, y, world.wallGrid);
-    return wall?.wall || nearestArea(x, y);
+  function areaNameAt(x, y) {
+    return regionAt(REGIONS, x, y)?.name || "";
   }
   function baseUrl() {
     return location.href.split("#")[0];
@@ -4413,7 +4438,7 @@ dialog::backdrop {
   function snappedPoint(point) {
     if (!state.snap) return { ...point, snapped: false };
     const wall = nearestWallPoint(point.x, point.y, world.wallGrid);
-    return wall ? { ...wall, snapped: true } : { ...point, snapped: false };
+    return wall ? { ...wall, snapped: true, wall: areaNameAt(wall.x, wall.y) } : { ...point, snapped: false };
   }
   var DRAG_SLOP = 24;
   var aimState = { visible: false };
@@ -5444,7 +5469,7 @@ ${boardHash(entry.pins, 0)}`;
         /** @type {number} */
         state.selected
       ];
-      const area = cap(nearestArea(pin.x, pin.y));
+      const area = cap(areaNameAt(pin.x, pin.y));
       document.title = `${boardName} \xB7 ${pin.caption || area} \u2014 Works Pins`;
     } else if (pinTotal > 0) {
       document.title = `${boardName} \xB7 ${pinTotal} ${pinTotal === 1 ? "pin" : "pins"} \u2014 Works Pins`;
@@ -5474,7 +5499,7 @@ ${boardHash(entry.pins, 0)}`;
     if (!pin) return;
     const colour = colourFor(pin.colour);
     const look = lookFor(colour);
-    const area = cap(nearestArea(pin.x, pin.y));
+    const area = cap(areaNameAt(pin.x, pin.y));
     const list = state.cardView === "list";
     const title = list ? boardTitle() : pin.number ? `${look.label} ${pin.number}` : look.label;
     const where = list ? `${state.pins.length} pins in this collection` : area;
@@ -5675,7 +5700,7 @@ ${boardHash(entry.pins, 0)}`;
     const frag = document.createDocumentFragment();
     for (const { pin, index } of rows) {
       const look = lookFor(colourFor(pin.colour));
-      const area = cap(nearestArea(pin.x, pin.y));
+      const area = cap(areaNameAt(pin.x, pin.y));
       const titleText = pin.number ? `${look.label} ${pin.number}` : look.label;
       const item = document.createElement("li");
       item.className = `problem${index === state.selected ? " is-selected" : ""}${pin.done ? " is-done" : ""}`;
@@ -7659,7 +7684,6 @@ ${boardHash(entry.pins, 0)}`;
   var FAINT = "#60666a";
   var ACCENT_DEEP = "#9c3b00";
   var RULE = "#e3e5df";
-  var SMALL_WORDS2 = /* @__PURE__ */ new Set(["of", "the", "and", "a", "an", "in", "on"]);
   function escapeXml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => {
       if (character === "&") return "&amp;";
@@ -7675,24 +7699,6 @@ ${boardHash(entry.pins, 0)}`;
   }
   function num(value) {
     return String(Number(value.toFixed(2)));
-  }
-  function capWords(value) {
-    return String(value || "").split(" ").map((word, index) => index > 0 && SMALL_WORDS2.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
-  }
-  function nearestArea2(pin, areas, map) {
-    if (!areas.length) return "";
-    let best = areas[0];
-    let bestDistance = Infinity;
-    for (const area of areas) {
-      const dx = (pin.x - area.x) * map.w;
-      const dy = (pin.y - area.y) * map.h;
-      const distance = dx * dx + dy * dy;
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = area;
-      }
-    }
-    return best ? capWords(best.name) : "";
   }
   function lookForPin(pin, gradients) {
     const colour = colourFor(pin.colour);
@@ -7831,7 +7837,7 @@ ${boardHash(entry.pins, 0)}`;
     }).join("");
     return `${stems}${dotsMarkup}${bubbles}`;
   }
-  function buildNoteList({ pins, looks, areas, map, x, w, top }) {
+  function buildNoteList({ pins, looks, regions, x, w, top }) {
     const parts = [
       `<text x="${num(x)}" y="${num(top + 14)}" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">PINNED PROBLEMS</text>`
     ];
@@ -7848,7 +7854,7 @@ ${boardHash(entry.pins, 0)}`;
     pins.forEach((pin, index) => {
       const look = looks[index];
       const label = pin.number ? `${look.label} ${pin.number}` : look.label;
-      const area = nearestArea2(pin, areas, map);
+      const area = regionAt(regions, pin.x, pin.y)?.name || "";
       const caption = pin.caption.trim();
       const lines = caption ? wrapNote(caption, noteWidth) : [];
       const ordinal = String(index + 1).padStart(2, "0");
@@ -7888,7 +7894,7 @@ ${boardHash(entry.pins, 0)}`;
     const pins = input.pins || [];
     const labels = input.labels !== false;
     const pinMode = input.pinMode || "pin";
-    const areas = input.areas || AREAS;
+    const regions = input.regions || REGIONS;
     const map = input.map || MAP;
     const mapParts = splitMapSvg(input.mapSvg, map);
     const withNotes = input.withNotes !== false;
@@ -7930,7 +7936,7 @@ ${markers2}
     const rightX = plan.x + plan.w + COLUMN_GAP;
     const rightW = width - PAGE_PAD - rightX;
     const markers = buildMarkers({ pins, looks, pinMode, plan, wallGrid, map });
-    const list = buildNoteList({ pins, looks, areas, map, x: rightX, w: rightW, top: CONTENT_Y });
+    const list = buildNoteList({ pins, looks, regions, x: rightX, w: rightW, top: CONTENT_Y });
     const contentBottom = Math.max(plan.y + plan.h, list.bottom);
     const qr = input.link ? qrMatrix(input.link) : null;
     const height = Math.ceil(Math.max(1260, contentBottom + 64 + (qr ? 62 : 0)));
@@ -9100,7 +9106,7 @@ ${qrMarkup}
     if (count > 1) return `${count} pins on The Climbing Works plan`;
     if (!count) return "The Climbing Works plan";
     const pin = pins[0];
-    const area = cap(nearestArea(pin.x, pin.y));
+    const area = cap(areaNameAt(pin.x, pin.y));
     return pin.caption ? `${pin.caption} - ${area}, The Climbing Works` : `${area} - The Climbing Works`;
   }
   async function shareCollection(entry, withNotes = true) {
@@ -9170,7 +9176,7 @@ ${qrMarkup}
   }
   function buildPin(pin, { draft, index = null }) {
     const look = lookFor(colourFor(pin.colour));
-    const area = cap(nearestArea(pin.x, pin.y));
+    const area = cap(areaNameAt(pin.x, pin.y));
     const number = pin.number || "";
     const selected = !draft && index === state.selected;
     const el = (
@@ -9239,8 +9245,6 @@ ${qrMarkup}
     let count = 0;
     const add = (ax, ay, bx, by) => {
       const seg = [ax, ay, bx, by];
-      const wall = wallAreaName((ax + bx) / 2, (ay + by) / 2);
-      if (wall) seg.wall = wall;
       const i0 = Math.max(0, Math.floor(Math.min(ax, bx) * n));
       const i1 = Math.min(n - 1, Math.floor(Math.max(ax, bx) * n));
       const j0 = Math.max(0, Math.floor(Math.min(ay, by) * n));
@@ -9714,9 +9718,7 @@ ${qrMarkup}
         numberDetected: saved.numberDetected
       };
     }
-    const area = cap(
-      activeSnapped ? wallNameAtPoint(state.draft.x, state.draft.y) : nearestArea(state.draft.x, state.draft.y)
-    );
+    const area = cap(areaNameAt(state.draft.x, state.draft.y));
     els.composerEyebrow.textContent = `${source ? "Your pin" : "New pin"}${saved ? " \xB7 draft restored" : ""}`;
     els.composerTitle.textContent = source ? "Edit pin" : "Drop a pin";
     els.composerWhere.textContent = activeSnapped ? `on the wall at ${area}` : `near ${area}`;
@@ -9794,7 +9796,7 @@ ${qrMarkup}
     render();
     relayout();
     centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
-    const area = cap(nearestArea(pin.x, pin.y));
+    const area = cap(areaNameAt(pin.x, pin.y));
     toast(`${editing ? "Pin updated" : `${area} pinned`}${copyWhere}`);
   }
   function moveSelectedPin(spot) {
@@ -9815,7 +9817,7 @@ ${qrMarkup}
     stopPicking();
     relayout();
     centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
-    const area = cap(nearestArea(pin.x, pin.y));
+    const area = cap(areaNameAt(pin.x, pin.y));
     toast(`Moved to ${area}${copyWhere}`);
   }
   function startPicking({ moving = false, message = "" } = {}) {

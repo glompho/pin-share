@@ -6,10 +6,28 @@ import { buildPoster, escapeXml, posterFileName } from '../src/poster.mjs';
 const mapSvg =
   '<svg viewBox="0 0 100 160"><defs><style>@font-face{font-family:Excalifont}</style></defs><path d="M0 0L100 160" stroke="#141517"/><text x="20" y="20">slab</text></svg>';
 
-/** @type {{ name: string, x: number, y: number }[]} */
-const areas = [
-  { name: 'front slab', x: 0.2, y: 0.2 },
-  { name: 'back board', x: 0.8, y: 0.8 },
+/** @type {{ id: string, name: string, polygon: [number, number][] }[]} */
+const regions = [
+  {
+    id: 'front-slab',
+    name: 'front slab',
+    polygon: [
+      [0, 0],
+      [0.5, 0],
+      [0.5, 1],
+      [0, 1],
+    ],
+  },
+  {
+    id: 'back-board',
+    name: 'back board',
+    polygon: [
+      [0.5, 0],
+      [1, 0],
+      [1, 1],
+      [0.5, 1],
+    ],
+  },
 ];
 
 const pins = [
@@ -36,7 +54,7 @@ test('buildPoster lays out the white plan, pins, title, date and note list', () 
     pins,
     mapSvg,
     wallGrid: null,
-    areas,
+    regions,
     map: { w: 100, h: 160 },
   });
 
@@ -69,7 +87,7 @@ test('buildPoster without notes is just the map with pins and no header, footer 
     pins,
     mapSvg,
     withNotes: false,
-    areas,
+    regions,
     map: { w: 100, h: 160 },
   });
 
@@ -92,7 +110,7 @@ test('the poster carries a QR code only when it has a footer', () => {
     pins,
     mapSvg,
     link: 'https://glompho.github.io/pin-share/#u=1234,5678,24,Nice',
-    areas,
+    regions,
     map: { w: 100, h: 160 },
   });
   assert.match(poster.svg, /shape-rendering="crispEdges"/);
@@ -105,7 +123,7 @@ test('the poster carries a QR code only when it has a footer', () => {
     mapSvg,
     withNotes: false,
     link: 'https://glompho.github.io/pin-share/#u=1234,5678,24,Nice',
-    areas,
+    regions,
     map: { w: 100, h: 160 },
   });
   assert.doesNotMatch(plain.svg, /shape-rendering="crispEdges"|SCAN TO OPEN/);
@@ -119,7 +137,7 @@ test('buildPoster respects hidden labels and the current pin display mode', () =
     mapSvg,
     labels: false,
     pinMode: 'dot',
-    areas,
+    regions,
     map: { w: 100, h: 160 },
   });
   assert.match(hidden.svg, /poster-map--labels-off/);
@@ -133,7 +151,7 @@ test('buildPoster respects hidden labels and the current pin display mode', () =
     pins: [pins[0]],
     mapSvg,
     pinMode: 'tiny',
-    areas,
+    regions,
     map: { w: 100, h: 160 },
   });
   assert.match(tiny.svg, /stroke-width="1.8"/);
@@ -145,7 +163,7 @@ test('buildPoster handles an empty collection and grows for a long list', () => 
     meta: '0 pins',
     pins: [],
     mapSvg,
-    areas,
+    regions,
     map: { w: 100, h: 160 },
   });
   assert.match(empty.svg, /No pins yet\./);
@@ -163,7 +181,7 @@ test('buildPoster handles an empty collection and grows for a long list', () => 
     meta: '14 pins',
     pins: many,
     mapSvg,
-    areas,
+    regions,
     map: { w: 100, h: 160 },
   });
   assert.ok(tall.height > empty.height);

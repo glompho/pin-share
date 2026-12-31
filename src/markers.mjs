@@ -1,5 +1,5 @@
 import { colourFor } from './board.mjs';
-import { cap, circuitKey, els, lookFor, nearestArea, reduceMotion, state, wallAreaName, world } from './core.mjs';
+import { areaNameAt, cap, circuitKey, els, lookFor, reduceMotion, state, world } from './core.mjs';
 import { toast } from './feedback.mjs';
 import {
   bubbleRect,
@@ -114,7 +114,7 @@ export function renderMarkers() {
  */
 export function buildPin(pin, { draft, index = null }) {
   const look = lookFor(colourFor(pin.colour));
-  const area = cap(nearestArea(pin.x, pin.y));
+  const area = cap(areaNameAt(pin.x, pin.y));
   const number = pin.number || '';
   const selected = !draft && index === state.selected;
   const el = /** @type {PinElement} */ (document.createElement(draft ? 'span' : 'button'));
@@ -208,10 +208,7 @@ export function buildWalls() {
    * @param {number} by
    */
   const add = (ax, ay, bx, by) => {
-    /** @type {import('./geometry.mjs').WallSegment} */
     const seg = [ax, ay, bx, by];
-    const wall = wallAreaName((ax + bx) / 2, (ay + by) / 2);
-    if (wall) seg.wall = wall;
     const i0 = Math.max(0, Math.floor(Math.min(ax, bx) * n));
     const i1 = Math.min(n - 1, Math.floor(Math.max(ax, bx) * n));
     const j0 = Math.max(0, Math.floor(Math.min(ay, by) * n));

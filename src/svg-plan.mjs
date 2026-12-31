@@ -2,9 +2,9 @@
 /**
  * Read the plan's area labels and viewBox out of `src/map.svg`.
  *
- * The drawing is the source of truth: build.mjs calls this to generate the
- * area-name table and map dimensions, and the unit tests feed it small fixture
- * SVGs so transform nesting and label extraction are tested without a browser.
+ * The drawing is the source of truth: build.mjs calls this for the label
+ * anchors and map dimensions, and the unit tests feed it small fixture SVGs so
+ * transform nesting and label extraction are tested without a browser.
  *
  * @typedef {import('./geometry.mjs').Matrix} Matrix
  */

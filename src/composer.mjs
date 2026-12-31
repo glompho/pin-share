@@ -11,6 +11,7 @@ import {
 } from './board.mjs';
 import { flushRemoteChange, remoteCopyContext, saveBoardEdit } from './collections-ui.mjs';
 import {
+  areaNameAt,
   cap,
   clearEditingState,
   clearPickingState,
@@ -18,12 +19,10 @@ import {
   els,
   hideAim,
   lookFor,
-  nearestArea,
   normalisedAt,
   pointers,
   showAim,
   state,
-  wallNameAtPoint,
 } from './core.mjs';
 import { focusWhenVisible, rememberDialogOpener, restoreDialogFocus } from './dialog-focus.mjs';
 import { announce, toast } from './feedback.mjs';
@@ -393,9 +392,7 @@ export function openComposer(x, y, source, snapped = false) {
     };
   }
 
-  const area = cap(
-    activeSnapped ? wallNameAtPoint(state.draft.x, state.draft.y) : nearestArea(state.draft.x, state.draft.y),
-  );
+  const area = cap(areaNameAt(state.draft.x, state.draft.y));
   els.composerEyebrow.textContent = `${source ? 'Your pin' : 'New pin'}${saved ? ' · draft restored' : ''}`;
   els.composerTitle.textContent = source ? 'Edit pin' : 'Drop a pin';
   /* Say when the spot was pulled onto a wall, so the move never looks like a
@@ -488,7 +485,7 @@ export function submitPin(event) {
   render();
   relayout();
   centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
-  const area = cap(nearestArea(pin.x, pin.y));
+  const area = cap(areaNameAt(pin.x, pin.y));
   toast(`${editing ? 'Pin updated' : `${area} pinned`}${copyWhere}`);
 }
 
@@ -515,7 +512,7 @@ export function moveSelectedPin(spot) {
   stopPicking();
   relayout();
   centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
-  const area = cap(nearestArea(pin.x, pin.y));
+  const area = cap(areaNameAt(pin.x, pin.y));
   toast(`Moved to ${area}${copyWhere}`);
 }
 

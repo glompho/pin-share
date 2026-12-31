@@ -1063,7 +1063,19 @@ export async function run(h) {
     `${released.where} vs ${aiming.wallText}`,
   );
   check('the preview is gone once the composer opens', released.aimHidden && released.wallHidden);
-  await page.keyboard.press('Escape');
+  await page.click('#savePin');
+  await idle();
+  const savedSnap = await page.evaluate(() => ({
+    area: document.getElementById('spotArea').textContent,
+    toast: document.getElementById('toastText').textContent,
+  }));
+  const wallName = released.where.replace(/^on the wall at /, '');
+  check(
+    'the saved pin card and toast use the same region name as live aiming',
+    savedSnap.area === wallName && savedSnap.toast === `${wallName} pinned`,
+    JSON.stringify({ wallName, savedSnap }),
+  );
+  await page.click('#undoBtn');
   await idle();
 
   /* A drag is a pan, so the preview steps aside rather than pointing at a moving spot. */

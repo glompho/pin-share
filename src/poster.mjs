@@ -8,8 +8,8 @@
  * @typedef {import('./types.js').Pin} Pin
  * @typedef {import('./geometry.mjs').Rect} Rect
  * @typedef {import('./geometry.mjs').WallGrid} WallGrid
+ * @typedef {import('./regions.mjs').PlanRegion} PlanRegion
  * @typedef {{ x: number, y: number }} Point
- * @typedef {{ name: string, x: number, y: number }} Area
  * @typedef {'pin'|'dot'|'tiny'} PosterPinMode
  * @typedef {{
  *   title: string,
@@ -19,7 +19,7 @@
  *   labels?: boolean,
  *   pinMode?: PosterPinMode,
  *   wallGrid?: WallGrid | null,
- *   areas?: Area[],
+ *   regions?: PlanRegion[],
  *   map?: { w: number, h: number },
  *   withNotes?: boolean,
  *   link?: string,
@@ -34,8 +34,9 @@
 
 import { colourFor, OFF_PISTE } from './board.mjs';
 import { chooseBubbleSpot } from './geometry.mjs';
-import { AREAS, MAP } from './plan-data.mjs';
+import { MAP, REGIONS } from './plan-data.mjs';
 import { qrMatrix } from './qr.mjs';
+import { regionAt } from './regions.mjs';
 
 export const POSTER_WIDTH = 1400;
 
@@ -59,8 +60,6 @@ const MUTED = '#4e5357';
 const FAINT = '#60666a';
 const ACCENT_DEEP = '#9c3b00';
 const RULE = '#e3e5df';
-
-const SMALL_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on']);
 
 /**
  * Escape one XML text/attribute value.
@@ -104,39 +103,6 @@ export function posterFileName(title, format = 'png', withNotes = true) {
  */
 function num(value) {
   return String(Number(value.toFixed(2)));
-}
-
-/**
- * @param {string} value
- * @returns {string}
- */
-function capWords(value) {
-  return String(value || '')
-    .split(' ')
-    .map((word, index) => (index > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)))
-    .join(' ');
-}
-
-/**
- * @param {Pin} pin
- * @param {Area[]} areas
- * @param {{ w: number, h: number }} map
- * @returns {string}
- */
-function nearestArea(pin, areas, map) {
-  if (!areas.length) return '';
-  let best = areas[0];
-  let bestDistance = Infinity;
-  for (const area of areas) {
-    const dx = (pin.x - area.x) * map.w;
-    const dy = (pin.y - area.y) * map.h;
-    const distance = dx * dx + dy * dy;
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = area;
-    }
-  }
-  return best ? capWords(best.name) : '';
 }
 
 /**
@@ -342,15 +308,14 @@ function buildMarkers({ pins, looks, pinMode, plan, wallGrid, map, markerScale =
  * @param {{
  *   pins: Pin[],
  *   looks: PosterLook[],
- *   areas: Area[],
- *   map: { w: number, h: number },
+ *   regions: PlanRegion[],
  *   x: number,
  *   w: number,
  *   top: number,
  * }} data
  * @returns {{ svg: string, bottom: number }}
  */
-function buildNoteList({ pins, looks, areas, map, x, w, top }) {
+function buildNoteList({ pins, looks, regions, x, w, top }) {
   const parts = [
     `<text x="${num(x)}" y="${num(top + 14)}" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">PINNED PROBLEMS</text>`,
   ];
@@ -368,7 +333,7 @@ function buildNoteList({ pins, looks, areas, map, x, w, top }) {
   pins.forEach((pin, index) => {
     const look = looks[index];
     const label = pin.number ? `${look.label} ${pin.number}` : look.label;
-    const area = nearestArea(pin, areas, map);
+    const area = regionAt(regions, pin.x, pin.y)?.name || '';
     const caption = pin.caption.trim();
     const lines = caption ? wrapNote(caption, noteWidth) : [];
     const ordinal = String(index + 1).padStart(2, '0');
@@ -418,7 +383,7 @@ export function buildPoster(input) {
   const pins = input.pins || [];
   const labels = input.labels !== false;
   const pinMode = input.pinMode || 'pin';
-  const areas = input.areas || AREAS;
+  const regions = input.regions || REGIONS;
   const map = input.map || MAP;
   const mapParts = splitMapSvg(input.mapSvg, map);
 
@@ -468,7 +433,7 @@ ${markers}
   const rightX = plan.x + plan.w + COLUMN_GAP;
   const rightW = width - PAGE_PAD - rightX;
   const markers = buildMarkers({ pins, looks, pinMode, plan, wallGrid, map });
-  const list = buildNoteList({ pins, looks, areas, map, x: rightX, w: rightW, top: CONTENT_Y });
+  const list = buildNoteList({ pins, looks, regions, x: rightX, w: rightW, top: CONTENT_Y });
 
   const contentBottom = Math.max(plan.y + plan.h, list.bottom);
   const qr = input.link ? qrMatrix(input.link) : null;

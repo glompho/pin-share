@@ -1,6 +1,7 @@
 import { boardHash, OFF_PISTE } from './board.mjs';
 import { nearestWallPoint } from './geometry.mjs';
-import { AREAS, MAP } from './plan-data.mjs';
+import { REGIONS } from './plan-data.mjs';
+import { regionAt } from './regions.mjs';
 /**
  * Shared low-level state, DOM references, plan helpers and aim preview used by
  * every UI module. Imports only pure modules, never feature modules.
@@ -243,60 +244,14 @@ export function resetLoadedBoardState() {
   state.hideDone = false;
 }
 
-/* Facility/room labels on the map are not climbing walls. Snap aims at a
-   wall, so live wall labels draw only from the climbing areas. */
-const NON_WALL_AREAS = new Set(['circuits', 'far sofas', 'front desk', 'near sofas', 'toilets']);
-const WALL_AREAS = AREAS.filter((area) => !NON_WALL_AREAS.has(area.name));
-
 /**
- * @param {number} x
- * @param {number} y
- * @param {{ name: string, x: number, y: number }[]} areas
- * @returns {string}
- */
-function nearestAreaFrom(x, y, areas) {
-  let best = areas[0];
-  let bestDistance = Infinity;
-  for (const area of areas) {
-    const dx = (x - area.x) * MAP.w;
-    const dy = (y - area.y) * MAP.h;
-    const distance = dx * dx + dy * dy;
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = area;
-    }
-  }
-  return best.name;
-}
-
-/**
+ * Name of the plan region containing a normalised point (climbing areas only).
  * @param {number} x
  * @param {number} y
  * @returns {string}
  */
-export function nearestArea(x, y) {
-  return nearestAreaFrom(x, y, AREAS);
-}
-
-/**
- * Wall label for a segment midpoint, using only climbing wall/area names.
- * @param {number} x
- * @param {number} y
- * @returns {string}
- */
-export function wallAreaName(x, y) {
-  return nearestAreaFrom(x, y, WALL_AREAS.length ? WALL_AREAS : AREAS);
-}
-
-/**
- * Name of the wall nearest a snapped point, falling back to its rough area.
- * @param {number} x
- * @param {number} y
- * @returns {string}
- */
-export function wallNameAtPoint(x, y) {
-  const wall = nearestWallPoint(x, y, world.wallGrid);
-  return wall?.wall || nearestArea(x, y);
+export function areaNameAt(x, y) {
+  return regionAt(REGIONS, x, y)?.name || '';
 }
 
 /* -------------------------------------------------------------- hash i/o --- */
@@ -373,7 +328,7 @@ export function normalisedAt(clientX, clientY) {
 export function snappedPoint(point) {
   if (!state.snap) return { ...point, snapped: false };
   const wall = nearestWallPoint(point.x, point.y, world.wallGrid);
-  return wall ? { ...wall, snapped: true } : { ...point, snapped: false };
+  return wall ? { ...wall, snapped: true, wall: areaNameAt(wall.x, wall.y) } : { ...point, snapped: false };
 }
 
 /* While picking, a held pointer keeps previewing its landing spot until it

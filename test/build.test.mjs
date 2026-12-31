@@ -9,8 +9,20 @@ import { generateSite, SHELL_ASSETS, STYLE_FILES } from '../scripts/build.mjs';
 const template =
   '<!doctype html><html><head><style><!--STYLES--></style></head><body><!--MAP--><script><!--SCRIPT--></script></body></html>';
 const planData = `export const MAP = /*MAP_DIMS*/ { w: 1, h: 1 };
-export const AREAS = /*AREAS_TABLE*/ [];
+export const REGIONS = /*REGIONS_TABLE*/ [];
 `;
+const roomRegion = [
+  {
+    id: 'room',
+    name: 'Room',
+    polygon: [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ],
+  },
+];
 const mapSvg = '<svg viewBox="0 0 100 100"><g><text x="50" y="50">Room</text></g></svg>';
 const swJs = "const CACHE = 'pinboard-shell-old';\nconst CACHE_PREFIX = 'pinboard-shell-';\n";
 
@@ -31,8 +43,9 @@ function makeFixture() {
   write(STYLE_FILES[0], ':root { --ink: #112233; }\n');
   for (const file of STYLE_FILES.slice(1)) write(file, '');
   write('src/plan-data.mjs', planData);
+  write('src/plan-regions.json', JSON.stringify(roomRegion));
   write('src/map.svg', mapSvg);
-  write('src/app.js', "import { MAP, AREAS } from './plan-data.mjs';\nconsole.log(MAP.w, AREAS.length);\n");
+  write('src/app.js', "import { MAP, REGIONS } from './plan-data.mjs';\nconsole.log(MAP.w, REGIONS.length);\n");
   write('sw.js', swJs);
   write('manifest.webmanifest', '{}');
   for (const file of SHELL_ASSETS.filter((file) => file.endsWith('.png'))) write(file, 'png');
@@ -57,6 +70,13 @@ test('generateSite assembles the page and derives the shell cache name', async (
   assert.match(site.cacheName, /^pinboard-shell-[0-9a-f]{10}$/);
   assert.match(site.swExpected, new RegExp(`const CACHE = '${site.cacheName}';`));
   assert.deepEqual(site.plan.areas, [{ name: 'Room', x: 0.5, y: 0.5 }]);
+  assert.deepEqual(site.plan.regions, roomRegion);
+});
+
+test('generateSite rejects an invalid region table', async (t) => {
+  const root = fixture(t);
+  writeFileSync(join(root, 'src/plan-regions.json'), '[]');
+  await assert.rejects(generateSite(root), /plan-regions\.json: missing region for map label "Room"/);
 });
 
 test('generateSite rejects missing template placeholders', async (t) => {
@@ -67,7 +87,7 @@ test('generateSite rejects missing template placeholders', async (t) => {
 
 test('generateSite rejects missing plan-data placeholders', async (t) => {
   const root = fixture(t);
-  writeFileSync(join(root, 'src/plan-data.mjs'), 'export const MAP = { w: 1, h: 1 };\nexport const AREAS = [];\n');
+  writeFileSync(join(root, 'src/plan-data.mjs'), 'export const MAP = { w: 1, h: 1 };\n');
   await assert.rejects(generateSite(root), /plan-data\.mjs is missing the/);
 });
 
