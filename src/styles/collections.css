@@ -10,6 +10,94 @@
   gap: 14px;
 }
 
+.sheet.sheet--about {
+  width: min(420px, calc(100vw - 32px - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))));
+  gap: 12px;
+}
+
+.about__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -4px 0 -6px;
+}
+
+.about__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.about__back:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.about__back svg {
+  width: 14px;
+  height: 14px;
+}
+
+.about__lead {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.about__lead strong,
+.about__points strong {
+  color: var(--ink);
+}
+
+.about__points {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-meta);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.about__points li {
+  position: relative;
+  padding-left: 13px;
+}
+.about__points li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 1px;
+  width: 4px;
+  height: 4px;
+  background: var(--ink);
+}
+.about__points code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.about__credit {
+  margin: 2px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.03em;
+  color: var(--faint);
+}
+
 .sheet--share .sheet__head h2 {
   overflow-wrap: anywhere;
 }
@@ -337,6 +425,29 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--faint);
+}
+
+.collections__about {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.collections__about button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.collections__about button:hover {
+  color: var(--accent-deep);
 }
 
 /* A question asked in place, rather than in a dialog on top of a dialog. */

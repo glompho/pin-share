@@ -995,13 +995,25 @@ dialog::backdrop {
   .collections__files button,
   .collections__warning-actions button,
   .collections__ask-actions button,
-  .collections__undo {
+  .collections__undo,
+  .collections__about button,
+  .about__back {
     position: relative;
   }
   .iconbtn::before {
     content: "";
     position: absolute;
     inset: -5px;
+  }
+  .collections__about button::before {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+  }
+  .about__back::before {
+    content: "";
+    position: absolute;
+    inset: -8px -6px;
   }
   .collec__body::before {
     content: "";

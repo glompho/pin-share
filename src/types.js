@@ -157,6 +157,10 @@
  * @property {HTMLButtonElement} clearDoneBtn
  * @property {HTMLParagraphElement} problemEmpty
  * @property {HTMLDialogElement} collections
+ * @property {HTMLDivElement} collectionsView
+ * @property {HTMLDivElement} aboutView
+ * @property {HTMLButtonElement} aboutBtn
+ * @property {HTMLButtonElement} aboutBackBtn
  * @property {HTMLUListElement} collectionList
  * @property {HTMLParagraphElement} collectionsEmpty
  * @property {HTMLSpanElement} collectionsStatusText

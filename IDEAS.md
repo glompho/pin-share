@@ -22,9 +22,6 @@ _None._
 - **Smarter local note understanding**
   - Extend the existing note parser beyond circuit and number to recognise grades, attempts, styles or wall cues from natural phrases like "3 goes", "slopey V4" or "campus move", fully offline.
   - Turns quick free-text notes into useful metadata and filters without adding fields to the composer.
-- **Add an info card somewhere that explains the app**
-  - Put a short info card somewhere in the app that explains what the app is and how to use it.
-
 ## Save for later
 
 - **Labelled undo history**
@@ -97,6 +94,9 @@ _None._
 
 ## Archive / Implemented
 
+- **Add an info card somewhere that explains the app**
+  - Put a short info card somewhere in the app that explains what the app is and how to use it.
+  - Details: Fleshed out: a quiet About Works Pins link at the foot of Share & save swaps the sheet in place for a minimal About card (intro, three bullets and an unofficial-project disclaimer). Back or Escape returns to Share & save where the list was; X or the backdrop closes it.
 - **Don't lose a half-written pin**
   - Closing the composer or switching collections with text in the note should ask before discarding, or keep a draft that restores when it reopens.
   - Escape, the back/close control and tapping the backdrop should all follow the same rule; an empty composer closes without a prompt.

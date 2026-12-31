@@ -242,7 +242,7 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 </dialog>
 
 <dialog id="collections" aria-labelledby="collectionsTitle" tabindex="-1">
-  <div class="sheet sheet--collections">
+  <div class="sheet sheet--collections" id="collectionsView">
     <div class="sheet__head">
       <div>
         <p class="eyebrow">Saved in this browser</p>
@@ -292,6 +292,35 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       <button type="button" id="exportAllBtn">Export everything</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
+
+    <div class="collections__about">
+      <button type="button" id="aboutBtn">About Works Pins</button>
+    </div>
+  </div>
+
+  <div class="sheet sheet--about" id="aboutView" hidden>
+    <div class="about__bar">
+      <button type="button" class="about__back" id="aboutBackBtn" aria-label="Back to Share &amp; save">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+        <span>Back</span>
+      </button>
+      <button class="iconbtn" type="button" data-collections-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet__head">
+      <div>
+        <p class="eyebrow">About</p>
+        <h2 id="aboutTitle">Works Pins</h2>
+      </div>
+    </div>
+    <p class="about__lead"><strong>Pins in the link.</strong> A floor plan for The Climbing Works where you drop pins on problems you want to try and send the collection to someone.</p>
+    <ul class="about__points">
+      <li><strong>The link carries the pins.</strong> Spots, notes, numbers and circuits live in the URL after <code>#</code> — nothing is uploaded and no account is needed.</li>
+      <li><strong>Collections stay in this browser.</strong> Saved collections live on this device only; <strong>Export everything</strong> in Share &amp; save writes them to a file.</li>
+      <li><strong>Share it your way.</strong> Send the link or its QR code, export a PNG or SVG poster, or print it.</li>
+    </ul>
+    <p class="about__credit">Unofficial project — not affiliated with The Climbing Works.</p>
   </div>
 </dialog>
 

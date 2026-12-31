@@ -135,6 +135,11 @@ it offline after the first visit.
   Places and pin size choices. The **Saved** rail button carries a share mark and is labelled
   “Saved collections — share or manage”; pressing it opens **Share & save**. Dates from
   another year include the year, and hovering a date shows the full date.
+- **About** — **About Works Pins** at the foot of Share & save swaps the sheet for a short
+  about card: what the app is, that the link carries the pins, that collections stay in
+  this browser, how sharing works, and that it is an unofficial project not affiliated
+  with The Climbing Works. **Back** or Escape returns to Share & save with the list where
+  it was; X or the backdrop closes the sheet.
 - **Keyboard and screen readers** — every control has a name and a visible focus ring,
   sheets keep Tab inside them and return focus to the control that opened them (even when a
   Saved row is redrawn while Share is open), picking prompts and toasts are announced
@@ -211,6 +216,8 @@ it offline after the first visit.
 ![The problems list in the card](docs/card-list.png)
 
 ![Share & save](docs/saved.png)
+
+![About Works Pins](docs/about.png)
 
 ![Share options](docs/share.png)
 

@@ -38,9 +38,9 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 - `src/markers.mjs` — marker DOM (`buildPin`, `renderMarkers`), wall grid,
   bubble placement and Tidy.
 - `src/history.mjs` — undo/redo snapshots and stack controls.
-- `src/collections-ui.mjs` — the Share & save sheet, per-collection share
-  card, collection switching, cross-tab sync, import/export, sharing and
-  copying.
+- `src/collections-ui.mjs` — the Share & save sheet (including the About view
+  swapped in from its footer), per-collection share card, collection
+  switching, cross-tab sync, import/export, sharing and copying.
 - `src/poster.mjs` — pure poster SVG builder for the share card (white poster
   with notes plus its footer QR, or map-and-pins only without notes).
   Unit-tested directly.
@@ -454,7 +454,9 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   `deleteArmedId` row in view, so long lists do not jump to the top. The sheet's
   `cancel` handler calls `dismissRowState()` first: Escape closes a row menu or
   disarms Delete and returns focus to the row control; only the next Escape
-  closes the dialog.
+  closes the dialog. In the shared-sheet **About** view, Escape and **Back**
+  return to Share & save with the list's scroll place and focus on the About
+  trigger; `openCollections()` always resets to the Share & save view.
 - **New panel/button:** reuse panel/type tokens; verify desktop 1440, phone 390
   and 360, coarse-pointer hit area, reduced motion, and docs if visible.
 - **Changing words:** grep `src/index.template.html`, `src/app.js`, `sw.js`,

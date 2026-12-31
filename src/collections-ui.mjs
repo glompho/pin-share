@@ -214,6 +214,9 @@ export let deleteArmedId = null;
 
 export let deleteArmTimer = 0;
 
+let aboutView = false;
+let aboutScrollTop = 0;
+
 /** @type {Collection | null} */
 let shareEntry = null;
 
@@ -236,11 +239,55 @@ let shareCircuits = new Set();
  */
 const shareMemory = new Map();
 
+function syncDialogLabel() {
+  els.collections.setAttribute('aria-labelledby', aboutView ? 'aboutTitle' : 'collectionsTitle');
+}
+
+/** Put the sheet back on its Share & save view without disturbing the list. */
+function resetCollectionsView() {
+  aboutView = false;
+  els.aboutView.hidden = true;
+  els.collectionsView.hidden = false;
+  syncDialogLabel();
+}
+
+/** Swap Share & save for the About card, keeping the list's scroll place. */
+export function showAbout() {
+  if (!els.collections.open || aboutView) return;
+  if (openMenuId !== null || deleteArmedId !== null) {
+    clearTimeout(deleteArmTimer);
+    deleteArmTimer = 0;
+    openMenuId = null;
+    deleteArmedId = null;
+    renderCollections();
+  }
+  aboutScrollTop = els.collectionList.scrollTop;
+  aboutView = true;
+  els.collectionsView.hidden = true;
+  els.aboutView.hidden = false;
+  syncDialogLabel();
+  els.aboutBackBtn.focus({ preventScroll: true });
+}
+
+/** Return from About to Share & save where the list was left. */
+export function leaveAbout() {
+  if (!aboutView) return false;
+  aboutView = false;
+  els.aboutView.hidden = true;
+  els.collectionsView.hidden = false;
+  syncDialogLabel();
+  fitCollectionRows();
+  els.collectionList.scrollTop = aboutScrollTop;
+  els.aboutBtn.focus({ preventScroll: true });
+  return true;
+}
+
 /** Forget inline rename, open menu and armed delete when the sheet closes. */
 export function resetSheetEditors() {
   renameId = null;
   openMenuId = null;
   deleteArmedId = null;
+  resetCollectionsView();
 }
 
 /* Escape in the Saved sheet backs out of an open row menu or armed delete
@@ -810,7 +857,7 @@ export function rowDeleteButton(entry) {
    button instead, so the actions are always there but only cost a menu when
    needed. */
 export function fitCollectionRows() {
-  if (!els.collections.open) return;
+  if (!els.collections.open || aboutView) return;
   for (const item of els.collectionList.querySelectorAll('.collec')) {
     if (!item.querySelector('.collec__inline')) continue;
     item.classList.remove('is-compact');
@@ -1204,6 +1251,7 @@ export function duplicateCollection() {
 export function openCollections() {
   closeCardMenu();
   closeShareCard();
+  resetCollectionsView();
   renameId = null;
   openMenuId = null;
   deleteArmedId = null;

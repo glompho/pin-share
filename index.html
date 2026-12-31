@@ -1304,6 +1304,94 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   gap: 14px;
 }
 
+.sheet.sheet--about {
+  width: min(420px, calc(100vw - 32px - 2 * max(env(safe-area-inset-left), env(safe-area-inset-right))));
+  gap: 12px;
+}
+
+.about__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -4px 0 -6px;
+}
+
+.about__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.about__back:hover {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+.about__back svg {
+  width: 14px;
+  height: 14px;
+}
+
+.about__lead {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.about__lead strong,
+.about__points strong {
+  color: var(--ink);
+}
+
+.about__points {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-meta);
+  line-height: 1.5;
+  color: var(--muted);
+}
+.about__points li {
+  position: relative;
+  padding-left: 13px;
+}
+.about__points li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 1px;
+  width: 4px;
+  height: 4px;
+  background: var(--ink);
+}
+.about__points code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.about__credit {
+  margin: 2px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: 0.03em;
+  color: var(--faint);
+}
+
 .sheet--share .sheet__head h2 {
   overflow-wrap: anywhere;
 }
@@ -1631,6 +1719,29 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--faint);
+}
+
+.collections__about {
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.collections__about button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.collections__about button:hover {
+  color: var(--accent-deep);
 }
 
 /* A question asked in place, rather than in a dialog on top of a dialog. */
@@ -3165,13 +3276,25 @@ dialog::backdrop {
   .collections__files button,
   .collections__warning-actions button,
   .collections__ask-actions button,
-  .collections__undo {
+  .collections__undo,
+  .collections__about button,
+  .about__back {
     position: relative;
   }
   .iconbtn::before {
     content: "";
     position: absolute;
     inset: -5px;
+  }
+  .collections__about button::before {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+  }
+  .about__back::before {
+    content: "";
+    position: absolute;
+    inset: -8px -6px;
   }
   .collec__body::before {
     content: "";
@@ -3501,7 +3624,7 @@ dialog::backdrop {
 </dialog>
 
 <dialog id="collections" aria-labelledby="collectionsTitle" tabindex="-1">
-  <div class="sheet sheet--collections">
+  <div class="sheet sheet--collections" id="collectionsView">
     <div class="sheet__head">
       <div>
         <p class="eyebrow">Saved in this browser</p>
@@ -3551,6 +3674,35 @@ dialog::backdrop {
       <button type="button" id="exportAllBtn">Export everything</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
+
+    <div class="collections__about">
+      <button type="button" id="aboutBtn">About Works Pins</button>
+    </div>
+  </div>
+
+  <div class="sheet sheet--about" id="aboutView" hidden>
+    <div class="about__bar">
+      <button type="button" class="about__back" id="aboutBackBtn" aria-label="Back to Share &amp; save">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+        <span>Back</span>
+      </button>
+      <button class="iconbtn" type="button" data-collections-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet__head">
+      <div>
+        <p class="eyebrow">About</p>
+        <h2 id="aboutTitle">Works Pins</h2>
+      </div>
+    </div>
+    <p class="about__lead"><strong>Pins in the link.</strong> A floor plan for The Climbing Works where you drop pins on problems you want to try and send the collection to someone.</p>
+    <ul class="about__points">
+      <li><strong>The link carries the pins.</strong> Spots, notes, numbers and circuits live in the URL after <code>#</code> — nothing is uploaded and no account is needed.</li>
+      <li><strong>Collections stay in this browser.</strong> Saved collections live on this device only; <strong>Export everything</strong> in Share &amp; save writes them to a file.</li>
+      <li><strong>Share it your way.</strong> Send the link or its QR code, export a PNG or SVG poster, or print it.</li>
+    </ul>
+    <p class="about__credit">Unofficial project — not affiliated with The Climbing Works.</p>
   </div>
 </dialog>
 
@@ -4241,6 +4393,10 @@ dialog::backdrop {
     clearDoneBtn: $("clearDoneBtn"),
     problemEmpty: $("problemEmpty"),
     collections: $("collections"),
+    collectionsView: $("collectionsView"),
+    aboutView: $("aboutView"),
+    aboutBtn: $("aboutBtn"),
+    aboutBackBtn: $("aboutBackBtn"),
     collectionList: $("collectionList"),
     collectionsEmpty: $("collectionsEmpty"),
     collectionsStatusText: $("collectionsStatusText"),
@@ -8189,6 +8345,8 @@ ${qrMarkup}
   var openMenuId = null;
   var deleteArmedId = null;
   var deleteArmTimer = 0;
+  var aboutView = false;
+  var aboutScrollTop = 0;
   var shareEntry = null;
   var shareBusy = false;
   var shareFormat = "png";
@@ -8196,10 +8354,47 @@ ${qrMarkup}
   var sharePreviews = /* @__PURE__ */ new Map();
   var shareCircuits = /* @__PURE__ */ new Set();
   var shareMemory = /* @__PURE__ */ new Map();
+  function syncDialogLabel() {
+    els.collections.setAttribute("aria-labelledby", aboutView ? "aboutTitle" : "collectionsTitle");
+  }
+  function resetCollectionsView() {
+    aboutView = false;
+    els.aboutView.hidden = true;
+    els.collectionsView.hidden = false;
+    syncDialogLabel();
+  }
+  function showAbout() {
+    if (!els.collections.open || aboutView) return;
+    if (openMenuId !== null || deleteArmedId !== null) {
+      clearTimeout(deleteArmTimer);
+      deleteArmTimer = 0;
+      openMenuId = null;
+      deleteArmedId = null;
+      renderCollections();
+    }
+    aboutScrollTop = els.collectionList.scrollTop;
+    aboutView = true;
+    els.collectionsView.hidden = true;
+    els.aboutView.hidden = false;
+    syncDialogLabel();
+    els.aboutBackBtn.focus({ preventScroll: true });
+  }
+  function leaveAbout() {
+    if (!aboutView) return false;
+    aboutView = false;
+    els.aboutView.hidden = true;
+    els.collectionsView.hidden = false;
+    syncDialogLabel();
+    fitCollectionRows();
+    els.collectionList.scrollTop = aboutScrollTop;
+    els.aboutBtn.focus({ preventScroll: true });
+    return true;
+  }
   function resetSheetEditors() {
     renameId = null;
     openMenuId = null;
     deleteArmedId = null;
+    resetCollectionsView();
   }
   function dismissRowState() {
     const rowId = openMenuId ?? deleteArmedId;
@@ -8632,7 +8827,7 @@ ${qrMarkup}
     return remove;
   }
   function fitCollectionRows() {
-    if (!els.collections.open) return;
+    if (!els.collections.open || aboutView) return;
     for (const item of els.collectionList.querySelectorAll(".collec")) {
       if (!item.querySelector(".collec__inline")) continue;
       item.classList.remove("is-compact");
@@ -8974,6 +9169,7 @@ ${qrMarkup}
   function openCollections() {
     closeCardMenu();
     closeShareCard();
+    resetCollectionsView();
     renameId = null;
     openMenuId = null;
     deleteArmedId = null;
@@ -10088,6 +10284,8 @@ ${qrMarkup}
     els.hideDoneBtn.addEventListener("click", () => setHideDone(!state.hideDone));
     els.savedBtn.addEventListener("click", openCollections);
     els.collectionsUndo.addEventListener("click", undoDeleteCollection);
+    els.aboutBtn.addEventListener("click", showAbout);
+    els.aboutBackBtn.addEventListener("click", () => leaveAbout());
     for (const button of document.querySelectorAll("[data-collections-close]")) {
       button.addEventListener("click", () => els.collections.close());
     }
@@ -10096,7 +10294,7 @@ ${qrMarkup}
     });
     els.collections.addEventListener("keydown", (event) => trapDialogTab(els.collections, event));
     els.collections.addEventListener("cancel", (event) => {
-      if (dismissRowState()) event.preventDefault();
+      if (dismissRowState() || leaveAbout()) event.preventDefault();
     });
     els.shareCard.addEventListener("keydown", (event) => trapDialogTab(els.shareCard, event));
     els.composer.addEventListener("keydown", (event) => trapDialogTab(els.composer, event));

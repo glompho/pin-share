@@ -15,6 +15,7 @@ import {
   focusDeleteChoice,
   handleImportFile,
   includeAllShareCircuits,
+  leaveAbout,
   markUpdateReady,
   newCollection,
   openCollections,
@@ -24,6 +25,7 @@ import {
   runShareOption,
   setShareFormat,
   setShareNotes,
+  showAbout,
   stopSavedStatusTimer,
   syncFromOtherTab,
   undoDeleteCollection,
@@ -358,6 +360,8 @@ export function bind() {
 
   els.savedBtn.addEventListener('click', openCollections);
   els.collectionsUndo.addEventListener('click', undoDeleteCollection);
+  els.aboutBtn.addEventListener('click', showAbout);
+  els.aboutBackBtn.addEventListener('click', () => leaveAbout());
   for (const button of document.querySelectorAll('[data-collections-close]')) {
     button.addEventListener('click', () => els.collections.close());
   }
@@ -366,7 +370,7 @@ export function bind() {
   });
   els.collections.addEventListener('keydown', (event) => trapDialogTab(els.collections, event));
   els.collections.addEventListener('cancel', (event) => {
-    if (dismissRowState()) event.preventDefault();
+    if (dismissRowState() || leaveAbout()) event.preventDefault();
   });
   els.shareCard.addEventListener('keydown', (event) => trapDialogTab(els.shareCard, event));
   els.composer.addEventListener('keydown', (event) => trapDialogTab(els.composer, event));

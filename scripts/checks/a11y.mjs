@@ -112,6 +112,11 @@ export async function run(h) {
   await page.waitForSelector('#collections[open]');
   await idle();
   await collect('collections sheet');
+  await page.click('#aboutBtn');
+  await idle();
+  await collect('about card');
+  await page.click('#aboutBackBtn');
+  await idle();
   await page.click('#newCollectionBtn');
   await idle();
   await collect('new collection form');
@@ -420,6 +425,12 @@ export async function run(h) {
     sheetTargets.length === 0,
     JSON.stringify(sheetTargets),
   );
+  await page.click('#aboutBtn');
+  await idle();
+  const aboutTargets = await smallTargets('#collections');
+  check('phone about card controls have 44px touch targets', aboutTargets.length === 0, JSON.stringify(aboutTargets));
+  await page.click('#aboutBackBtn');
+  await idle();
   await page.click('#newCollectionBtn');
   await idle();
   const formTargets = await smallTargets('#collections');

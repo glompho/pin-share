@@ -1288,4 +1288,173 @@ export async function run(h) {
   );
   await page.keyboard.press('Escape');
   await idle();
+
+  /* The About card swaps Share & save in place and comes back where it was. */
+  await resetBoard();
+  await page.evaluate(() => {
+    const now = Date.now();
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      id: `about-${i}`,
+      name: `Collection ${String(i + 1).padStart(2, '0')} ${'z'.repeat(25)}`,
+      savedAt: now,
+      createdAt: now,
+      pins: [],
+    }));
+    localStorage.setItem('pinboard.collections.v1', JSON.stringify({ current: 'about-10', items }));
+  });
+  await page.goto(url, { waitUntil: 'load' });
+  await idle();
+  await page.click('#savedBtn');
+  await page.waitForSelector('#collections[open]');
+  await idle();
+  await page.evaluate(() => {
+    document.getElementById('collectionList').scrollTop = 40;
+  });
+  await idle();
+  const aboutEntry = await page.evaluate(() => {
+    const btn = document.getElementById('aboutBtn');
+    return {
+      text: btn.textContent,
+      inFooter: Boolean(btn.closest('.collections__about')),
+      afterFiles: Boolean(btn.closest('.sheet')?.lastElementChild?.classList.contains('collections__about')),
+      mainShown: !document.getElementById('collectionsView').hidden,
+      aboutHidden: document.getElementById('aboutView').hidden,
+    };
+  });
+  await page.click('#aboutBtn');
+  await idle();
+  const aboutOpen = await page.evaluate(() => {
+    const dialog = document.getElementById('collections');
+    const about = document.getElementById('aboutView');
+    return {
+      open: dialog.open,
+      mainHidden: document.getElementById('collectionsView').hidden,
+      aboutShown: !about.hidden,
+      label: dialog.getAttribute('aria-labelledby'),
+      title: document.getElementById('aboutTitle').textContent,
+      eyebrow: about.querySelector('.eyebrow').textContent,
+      back: Boolean(document.getElementById('aboutBackBtn')),
+      close: Boolean(about.querySelector('[data-collections-close]')),
+      focusedBack: document.activeElement === document.getElementById('aboutBackBtn'),
+      lead: about.querySelector('.about__lead').textContent,
+      points: [...about.querySelectorAll('.about__points li')].map((li) => li.textContent),
+      credit: about.querySelector('.about__credit').textContent,
+    };
+  });
+  check(
+    'About Works Pins at the foot of Share & save swaps the sheet for a minimal about card',
+    aboutEntry.text === 'About Works Pins' &&
+      aboutEntry.inFooter &&
+      aboutEntry.afterFiles &&
+      aboutEntry.mainShown &&
+      aboutEntry.aboutHidden &&
+      aboutOpen.open &&
+      aboutOpen.mainHidden &&
+      aboutOpen.aboutShown &&
+      aboutOpen.label === 'aboutTitle' &&
+      aboutOpen.title === 'Works Pins' &&
+      aboutOpen.eyebrow === 'About' &&
+      aboutOpen.back &&
+      aboutOpen.close &&
+      aboutOpen.focusedBack,
+    JSON.stringify({ aboutEntry, aboutOpen }),
+  );
+  check(
+    'the about card says what the app is and how sharing and saving work',
+    /^Pins in the link\./.test(aboutOpen.lead) &&
+      aboutOpen.points.length === 3 &&
+      aboutOpen.points.every((text) => /^[^.]+\./.test(text)) &&
+      /link carries the pins/i.test(aboutOpen.points[0]) &&
+      /browser/i.test(aboutOpen.points[1]) &&
+      /QR code/i.test(aboutOpen.points[2]) &&
+      /Unofficial project/.test(aboutOpen.credit) &&
+      /not affiliated with The Climbing Works/.test(aboutOpen.credit),
+    JSON.stringify({ lead: aboutOpen.lead, points: aboutOpen.points, credit: aboutOpen.credit }),
+  );
+  await shot('about.png');
+  await page.keyboard.press('Escape');
+  await idle();
+  const aboutEscaped = await page.evaluate(() => {
+    const dialog = document.getElementById('collections');
+    const list = document.getElementById('collectionList');
+    return {
+      open: dialog.open,
+      mainShown: !document.getElementById('collectionsView').hidden,
+      aboutHidden: document.getElementById('aboutView').hidden,
+      label: dialog.getAttribute('aria-labelledby'),
+      focusedAbout: document.activeElement === document.getElementById('aboutBtn'),
+      scroll: Math.round(list.scrollTop),
+    };
+  });
+  check(
+    'Escape backs out of About to Share & save where the list was left',
+    aboutEscaped.open &&
+      aboutEscaped.mainShown &&
+      aboutEscaped.aboutHidden &&
+      aboutEscaped.label === 'collectionsTitle' &&
+      aboutEscaped.focusedAbout &&
+      aboutEscaped.scroll === 40,
+    JSON.stringify(aboutEscaped),
+  );
+  await page.click('#aboutBtn');
+  await idle();
+  await page.click('#aboutBackBtn');
+  await idle();
+  const aboutBack = await page.evaluate(() => ({
+    open: document.getElementById('collections').open,
+    mainShown: !document.getElementById('collectionsView').hidden,
+    aboutHidden: document.getElementById('aboutView').hidden,
+    focusedAbout: document.activeElement === document.getElementById('aboutBtn'),
+  }));
+  check(
+    'Back returns to Share & save and keeps the sheet open',
+    aboutBack.open && aboutBack.mainShown && aboutBack.aboutHidden && aboutBack.focusedAbout,
+    JSON.stringify(aboutBack),
+  );
+  await page.evaluate(() => {
+    document.querySelector('.collec .collec__more').click();
+  });
+  await idle();
+  await page.click('#aboutBtn');
+  await idle();
+  await page.click('#aboutBackBtn');
+  await idle();
+  const aboutDismissed = await page.evaluate(() => ({
+    menu: Boolean(document.querySelector('.collec__menu')),
+    rows: document.querySelectorAll('.collec').length,
+    open: document.getElementById('collections').open,
+  }));
+  check(
+    'opening About dismisses an open row menu without closing the sheet',
+    !aboutDismissed.menu && aboutDismissed.rows === 12 && aboutDismissed.open,
+    JSON.stringify(aboutDismissed),
+  );
+  await page.click('#aboutBtn');
+  await idle();
+  await page.click('#aboutView [data-collections-close]');
+  await idle();
+  const aboutClosed = await page.evaluate(() => ({
+    open: document.getElementById('collections').open,
+    focusedSaved: document.activeElement === document.getElementById('savedBtn'),
+  }));
+  check(
+    'X in About closes the sheet and returns to Saved',
+    !aboutClosed.open && aboutClosed.focusedSaved,
+    JSON.stringify(aboutClosed),
+  );
+  await page.click('#savedBtn');
+  await page.waitForSelector('#collections[open]');
+  await idle();
+  const aboutReopened = await page.evaluate(() => ({
+    mainShown: !document.getElementById('collectionsView').hidden,
+    aboutHidden: document.getElementById('aboutView').hidden,
+    label: document.getElementById('collections').getAttribute('aria-labelledby'),
+  }));
+  check(
+    'Saved always reopens the Share & save view',
+    aboutReopened.mainShown && aboutReopened.aboutHidden && aboutReopened.label === 'collectionsTitle',
+    JSON.stringify(aboutReopened),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
 }
