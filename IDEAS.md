@@ -22,8 +22,6 @@ _None._
 - **Smarter local note understanding**
   - Extend the existing note parser beyond circuit and number to recognise grades, attempts, styles or wall cues from natural phrases like "3 goes", "slopey V4" or "campus move", fully offline.
   - Turns quick free-text notes into useful metadata and filters without adding fields to the composer.
-- **Do some work to make adding a circuit ergonomic on mobile with minimal clicks as you go around the center**
-  - Make entering a run of problems from the gym board fast and thumb-friendly on a phone: fewer taps per pin, natural next-pin flow and minimal interruption as you move around the centre.
 - **Dense-board pin clustering**
   - When pins crowd a wall or the plan is zoomed out, stack nearby pins into a small numbered cluster that expands on tap or zoom.
   - Keeps plans up to 40 pins readable without moving the real pin positions.
@@ -147,3 +145,5 @@ _None._
   - Replace nearest-anchor guesses with structured wall and area regions so names stay consistent across cards, lists, posters and snap labels.
   - Use the model for better wall naming and zone boundaries, and as a base for quick navigation by area.
   - Details: Fleshed out: keep map.svg for the drawing/label anchors and add a sidecar region table (stable ids, display names, normalised polygon per region). Build validates labels, bounds, overlaps and gaps. Use one polygon per region forming a non-overlapping tiling that covers the whole plan. Use only the 16 curated climbing labels everywhere (cards, lists, toasts, posters and snap), excluding circuits, front desk, near/far sofas and toilets. Seed initial polygons from current anchors (Voronoi/nearest-label) and review the regions on a diagram before wiring in. First pass is internal consistency only: pins keep x,y; one pure region lookup drives all area/wall names (including poster) and snapped names match saved cards/toasts; no visible area filter or navigation yet.
+- **Do some work to make adding a circuit ergonomic on mobile with minimal clicks as you go around the center**
+  - Make entering a run of problems from the gym board fast and thumb-friendly on a phone: fewer taps per pin, natural next-pin flow and minimal interruption as you move around the centre.
