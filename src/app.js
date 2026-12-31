@@ -74,7 +74,6 @@ import {
   renderMarkers,
   resetBubbleStyles,
   scheduleBubbles,
-  scheduleClusters,
   tidyMarkers,
 } from './markers.mjs';
 import { renameCurrentCollection, renameStoredCollection } from './persistence.mjs';
@@ -85,7 +84,6 @@ import {
   clampPan,
   clearDonePins,
   closeCardMenu,
-  closeClusterChooser,
   closeProblems,
   cyclePinMode,
   deleteSelected,
@@ -301,15 +299,11 @@ export function onWheel(event) {
 /* Let go of the selected pin: the ring goes, the link forgets the selection,
    and a card that was open goes with it. */
 export function clearSelection() {
-  const hadChooser = Boolean(state.clusterChooser);
-  if (state.selected === null && !hadChooser) return;
+  if (state.selected === null) return;
   closeCardMenu();
-  state.clusterChooser = null;
-  if (state.selected !== null) {
-    state.selected = null;
-    state.cardView = 'details';
-    writeHash(state.pins);
-  }
+  state.selected = null;
+  state.cardView = 'details';
+  writeHash(state.pins);
   render();
   if (state.zoom < 1.001) relayout();
 }
@@ -321,7 +315,6 @@ export function bind() {
   els.boardAdd.addEventListener('click', () => startPicking());
   els.addBtn.addEventListener('click', () => startPicking());
   els.tidyBtn.addEventListener('click', tidyMarkers);
-  els.clusterChooserClose.addEventListener('click', () => closeClusterChooser({ focus: true }));
   els.pickCancel.addEventListener('click', () => {
     stopPicking({ restoreFocus: true });
     if (state.draft) closeComposer();
@@ -568,10 +561,6 @@ export function bind() {
       stopPicking({ restoreFocus: true });
       return;
     }
-    if (event.key === 'Escape' && state.clusterChooser && !els.composer.open && !els.collections.open) {
-      closeClusterChooser({ focus: true });
-      return;
-    }
     if (event.key === 'Escape' && state.cardView === 'list' && !els.composer.open && !els.collections.open) {
       closeProblems();
       return;
@@ -689,7 +678,6 @@ export function bind() {
     if (els.composer.open) closeComposer();
     if (els.collections.open) els.collections.close();
     state.cardView = 'details';
-    state.clusterChooser = null;
     state.circuitFilter = null;
     state.problemSort = 'plan';
     state.hideDone = false;
@@ -721,7 +709,7 @@ export function bind() {
 }
 
 export function boot() {
-  installHooks({ renderMarkers, scheduleBubbles, scheduleClusters, placeBubbles, resetBubbleStyles, commit, undo });
+  installHooks({ renderMarkers, scheduleBubbles, placeBubbles, resetBubbleStyles, commit, undo });
   populateColours();
   setLabels(loadLabels());
   setSnap(loadSnap());
@@ -753,7 +741,6 @@ export function boot() {
   fitBase();
   if (state.pins.length) focusBoard(false);
   else centreOn(0.5, 0.5, 1, false);
-  renderMarkers();
 }
 
 export function installHostShell() {

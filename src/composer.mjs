@@ -549,7 +549,6 @@ export function moveSelectedPin(spot) {
 
 export function startPicking({ moving = false, message = '' } = {}) {
   closeCardMenu();
-  state.clusterChooser = null;
   resumePickingOnClose = false;
   state.addingNext = false;
   if (!moving && state.pins.length >= MAX_PINS) {

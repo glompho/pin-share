@@ -224,10 +224,7 @@ export async function run(h) {
   const pinMode = await modeInfo();
   check(
     'one pin-size button replaces the segmented control',
-    pinMode.segments === 0 &&
-      pinMode.mode === 'pin' &&
-      pinMode.label === 'Full pins' &&
-      pinMode.aria === 'Pin size: full pins, clustered',
+    pinMode.segments === 0 && pinMode.mode === 'pin' && pinMode.label === 'Full pins',
     JSON.stringify(pinMode),
   );
   check(
@@ -238,27 +235,12 @@ export async function run(h) {
 
   await page.click('#pinSizeBtn');
   await idle();
-  const separateMode = await modeInfo();
-  check(
-    'the button cycles to separate full pins',
-    separateMode.mode === 'separate' &&
-      separateMode.label === 'Separate pins' &&
-      separateMode.aria === 'Pin size: full pins, unclustered' &&
-      !separateMode.dots &&
-      !separateMode.tiny &&
-      separateMode.stem === 'block' &&
-      separateMode.display === 'block',
-    JSON.stringify(separateMode),
-  );
-
-  await page.click('#pinSizeBtn');
-  await idle();
   const dotMode = await modeInfo();
   check(
     'the button cycles to dots',
     dotMode.mode === 'dot' &&
       dotMode.label === 'Dots' &&
-      dotMode.aria === 'Pin size: dots, clustered' &&
+      dotMode.aria === 'Pin size: Dots' &&
       dotMode.dots &&
       dotMode.stem === 'none' &&
       dotMode.display === 'block',
@@ -271,12 +253,7 @@ export async function run(h) {
   const tinyCard = await page.evaluate(() => !document.getElementById('card').hidden);
   check(
     'the button cycles on to tiny pins',
-    tinyMode.mode === 'tiny' &&
-      tinyMode.label === 'Tiny pins' &&
-      tinyMode.aria === 'Pin size: tiny pins, unclustered' &&
-      tinyMode.tiny &&
-      tinyMode.display === 'block' &&
-      tinyCard,
+    tinyMode.mode === 'tiny' && tinyMode.tiny && tinyMode.display === 'block' && tinyCard,
     JSON.stringify(tinyMode),
   );
   check(

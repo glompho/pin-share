@@ -22,7 +22,7 @@ export const EXPORT_VERSION = 2;
  *   pins: Pin[],
  *   selected: number|null,
  *   labels: boolean,
- *   pinMode: 'pin'|'separate'|'dot'|'tiny',
+ *   pinMode: 'pin'|'dot'|'tiny',
  * }} data
  * @returns {{
  *   app: string,
@@ -31,7 +31,7 @@ export const EXPORT_VERSION = 2;
  *   current: string|null,
  *   board: Pin[],
  *   selected: number|null,
- *   prefs: { labels: boolean, pinMode: 'pin'|'separate'|'dot'|'tiny' },
+ *   prefs: { labels: boolean, pinMode: 'pin'|'dot'|'tiny' },
  * }}
  */
 export function exportPayload({ store, pins, selected, labels, pinMode }) {
@@ -55,7 +55,7 @@ export function exportPayload({ store, pins, selected, labels, pinMode }) {
  *   incoming: unknown[],
  *   pins: Pin[],
  *   selected: number,
- *   prefs: { labels?: boolean, pinMode?: 'pin'|'separate'|'dot'|'tiny' },
+ *   prefs: { labels?: boolean, pinMode?: 'pin'|'dot'|'tiny' },
  * }}
  */
 export function parseImportFile(data) {
@@ -71,17 +71,12 @@ export function parseImportFile(data) {
       ? record.selected
       : 0;
 
-  /** @type {{ labels?: boolean, pinMode?: 'pin'|'separate'|'dot'|'tiny' }} */
+  /** @type {{ labels?: boolean, pinMode?: 'pin'|'dot'|'tiny' }} */
   const prefs = {};
   if (record.prefs && typeof record.prefs === 'object') {
     const rawPrefs = /** @type {Record<string, unknown>} */ (record.prefs);
     if (typeof rawPrefs.labels === 'boolean') prefs.labels = rawPrefs.labels;
-    if (
-      rawPrefs.pinMode === 'pin' ||
-      rawPrefs.pinMode === 'separate' ||
-      rawPrefs.pinMode === 'dot' ||
-      rawPrefs.pinMode === 'tiny'
-    ) {
+    if (rawPrefs.pinMode === 'pin' || rawPrefs.pinMode === 'dot' || rawPrefs.pinMode === 'tiny') {
       prefs.pinMode = rawPrefs.pinMode;
     }
   }

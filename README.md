@@ -188,26 +188,15 @@ it offline after the first visit.
   (collections, and the collection and display settings too if the file carries them), and
   **Export everything** writes all collections plus the current collection and settings in one
   file. Both are plain buttons — no second dialog to answer.
-- **Pin size** — one button on the right cycles **Full pins** (clustered) → **Separate pins**
-  → **Dots** (clustered) → **Tiny pins**. The choice is remembered. Full pins use the small
-  numbered heads; Tiny pins never cluster.
-- **Clusters** — when two pins are within 44 screen pixels, a pill replaces them at their
-  centre. It groups numbers by circuit in Works order with a colour dot per group, sorts
-  numbers ascending, compresses runs of three or more (`1–3`), shows unnumbered pins as tag
-  icons, and truncates long lists with `+N`. In full-pin mode each pill still draws
-  circuit-coloured leader lines down to a spot at every member’s exact location, and uses
-  the same wall-aware placement as pin bubbles to keep pills clear of walls and other
-  markers. The selected pin always stays on its own, and a circuit filter dims non-matching
-  groups. Tapping a cluster zooms to separate its pins; if they still collide at max zoom,
-  a small chooser lists them by circuit and number so one can be selected. Clustering is
-  view-only: coordinates, links, posters and collections never change.
+- **Pin size** — one button on the right cycles full pins → numbered dots → tiny numbered
+  dots. The choice is remembered. The numbered heads always use the small size.
 - **Markers** — each pin's number bubble keeps a remembered spot around its pin.
   Selecting a pin or adding another never shuffles the settled ones; a bubble only
   moves when it would overlap another, and the stem still points at the exact spot.
   Spots are visual only — they aren't stored in the link.
 - **Tidy** re-lays the collection's pins if they have drifted. It appears first in the rail
   once two pins are on the plan and only while full pins are showing, so it steps away with
-  Dots and Tiny pins without moving the other tools.
+  dots and tiny pins without moving the other tools.
 - **Hide Places** hides the area names (it becomes **Show Places**). On a phone the chevron
   tucks the whole card away; a **Details** icon joins the controls row to bring it back, so
   one of the two is always there. Once away it stays away - picking another pin moves the

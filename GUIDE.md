@@ -35,11 +35,8 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 - `src/app.js` — the entry: pointer/tap gesture handlers, event binding, hook
   installation and boot. It imports the feature modules and wires them to the
   runtime; no module imports `src/app.js`.
-- `src/markers.mjs` — marker DOM (`buildPin`, `renderMarkers`), cluster pills,
-  wall grid, bubble placement and Tidy.
-- `src/clusters.mjs` — pure screen-space pin clustering and pill/aria formatting:
-  `clusterPins()`, `formatClusterGroups()`, `orderClusterIndices()`,
-  `clusterAriaLabel()`. Unit-tested directly.
+- `src/markers.mjs` — marker DOM (`buildPin`, `renderMarkers`), wall grid,
+  bubble placement and Tidy.
 - `src/history.mjs` — undo/redo snapshots and stack controls.
 - `src/collections-ui.mjs` — the Share & save sheet, per-collection share
   card, collection switching, cross-tab sync, import/export, sharing and
@@ -59,8 +56,8 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 - `src/store.mjs` — pure collection store: cleaning, limits, migration,
   merging and import conflicts. Unit-tested directly.
 - `src/geometry.mjs` — pure plan geometry shared by `scripts/build.mjs`, the app and
-  the unit tests: SVG transforms, wall snapping, bubble and cluster-pill
-  placement, and marker spots.
+  the unit tests: SVG transforms, wall snapping, bubble placement and marker
+  spots.
 - `src/files.mjs` — pure JSON export payload, import parsing (current and
   legacy shapes) and import status text; unit-tested.
 - `src/plan-data.mjs` — plan dimensions and region polygons. Its two placeholder
@@ -90,7 +87,7 @@ and `docs/data-formats.md` documents links, storage and export shapes.
   already existed before registering (so first-install claims stay silent), and
   `markUpdateReady()` shows the passive `#collectionsUpdate` line in Share & save.
 - `scripts/checks/` — browser suites registered in `suites.mjs` (`links`, `a11y`,
-  `composer`, `clusters`, `markers`, `collections`, `files`, `sync`, `limits`, `mobile`);
+  `composer`, `markers`, `collections`, `files`, `sync`, `limits`, `mobile`);
   `harness.mjs` owns the shared browser/page, waits, screenshots and
   `cardAction`/`rowAction` helpers; `report.mjs` owns PASS/FAIL output.
 - `scripts/check.mjs` — runs those suites sequentially; `scripts/check-parallel.mjs` runs them
@@ -128,11 +125,8 @@ State lives in one `state` object in `src/core.mjs`:
 - `composing` / `draft` - the composer dialog's state for a new or edited pin.
   Finished-but-unsubmitted composer content is also kept in a page-session
   `savedDrafts` map inside `composer.mjs`; nothing is written to localStorage.
-- `pinMode` — `'pin'` (full clustered), `'separate'` (full unclustered), `'dot'`
-  (dots clustered) or `'tiny'` (tiny unclustered). Older saved `'pin'`/`'dot'`
-  preferences load into their clustered versions.
-- `clusterChooser` — pin indices shown in the temporary fallback chooser, or `null`.
-- `labels`, `snap`, `zoom`, `tx`, `ty` - view preferences and camera.
+- `pinMode` — `'pin'` (full), `'dot'` or `'tiny'`.
+- `labels`, `snap`, `zoom`, `tx`, `ty` — view preferences and camera.
 - `circuitFilter` — active circuit chip key in the problems list, or `null` for All.
 - `problemSort` / `hideDone` — transient problems-list view state: `'plan'`
   (default), `'circuit'` or `'recent'`, and whether done rows are hidden. Like
@@ -140,9 +134,8 @@ State lives in one `state` object in `src/core.mjs`:
   stored in collections or links.
 
 `render()` in `src/runtime.mjs` is the central redraw. It closes an open card menu,
-redraws markers, the cluster chooser and the card, decides which single
-bottom-left panel is showing (card, board note, cluster chooser or picking bar),
-refreshes buttons/titles, draws the circuit
+redraws markers and the card, decides which single bottom-left panel is showing
+(card, board note or picking bar), refreshes buttons/titles, draws the circuit
 filter chips and done progress when the problems list is open, updates the
 document title (collection name, then selected pin or pin count), and updates the mobile chrome
 height. Not every change goes through `render()`: `setPinMode`,
@@ -208,8 +201,8 @@ positioned for both desktop and coarse-pointer header spacing (see
 **Tidy** is a board-level action but only useful with full pins. It is the
 first child of `.map-tools` (top of the desktop rail, left of the phone row) so
 showing or hiding it extends into open space without moving any other tool.
-`syncTidy()` hides it unless `state.pins.length >= 2` and the mode is full pins
-(`pin` or `separate`). Call it whenever either input changes.
+`syncTidy()` hides it unless `state.pins.length >= 2 && state.pinMode === 'pin'`.
+Call it whenever either input changes.
 
 The pin counter/pin position button toggles the problems list in place of the
 pin details; on phones the card has just whole or tucked-away states (no
@@ -306,37 +299,7 @@ Bubble placement (`placeBubbles`, `bubbleCandidates`, etc.) keeps numbered
 heads from overlapping each other or walls and remembers settled spots per pin
 object; **Tidy** resets that memory. Pin modes are class switches on `#markers`
 (`markers--dots`, `markers--tiny`, `markers--dense`). Full pins use inline spot
-transforms; dots/tiny use CSS. The button cycles `pin` → `separate` → `dot` →
-`tiny`; Full pins and Dots cluster, Separate and Tiny never do.
-
-Clustering is recomputed by `renderMarkers()` from `clusterPins()` at the
-current stage size and zoom. A selected pin is left out so it always breaks out
-of its cluster. Clustered pins stay in the DOM with `hidden` so links/counts are
-unchanged; each cluster is a `.cluster` pill at the member centroid, grouped by
-circuit in Works order with ascending numbers, runs of 3+ compressed (`1–3`),
-tag icons for unnumbered pins and a measured `+N` tail beyond 220px. The
-accessible label keeps the full list. Circuit filters dim non-matching groups
-or the whole pill; done state is not shown. `apply()` schedules
-`scheduleClusters()` after zoom settles so clusters split as you zoom in.
-
-In full-pins clustered mode, each `.cluster-wrap` anchors at the cluster
-centroid and scales by `--pin-scale` so its children work in screen pixels. At
-the end of `placeBubbles()`, `placeClusterPills()` positions each pill with
-`choosePillSpot()` in `geometry.mjs` — the same candidate order and
-occupied/dot/wall preference as `chooseBubbleSpot` — and draws circuit-coloured
-leader lines plus exact-location dots for every member in `.cluster__leaders`.
-Dots mode keeps its pills centred with no leaders; Separate and Tiny have no
-clusters. Wall placement uses the same `world.wallGrid` and capsule clearance
-along the pill.
-
-Tapping a cluster zooms around its member bounds (with a minimum 1.5× step and
-max `MAX_ZOOM`) and re-renders markers. If the members would still be closer
-than 44px at max zoom, `openClusterChooser()` shows the temporary
-`#clusterChooser` card panel in the normal card slot after the zoom settles;
-rows use `orderClusterIndices()` and call `selectPin()`, which clears the
-chooser. Escape or the close button closes it and focus returns to the plan.
-Cluster UI is view-only: nothing is stored in pins, links, collections, posters
-or exports (apart from the `pinMode` preference).
+transforms; dots/tiny use CSS.
 
 ### Map done ticks
 
@@ -457,8 +420,7 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   contracts when editing selectors.
 - When changing UI text/behavior, update the assertions in the owning suite:
   menu labels/order (`links.mjs`), Move/Edit flows (`composer.mjs`),
-  cluster pills/zoom/chooser (`clusters.mjs`), Delete/marker checks (`markers.mjs`),
-  mobile layout/touch (`mobile.mjs`),
+  Delete/marker checks (`markers.mjs`), mobile layout/touch (`mobile.mjs`),
   collection sheet (`collections.mjs`), files and poster export (`files.mjs`), cross-tab
   (`sync.mjs`), limits/inheritance (`limits.mjs`), and edge
   (`scripts/check-edge.mjs`).

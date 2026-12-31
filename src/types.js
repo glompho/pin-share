@@ -87,8 +87,7 @@
  * @property {boolean} details
  * @property {boolean} snap
  * @property {'details'|'list'} cardView
- * @property {'pin'|'separate'|'dot'|'tiny'} pinMode
- * @property {number[]|null} clusterChooser
+ * @property {'pin'|'dot'|'tiny'} pinMode
  * @property {boolean} moving
  * @property {number|null} editingIndex
  * @property {string|null} circuitFilter
@@ -134,10 +133,6 @@
  * @property {HTMLButtonElement} problemsBtn
  * @property {HTMLDivElement} cardDetails
  * @property {HTMLDivElement} cardList
- * @property {HTMLElement} clusterChooser
- * @property {HTMLHeadingElement} clusterChooserTitle
- * @property {HTMLUListElement} clusterChooserList
- * @property {HTMLButtonElement} clusterChooserClose
  * @property {HTMLSpanElement} pinPos
  * @property {HTMLButtonElement} prevPin
  * @property {HTMLButtonElement} nextPin

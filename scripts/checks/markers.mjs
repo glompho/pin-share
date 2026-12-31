@@ -237,15 +237,6 @@ export async function run(h) {
     JSON.stringify(fullRail),
   );
 
-  await page.click('#pinSizeBtn');
-  await idle();
-  const separateRail = await railState();
-  check(
-    'separate full pins keep Tidy in the same rail spot',
-    separateRail.tidyShown && JSON.stringify(separateRail.positions) === JSON.stringify(fullRail.positions),
-    JSON.stringify({ fullRail, separateRail }),
-  );
-
   /* the board in dots mode (used by the README) */
   await page.click('#pinSizeBtn');
   await idle();
@@ -763,7 +754,6 @@ export async function run(h) {
     JSON.stringify(editedDone),
   );
 
-  await page.click('#pinSizeBtn');
   await page.click('#pinSizeBtn');
   await idle();
   const dotTicks = await page.evaluate(() => {

@@ -1,17 +1,9 @@
 import { colourFor } from './board.mjs';
-import {
-  CLUSTER_DISTANCE,
-  CLUSTER_MAX_WIDTH,
-  clusterAriaLabel,
-  clusterPins,
-  formatClusterGroups,
-} from './clusters.mjs';
 import { areaNameAt, cap, circuitKey, els, lookFor, reduceMotion, state, world } from './core.mjs';
 import { toast } from './feedback.mjs';
 import {
   bubbleRect,
   chooseBubbleSpot,
-  choosePillSpot,
   numbersIn,
   overlaps,
   parseTransform,
@@ -19,7 +11,7 @@ import {
   WALL_CELLS,
 } from './geometry.mjs';
 import { MAP } from './plan-data.mjs';
-import { centreOn, closeClusterChooser, MAX_ZOOM, openClusterChooser, selectPin } from './runtime.mjs';
+import { selectPin } from './runtime.mjs';
 /**
  * Marker rendering, wall-aware bubble placement and the wall grid.
  */
@@ -29,22 +21,6 @@ import { centreOn, closeClusterChooser, MAX_ZOOM, openClusterChooser, selectPin 
  * @typedef {import('./geometry.mjs').Point} Point
  * @typedef {import('./geometry.mjs').Rect} Rect
  * @typedef {HTMLElement & { __pin?: Pin }} PinElement
- * @typedef {{
- *   el: HTMLElement,
- *   groupEl: HTMLElement,
- *   count: number,
- * }} ClusterToken
- * @typedef {HTMLButtonElement & {
- *   __clusterTokens?: ClusterToken[],
- *   __clusterTail?: HTMLElement,
- * }} ClusterElement
- * @typedef {HTMLDivElement & {
- *   __clusterPill?: ClusterElement,
- *   __clusterLeaders?: HTMLElement,
- *   __clusterX?: number,
- *   __clusterY?: number,
- *   __clusterIndices?: number[],
- * }} ClusterWrapper
  * @typedef {{ angle: number, scale: number }} Spot
  * @typedef {{ angle: number, scale: number, order: number }} StoredSpot
  * @typedef {{
@@ -76,39 +52,7 @@ export const TAG_SVG =
 const DONE_TICK_SVG =
   '<svg viewBox="0 0 18 18" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="pin__tick-ink" d="M4 9.5 7.3 12.8 14 5.5" stroke-width="5"/><path class="pin__tick-fill" d="M4 9.5 7.3 12.8 14 5.5" stroke-width="2.4"/></svg>';
 
-/** @returns {boolean} */
-function fullPinMode() {
-  return state.pinMode === 'pin' || state.pinMode === 'separate';
-}
-
-/** @returns {boolean} */
-function clusteringActive() {
-  return state.pinMode === 'pin' || state.pinMode === 'dot';
-}
-
-/** @returns {string} */
-function clusterKey() {
-  return `${state.pinMode}|${state.baseW}|${state.baseH}|${state.zoom}`;
-}
-
-/** @type {number} */
-let clusterTimer = 0;
-/** @type {number} */
-let clusterFallbackTimer = 0;
-/** @type {string} */
-let renderedClusterKey = '';
-
 export function renderMarkers() {
-  const full = fullPinMode();
-  const clusters = clusteringActive()
-    ? clusterPins(state.pins, {
-        selectedIndex: state.selected,
-        baseW: state.baseW,
-        baseH: state.baseH,
-        zoom: state.zoom,
-      })
-    : [];
-  const clustered = new Set(clusters.flatMap((cluster) => cluster.indices));
   const frag = document.createDocumentFragment();
   /** @type {PinElement[]} */
   const built = [];
@@ -117,14 +61,9 @@ export function renderMarkers() {
     const el = buildPin(pin, { draft: false, index });
     el.__pin = pin;
     if (filter) el.classList.add(circuitKey(pin.colour) === filter ? 'is-filter-match' : 'is-filtered-out');
-    if (clustered.has(index)) {
-      el.hidden = true;
-      el.classList.add('is-clustered');
-    }
     built.push(el);
     frag.append(el);
   });
-  for (const cluster of clusters) frag.append(buildCluster(cluster.indices, cluster.x, cluster.y));
   let draftEl = null;
   if (state.draft) {
     draftEl = buildPin(
@@ -148,15 +87,12 @@ export function renderMarkers() {
     built[state.selected].classList.add('is-pulsed');
   }
   els.markers.replaceChildren(frag);
-  for (const raw of els.markers.querySelectorAll('.cluster')) {
-    truncateCluster(/** @type {ClusterElement} */ (raw));
-  }
 
   /* Put every remembered marker back before the next paint. Rebuilding the
      nodes is unavoidable (selection changes classes), but this way a pin's
-     bubble never flickers to its default spot first. Dots/tiny/separate modes
-     use their own CSS, so only full pins carry the inline offsets. */
-  if (full) {
+     bubble never flickers to its default spot first. Dots/tiny modes use
+     their own CSS, so only full pins carry the inline offsets. */
+  if (state.pinMode === 'pin') {
     for (const el of built) {
       const spot = el.__pin ? bubbleSpots.get(el.__pin) : undefined;
       if (spot) applySpot(el, spot);
@@ -169,240 +105,6 @@ export function renderMarkers() {
        re-checks the remembered spots and only moves what it has to. */
     placeBubbles();
   }
-  renderedClusterKey = clusterKey();
-}
-
-/**
- * @param {number[]} indices
- * @param {number} x
- * @param {number} y
- * @returns {ClusterWrapper}
- */
-function buildCluster(indices, x, y) {
-  const wrap = /** @type {ClusterWrapper} */ (document.createElement('div'));
-  wrap.className = 'cluster-wrap';
-  wrap.style.left = `${x * 100}%`;
-  wrap.style.top = `${y * 100}%`;
-  const leaders = document.createElement('span');
-  leaders.className = 'cluster__leaders';
-  leaders.setAttribute('aria-hidden', 'true');
-  wrap.append(leaders);
-  const button = /** @type {ClusterElement} */ (document.createElement('button'));
-  button.type = 'button';
-  button.className = 'cluster';
-  const aria = clusterAriaLabel(state.pins, indices);
-  button.setAttribute('aria-label', aria);
-  button.title = 'Zoom in to separate pins';
-  const filter = state.circuitFilter;
-  const groups = formatClusterGroups(state.pins, indices);
-  const matched = !filter || groups.some((group) => circuitKey(group.colour) === filter);
-  if (filter && !matched) wrap.classList.add('is-filtered-out');
-  /** @type {ClusterToken[]} */
-  const tokens = [];
-  for (const group of groups) {
-    const groupEl = document.createElement('span');
-    groupEl.className = 'cluster__group';
-    if (filter && matched && circuitKey(group.colour) !== filter) groupEl.classList.add('is-filtered-out');
-    const dot = document.createElement('span');
-    dot.className = 'cluster__dot';
-    dot.setAttribute('aria-hidden', 'true');
-    dot.style.background = lookFor(colourFor(group.colour)).bg;
-    groupEl.append(dot);
-    for (const entry of group.entries) {
-      const token = document.createElement('span');
-      token.className = `cluster__token cluster__token--${entry.kind}`;
-      if (entry.kind === 'tag') {
-        token.innerHTML = TAG_SVG;
-        token.setAttribute('aria-hidden', 'true');
-      } else {
-        token.textContent = entry.text;
-      }
-      groupEl.append(token);
-      tokens.push({ el: token, groupEl, count: entry.count });
-    }
-    button.append(groupEl);
-  }
-  if (filter && !matched) button.classList.add('is-filtered-out');
-  const tail = document.createElement('span');
-  tail.className = 'cluster__more';
-  tail.hidden = true;
-  tail.setAttribute('aria-hidden', 'true');
-  button.append(tail);
-  button.__clusterTokens = tokens;
-  button.__clusterTail = tail;
-  button.addEventListener('click', (event) => {
-    event.stopPropagation();
-    if (state.picking) return;
-    expandCluster(indices);
-  });
-  wrap.append(button);
-  wrap.__clusterPill = button;
-  wrap.__clusterLeaders = leaders;
-  wrap.__clusterX = x;
-  wrap.__clusterY = y;
-  wrap.__clusterIndices = indices;
-  return wrap;
-}
-
-function placeClusterPills() {
-  if (state.pinMode !== 'pin') return;
-  const stage = els.stage.getBoundingClientRect();
-  if (!stage.width || !stage.height) return;
-  const view = els.viewport.getBoundingClientRect();
-  const dots = state.pins.map((pin) => ({
-    x: stage.left + pin.x * stage.width,
-    y: stage.top + pin.y * stage.height,
-  }));
-  /** @type {Rect[]} */
-  const occupied = [];
-  for (const raw of els.markers.querySelectorAll('.pin:not([hidden]) .pin__bubble')) {
-    const rect = raw.getBoundingClientRect();
-    if (rect.width && rect.height)
-      occupied.push({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
-  }
-  const filter = state.circuitFilter;
-  for (const raw of els.markers.querySelectorAll('.cluster-wrap')) {
-    const wrap = /** @type {ClusterWrapper} */ (raw);
-    const pill = wrap.__clusterPill;
-    const leaders = wrap.__clusterLeaders;
-    const indices = wrap.__clusterIndices;
-    if (!pill || !leaders || !indices) continue;
-    const x = wrap.__clusterX ?? 0.5;
-    const y = wrap.__clusterY ?? 0.5;
-    const anchor = { x: stage.left + x * stage.width, y: stage.top + y * stage.height };
-    const bw = pill.offsetWidth || 44;
-    const bh = pill.offsetHeight || 44;
-    const choice = choosePillSpot({
-      anchor,
-      bw,
-      bh,
-      view,
-      dots,
-      occupied,
-      stage,
-      wallGrid: world.wallGrid,
-      mapWidth: MAP.w,
-    });
-    pill.style.left = `${choice.dx}px`;
-    pill.style.top = `${choice.dy}px`;
-    occupied.push(choice.box);
-
-    leaders.replaceChildren();
-    for (const index of indices) {
-      const pin = state.pins[index];
-      if (!pin) continue;
-      const look = lookFor(colourFor(pin.colour));
-      const dx = (pin.x - x) * stage.width;
-      const dy = (pin.y - y) * stage.height;
-      const dim = Boolean(filter) && circuitKey(pin.colour) !== filter;
-      const vx = choice.dx - dx;
-      const vy = choice.dy - dy;
-      const length = Math.hypot(vx, vy);
-      if (length > 0.5) {
-        const leader = document.createElement('span');
-        leader.className = `cluster__leader${dim ? ' is-filtered-out' : ''}`;
-        leader.style.left = `${dx - 1}px`;
-        leader.style.top = `${dy - length}px`;
-        leader.style.height = `${length}px`;
-        leader.style.setProperty('--pin-bg', look.bg);
-        leader.style.transform = `rotate(${(Math.atan2(vx, -vy) * 180) / Math.PI}deg)`;
-        leaders.append(leader);
-      }
-      const spot = document.createElement('span');
-      spot.className = `cluster__spot${dim ? ' is-filtered-out' : ''}`;
-      spot.style.left = `${dx}px`;
-      spot.style.top = `${dy}px`;
-      spot.style.setProperty('--pin-bg', look.bg);
-      leaders.append(spot);
-    }
-  }
-}
-
-/** @param {ClusterElement} button */
-function truncateCluster(button) {
-  const tokens = button.__clusterTokens || [];
-  const tail = button.__clusterTail;
-  if (!tokens.length || !tail || button.offsetWidth <= CLUSTER_MAX_WIDTH) return;
-  let shown = tokens.length;
-  let remaining = 0;
-  while (shown > 1 && button.offsetWidth > CLUSTER_MAX_WIDTH) {
-    shown -= 1;
-    const token = tokens[shown];
-    token.el.hidden = true;
-    remaining += token.count;
-    tail.hidden = false;
-    tail.textContent = `+${remaining}`;
-    const groupTokens = tokens.filter((item) => item.groupEl === token.groupEl);
-    if (groupTokens.every((item) => item.el.hidden)) token.groupEl.hidden = true;
-  }
-}
-
-/** @param {number[]} indices */
-function expandCluster(indices) {
-  const members = indices.map((index) => state.pins[index]).filter(Boolean);
-  if (members.length < 2 || !state.baseW || !state.baseH) return;
-  if (state.clusterChooser) closeClusterChooser();
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const pin of members) {
-    minX = Math.min(minX, pin.x);
-    maxX = Math.max(maxX, pin.x);
-    minY = Math.min(minY, pin.y);
-    maxY = Math.max(maxY, pin.y);
-  }
-  let minDistance = Infinity;
-  for (let i = 0; i < members.length; i += 1) {
-    for (let j = i + 1; j < members.length; j += 1) {
-      const dx = (members[i].x - members[j].x) * state.baseW * state.zoom;
-      const dy = (members[i].y - members[j].y) * state.baseH * state.zoom;
-      minDistance = Math.min(minDistance, Math.hypot(dx, dy));
-    }
-  }
-  const targetSeparation = CLUSTER_DISTANCE + 12;
-  const neededZoom = minDistance > 0 ? state.zoom * (targetSeparation / minDistance) : MAX_ZOOM;
-  const targetZoom = Math.min(MAX_ZOOM, Math.max(state.zoom * 1.5, neededZoom));
-  const fallback = minDistance <= 0 || minDistance * (MAX_ZOOM / state.zoom) < CLUSTER_DISTANCE;
-  centreOn((minX + maxX) / 2, (minY + maxY) / 2, targetZoom, true);
-  renderMarkers();
-  clearTimeout(clusterFallbackTimer);
-  if (fallback) {
-    clusterFallbackTimer = setTimeout(
-      () => {
-        const still = indices.filter((index) => state.pins[index]);
-        if (
-          still.length < 2 ||
-          (state.selected !== null && still.includes(state.selected)) ||
-          state.picking ||
-          state.composing ||
-          !clusteringActive()
-        ) {
-          return;
-        }
-        openClusterChooser(still);
-      },
-      reduceMotion.matches ? 0 : 660,
-    );
-  }
-}
-
-export function scheduleClusters(delay = 0) {
-  if (!clusteringActive()) return;
-  if (clusterTimer) clearTimeout(clusterTimer);
-  clusterTimer = setTimeout(
-    () => {
-      clusterTimer = 0;
-      if (!clusteringActive()) return;
-      if (els.stage.classList.contains('is-animating')) {
-        scheduleClusters(300);
-        return;
-      }
-      if (clusterKey() === renderedClusterKey) return;
-      renderMarkers();
-    },
-    reduceMotion.matches ? 0 : delay,
-  );
 }
 
 /**
@@ -629,7 +331,7 @@ export function scheduleBubbles(delay = 0) {
 
 export function placeBubbles() {
   bubblesTimer = 0;
-  if (!fullPinMode()) return;
+  if (state.pinMode !== 'pin') return;
   /* Mid-transition the pin positions are still moving; wait for the settle. */
   if (els.stage.classList.contains('is-animating')) {
     scheduleBubbles(300);
@@ -663,10 +365,7 @@ export function placeBubbles() {
       density: 0,
     });
   }
-  if (!items.length) {
-    placeClusterPills();
-    return;
-  }
+  if (!items.length) return;
 
   /** @type {Point[]} */
   const dots = [];
@@ -754,7 +453,6 @@ export function placeBubbles() {
     occupied.push(choice.box);
   }
   spotOrder = nextOrder;
-  placeClusterPills();
 }
 
 /* Forget every remembered spot and lay the whole board out from scratch. */
