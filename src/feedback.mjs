@@ -266,6 +266,21 @@ export function toast(message, undo = null) {
    so on the Saved button and in its sheet, and toast once per new problem. */
 export let saveProblem = '';
 
+/** @type {Record<string, string>} */
+const SAVE_PROBLEM_WARNING = {
+  full: `This collection isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`,
+  write: 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.',
+  removed:
+    'This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection.',
+};
+
+/** @type {Record<string, string>} */
+const SAVE_PROBLEM_TOAST = {
+  full: 'Not saved — the collection list is full',
+  write: 'Couldn’t save in this browser — export a copy',
+  removed: 'Collection removed in another tab — its pins are still here',
+};
+
 /** @param {string | null | undefined} kind */
 export function setSaveProblem(kind) {
   const next = kind || '';
@@ -273,14 +288,7 @@ export function setSaveProblem(kind) {
   saveProblem = next;
   const full = next === 'full';
   const write = next === 'write';
-  const removed = next === 'removed';
-  els.collectionsWarningText.textContent = full
-    ? `This collection isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`
-    : write
-      ? 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.'
-      : removed
-        ? 'This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection.'
-        : '';
+  els.collectionsWarningText.textContent = SAVE_PROBLEM_WARNING[next] || '';
   els.collectionsWarning.hidden = !next;
   const offerExport = full || write;
   els.collectionsWarningActions.hidden = !offerExport;
@@ -291,13 +299,7 @@ export function setSaveProblem(kind) {
   els.savedBtn.setAttribute('aria-label', label);
   els.savedBtn.title = label;
   if (!changed) return;
-  toast(
-    full
-      ? 'Not saved — the collection list is full'
-      : write
-        ? 'Couldn’t save in this browser — export a copy'
-        : 'Collection removed in another tab — its pins are still here',
-  );
+  toast(SAVE_PROBLEM_TOAST[next] || SAVE_PROBLEM_TOAST.removed);
 }
 
 /**

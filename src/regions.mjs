@@ -7,10 +7,16 @@
  * @typedef {{ id: string, name: string, polygon: [number, number][] }} PlanRegion
  */
 
+import { segmentDistance } from './geometry.mjs';
+
 /** Facility labels on the drawing that are not climbing wall/area regions. */
 export const NON_CLIMBING_LABELS = new Set(['circuits', 'far sofas', 'front desk', 'near sofas', 'toilets']);
 
 const EPS = 1e-9;
+const COLLINEAR_EPS = 1e-7;
+const ZERO_AREA_EPS = 1e-6;
+const COVERAGE_GRID = 40;
+const AREA_TOLERANCE = 2e-3;
 
 /**
  * @param {number} px
@@ -23,7 +29,7 @@ const EPS = 1e-9;
  */
 function onSegment(px, py, ax, ay, bx, by) {
   const cross = (px - ax) * (by - ay) - (py - ay) * (bx - ax);
-  if (Math.abs(cross) > 1e-7) return false;
+  if (Math.abs(cross) > COLLINEAR_EPS) return false;
   const dot = (px - ax) * (bx - ax) + (py - ay) * (by - ay);
   if (dot < -EPS) return false;
   const lengthSq = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
@@ -63,13 +69,7 @@ function distanceToPolygon(px, py, polygon) {
   for (let i = 0; i < polygon.length; i += 1) {
     const [ax, ay] = polygon[i];
     const [bx, by] = polygon[(i + 1) % polygon.length];
-    const dx = bx - ax;
-    const dy = by - ay;
-    const len = dx * dx + dy * dy;
-    const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
-    const x = ax + t * dx;
-    const y = ay + t * dy;
-    best = Math.min(best, Math.hypot(px - x, py - y));
+    best = Math.min(best, segmentDistance(px, py, ax, ay, bx, by));
   }
   return best;
 }
@@ -230,7 +230,7 @@ export function validateRegions(input, labels) {
     }
     if (!valid) continue;
     const area = polygonArea(polygon);
-    if (area < 1e-6) errors.push(`region "${id || index}" has zero area`);
+    if (area < ZERO_AREA_EPS) errors.push(`region "${id || index}" has zero area`);
     regions.push({ id: id || `region-${index}`, name, polygon });
   }
 
@@ -246,19 +246,18 @@ export function validateRegions(input, labels) {
     }
   }
 
-  const grid = 40;
-  for (let ix = 0; ix < grid; ix += 1) {
-    for (let iy = 0; iy < grid; iy += 1) {
-      const x = (ix + 0.5) / grid;
-      const y = (iy + 0.5) / grid;
+  for (let ix = 0; ix < COVERAGE_GRID; ix += 1) {
+    for (let iy = 0; iy < COVERAGE_GRID; iy += 1) {
+      const x = (ix + 0.5) / COVERAGE_GRID;
+      const y = (iy + 0.5) / COVERAGE_GRID;
       if (!regions.some((region) => pointInPolygon(x, y, region.polygon))) {
         errors.push(`uncovered gap near ${x.toFixed(3)}, ${y.toFixed(3)}`);
-        ix = grid;
+        ix = COVERAGE_GRID;
         break;
       }
     }
   }
   const total = regions.reduce((sum, region) => sum + polygonArea(region.polygon), 0);
-  if (Math.abs(total - 1) > 2e-3) errors.push(`regions cover ${total.toFixed(4)} of the plan instead of 1`);
+  if (Math.abs(total - 1) > AREA_TOLERANCE) errors.push(`regions cover ${total.toFixed(4)} of the plan instead of 1`);
   return errors;
 }

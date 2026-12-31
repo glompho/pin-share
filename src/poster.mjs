@@ -33,12 +33,12 @@
  */
 
 import { colourFor, OFF_PISTE } from './board.mjs';
-import { chooseBubbleSpot } from './geometry.mjs';
+import { chooseBubbleSpot, DOT_DROP } from './geometry.mjs';
 import { MAP, REGIONS } from './plan-data.mjs';
 import { qrMatrix } from './qr.mjs';
 import { regionAt } from './regions.mjs';
 
-export const POSTER_WIDTH = 1400;
+const POSTER_WIDTH = 1400;
 
 const PAGE_PAD = 64;
 const HEADER_RULE_Y = 198;
@@ -60,6 +60,17 @@ const MUTED = '#4e5357';
 const FAINT = '#60666a';
 const ACCENT_DEEP = '#9c3b00';
 const RULE = '#e3e5df';
+const LABELS_OFF_STYLE = '<style>.poster-map--labels-off text{opacity:0}</style>';
+
+/**
+ * @param {{ x: number, y: number, w: number, h: number }} plan
+ * @param {{ viewBox: string, inner: string }} mapParts
+ * @param {boolean} labels
+ * @returns {string}
+ */
+function mapMarkup(plan, mapParts, labels) {
+  return `<svg class="poster-map${labels ? '' : ' poster-map--labels-off'}" x="${num(plan.x)}" y="${num(plan.y)}" width="${num(plan.w)}" height="${num(plan.h)}" viewBox="${escapeXml(mapParts.viewBox)}" preserveAspectRatio="xMidYMid meet">${mapParts.inner}</svg>`;
+}
 
 /**
  * Escape one XML text/attribute value.
@@ -254,9 +265,9 @@ function buildMarkers({ pins, looks, pinMode, plan, wallGrid, map, markerScale =
   const placed = dots.map((spot) => {
     const rect = {
       left: spot.x - w / 2,
-      top: spot.y + 6.5 - h,
+      top: spot.y + DOT_DROP - h,
       right: spot.x + w / 2,
-      bottom: spot.y + 6.5,
+      bottom: spot.y + DOT_DROP,
     };
     const choice = chooseBubbleSpot({
       rect,
@@ -353,7 +364,7 @@ function buildNoteList({ pins, looks, regions, x, w, top }) {
     if (lines.length) {
       const tspans = lines
         .map((line, lineIndex) => {
-          const position = lineIndex === 0 ? `y="${num(noteBaseline)}"` : 'dy="19"';
+          const position = lineIndex === 0 ? `y="${num(noteBaseline)}"` : `dy="${NOTE_LINE}"`;
           return `<tspan x="${num(bodyX)}" ${position}>${escapeXml(line)}</tspan>`;
         })
         .join('');
@@ -419,10 +430,10 @@ export function buildPoster(input) {
       markerScale: plan.w / FULL_PLAN_WIDTH,
     });
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-<style>.poster-map--labels-off text{opacity:0}</style>
+${LABELS_OFF_STYLE}
 <defs>${gradientDefs}</defs>
 <rect width="${width}" height="${height}" fill="#ffffff"/>
-<svg class="poster-map${labels ? '' : ' poster-map--labels-off'}" x="${num(plan.x)}" y="${num(plan.y)}" width="${num(plan.w)}" height="${num(plan.h)}" viewBox="${escapeXml(mapParts.viewBox)}" preserveAspectRatio="xMidYMid meet">${mapParts.inner}</svg>
+${mapMarkup(plan, mapParts, labels)}
 ${markers}
 </svg>`;
     return { svg, width, height };
@@ -454,14 +465,14 @@ ${markers}
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="poster-title poster-desc">
 <title id="poster-title">${escapeXml(title)} — Works Pins</title>
 <desc id="poster-desc">The Climbing Works floor plan with ${pins.length} pinned ${pins.length === 1 ? 'problem' : 'problems'}.</desc>
-<style>.poster-map--labels-off text{opacity:0}</style>
+${LABELS_OFF_STYLE}
 <defs>${gradientDefs}</defs>
 <rect width="${width}" height="${height}" fill="#ffffff"/>
 <text x="${PAGE_PAD}" y="70" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.16em" fill="${ACCENT_DEEP}">WORKS PINS · THE CLIMBING WORKS</text>
 <text x="${PAGE_PAD}" y="128" font-family="${FONT_HAND}" font-size="${titleSize}" fill="${INK}">${escapeXml(title)}</text>
 ${metaLine}
 <line x1="${PAGE_PAD}" y1="${HEADER_RULE_Y}" x2="${width - PAGE_PAD}" y2="${HEADER_RULE_Y}" stroke="${RULE}" stroke-width="1"/>
-<svg class="poster-map${labels ? '' : ' poster-map--labels-off'}" x="${num(plan.x)}" y="${num(plan.y)}" width="${num(plan.w)}" height="${num(plan.h)}" viewBox="${escapeXml(mapParts.viewBox)}" preserveAspectRatio="xMidYMid meet">${mapParts.inner}</svg>
+${mapMarkup(plan, mapParts, labels)}
 ${markers}
 ${list.svg}
 <line x1="${PAGE_PAD}" y1="${footerLineY}" x2="${width - PAGE_PAD}" y2="${footerLineY}" stroke="${RULE}" stroke-width="1"/>

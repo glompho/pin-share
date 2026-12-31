@@ -8,7 +8,7 @@
  *
  * @typedef {import('./geometry.mjs').Matrix} Matrix
  */
-import { applyMatrix, multiplyMatrices, parseTransform } from './geometry.mjs';
+import { applyMatrix, identityMatrix, multiplyMatrices, parseTransform } from './geometry.mjs';
 
 /**
  * @param {string} attrs
@@ -72,7 +72,7 @@ export function readAreaLabels(source) {
       if (!lines.length) continue;
       const meanX = lines.reduce((sum, line) => sum + line.x, 0) / lines.length;
       const meanY = lines.reduce((sum, line) => sum + line.y, 0) / lines.length;
-      const [x, y] = applyMatrix(group ? group.matrix : parseTransform(''), meanX, meanY);
+      const [x, y] = applyMatrix(group ? group.matrix : identityMatrix(), meanX, meanY);
       areas.push({
         name: lines.map((line) => line.text).join(' '),
         x: round4((x - vx) / vw),
@@ -82,7 +82,7 @@ export function readAreaLabels(source) {
     }
 
     if (name === 'g') {
-      const parent = stack.length ? stack[stack.length - 1].matrix : parseTransform('');
+      const parent = stack.length ? stack[stack.length - 1].matrix : identityMatrix();
       stack.push({ matrix: multiplyMatrices(parent, parseTransform(attrOf(attrs, 'transform'))), lines: [] });
     } else if (name === 'text') {
       const start = tag.lastIndex;

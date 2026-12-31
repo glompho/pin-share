@@ -39,6 +39,9 @@ export function restoreDialogFocus(dialog) {
   if (saved.fallback) focusWhenVisible(saved.fallback());
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /**
  * Keep Tab and Shift+Tab cycling inside a modal dialog instead of stepping out
  * to browser chrome and back.
@@ -48,11 +51,7 @@ export function restoreDialogFocus(dialog) {
 export function trapDialogTab(root, event) {
   if (event.key !== 'Tab') return;
   const focusable = /** @type {HTMLElement[]} */ (
-    [
-      ...root.querySelectorAll(
-        'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      ),
-    ].filter(
+    [...root.querySelectorAll(FOCUSABLE_SELECTOR)].filter(
       (el) =>
         el instanceof HTMLElement &&
         el.getClientRects().length > 0 &&
@@ -67,12 +66,13 @@ export function trapDialogTab(root, event) {
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
   const active = document.activeElement;
+  const activeInRoot = active instanceof Node && root.contains(active);
   if (event.shiftKey) {
-    if (active === first || active === root || !(active instanceof Node) || !root.contains(active)) {
+    if (active === first || active === root || !activeInRoot) {
       event.preventDefault();
       last.focus({ preventScroll: true });
     }
-  } else if (active === last || active === root || !(active instanceof Node) || !root.contains(active)) {
+  } else if (active === last || active === root || !activeInRoot) {
     event.preventDefault();
     first.focus({ preventScroll: true });
   }

@@ -4067,29 +4067,36 @@ dialog::backdrop {
     for (const [, kind, argText] of text.matchAll(/(translate|rotate|scale|matrix)\(([^)]*)\)/g)) {
       const n = numbersIn(argText);
       if (kind === "translate") {
-        m = multiplyMatrices(m, { a: 1, b: 0, c: 0, d: 1, e: n[0] || 0, f: n[1] || 0 });
+        m = multiplyMatrices(m, translateMatrix(n[0] || 0, n[1] || 0));
       } else if (kind === "rotate") {
         const angle = (n[0] || 0) * Math.PI / 180;
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
         const cx = n[1] || 0;
         const cy = n[2] || 0;
         m = multiplyMatrices(
           m,
           multiplyMatrices(
-            multiplyMatrices({ a: 1, b: 0, c: 0, d: 1, e: cx, f: cy }, { a: cos, b: sin, c: -sin, d: cos, e: 0, f: 0 }),
-            { a: 1, b: 0, c: 0, d: 1, e: -cx, f: -cy }
+            multiplyMatrices(translateMatrix(cx, cy), rotateMatrix(Math.cos(angle), Math.sin(angle))),
+            translateMatrix(-cx, -cy)
           )
         );
       } else if (kind === "scale") {
         const sx = n[0] ?? 1;
         const sy = n[1] ?? sx;
-        m = multiplyMatrices(m, { a: sx, b: 0, c: 0, d: sy, e: 0, f: 0 });
+        m = multiplyMatrices(m, scaleMatrix(sx, sy));
       } else if (kind === "matrix" && n.length >= 6) {
         m = multiplyMatrices(m, { a: n[0], b: n[1], c: n[2], d: n[3], e: n[4], f: n[5] });
       }
     }
     return m;
+  }
+  function translateMatrix(x, y) {
+    return { a: 1, b: 0, c: 0, d: 1, e: x, f: y };
+  }
+  function rotateMatrix(cos, sin) {
+    return { a: cos, b: sin, c: -sin, d: cos, e: 0, f: 0 };
+  }
+  function scaleMatrix(sx, sy) {
+    return { a: sx, b: 0, c: 0, d: sy, e: 0, f: 0 };
   }
   function closestPointOnSegment(px, py, ax, ay, bx, by) {
     const dx = bx - ax;
@@ -4108,64 +4115,63 @@ dialog::backdrop {
     const n = wallGrid.n;
     const inkHalf = stage.width / mapWidth;
     const reach = radius + inkHalf + WALL_GAP;
-    const mx = reach / stage.width;
-    const my = reach / stage.height;
-    const nx = (cx - stage.left) / stage.width;
-    const ny = (cy - stage.top) / stage.height;
-    const i0 = Math.max(0, Math.floor((nx - mx) * n));
-    const i1 = Math.min(n - 1, Math.floor((nx + mx) * n));
-    const j0 = Math.max(0, Math.floor((ny - my) * n));
-    const j1 = Math.min(n - 1, Math.floor((ny + my) * n));
-    const seen = /* @__PURE__ */ new Set();
+    const range = gridRange(
+      (cx - stage.left) / stage.width,
+      (cy - stage.top) / stage.height,
+      reach / stage.width,
+      reach / stage.height,
+      n
+    );
     let nearest = Infinity;
-    for (let i = i0; i <= i1; i += 1) {
-      for (let j = j0; j <= j1; j += 1) {
+    forEachWallSegment(wallGrid, range, (seg) => {
+      const [ax, ay, bx, by] = seg;
+      const distance = segmentDistance(
+        cx,
+        cy,
+        stage.left + ax * stage.width,
+        stage.top + ay * stage.height,
+        stage.left + bx * stage.width,
+        stage.top + by * stage.height
+      );
+      if (distance < nearest) nearest = distance;
+    });
+    return nearest === Infinity ? Infinity : nearest - radius - inkHalf;
+  }
+  function gridRange(nx, ny, mx, my, n) {
+    return {
+      i0: Math.max(0, Math.floor((nx - mx) * n)),
+      i1: Math.min(n - 1, Math.floor((nx + mx) * n)),
+      j0: Math.max(0, Math.floor((ny - my) * n)),
+      j1: Math.min(n - 1, Math.floor((ny + my) * n))
+    };
+  }
+  function forEachWallSegment(wallGrid, range, visit) {
+    const seen = /* @__PURE__ */ new Set();
+    for (let i = range.i0; i <= range.i1; i += 1) {
+      for (let j = range.j0; j <= range.j1; j += 1) {
         const list = wallGrid.cells.get(`${i},${j}`);
         if (!list) continue;
         for (const seg of list) {
           if (seen.has(seg)) continue;
           seen.add(seg);
-          const [ax, ay, bx, by] = seg;
-          const distance = segmentDistance(
-            cx,
-            cy,
-            stage.left + ax * stage.width,
-            stage.top + ay * stage.height,
-            stage.left + bx * stage.width,
-            stage.top + by * stage.height
-          );
-          if (distance < nearest) nearest = distance;
+          if (visit(seg) === false) return;
         }
       }
     }
-    return nearest === Infinity ? Infinity : nearest - radius - inkHalf;
   }
   function nearestWallPoint(nx, ny, wallGrid, reach = SNAP_REACH) {
     if (!wallGrid) return null;
-    const n = wallGrid.n;
-    const i0 = Math.max(0, Math.floor((nx - reach) * n));
-    const i1 = Math.min(n - 1, Math.floor((nx + reach) * n));
-    const j0 = Math.max(0, Math.floor((ny - reach) * n));
-    const j1 = Math.min(n - 1, Math.floor((ny + reach) * n));
-    const seen = /* @__PURE__ */ new Set();
+    const range = gridRange(nx, ny, reach, reach, wallGrid.n);
     let best = null;
     let bestDistance = reach;
-    for (let i = i0; i <= i1; i += 1) {
-      for (let j = j0; j <= j1; j += 1) {
-        const list = wallGrid.cells.get(`${i},${j}`);
-        if (!list) continue;
-        for (const seg of list) {
-          if (seen.has(seg)) continue;
-          seen.add(seg);
-          const [ax, ay, bx, by] = seg;
-          const closest = closestPointOnSegment(nx, ny, ax, ay, bx, by);
-          if (closest.distance < bestDistance) {
-            bestDistance = closest.distance;
-            best = { x: closest.x, y: closest.y };
-          }
-        }
+    forEachWallSegment(wallGrid, range, (seg) => {
+      const [ax, ay, bx, by] = seg;
+      const closest = closestPointOnSegment(nx, ny, ax, ay, bx, by);
+      if (closest.distance < bestDistance) {
+        bestDistance = closest.distance;
+        best = { x: closest.x, y: closest.y };
       }
-    }
+    });
     return best;
   }
   var overlaps = (a, b, pad = 0) => a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad;
@@ -4205,19 +4211,23 @@ dialog::backdrop {
     };
   }
   function spotPoint(spot, w, h, bw, bh) {
-    const dotX = w / 2;
-    const dotY = h - DOT_DROP;
-    const radius = Math.max(0, dotY - bh / 2);
-    const minRadius = bw / 2 + DOT_CLEAR + 0.5;
+    const { dotX, dotY, radius, minRadius } = bubbleMetrics(w, h, bw, bh);
     const r = Math.max(minRadius, radius * spot.scale);
     const angle = spot.angle * Math.PI / 180;
     return { x: dotX + Math.sin(angle) * r, y: dotY - Math.cos(angle) * r, dotX, dotY };
   }
-  function chooseBubbleSpot({ rect, w, h, bw, bh, view, dots, occupied, stage, wallGrid, mapWidth }) {
+  function bubbleMetrics(w, h, bw, bh) {
     const dotX = w / 2;
     const dotY = h - DOT_DROP;
-    const radius = Math.max(0, dotY - bh / 2);
-    const minRadius = bw / 2 + DOT_CLEAR + 0.5;
+    return {
+      dotX,
+      dotY,
+      radius: Math.max(0, dotY - bh / 2),
+      minRadius: bw / 2 + DOT_CLEAR + 0.5
+    };
+  }
+  function chooseBubbleSpot({ rect, w, h, bw, bh, view, dots, occupied, stage, wallGrid, mapWidth }) {
+    const { dotX, dotY, radius, minRadius } = bubbleMetrics(w, h, bw, bh);
     const reach = bw / 2 + DOT_CLEAR;
     let choice = null;
     let bestKey = null;
@@ -4273,9 +4283,10 @@ dialog::backdrop {
 
   // src/regions.mjs
   var EPS = 1e-9;
+  var COLLINEAR_EPS = 1e-7;
   function onSegment(px, py, ax, ay, bx, by) {
     const cross = (px - ax) * (by - ay) - (py - ay) * (bx - ax);
-    if (Math.abs(cross) > 1e-7) return false;
+    if (Math.abs(cross) > COLLINEAR_EPS) return false;
     const dot = (px - ax) * (bx - ax) + (py - ay) * (by - ay);
     if (dot < -EPS) return false;
     const lengthSq = (bx - ax) * (bx - ax) + (by - ay) * (by - ay);
@@ -4300,13 +4311,7 @@ dialog::backdrop {
     for (let i = 0; i < polygon.length; i += 1) {
       const [ax, ay] = polygon[i];
       const [bx, by] = polygon[(i + 1) % polygon.length];
-      const dx = bx - ax;
-      const dy = by - ay;
-      const len = dx * dx + dy * dy;
-      const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
-      const x = ax + t * dx;
-      const y = ay + t * dy;
-      best = Math.min(best, Math.hypot(px - x, py - y));
+      best = Math.min(best, segmentDistance(px, py, ax, ay, bx, by));
     }
     return best;
   }
@@ -4535,16 +4540,18 @@ dialog::backdrop {
     }
     return groups;
   }
-  function clearEditingState() {
-    state.draft = null;
+  function clearMoveEditState() {
     state.moving = false;
     state.editingIndex = null;
+  }
+  function clearEditingState() {
+    state.draft = null;
+    clearMoveEditState();
   }
   function clearPickingState() {
     state.picking = false;
     state.addingNext = false;
-    state.moving = false;
-    state.editingIndex = null;
+    clearMoveEditState();
   }
   function resetLoadedBoardState() {
     clearEditingState();
@@ -4669,15 +4676,12 @@ dialog::backdrop {
     if (focusWhenVisible(saved.opener)) return;
     if (saved.fallback) focusWhenVisible(saved.fallback());
   }
+  var FOCUSABLE_SELECTOR = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   function trapDialogTab(root, event) {
     if (event.key !== "Tab") return;
     const focusable = (
       /** @type {HTMLElement[]} */
-      [
-        ...root.querySelectorAll(
-          'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-      ].filter(
+      [...root.querySelectorAll(FOCUSABLE_SELECTOR)].filter(
         (el) => el instanceof HTMLElement && el.getClientRects().length > 0 && !el.closest("[hidden]") && getComputedStyle(el).visibility !== "hidden"
       )
     );
@@ -4688,12 +4692,13 @@ dialog::backdrop {
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     const active = document.activeElement;
+    const activeInRoot = active instanceof Node && root.contains(active);
     if (event.shiftKey) {
-      if (active === first || active === root || !(active instanceof Node) || !root.contains(active)) {
+      if (active === first || active === root || !activeInRoot) {
         event.preventDefault();
         last.focus({ preventScroll: true });
       }
-    } else if (active === last || active === root || !(active instanceof Node) || !root.contains(active)) {
+    } else if (active === last || active === root || !activeInRoot) {
       event.preventDefault();
       first.focus({ preventScroll: true });
     }
@@ -5122,14 +5127,23 @@ ${boardHash(entry.pins, 0)}`;
     syncToastPauseStates();
   }
   var saveProblem = "";
+  var SAVE_PROBLEM_WARNING = {
+    full: `This collection isn\u2019t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`,
+    write: "Changes aren\u2019t being saved in this browser. Export a copy so they don\u2019t get lost.",
+    removed: "This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection."
+  };
+  var SAVE_PROBLEM_TOAST = {
+    full: "Not saved \u2014 the collection list is full",
+    write: "Couldn\u2019t save in this browser \u2014 export a copy",
+    removed: "Collection removed in another tab \u2014 its pins are still here"
+  };
   function setSaveProblem(kind) {
     const next = kind || "";
     const changed = Boolean(next) && saveProblem !== next;
     saveProblem = next;
     const full = next === "full";
     const write = next === "write";
-    const removed = next === "removed";
-    els.collectionsWarningText.textContent = full ? `This collection isn\u2019t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.` : write ? "Changes aren\u2019t being saved in this browser. Export a copy so they don\u2019t get lost." : removed ? "This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection." : "";
+    els.collectionsWarningText.textContent = SAVE_PROBLEM_WARNING[next] || "";
     els.collectionsWarning.hidden = !next;
     const offerExport = full || write;
     els.collectionsWarningActions.hidden = !offerExport;
@@ -5140,9 +5154,7 @@ ${boardHash(entry.pins, 0)}`;
     els.savedBtn.setAttribute("aria-label", label);
     els.savedBtn.title = label;
     if (!changed) return;
-    toast(
-      full ? "Not saved \u2014 the collection list is full" : write ? "Couldn\u2019t save in this browser \u2014 export a copy" : "Collection removed in another tab \u2014 its pins are still here"
-    );
+    toast(SAVE_PROBLEM_TOAST[next] || SAVE_PROBLEM_TOAST.removed);
   }
   async function copyText(text) {
     try {
@@ -6120,14 +6132,11 @@ ${boardHash(entry.pins, 0)}`;
     };
     input.addEventListener("keydown", (event) => {
       if (event.isComposing || event.keyCode === 229) return;
-      if (event.key === "Enter") {
+      if (event.key === "Enter" || event.key === "Escape") {
+        const save = event.key === "Enter";
         event.preventDefault();
         event.stopPropagation();
-        finish(true, "enter");
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        finish(false, "escape");
+        finish(save, save ? "enter" : "escape");
       }
     });
     input.addEventListener("blur", () => finish(true, "blur"));
@@ -7841,6 +7850,10 @@ ${boardHash(entry.pins, 0)}`;
   var FAINT = "#60666a";
   var ACCENT_DEEP = "#9c3b00";
   var RULE = "#e3e5df";
+  var LABELS_OFF_STYLE = "<style>.poster-map--labels-off text{opacity:0}</style>";
+  function mapMarkup(plan, mapParts, labels) {
+    return `<svg class="poster-map${labels ? "" : " poster-map--labels-off"}" x="${num(plan.x)}" y="${num(plan.y)}" width="${num(plan.w)}" height="${num(plan.h)}" viewBox="${escapeXml(mapParts.viewBox)}" preserveAspectRatio="xMidYMid meet">${mapParts.inner}</svg>`;
+  }
   function escapeXml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => {
       if (character === "&") return "&amp;";
@@ -7952,9 +7965,9 @@ ${boardHash(entry.pins, 0)}`;
     const placed = dots.map((spot) => {
       const rect = {
         left: spot.x - w / 2,
-        top: spot.y + 6.5 - h,
+        top: spot.y + DOT_DROP - h,
         right: spot.x + w / 2,
-        bottom: spot.y + 6.5
+        bottom: spot.y + DOT_DROP
       };
       const choice = chooseBubbleSpot({
         rect,
@@ -8029,7 +8042,7 @@ ${boardHash(entry.pins, 0)}`;
       }
       if (lines.length) {
         const tspans = lines.map((line, lineIndex) => {
-          const position = lineIndex === 0 ? `y="${num(noteBaseline)}"` : 'dy="19"';
+          const position = lineIndex === 0 ? `y="${num(noteBaseline)}"` : `dy="${NOTE_LINE}"`;
           return `<tspan x="${num(bodyX)}" ${position}>${escapeXml(line)}</tspan>`;
         }).join("");
         parts.push(`<text font-family="${FONT_SANS}" font-size="${NOTE_FONT}" fill="${INK_SOFT}">${tspans}</text>`);
@@ -8080,10 +8093,10 @@ ${boardHash(entry.pins, 0)}`;
         markerScale: plan2.w / FULL_PLAN_WIDTH
       });
       const svg2 = `<svg xmlns="http://www.w3.org/2000/svg" width="${width2}" height="${height2}" viewBox="0 0 ${width2} ${height2}">
-<style>.poster-map--labels-off text{opacity:0}</style>
+${LABELS_OFF_STYLE}
 <defs>${gradientDefs}</defs>
 <rect width="${width2}" height="${height2}" fill="#ffffff"/>
-<svg class="poster-map${labels ? "" : " poster-map--labels-off"}" x="${num(plan2.x)}" y="${num(plan2.y)}" width="${num(plan2.w)}" height="${num(plan2.h)}" viewBox="${escapeXml(mapParts.viewBox)}" preserveAspectRatio="xMidYMid meet">${mapParts.inner}</svg>
+${mapMarkup(plan2, mapParts, labels)}
 ${markers2}
 </svg>`;
       return { svg: svg2, width: width2, height: height2 };
@@ -8108,14 +8121,14 @@ ${markers2}
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="poster-title poster-desc">
 <title id="poster-title">${escapeXml(title)} \u2014 Works Pins</title>
 <desc id="poster-desc">The Climbing Works floor plan with ${pins.length} pinned ${pins.length === 1 ? "problem" : "problems"}.</desc>
-<style>.poster-map--labels-off text{opacity:0}</style>
+${LABELS_OFF_STYLE}
 <defs>${gradientDefs}</defs>
 <rect width="${width}" height="${height}" fill="#ffffff"/>
 <text x="${PAGE_PAD}" y="70" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.16em" fill="${ACCENT_DEEP}">WORKS PINS \xB7 THE CLIMBING WORKS</text>
 <text x="${PAGE_PAD}" y="128" font-family="${FONT_HAND}" font-size="${titleSize}" fill="${INK}">${escapeXml(title)}</text>
 ${metaLine}
 <line x1="${PAGE_PAD}" y1="${HEADER_RULE_Y}" x2="${width - PAGE_PAD}" y2="${HEADER_RULE_Y}" stroke="${RULE}" stroke-width="1"/>
-<svg class="poster-map${labels ? "" : " poster-map--labels-off"}" x="${num(plan.x)}" y="${num(plan.y)}" width="${num(plan.w)}" height="${num(plan.h)}" viewBox="${escapeXml(mapParts.viewBox)}" preserveAspectRatio="xMidYMid meet">${mapParts.inner}</svg>
+${mapMarkup(plan, mapParts, labels)}
 ${markers}
 ${list.svg}
 <line x1="${PAGE_PAD}" y1="${footerLineY}" x2="${width - PAGE_PAD}" y2="${footerLineY}" stroke="${RULE}" stroke-width="1"/>

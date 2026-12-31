@@ -261,19 +261,22 @@ export function circuitGroups(pins) {
   return groups;
 }
 
+function clearMoveEditState() {
+  state.moving = false;
+  state.editingIndex = null;
+}
+
 /** Clear transient composer/pick edit state before another board operation. */
 export function clearEditingState() {
   state.draft = null;
-  state.moving = false;
-  state.editingIndex = null;
+  clearMoveEditState();
 }
 
 /** End picking mode without touching the composer's own state. */
 export function clearPickingState() {
   state.picking = false;
   state.addingNext = false;
-  state.moving = false;
-  state.editingIndex = null;
+  clearMoveEditState();
 }
 
 /** Prepare the visible board state after loading or importing a collection. */

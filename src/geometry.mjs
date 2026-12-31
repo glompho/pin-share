@@ -75,29 +75,42 @@ export function parseTransform(text) {
   for (const [, kind, argText] of text.matchAll(/(translate|rotate|scale|matrix)\(([^)]*)\)/g)) {
     const n = numbersIn(argText);
     if (kind === 'translate') {
-      m = multiplyMatrices(m, { a: 1, b: 0, c: 0, d: 1, e: n[0] || 0, f: n[1] || 0 });
+      m = multiplyMatrices(m, translateMatrix(n[0] || 0, n[1] || 0));
     } else if (kind === 'rotate') {
       const angle = ((n[0] || 0) * Math.PI) / 180;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
       const cx = n[1] || 0;
       const cy = n[2] || 0;
       m = multiplyMatrices(
         m,
         multiplyMatrices(
-          multiplyMatrices({ a: 1, b: 0, c: 0, d: 1, e: cx, f: cy }, { a: cos, b: sin, c: -sin, d: cos, e: 0, f: 0 }),
-          { a: 1, b: 0, c: 0, d: 1, e: -cx, f: -cy },
+          multiplyMatrices(translateMatrix(cx, cy), rotateMatrix(Math.cos(angle), Math.sin(angle))),
+          translateMatrix(-cx, -cy),
         ),
       );
     } else if (kind === 'scale') {
       const sx = n[0] ?? 1;
       const sy = n[1] ?? sx;
-      m = multiplyMatrices(m, { a: sx, b: 0, c: 0, d: sy, e: 0, f: 0 });
+      m = multiplyMatrices(m, scaleMatrix(sx, sy));
     } else if (kind === 'matrix' && n.length >= 6) {
       m = multiplyMatrices(m, { a: n[0], b: n[1], c: n[2], d: n[3], e: n[4], f: n[5] });
     }
   }
   return m;
+}
+
+/** @param {number} x @param {number} y @returns {Matrix} */
+function translateMatrix(x, y) {
+  return { a: 1, b: 0, c: 0, d: 1, e: x, f: y };
+}
+
+/** @param {number} cos @param {number} sin @returns {Matrix} */
+function rotateMatrix(cos, sin) {
+  return { a: cos, b: sin, c: -sin, d: cos, e: 0, f: 0 };
+}
+
+/** @param {number} sx @param {number} sy @returns {Matrix} */
+function scaleMatrix(sx, sy) {
+  return { a: sx, b: 0, c: 0, d: sy, e: 0, f: 0 };
 }
 
 /**
@@ -158,39 +171,66 @@ export function wallDistance(cx, cy, radius, stage, wallGrid, mapWidth) {
      units wide, so its half-width grows as the plan is zoomed. */
   const inkHalf = stage.width / mapWidth;
   const reach = radius + inkHalf + WALL_GAP;
-  const mx = reach / stage.width;
-  const my = reach / stage.height;
-  const nx = (cx - stage.left) / stage.width;
-  const ny = (cy - stage.top) / stage.height;
-
-  const i0 = Math.max(0, Math.floor((nx - mx) * n));
-  const i1 = Math.min(n - 1, Math.floor((nx + mx) * n));
-  const j0 = Math.max(0, Math.floor((ny - my) * n));
-  const j1 = Math.min(n - 1, Math.floor((ny + my) * n));
-
-  const seen = new Set();
+  const range = gridRange(
+    (cx - stage.left) / stage.width,
+    (cy - stage.top) / stage.height,
+    reach / stage.width,
+    reach / stage.height,
+    n,
+  );
   let nearest = Infinity;
-  for (let i = i0; i <= i1; i += 1) {
-    for (let j = j0; j <= j1; j += 1) {
+  forEachWallSegment(wallGrid, range, (seg) => {
+    const [ax, ay, bx, by] = seg;
+    const distance = segmentDistance(
+      cx,
+      cy,
+      stage.left + ax * stage.width,
+      stage.top + ay * stage.height,
+      stage.left + bx * stage.width,
+      stage.top + by * stage.height,
+    );
+    if (distance < nearest) nearest = distance;
+  });
+  return nearest === Infinity ? Infinity : nearest - radius - inkHalf;
+}
+
+/**
+ * @param {number} nx
+ * @param {number} ny
+ * @param {number} mx
+ * @param {number} my
+ * @param {number} n
+ * @returns {{ i0: number, i1: number, j0: number, j1: number }}
+ */
+function gridRange(nx, ny, mx, my, n) {
+  return {
+    i0: Math.max(0, Math.floor((nx - mx) * n)),
+    i1: Math.min(n - 1, Math.floor((nx + mx) * n)),
+    j0: Math.max(0, Math.floor((ny - my) * n)),
+    j1: Math.min(n - 1, Math.floor((ny + my) * n)),
+  };
+}
+
+/**
+ * Visit each wall segment in the grid range once. Stops as soon as the visitor
+ * returns false.
+ * @param {WallGrid} wallGrid
+ * @param {{ i0: number, i1: number, j0: number, j1: number }} range
+ * @param {(seg: number[]) => boolean | void} visit
+ */
+function forEachWallSegment(wallGrid, range, visit) {
+  const seen = new Set();
+  for (let i = range.i0; i <= range.i1; i += 1) {
+    for (let j = range.j0; j <= range.j1; j += 1) {
       const list = wallGrid.cells.get(`${i},${j}`);
       if (!list) continue;
       for (const seg of list) {
         if (seen.has(seg)) continue;
         seen.add(seg);
-        const [ax, ay, bx, by] = seg;
-        const distance = segmentDistance(
-          cx,
-          cy,
-          stage.left + ax * stage.width,
-          stage.top + ay * stage.height,
-          stage.left + bx * stage.width,
-          stage.top + by * stage.height,
-        );
-        if (distance < nearest) nearest = distance;
+        if (visit(seg) === false) return;
       }
     }
   }
-  return nearest === Infinity ? Infinity : nearest - radius - inkHalf;
 }
 
 /* The closest point on any wall to a normalised plan point (0..1), searched
@@ -206,32 +246,18 @@ export function wallDistance(cx, cy, radius, stage, wallGrid, mapWidth) {
  */
 export function nearestWallPoint(nx, ny, wallGrid, reach = SNAP_REACH) {
   if (!wallGrid) return null;
-  const n = wallGrid.n;
-  const i0 = Math.max(0, Math.floor((nx - reach) * n));
-  const i1 = Math.min(n - 1, Math.floor((nx + reach) * n));
-  const j0 = Math.max(0, Math.floor((ny - reach) * n));
-  const j1 = Math.min(n - 1, Math.floor((ny + reach) * n));
-
-  const seen = new Set();
+  const range = gridRange(nx, ny, reach, reach, wallGrid.n);
   /** @type {Point|null} */
   let best = null;
   let bestDistance = reach;
-  for (let i = i0; i <= i1; i += 1) {
-    for (let j = j0; j <= j1; j += 1) {
-      const list = wallGrid.cells.get(`${i},${j}`);
-      if (!list) continue;
-      for (const seg of list) {
-        if (seen.has(seg)) continue;
-        seen.add(seg);
-        const [ax, ay, bx, by] = seg;
-        const closest = closestPointOnSegment(nx, ny, ax, ay, bx, by);
-        if (closest.distance < bestDistance) {
-          bestDistance = closest.distance;
-          best = { x: closest.x, y: closest.y };
-        }
-      }
+  forEachWallSegment(wallGrid, range, (seg) => {
+    const [ax, ay, bx, by] = seg;
+    const closest = closestPointOnSegment(nx, ny, ax, ay, bx, by);
+    if (closest.distance < bestDistance) {
+      bestDistance = closest.distance;
+      best = { x: closest.x, y: closest.y };
     }
-  }
+  });
   return best;
 }
 
@@ -324,13 +350,28 @@ export function bubbleRect(outer, cx, cy, bw, bh) {
  * @returns {{ x: number, y: number, dotX: number, dotY: number }}
  */
 export function spotPoint(spot, w, h, bw, bh) {
-  const dotX = w / 2;
-  const dotY = h - DOT_DROP;
-  const radius = Math.max(0, dotY - bh / 2);
-  const minRadius = bw / 2 + DOT_CLEAR + 0.5;
+  const { dotX, dotY, radius, minRadius } = bubbleMetrics(w, h, bw, bh);
   const r = Math.max(minRadius, radius * spot.scale);
   const angle = (spot.angle * Math.PI) / 180;
   return { x: dotX + Math.sin(angle) * r, y: dotY - Math.cos(angle) * r, dotX, dotY };
+}
+
+/**
+ * @param {number} w
+ * @param {number} h
+ * @param {number} bw
+ * @param {number} bh
+ * @returns {{ dotX: number, dotY: number, radius: number, minRadius: number }}
+ */
+function bubbleMetrics(w, h, bw, bh) {
+  const dotX = w / 2;
+  const dotY = h - DOT_DROP;
+  return {
+    dotX,
+    dotY,
+    radius: Math.max(0, dotY - bh / 2),
+    minRadius: bw / 2 + DOT_CLEAR + 0.5,
+  };
 }
 
 /* Pick the best bubble spot for one pin: clear of already-placed bubbles first,
@@ -353,10 +394,7 @@ export function spotPoint(spot, w, h, bw, bh) {
  * @returns {BubbleChoice}
  */
 export function chooseBubbleSpot({ rect, w, h, bw, bh, view, dots, occupied, stage, wallGrid, mapWidth }) {
-  const dotX = w / 2;
-  const dotY = h - DOT_DROP;
-  const radius = Math.max(0, dotY - bh / 2);
-  const minRadius = bw / 2 + DOT_CLEAR + 0.5;
+  const { dotX, dotY, radius, minRadius } = bubbleMetrics(w, h, bw, bh);
   const reach = bw / 2 + DOT_CLEAR;
   /** @type {BubbleChoice|null} */
   let choice = null;

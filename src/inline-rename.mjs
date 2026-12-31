@@ -23,14 +23,11 @@ export function wireInlineRename(input, { onCommit, onCancel }) {
   };
   input.addEventListener('keydown', (event) => {
     if (event.isComposing || event.keyCode === 229) return;
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' || event.key === 'Escape') {
+      const save = event.key === 'Enter';
       event.preventDefault();
       event.stopPropagation();
-      finish(true, 'enter');
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      finish(false, 'escape');
+      finish(save, save ? 'enter' : 'escape');
     }
   });
   input.addEventListener('blur', () => finish(true, 'blur'));
