@@ -15,11 +15,13 @@ import {
   cap,
   clearEditingState,
   clearPickingState,
+  colourBackground,
   cursorState,
   els,
   hideAim,
   lookFor,
   normalisedAt,
+  pinTitle,
   pointers,
   showAim,
   state,
@@ -101,14 +103,7 @@ export function populateColours() {
 
     const disc = document.createElement('span');
     disc.className = 'colour__disc';
-    if (colour.colours) {
-      disc.style.setProperty(
-        '--swatch-bg',
-        colour.colours.length > 1
-          ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
-          : colour.colours[0],
-      );
-    }
+    if (colour.colours) disc.style.setProperty('--swatch-bg', colourBackground(colour.colours));
 
     const label = document.createElement('span');
     label.className = 'colour__label';
@@ -450,8 +445,6 @@ export function resetComposer() {
   if (resume) {
     state.picking = true;
     state.addingNext = true;
-    state.moving = false;
-    state.editingIndex = null;
     els.pickText.textContent = pickMessage(false);
     render();
     flushRemoteChange();
@@ -496,7 +489,7 @@ export function submitPin(event) {
 
   const { remote, separateCopy } = remoteCopyContext();
   const look = lookFor(colourFor(pin.colour));
-  const name = `${look.label}${pin.number ? ` ${pin.number}` : ''}`;
+  const name = pinTitle(look, pin.number);
 
   if (editingIndex !== null && previous) {
     commit(`edit of ${name}`);
@@ -533,7 +526,7 @@ export function moveSelectedPin(spot) {
   }
   const pin = { ...current, x: spot.x, y: spot.y };
   const look = lookFor(colourFor(pin.colour));
-  const name = `${look.label}${pin.number ? ` ${pin.number}` : ''}`;
+  const name = pinTitle(look, pin.number);
   const { remote, separateCopy } = remoteCopyContext();
 
   commit(`move of ${name}`);

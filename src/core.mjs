@@ -1,4 +1,4 @@
-import { boardHash, OFF_PISTE } from './board.mjs';
+import { boardHash, colourFor, OFF_PISTE } from './board.mjs';
 import { nearestWallPoint } from './geometry.mjs';
 import { REGIONS } from './plan-data.mjs';
 import { regionAt } from './regions.mjs';
@@ -73,7 +73,6 @@ export const els = {
   pickText: $('pickText'),
   pickWall: $('pickWall'),
   pickCancel: $('pickCancel'),
-  pickSnap: $('snapBtn'),
   problemList: $('problemList'),
   problemProgress: $('problemProgress'),
   problemDoneCount: $('problemDoneCount'),
@@ -194,7 +193,7 @@ export const circuitKey = (colour) => colour || 'off-piste';
  */
 export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
-export const SMALL_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on']);
+const SMALL_WORDS = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on']);
 
 /**
  * @param {string} s
@@ -209,19 +208,57 @@ export const cap = (s) =>
 /* --------------------------------------------------------------- helpers --- */
 
 /**
+ * CSS paint for a circuit's swatch, split across the two colours when it has
+ * more than one.
+ * @param {string[]} colours
+ * @returns {string}
+ */
+export function colourBackground(colours) {
+  return colours.length > 1 ? `linear-gradient(135deg, ${colours[0]} 0 49%, ${colours[1]} 49% 100%)` : colours[0];
+}
+
+/**
  * @param {Colour|null} colour
  * @returns {{ bg: string, ink: string, label: string }}
  */
 export function lookFor(colour) {
   if (!colour) return { bg: 'var(--ink-soft)', ink: 'var(--surface)', label: OFF_PISTE };
   return {
-    bg:
-      colour.colours.length > 1
-        ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)`
-        : colour.colours[0],
+    bg: colourBackground(colour.colours),
     ink: colour.ink,
     label: colour.label,
   };
+}
+
+/**
+ * Display name for a pin: its circuit and, when numbered, its number.
+ * @param {{ label: string }} look
+ * @param {string} number
+ * @returns {string}
+ */
+export function pinTitle(look, number) {
+  return `${look.label}${number ? ` ${number}` : ''}`;
+}
+
+/**
+ * Count pins per circuit in first-seen order, with the display details needed
+ * by the circuit filter chips and the share-card circuit picker.
+ * @param {Pin[]} pins
+ * @returns {Map<string, { key: string, label: string, bg: string, count: number }>}
+ */
+export function circuitGroups(pins) {
+  /** @type {Map<string, { key: string, label: string, bg: string, count: number }>} */
+  const groups = new Map();
+  for (const pin of pins) {
+    const key = circuitKey(pin.colour);
+    const existing = groups.get(key);
+    if (existing) existing.count += 1;
+    else {
+      const look = lookFor(colourFor(pin.colour));
+      groups.set(key, { key, label: look.label, bg: look.bg, count: 1 });
+    }
+  }
+  return groups;
 }
 
 /** Clear transient composer/pick edit state before another board operation. */
@@ -283,7 +320,7 @@ export function writeHash(pins) {
   }
 }
 
-export function clearHash() {
+function clearHash() {
   if (!location.hash) return;
   try {
     history.replaceState(null, '', baseUrl());

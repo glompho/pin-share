@@ -2,11 +2,13 @@ import { colourFor, problemOrder } from './board.mjs';
 import {
   areaNameAt,
   cap,
+  circuitGroups,
   circuitKey,
   clamp,
   els,
   lookFor,
   mobileQuery,
+  pinTitle,
   reduceMotion,
   state,
   writeHash,
@@ -459,7 +461,7 @@ export function renderCard() {
   const look = lookFor(colour);
   const area = cap(areaNameAt(pin.x, pin.y));
   const list = state.cardView === 'list';
-  const title = list ? boardTitle() : pin.number ? `${look.label} ${pin.number}` : look.label;
+  const title = list ? boardTitle() : pinTitle(look, pin.number);
   const where = list ? `${state.pins.length} pins in this collection` : area;
   const caption = pin.caption || '';
   const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
@@ -550,7 +552,7 @@ export function deleteSelected() {
   const index = state.selected;
   const removed = state.pins[index];
   if (!removed) return;
-  hooks.commit?.(`delete of ${lookFor(colourFor(removed.colour)).label}${removed.number ? ` ${removed.number}` : ''}`);
+  hooks.commit?.(`delete of ${pinTitle(lookFor(colourFor(removed.colour)), removed.number)}`);
   state.pins.splice(index, 1);
   state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
   writeHash(state.pins);
@@ -613,17 +615,7 @@ export function setHideDone(hidden) {
 }
 
 export function renderCircuitFilter() {
-  /** @type {Map<string, { key: string, label: string, bg: string, count: number }>} */
-  const chips = new Map();
-  for (const pin of state.pins) {
-    const key = circuitKey(pin.colour);
-    const existing = chips.get(key);
-    if (existing) existing.count += 1;
-    else {
-      const look = lookFor(colourFor(pin.colour));
-      chips.set(key, { key, label: look.label, bg: look.bg, count: 1 });
-    }
-  }
+  const chips = circuitGroups(state.pins);
 
   const frag = document.createDocumentFragment();
   /**
@@ -730,7 +722,7 @@ export function renderProblems() {
   for (const { pin, index } of rows) {
     const look = lookFor(colourFor(pin.colour));
     const area = cap(areaNameAt(pin.x, pin.y));
-    const titleText = pin.number ? `${look.label} ${pin.number}` : look.label;
+    const titleText = pinTitle(look, pin.number);
     const item = document.createElement('li');
     item.className = `problem${index === state.selected ? ' is-selected' : ''}${pin.done ? ' is-done' : ''}`;
     const check = document.createElement('button');

@@ -7,15 +7,15 @@
  * @typedef {{ entry: Collection, index: number }} CollectionsUndo
  * @typedef {{ keepUndo?: boolean }} StatusOptions
  */
-import { boardHash, colourFor, linkIsLong, linkLengthNotice } from './board.mjs';
+import { boardHash, linkIsLong, linkLengthNotice } from './board.mjs';
 import {
   areaNameAt,
   baseUrl,
   cap,
+  circuitGroups,
   circuitKey,
   clearEditingState,
   els,
-  lookFor,
   resetLoadedBoardState,
   state,
   writeHash,
@@ -440,18 +440,7 @@ function rememberShareSetup() {
  * @returns {{ key: string, label: string, bg: string, count: number }[]}
  */
 function shareCircuitOptions(entry) {
-  /** @type {Map<string, { key: string, label: string, bg: string, count: number }>} */
-  const chips = new Map();
-  for (const pin of sourcePinsFor(entry)) {
-    const key = circuitKey(pin.colour);
-    const existing = chips.get(key);
-    if (existing) existing.count += 1;
-    else {
-      const look = lookFor(colourFor(pin.colour));
-      chips.set(key, { key, label: look.label, bg: look.bg, count: 1 });
-    }
-  }
-  return [...chips.values()];
+  return [...circuitGroups(sourcePinsFor(entry)).values()];
 }
 
 /**

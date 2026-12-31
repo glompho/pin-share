@@ -1,5 +1,5 @@
 import { colourFor } from './board.mjs';
-import { areaNameAt, cap, circuitKey, els, lookFor, reduceMotion, state, world } from './core.mjs';
+import { areaNameAt, cap, circuitKey, els, lookFor, pinTitle, reduceMotion, state, world } from './core.mjs';
 import { toast } from './feedback.mjs';
 import {
   bubbleRect,
@@ -125,7 +125,7 @@ export function buildPin(pin, { draft, index = null }) {
     if (pin.done) el.classList.add('is-done');
     el.setAttribute(
       'aria-label',
-      `${look.label}${number ? ` ${number}` : ''} pin at ${area}${selected ? ', selected' : ''}${pin.done ? ', done' : ''}.`,
+      `${pinTitle(look, number)} pin at ${area}${selected ? ', selected' : ''}${pin.done ? ', done' : ''}.`,
     );
     el.addEventListener('click', (event) => {
       event.stopPropagation();

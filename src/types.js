@@ -96,7 +96,7 @@
  */
 
 /**
- * Every DOM node looked up once at boot by `els` in `src/app.js`.
+ * Every DOM node looked up once at boot by `els` in `src/core.mjs`.
  *
  * @typedef {Object} Elements
  * @property {HTMLDivElement} viewport
@@ -150,7 +150,6 @@
  * @property {HTMLSpanElement} pickText
  * @property {HTMLSpanElement} pickWall
  * @property {HTMLButtonElement} pickCancel
- * @property {HTMLButtonElement} pickSnap
  * @property {HTMLUListElement} problemList
  * @property {HTMLDivElement} problemProgress
  * @property {HTMLSpanElement} problemDoneCount

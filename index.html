@@ -4386,7 +4386,6 @@ dialog::backdrop {
     pickText: $("pickText"),
     pickWall: $("pickWall"),
     pickCancel: $("pickCancel"),
-    pickSnap: $("snapBtn"),
     problemList: $("problemList"),
     problemProgress: $("problemProgress"),
     problemDoneCount: $("problemDoneCount"),
@@ -4500,13 +4499,32 @@ dialog::backdrop {
   var clamp = (v, min, max) => Math.min(max, Math.max(min, v));
   var SMALL_WORDS = /* @__PURE__ */ new Set(["of", "the", "and", "a", "an", "in", "on"]);
   var cap = (s) => s.split(" ").map((word, index) => index > 0 && SMALL_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+  function colourBackground(colours) {
+    return colours.length > 1 ? `linear-gradient(135deg, ${colours[0]} 0 49%, ${colours[1]} 49% 100%)` : colours[0];
+  }
   function lookFor(colour) {
     if (!colour) return { bg: "var(--ink-soft)", ink: "var(--surface)", label: OFF_PISTE };
     return {
-      bg: colour.colours.length > 1 ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)` : colour.colours[0],
+      bg: colourBackground(colour.colours),
       ink: colour.ink,
       label: colour.label
     };
+  }
+  function pinTitle(look, number) {
+    return `${look.label}${number ? ` ${number}` : ""}`;
+  }
+  function circuitGroups(pins) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const pin of pins) {
+      const key = circuitKey(pin.colour);
+      const existing = groups.get(key);
+      if (existing) existing.count += 1;
+      else {
+        const look = lookFor(colourFor(pin.colour));
+        groups.set(key, { key, label: look.label, bg: look.bg, count: 1 });
+      }
+    }
+    return groups;
   }
   function clearEditingState() {
     state.draft = null;
@@ -5650,7 +5668,7 @@ ${boardHash(entry.pins, 0)}`;
     const look = lookFor(colour);
     const area = cap(areaNameAt(pin.x, pin.y));
     const list = state.cardView === "list";
-    const title = list ? boardTitle() : pin.number ? `${look.label} ${pin.number}` : look.label;
+    const title = list ? boardTitle() : pinTitle(look, pin.number);
     const where = list ? `${state.pins.length} pins in this collection` : area;
     const caption = pin.caption || "";
     const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
@@ -5721,7 +5739,7 @@ ${boardHash(entry.pins, 0)}`;
     const index = state.selected;
     const removed = state.pins[index];
     if (!removed) return;
-    hooks.commit?.(`delete of ${lookFor(colourFor(removed.colour)).label}${removed.number ? ` ${removed.number}` : ""}`);
+    hooks.commit?.(`delete of ${pinTitle(lookFor(colourFor(removed.colour)), removed.number)}`);
     state.pins.splice(index, 1);
     state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
     writeHash(state.pins);
@@ -5759,16 +5777,7 @@ ${boardHash(entry.pins, 0)}`;
     render();
   }
   function renderCircuitFilter() {
-    const chips = /* @__PURE__ */ new Map();
-    for (const pin of state.pins) {
-      const key = circuitKey(pin.colour);
-      const existing = chips.get(key);
-      if (existing) existing.count += 1;
-      else {
-        const look = lookFor(colourFor(pin.colour));
-        chips.set(key, { key, label: look.label, bg: look.bg, count: 1 });
-      }
-    }
+    const chips = circuitGroups(state.pins);
     const frag = document.createDocumentFragment();
     const addChip = (key, label, background, count) => {
       const button = document.createElement("button");
@@ -5850,7 +5859,7 @@ ${boardHash(entry.pins, 0)}`;
     for (const { pin, index } of rows) {
       const look = lookFor(colourFor(pin.colour));
       const area = cap(areaNameAt(pin.x, pin.y));
-      const titleText = pin.number ? `${look.label} ${pin.number}` : look.label;
+      const titleText = pinTitle(look, pin.number);
       const item = document.createElement("li");
       item.className = `problem${index === state.selected ? " is-selected" : ""}${pin.done ? " is-done" : ""}`;
       const check = document.createElement("button");
@@ -8507,17 +8516,7 @@ ${qrMarkup}
     });
   }
   function shareCircuitOptions(entry) {
-    const chips = /* @__PURE__ */ new Map();
-    for (const pin of sourcePinsFor(entry)) {
-      const key = circuitKey(pin.colour);
-      const existing = chips.get(key);
-      if (existing) existing.count += 1;
-      else {
-        const look = lookFor(colourFor(pin.colour));
-        chips.set(key, { key, label: look.label, bg: look.bg, count: 1 });
-      }
-    }
-    return [...chips.values()];
+    return [...circuitGroups(sourcePinsFor(entry)).values()];
   }
   function includedPinsFor(entry) {
     return sourcePinsFor(entry).filter((pin) => shareCircuits.has(circuitKey(pin.colour)));
@@ -9379,7 +9378,7 @@ ${qrMarkup}
       if (pin.done) el.classList.add("is-done");
       el.setAttribute(
         "aria-label",
-        `${look.label}${number ? ` ${number}` : ""} pin at ${area}${selected ? ", selected" : ""}${pin.done ? ", done" : ""}.`
+        `${pinTitle(look, number)} pin at ${area}${selected ? ", selected" : ""}${pin.done ? ", done" : ""}.`
       );
       el.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -9690,12 +9689,7 @@ ${qrMarkup}
       button.setAttribute("aria-label", colour.id ? colour.label : `${OFF_PISTE} (no circuit colour)`);
       const disc = document.createElement("span");
       disc.className = "colour__disc";
-      if (colour.colours) {
-        disc.style.setProperty(
-          "--swatch-bg",
-          colour.colours.length > 1 ? `linear-gradient(135deg, ${colour.colours[0]} 0 49%, ${colour.colours[1]} 49% 100%)` : colour.colours[0]
-        );
-      }
+      if (colour.colours) disc.style.setProperty("--swatch-bg", colourBackground(colour.colours));
       const label = document.createElement("span");
       label.className = "colour__label";
       label.textContent = colour.id ? colour.label : OFF_PISTE;
@@ -9959,8 +9953,6 @@ ${qrMarkup}
     if (resume) {
       state.picking = true;
       state.addingNext = true;
-      state.moving = false;
-      state.editingIndex = null;
       els.pickText.textContent = pickMessage(false);
       render();
       flushRemoteChange();
@@ -9997,7 +9989,7 @@ ${qrMarkup}
     clearEditingState();
     const { remote, separateCopy } = remoteCopyContext();
     const look = lookFor(colourFor(pin.colour));
-    const name = `${look.label}${pin.number ? ` ${pin.number}` : ""}`;
+    const name = pinTitle(look, pin.number);
     if (editingIndex !== null && previous) {
       commit(`edit of ${name}`);
       state.pins[editingIndex] = pin;
@@ -10027,7 +10019,7 @@ ${qrMarkup}
     }
     const pin = { ...current, x: spot.x, y: spot.y };
     const look = lookFor(colourFor(pin.colour));
-    const name = `${look.label}${pin.number ? ` ${pin.number}` : ""}`;
+    const name = pinTitle(look, pin.number);
     const { remote, separateCopy } = remoteCopyContext();
     commit(`move of ${name}`);
     state.pins[index] = pin;
