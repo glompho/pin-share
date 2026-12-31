@@ -116,7 +116,7 @@ export async function run(h) {
       startAgain: Boolean(document.getElementById('startAgainBtn') || document.getElementById('startAgainAsk')),
       heading: document.getElementById('collectionsTitle').textContent,
       eyebrowCount: document.querySelectorAll('#collections .eyebrow').length,
-      lead: document.querySelector('#collections .collections__lead').textContent,
+      lead: Boolean(document.querySelector('#collections .collections__lead')),
       savedAria: document.getElementById('savedBtn').getAttribute('aria-label'),
       savedTitle: document.getElementById('savedBtn').title,
       savedIcon: document.querySelector('#savedBtn svg').innerHTML,
@@ -149,11 +149,8 @@ export async function run(h) {
     JSON.stringify({ aria: col_sheet.savedAria, title: col_sheet.savedTitle }),
   );
   check(
-    'the sheet is named Share & save and leads with both jobs',
-    col_sheet.heading === 'Share & save' &&
-      col_sheet.eyebrowCount === 0 &&
-      /share/i.test(col_sheet.lead) &&
-      /collections/i.test(col_sheet.lead),
+    'the sheet is named Share & save and has no tagline',
+    col_sheet.heading === 'Share & save' && col_sheet.eyebrowCount === 0 && !col_sheet.lead,
     JSON.stringify({ heading: col_sheet.heading, eyebrowCount: col_sheet.eyebrowCount, lead: col_sheet.lead }),
   );
   check(
@@ -199,6 +196,7 @@ export async function run(h) {
       return {
         open: dialog.open,
         title: document.getElementById('shareCardTitle').textContent,
+        lead: Boolean(dialog.querySelector('.share-card__lead')),
         tabs: [...dialog.querySelectorAll('[data-share-tab]')].map((button) => ({
           label: button.textContent.trim(),
           pressed: button.getAttribute('aria-pressed'),
@@ -240,6 +238,7 @@ export async function run(h) {
     'Share opens a card with PNG, SVG and Link tabs and a with/without notes toggle',
     shareCard.open &&
       shareCard.title === 'Shared collection' &&
+      !shareCard.lead &&
       shareCard.tabs.map((tab) => tab.label).join('|') === 'PNG|SVG|Link' &&
       shareCard.tabs.map((tab) => tab.pressed).join('|') === 'true|false|false' &&
       shareCard.notes.map((note) => note.label).join('|') === 'With notes|Without notes' &&

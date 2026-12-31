@@ -102,12 +102,6 @@
   overflow-wrap: anywhere;
 }
 
-.collections__lead {
-  margin: 0;
-  font-size: var(--text-meta);
-  color: var(--muted);
-}
-
 .collections__saved {
   margin: -6px 0 0;
   font-family: var(--font-mono);
@@ -521,18 +515,12 @@
 }
 
 /* --------------------------------------------------------- share options --- */
-.share-card__lead,
 .share-card__hint {
   margin: 0;
+  min-height: 30px;
   font-size: var(--text-meta);
   line-height: 1.45;
   color: var(--muted);
-}
-.share-card__lead {
-  margin-top: -4px;
-}
-.share-card__hint {
-  min-height: 30px;
 }
 
 .share-tabs,
