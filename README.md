@@ -146,7 +146,8 @@ it offline after the first visit.
   current one is marked and scrolled into view when the sheet opens, the list keeps its
   scroll place while a row's menu opens, delete is armed or rename starts, tap any other to switch to it, and each row shows **Share**,
   **Rename** (in place) and **Delete** (asks once, then offers Undo) directly when the name
-  leaves room; a long name tucks them behind **…**. **New collection** asks for a name, then
+  leaves room; a long name tucks them behind **…**. **Escape** backs out of an open row
+  menu or an armed Delete before it closes the sheet. **New collection** asks for a name, then
   starts an empty one; **Duplicate** copies the current one.
 - **Opening a link starts a collection.** A link is somebody else's collection arriving in yours,
   so it becomes its own collection rather than overwriting the one you were on — unless you

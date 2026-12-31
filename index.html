@@ -8202,6 +8202,22 @@ ${qrMarkup}
     openMenuId = null;
     deleteArmedId = null;
   }
+  function dismissRowState() {
+    const rowId = openMenuId ?? deleteArmedId;
+    if (rowId === null) return false;
+    const hadMenu = openMenuId !== null;
+    clearTimeout(deleteArmTimer);
+    deleteArmTimer = 0;
+    openMenuId = null;
+    deleteArmedId = null;
+    renderCollections();
+    if (hadMenu) {
+      focusCollectionControl(rowId, [".collec__more", ".collec__body"]);
+    } else {
+      focusCollectionControl(rowId, [".collec__inline .collec__delete", ".collec__more", ".collec__body"]);
+    }
+    return true;
+  }
   function clearCollectionsUndo() {
     collectionsUndo = null;
     clearTimeout(collectionsUndoTimer);
@@ -10052,6 +10068,9 @@ ${qrMarkup}
       if (event.target === els.collections) els.collections.close();
     });
     els.collections.addEventListener("keydown", (event) => trapDialogTab(els.collections, event));
+    els.collections.addEventListener("cancel", (event) => {
+      if (dismissRowState()) event.preventDefault();
+    });
     els.shareCard.addEventListener("keydown", (event) => trapDialogTab(els.shareCard, event));
     els.composer.addEventListener("keydown", (event) => trapDialogTab(els.composer, event));
     els.collections.addEventListener("close", () => {

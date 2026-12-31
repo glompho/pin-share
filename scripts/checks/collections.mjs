@@ -1190,4 +1190,102 @@ export async function run(h) {
       renameKeptScroll.visible,
     JSON.stringify(renameKeptScroll),
   );
+
+  /* Escape backs out of row state before closing the sheet. */
+  await resetBoard();
+  await page.evaluate(() => {
+    const now = Date.now();
+    const items = [
+      {
+        id: 'short',
+        name: 'Short',
+        savedAt: now,
+        createdAt: now,
+        pins: [{ x: 0.5, y: 0.5, colour: 'blue', number: '1', caption: '' }],
+      },
+      { id: 'long', name: 'L'.repeat(40), savedAt: now, createdAt: now, pins: [] },
+    ];
+    localStorage.setItem('pinboard.collections.v1', JSON.stringify({ current: 'short', items }));
+  });
+  await page.goto(url, { waitUntil: 'load' });
+  await idle();
+  await page.click('#savedBtn');
+  await page.waitForSelector('#collections[open]');
+  await idle();
+  await page.click('.collec[data-id="short"] .collec__inline .collec__delete');
+  await idle();
+  const armedBeforeEscape = await page.evaluate(() => {
+    const row = document.querySelector('.collec[data-id="short"]');
+    const btn = row.querySelector('.collec__inline .collec__delete');
+    return { text: btn.textContent, armed: btn.classList.contains('is-armed') };
+  });
+  await page.keyboard.press('Escape');
+  await idle();
+  const disarmedAfterEscape = await page.evaluate(() => {
+    const row = document.querySelector('.collec[data-id="short"]');
+    const btn = row?.querySelector('.collec__inline .collec__delete');
+    return {
+      open: document.getElementById('collections').open,
+      rows: document.querySelectorAll('.collec').length,
+      text: btn?.textContent || '',
+      armed: btn?.classList.contains('is-armed') || false,
+      focused: document.activeElement === btn,
+    };
+  });
+  check(
+    'Escape disarms Delete and keeps the sheet open, then a second Escape closes it',
+    armedBeforeEscape.text === 'Delete?' &&
+      armedBeforeEscape.armed &&
+      disarmedAfterEscape.open &&
+      disarmedAfterEscape.rows === 2 &&
+      disarmedAfterEscape.text === 'Delete' &&
+      !disarmedAfterEscape.armed &&
+      disarmedAfterEscape.focused,
+    JSON.stringify({ armedBeforeEscape, disarmedAfterEscape }),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
+  check(
+    'Escape with no row state closes the sheet',
+    !(await page.evaluate(() => document.getElementById('collections').open)),
+  );
+
+  await page.click('#savedBtn');
+  await page.waitForSelector('#collections[open]');
+  await idle();
+  await page.click('.collec[data-id="long"] .collec__more');
+  await idle();
+  const menuBeforeEscape = await page.evaluate(() => {
+    const row = document.querySelector('.collec[data-id="long"]');
+    return {
+      compact: row.classList.contains('is-compact'),
+      menu: Boolean(row.querySelector('.collec__menu')),
+      expanded: row.querySelector('.collec__more').getAttribute('aria-expanded'),
+    };
+  });
+  await page.keyboard.press('Escape');
+  await idle();
+  const menuAfterEscape = await page.evaluate(() => {
+    const row = document.querySelector('.collec[data-id="long"]');
+    const more = row?.querySelector('.collec__more');
+    return {
+      open: document.getElementById('collections').open,
+      menu: Boolean(row?.querySelector('.collec__menu')),
+      expanded: more?.getAttribute('aria-expanded') || '',
+      focused: document.activeElement === more,
+    };
+  });
+  check(
+    'Escape closes an open row menu first and returns focus to its button',
+    menuBeforeEscape.compact &&
+      menuBeforeEscape.menu &&
+      menuBeforeEscape.expanded === 'true' &&
+      menuAfterEscape.open &&
+      !menuAfterEscape.menu &&
+      menuAfterEscape.expanded === 'false' &&
+      menuAfterEscape.focused,
+    JSON.stringify({ menuBeforeEscape, menuAfterEscape }),
+  );
+  await page.keyboard.press('Escape');
+  await idle();
 }

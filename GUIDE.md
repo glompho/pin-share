@@ -433,7 +433,10 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   `.collections` list (not the dialog) to bring the `.is-current` row into view.
   While the sheet is open, `renderCollections()` restores the list's `scrollTop`
   after rebuilding rows and keeps the acted-on `openMenuId` / `renameId` /
-  `deleteArmedId` row in view, so long lists do not jump to the top.
+  `deleteArmedId` row in view, so long lists do not jump to the top. The sheet's
+  `cancel` handler calls `dismissRowState()` first: Escape closes a row menu or
+  disarms Delete and returns focus to the row control; only the next Escape
+  closes the dialog.
 - **New panel/button:** reuse panel/type tokens; verify desktop 1440, phone 390
   and 360, coarse-pointer hit area, reduced motion, and docs if visible.
 - **Changing words:** grep `src/index.template.html`, `src/app.js`, `sw.js`,

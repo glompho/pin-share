@@ -7,6 +7,7 @@ import {
   closeNewCollection,
   closeShareCard,
   copyShareLink,
+  dismissRowState,
   downloadShareQr,
   duplicateCollection,
   exportAll,
@@ -364,6 +365,9 @@ export function bind() {
     if (event.target === els.collections) els.collections.close();
   });
   els.collections.addEventListener('keydown', (event) => trapDialogTab(els.collections, event));
+  els.collections.addEventListener('cancel', (event) => {
+    if (dismissRowState()) event.preventDefault();
+  });
   els.shareCard.addEventListener('keydown', (event) => trapDialogTab(els.shareCard, event));
   els.composer.addEventListener('keydown', (event) => trapDialogTab(els.composer, event));
   els.collections.addEventListener('close', () => {

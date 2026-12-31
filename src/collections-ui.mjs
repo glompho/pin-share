@@ -243,6 +243,25 @@ export function resetSheetEditors() {
   deleteArmedId = null;
 }
 
+/* Escape in the Saved sheet backs out of an open row menu or armed delete
+   before it closes the whole dialog. Returns true when it consumed the key. */
+export function dismissRowState() {
+  const rowId = openMenuId ?? deleteArmedId;
+  if (rowId === null) return false;
+  const hadMenu = openMenuId !== null;
+  clearTimeout(deleteArmTimer);
+  deleteArmTimer = 0;
+  openMenuId = null;
+  deleteArmedId = null;
+  renderCollections();
+  if (hadMenu) {
+    focusCollectionControl(rowId, ['.collec__more', '.collec__body']);
+  } else {
+    focusCollectionControl(rowId, ['.collec__inline .collec__delete', '.collec__more', '.collec__body']);
+  }
+  return true;
+}
+
 export function clearCollectionsUndo() {
   collectionsUndo = null;
   clearTimeout(collectionsUndoTimer);
