@@ -60,6 +60,10 @@ _None._
   - Details: Could share compact primitives (arrows, circles, short labels) in a URL section such as &a= using 2-char base36 coords, capped payload; freehand strokes are too heavy. Needs collection storage/identity, poster/print rendering and a separate annotation mode.
 - **Do some work on making the app snappy**
   - Look for lag or hesitation on large boards, long collection lists, panning and zooming, marker placement and sheet interactions, and tighten them where it counts.
+- **Dense-board pin clustering**
+  - When pins crowd a wall or the plan is zoomed out, stack nearby pins into a small numbered cluster that expands on tap or zoom.
+  - Keeps plans up to 40 pins readable without moving the real pin positions.
+  - Details: Rolled back after trying it: clustering made the plan harder to scan rather than easier, so the grouping and Separate pins mode were removed. If revisited, the agreed direction was: screen-space proximity under 44 CSS px, recomputed after zoom; cluster in Full pins and Dots, never Tiny; a 44px pill with circuit colour-dot groups in Works circuit order (Off-piste last), numbers ascending with runs of 3+ compressed (1–3), unnumbered as tag icons, +N truncation and no done hint; the selected pin breaks out; the circuit filter dims non-matching groups; tapping zooms to expand with a chooser panel fallback if pins still overlap at max zoom; full-pin pills draw circuit-coloured leader lines to exact-location dots and use wall-aware placement (choosePillSpot, same candidate and preference order as bubbles). Open problem: pins store only x,y and snap to wall centre lines, so opposite faces of the same wall cannot be distinguished; a future pass would need along-wall path distance or stored side metadata.
 
 ## Don't implement
 
@@ -146,6 +150,3 @@ _None._
   - Details: Fleshed out: keep map.svg for the drawing/label anchors and add a sidecar region table (stable ids, display names, normalised polygon per region). Build validates labels, bounds, overlaps and gaps. Use one polygon per region forming a non-overlapping tiling that covers the whole plan. Use only the 16 curated climbing labels everywhere (cards, lists, toasts, posters and snap), excluding circuits, front desk, near/far sofas and toilets. Seed initial polygons from current anchors (Voronoi/nearest-label) and review the regions on a diagram before wiring in. First pass is internal consistency only: pins keep x,y; one pure region lookup drives all area/wall names (including poster) and snapped names match saved cards/toasts; no visible area filter or navigation yet.
 - **Do some work to make adding a circuit ergonomic on mobile with minimal clicks as you go around the center**
   - Make entering a run of problems from the gym board fast and thumb-friendly on a phone: fewer taps per pin, natural next-pin flow and minimal interruption as you move around the centre.
-- **Dense-board pin clustering**
-  - When pins crowd a wall or the plan is zoomed out, stack nearby pins into a small numbered cluster that expands on tap or zoom.
-  - Keeps plans up to 40 pins readable without moving the real pin positions.
