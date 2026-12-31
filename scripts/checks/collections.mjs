@@ -1340,12 +1340,14 @@ export async function run(h) {
   );
   check(
     'the about card says what the app is and how sharing and saving work',
-    /^Pins in the link\./.test(aboutOpen.lead) &&
+    /^A floor plan for the Climbing Works/.test(aboutOpen.lead) &&
       aboutOpen.points.length === 3 &&
-      aboutOpen.points.every((text) => /^[^.]+\./.test(text)) &&
-      /link carries the pins/i.test(aboutOpen.points[0]) &&
-      /browser/i.test(aboutOpen.points[1]) &&
-      /QR code/i.test(aboutOpen.points[2]) &&
+      /Nothing is uploaded and no account is needed/.test(aboutOpen.points[0]) &&
+      /Collections stay in this browser/.test(aboutOpen.points[1]) &&
+      /You can export everything as a file/.test(aboutOpen.points[1]) &&
+      /QR code/.test(aboutOpen.points[2]) &&
+      /PNG or SVG poster/.test(aboutOpen.points[2]) &&
+      /print it out/.test(aboutOpen.points[2]) &&
       /Unofficial project/.test(aboutOpen.credit) &&
       /not affiliated with The Climbing Works/.test(aboutOpen.credit),
     JSON.stringify({ lead: aboutOpen.lead, points: aboutOpen.points, credit: aboutOpen.credit }),

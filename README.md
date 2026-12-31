@@ -136,8 +136,8 @@ it offline after the first visit.
   “Saved collections — share or manage”; pressing it opens **Share & save**. Dates from
   another year include the year, and hovering a date shows the full date.
 - **About** — **About Works Pins** at the foot of Share & save swaps the sheet for a short
-  about card: what the app is, that the link carries the pins, that collections stay in
-  this browser, how sharing works, and that it is an unofficial project not affiliated
+  about card: what the app is, that nothing is uploaded, that collections stay in this
+  browser, how to share or print, and that it is an unofficial project not affiliated
   with The Climbing Works. **Back** or Escape returns to Share & save with the list where
   it was; X or the backdrop closes the sheet.
 - **Keyboard and screen readers** — every control has a name and a visible focus ring,
