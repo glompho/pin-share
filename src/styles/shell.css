@@ -503,22 +503,6 @@ dialog::backdrop {
   color: var(--accent-deep);
 }
 
-.sheet__hint {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin: -4px 0 0;
-  font-size: var(--text-meta);
-  line-height: 1.45;
-  color: var(--faint);
-}
-.sheet__hint svg {
-  flex: none;
-  width: 13px;
-  height: 13px;
-  margin-top: 1px;
-}
-
 .sheet__foot {
   display: flex;
   align-items: center;

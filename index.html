@@ -2673,22 +2673,6 @@ dialog::backdrop {
   color: var(--accent-deep);
 }
 
-.sheet__hint {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin: -4px 0 0;
-  font-size: var(--text-meta);
-  line-height: 1.45;
-  color: var(--faint);
-}
-.sheet__hint svg {
-  flex: none;
-  width: 13px;
-  height: 13px;
-  margin-top: 1px;
-}
-
 .sheet__foot {
   display: flex;
   align-items: center;
@@ -3506,11 +3490,6 @@ dialog::backdrop {
       <div class="colours" id="colours" role="radiogroup" aria-label="Circuit colour"></div>
       <p class="colour-hint" id="colourHint" hidden></p>
     </div>
-
-    <p class="sheet__hint">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
-      <span>Nothing is uploaded — it stays on your device or is shared with the url.</span>
-    </p>
 
     <div class="sheet__foot">
       <button class="btn btn--quiet composer__discard" type="button" id="discardDraftBtn" hidden>Discard draft</button>
