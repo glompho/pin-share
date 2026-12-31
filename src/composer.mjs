@@ -30,7 +30,7 @@ import { focusWhenVisible, rememberDialogOpener, restoreDialogFocus } from './di
 import { announce, toast } from './feedback.mjs';
 import { commit } from './history.mjs';
 import { renderMarkers } from './markers.mjs';
-import { centreOn, closeCardMenu, pickMessage, relayout, render, screenCentre } from './runtime.mjs';
+import { centreOn, closeCardMenu, pickMessage, relayout, render, screenCentrePoint } from './runtime.mjs';
 
 /**
  * The composer, picking mode and the pin actions that use them.
@@ -598,15 +598,7 @@ export function previewAtCursor() {
      has not been over it yet still deserves a preview, so fall back to the
      middle of the visible plan rather than leaving the board bare. */
   const at = cursorState.last ? normalisedAt(cursorState.last.x, cursorState.last.y) : null;
-  const point =
-    at ||
-    (() => {
-      const centre = screenCentre();
-      if (!state.baseW || !state.baseH) return null;
-      const x = (centre.x - state.tx) / (state.baseW * state.zoom);
-      const y = (centre.y - state.ty) / (state.baseH * state.zoom);
-      return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
-    })();
+  const point = at || screenCentrePoint();
   if (point) showAim(point);
   else hideAim();
 }

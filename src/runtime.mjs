@@ -1,6 +1,7 @@
 import { colourFor, problemOrder } from './board.mjs';
 import {
   areaNameAt,
+  CONFIRM_TIMEOUT_MS,
   cap,
   circuitGroups,
   circuitKey,
@@ -57,6 +58,9 @@ export function installHooks(next) {
 /* ------------------------------------------------------------- constants --- */
 
 export const MAX_ZOOM = 6;
+
+/* A zoom this close to fit still counts as un-zoomed. */
+export const ZOOM_FIT_EPSILON = 1.001;
 
 export const LABELS_KEY = 'pinboard.labels.v1';
 
@@ -154,12 +158,21 @@ export function screenCentre() {
   };
 }
 
+/** Normalised plan point under the visible centre, or null when it is off-plan. */
+export function screenCentrePoint() {
+  if (!state.baseW || !state.baseH) return null;
+  const centre = screenCentre();
+  const x = (centre.x - state.tx) / (state.baseW * state.zoom);
+  const y = (centre.y - state.ty) / (state.baseH * state.zoom);
+  return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null;
+}
+
 export function apply() {
   els.stage.style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.zoom})`;
   els.stage.style.setProperty('--pin-scale', String(1 / state.zoom));
   /* While the plan sits at fit, zooming is a no-op beyond fit — so the
      zoom controls stay out of the way until the view is actually zoomed in. */
-  document.body.classList.toggle('is-zoomed', state.zoom > 1.001);
+  document.body.classList.toggle('is-zoomed', state.zoom > ZOOM_FIT_EPSILON);
   if (!els.stage.classList.contains('is-animating')) hooks.scheduleBubbles?.(120);
 }
 
@@ -271,7 +284,7 @@ export function zoomAt(px, py, factor) {
   if (Math.abs(next - state.zoom) < 0.0005) return;
   /* A wheel or pinch that is already at fit zooms in, which brings the zoom
      controls back; reveal them a beat later so the gesture feels untouched. */
-  if (state.zoom <= 1.001 && next > state.zoom) nudgeZoomControls();
+  if (state.zoom <= ZOOM_FIT_EPSILON && next > state.zoom) nudgeZoomControls();
   const k = next / state.zoom;
   state.tx = px - (px - state.tx) * k;
   state.ty = py - (py - state.ty) * k;
@@ -544,7 +557,7 @@ export function deleteSelected() {
     deleteArmed = true;
     els.deleteBtn.textContent = 'Delete?';
     els.deleteBtn.classList.add('is-armed');
-    deleteTimer = setTimeout(resetDelete, 4000);
+    deleteTimer = setTimeout(resetDelete, CONFIRM_TIMEOUT_MS);
     return;
   }
   resetDelete();
@@ -688,7 +701,7 @@ export function clearDonePins() {
     els.clearDoneBtn.textContent = 'Clear done?';
     els.clearDoneBtn.classList.add('is-armed');
     clearTimeout(clearDoneTimer);
-    clearDoneTimer = setTimeout(resetClearDone, 4000);
+    clearDoneTimer = setTimeout(resetClearDone, CONFIRM_TIMEOUT_MS);
     return;
   }
   resetClearDone();
@@ -803,7 +816,7 @@ export function setDetails(visible) {
   saveDetails();
   render();
   // At fit, let the plan reclaim the space; when zoomed in, leave the view alone.
-  if (state.zoom < 1.001) relayout();
+  if (state.zoom < ZOOM_FIT_EPSILON) relayout();
   const hasSelection = state.pins.length > 0 && state.selected !== null;
   const next = state.details
     ? hasSelection

@@ -101,7 +101,7 @@ import {
   nudgeZoomControls,
   relayout,
   render,
-  screenCentre,
+  screenCentrePoint,
   setDetails,
   setHideDone,
   setLabels,
@@ -112,10 +112,12 @@ import {
   togglePinDone,
   toggleProblems,
   updateChromeVar,
+  ZOOM_FIT_EPSILON,
   zoomAt,
   zoomFromCentre,
 } from './runtime.mjs';
 import { COLLECTIONS_KEY, collectionById, readCollections } from './store.mjs';
+
 /**
  * @typedef {Object} PanStart
  * @property {number} x
@@ -130,6 +132,16 @@ import { COLLECTIONS_KEY, collectionById, readCollections } from './store.mjs';
  * @property {number} zoom
  * @property {{ x: number, y: number }} mid
  */
+
+/* Movement under this many pixels is a tap, not a drag. */
+const TAP_SLOP = 5;
+
+const ARROW_PANS = {
+  ArrowLeft: [1, 0],
+  ArrowRight: [-1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
+};
 
 /**
  * App entry: pointer/tap gestures, event binding and boot. Owns the top-level
@@ -163,6 +175,15 @@ export function onHoverMove(event) {
   else hideAim();
 }
 
+/** Current distance and midpoint of the first two active pointers. */
+function pointerPair() {
+  const [a, b] = [...pointers.values()];
+  return {
+    dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+    mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+  };
+}
+
 /** @param {PointerEvent} event */
 export function onPointerDown(event) {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
@@ -188,13 +209,8 @@ export function onPointerDown(event) {
   } else if (pointers.size === 2) {
     /* A second finger means a pinch, never a placement. */
     hideAim();
-    const [a, b] = [...pointers.values()];
     panStart = null;
-    pinch = {
-      dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
-      zoom: state.zoom,
-      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
-    };
+    pinch = { ...pointerPair(), zoom: state.zoom };
     moved = true;
   }
 }
@@ -209,18 +225,19 @@ export function onPointerMove(event) {
   if (pointers.size === 1 && panStart) {
     const dx = event.clientX - panStart.x;
     const dy = event.clientY - panStart.y;
-    if (Math.hypot(dx, dy) > 5) moved = true;
+    const dragDistance = Math.hypot(dx, dy);
+    if (dragDistance > TAP_SLOP) moved = true;
     if (moved) {
       /* A drag is a pan, not a placement: the aim marker would point at a
          spot that is scrolling away under it, so it steps aside. Small
          corrections inside DRAG_SLOP still preview, so a held finger can be
          aimed before it lifts. */
-      if (!aimState.visible || Math.hypot(dx, dy) > DRAG_SLOP) hideAim();
+      if (!aimState.visible || dragDistance > DRAG_SLOP) hideAim();
       state.tx = panStart.tx + dx;
       state.ty = panStart.ty + dy;
       clampPan();
       apply();
-      if (state.picking && aimState.visible && Math.hypot(dx, dy) <= DRAG_SLOP) {
+      if (state.picking && aimState.visible && dragDistance <= DRAG_SLOP) {
         const point = normalisedAt(event.clientX, event.clientY);
         if (point) showAim(point);
       }
@@ -231,11 +248,9 @@ export function onPointerMove(event) {
     }
   } else if (pointers.size === 2 && pinch) {
     hideAim();
-    const [a, b] = [...pointers.values()];
-    const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const { dist, mid } = pointerPair();
     const target = clamp(pinch.zoom * (dist / pinch.dist), 1, MAX_ZOOM);
-    if (state.zoom <= 1.001 && target > state.zoom) nudgeZoomControls();
+    if (state.zoom <= ZOOM_FIT_EPSILON && target > state.zoom) nudgeZoomControls();
     const k = target / state.zoom;
     const px = mid.x - rect.left;
     const py = mid.y - rect.top;
@@ -307,12 +322,25 @@ export function clearSelection() {
   state.cardView = 'details';
   writeHash(state.pins);
   render();
-  if (state.zoom < 1.001) relayout();
+  if (state.zoom < ZOOM_FIT_EPSILON) relayout();
 }
 
 /* ------------------------------------------------------------------ boot --- */
 
 export function bind() {
+  bindBoardControls();
+  bindCollectionsSheet();
+  bindShareCard();
+  bindCollectionCommands();
+  bindDetailsControls();
+  bindBoardRename();
+  bindViewportControls();
+  bindComposerControls();
+  bindKeyboardShortcuts();
+  bindWindowEvents();
+}
+
+function bindBoardControls() {
   els.dropBtn.addEventListener('click', () => startPicking());
   els.boardAdd.addEventListener('click', () => startPicking());
   els.addBtn.addEventListener('click', () => startPicking());
@@ -357,7 +385,9 @@ export function bind() {
   els.clearDoneBtn.addEventListener('click', clearDonePins);
   els.problemSort.addEventListener('change', () => setProblemSort(els.problemSort.value));
   els.hideDoneBtn.addEventListener('click', () => setHideDone(!state.hideDone));
+}
 
+function bindCollectionsSheet() {
   els.savedBtn.addEventListener('click', openCollections);
   els.collectionsUndo.addEventListener('click', undoDeleteCollection);
   els.aboutBtn.addEventListener('click', showAbout);
@@ -372,8 +402,6 @@ export function bind() {
   els.collections.addEventListener('cancel', (event) => {
     if (dismissRowState() || leaveAbout()) event.preventDefault();
   });
-  els.shareCard.addEventListener('keydown', (event) => trapDialogTab(els.shareCard, event));
-  els.composer.addEventListener('keydown', (event) => trapDialogTab(els.composer, event));
   els.collections.addEventListener('close', () => {
     if (els.shareCard.open) els.shareCard.close();
     stopSavedStatusTimer();
@@ -383,7 +411,10 @@ export function bind() {
     els.newCollectionName.value = '';
     restoreDialogFocus(els.collections);
   });
+}
 
+function bindShareCard() {
+  els.shareCard.addEventListener('keydown', (event) => trapDialogTab(els.shareCard, event));
   for (const button of document.querySelectorAll('[data-share-close]')) {
     button.addEventListener('click', () => closeShareCard());
   }
@@ -410,7 +441,9 @@ export function bind() {
       setShareNotes(button.getAttribute('data-share-notes') === 'true');
     });
   }
+}
 
+function bindCollectionCommands() {
   els.newCollectionBtn.addEventListener('click', askNewCollection);
   els.newCollectionForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -432,7 +465,9 @@ export function bind() {
   els.exportAllBtn.addEventListener('click', exportAll);
   els.warningExportBtn.addEventListener('click', exportAll);
   els.warningDeleteBtn.addEventListener('click', focusDeleteChoice);
+}
 
+function bindDetailsControls() {
   els.toastAction.addEventListener('click', () => {
     if (!toastUndo) return;
     const undo = toastUndo;
@@ -446,7 +481,9 @@ export function bind() {
   });
   els.cardShow.addEventListener('click', () => setDetails(true));
   els.boardHide.addEventListener('click', () => setDetails(false));
+}
 
+function bindBoardRename() {
   const boardRename = wireInlineRename(els.boardNameInput, {
     onCommit: (value, reason) => {
       const previous = els.boardName.textContent || '';
@@ -490,7 +527,9 @@ export function bind() {
     els.boardNameInput.focus({ preventScroll: true });
     els.boardNameInput.select();
   });
+}
 
+function bindViewportControls() {
   els.labelsBtn.addEventListener('click', () => setLabels(!state.labels));
   els.pinSizeBtn.addEventListener('click', cyclePinMode);
   $('zoomIn').addEventListener('click', () => zoomFromCentre(1.5));
@@ -511,7 +550,10 @@ export function bind() {
   els.viewport.addEventListener('pointerup', onPointerUp);
   els.viewport.addEventListener('pointercancel', onPointerUp);
   els.viewport.addEventListener('dblclick', (event) => event.preventDefault());
+}
 
+function bindComposerControls() {
+  els.composer.addEventListener('keydown', (event) => trapDialogTab(els.composer, event));
   els.pinForm.addEventListener('submit', submitPin);
   els.colourChip.addEventListener('click', toggleColourPicker);
   els.caption.addEventListener('focus', () => closeColourPicker());
@@ -555,7 +597,9 @@ export function bind() {
     if (performance.now() - openedAt < 450) return;
     closeComposer();
   });
+}
 
+function bindKeyboardShortcuts() {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !els.cardMenu.hidden) {
       closeCardMenu({ focus: true });
@@ -605,23 +649,10 @@ export function bind() {
     if (document.activeElement !== els.viewport && event.target !== els.viewport) return;
 
     const step = event.shiftKey ? 120 : 44;
-    if (event.key === 'ArrowLeft') {
-      state.tx += step;
-      clampPan();
-      apply();
-      event.preventDefault();
-    } else if (event.key === 'ArrowRight') {
-      state.tx -= step;
-      clampPan();
-      apply();
-      event.preventDefault();
-    } else if (event.key === 'ArrowUp') {
-      state.ty += step;
-      clampPan();
-      apply();
-      event.preventDefault();
-    } else if (event.key === 'ArrowDown') {
-      state.ty -= step;
+    const pan = ARROW_PANS[/** @type {keyof typeof ARROW_PANS} */ (event.key)];
+    if (pan) {
+      state.tx += pan[0] * step;
+      state.ty += pan[1] * step;
       clampPan();
       apply();
       event.preventDefault();
@@ -632,19 +663,17 @@ export function bind() {
       zoomFromCentre(1 / 1.4);
       event.preventDefault();
     } else if (event.key === 'Enter' && !state.pins.length) {
-      const centre = screenCentre();
-      const point = {
-        x: (centre.x - state.tx) / (state.baseW * state.zoom),
-        y: (centre.y - state.ty) / (state.baseH * state.zoom),
-      };
-      if (point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1) {
+      const point = screenCentrePoint();
+      if (point) {
         const spot = snappedPoint(point);
         openComposer(spot.x, spot.y, null, spot.snapped);
         event.preventDefault();
       }
     }
   });
+}
 
+function bindWindowEvents() {
   let resizeTimer = 0;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);

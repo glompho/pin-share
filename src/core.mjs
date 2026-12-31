@@ -381,6 +381,9 @@ export function snappedPoint(point) {
    the preview steps aside. */
 export const DRAG_SLOP = 24;
 
+/* How long two-click confirmations (Delete, Clear done) stay armed. */
+export const CONFIRM_TIMEOUT_MS = 4000;
+
 /** @type {{ visible: boolean }} */
 export const aimState = { visible: false };
 

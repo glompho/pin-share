@@ -11,6 +11,7 @@ import { boardHash, linkIsLong, linkLengthNotice } from './board.mjs';
 import {
   areaNameAt,
   baseUrl,
+  CONFIRM_TIMEOUT_MS,
   cap,
   circuitGroups,
   circuitKey,
@@ -1115,7 +1116,7 @@ export function requestDeleteCollection(entry) {
           '.collec__body',
         ]);
       }
-    }, 4000);
+    }, CONFIRM_TIMEOUT_MS);
     renderCollections();
     focusCollectionControl(entry.id, ['.collec__inline .collec__delete', '.collec__menu .collec__delete']);
     return;
