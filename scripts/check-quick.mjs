@@ -119,8 +119,9 @@ await page.click('#savePin');
 await idle();
 const savedPin = await page.evaluate(() => ({
   hash: location.hash,
-  title: document.getElementById('spotTitle').textContent,
   pins: document.querySelectorAll('.pin').length,
+  selected: document.querySelectorAll('.pin.is-selected').length,
+  cardHidden: document.getElementById('card').hidden,
   open: document.getElementById('composer').open,
   copied: window.__copied,
 }));
@@ -128,16 +129,18 @@ await page.evaluate(() => {
   delete navigator.clipboard;
 });
 check(
-  'saving records the pin, closes the composer and does not copy the link',
+  'saving records the pin, closes the composer and leaves the new pin unselected',
   !savedPin.open &&
     savedPin.pins === 1 &&
-    savedPin.title === 'Irn Bru 24' &&
+    savedPin.selected === 0 &&
+    savedPin.cardHidden &&
     /^#i=[0-9a-z]+,[0-9a-z]+,o,/.test(savedPin.hash) &&
     savedPin.copied === null,
   JSON.stringify(savedPin),
 );
-await page.goto(`${url}${savedPin.hash}`, { waitUntil: 'load' });
+await page.reload({ waitUntil: 'load' });
 await page.waitForSelector('.pin');
+await idle();
 check(
   'the saved link reopens with the pin intact',
   await page.evaluate(() => document.getElementById('spotTitle').textContent === 'Irn Bru 24'),
