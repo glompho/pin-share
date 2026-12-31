@@ -9,14 +9,31 @@ _None._
 
 ## Ready to Implement
 
-- **Accessibility and focus pass**
-  - Audit every control for an accessible name, visible focus ring, sensible tab order and usable target size; announce toasts and picking prompts politely to screen readers, and return focus to the opener when a dialog closes.
-  - Add automated checks for names, focus return and reduced-motion handling to the browser suites.
-  - Details: Fleshed out: full accessibility audit and fix across desktop and phone (accessible names, tab order, target sizes, focus rings, reduced-motion handling), polite announcements for toasts and picking prompts, and dialog close returning focus to the opener even when its row was re-rendered. Add automated browser checks for names, focus return and reduced motion.
+- **Let Escape back out of a Saved row menu or armed delete first**
+  - Escape on the collections sheet closes the whole dialog even when a row's ⋯ menu is open or Delete is armed.
+  - Close that row state first, returning focus to the row's control, and close the sheet only on the next Escape.
 
 ## Needs fleshing out
 
-_None._
+- **Make it a stronger session companion**
+  - Move beyond marking and sharing pins toward supporting an actual climbing session: session progress summaries, per-visit history, and a clearer distinction between today's plan and the saved collection.
+  - Revisit how done ticks persist and reset so a collection can be worked through across visits without losing its identity.
+- **Give the plan a real underlying map model**
+  - Replace nearest-anchor guesses with structured wall and area regions so names stay consistent across cards, lists, posters and snap labels.
+  - Use the model for better wall naming and zone boundaries, and as a base for quick navigation by area.
+- **Rich local problem scrapbook**
+  - Add optional local-only detail per pin: photos of the problem, longer notes, attempts, grade or style tags kept in this browser instead of the link.
+  - Links, QR codes, posters and snap marks stay lightweight; the extra depth is private context when returning to a collection.
+- **Smarter local note understanding**
+  - Extend the existing note parser beyond circuit and number to recognise grades, attempts, styles or wall cues from natural phrases like "3 goes", "slopey V4" or "campus move", fully offline.
+  - Turns quick free-text notes into useful metadata and filters without adding fields to the composer.
+- **Do some work on making the app snappy**
+  - Look for lag or hesitation on large boards, long collection lists, panning and zooming, marker placement and sheet interactions, and tighten them where it counts.
+- **Do some work to make adding a circuit ergonomic on mobile with minimal clicks as you go around the center**
+  - Make entering a run of problems from the gym board fast and thumb-friendly on a phone: fewer taps per pin, natural next-pin flow and minimal interruption as you move around the centre.
+- **Dense-board pin clustering**
+  - When pins crowd a wall or the plan is zoomed out, stack nearby pins into a small numbered cluster that expands on tap or zoom.
+  - Keeps plans up to 40 pins readable without moving the real pin positions.
 
 ## Save for later
 
@@ -32,6 +49,25 @@ _None._
 - **Preview a pin note on hover or keyboard focus**
   - Full pins show only a number, so reading a board means opening each card in turn.
   - Show a small tooltip with circuit, number and note on hover or focus without changing selection or the link, keep it out of the way on touch, and do not rely on it for accessibility.
+- **Make group planning work better**
+  - Help people plan a session together without a server: paste or open a friend's shared link and compare boards to see shared versus unique pins.
+  - Let those boards be combined into one collection for the group, building on the local link exchange the app already has.
+- **Make local-first data confidence and recovery stronger**
+  - Give saved work a safety net: rolling backups or snapshots, a restore browser, and clear storage-health/quota information.
+  - Explore easier backup reminders or optional file-backed persistence so collections stored only in this browser are harder to lose.
+- **Make the plan pluggable for more gyms or venues**
+  - Package the floor plan, area labels and wall data as a replaceable plan file so the same app can serve another gym, a second venue, or a training board.
+  - Builds on the structured map model and turns a single-gym page into reusable software.
+- **Circuit and venue metadata**
+  - Layer in useful static context such as circuit grade ranges, a colour legend and short descriptions for walls/areas so newer climbers know what the colours and names mean.
+  - Gives the structured wall model practical context to display without cluttering the plan itself.
+- **Field display modes**
+  - Offer intentional viewing modes for gym lighting and phone use: larger type, higher contrast and a quieter chrome-only view for glancing at the board between attempts.
+  - The plan is used on a phone at the wall, where glare, distance and quick checks matter more than desktop drafting-sheet balance.
+- **Plan annotation layer**
+  - Let people sketch quick arrows, circles and short labels over the plan — meeting points, beta notes, "start here" markers — separate from problem pins.
+  - Leans into the whiteboard/drafting-sheet metaphor and gives groups a way to talk about the plan itself, not just individual problems.
+  - Details: Could share compact primitives (arrows, circles, short labels) in a URL section such as &a= using 2-char base36 coords, capped payload; freehand strokes are too heavy. Needs collection storage/identity, poster/print rendering and a separate annotation mode.
 
 ## Don't implement
 
@@ -56,6 +92,12 @@ _None._
   - Each row shows name, pin count and creation date; a tiny strip of circuit colours would let people recognise a collection at a glance without opening it.
   - Use small accessible dots matching the pin colours (deduplicated in circuit order and capped for long lists) and keep the text metadata intact.
   - Details: Rejected after a visual demo: the extra circuit dots on Saved rows were not wanted. Keep rows as name, pin count and date.
+- **Printable field kit (cue cards, wall checklists, stickers)**
+  - Extend the print output beyond the existing poster into pocket cue cards, wall-by-wall checklists, mini plan cards or sticker sheets for use on the mats.
+  - Consciously not doing for now: the current poster and Print / PDF already cover taking the plan off-screen.
+- **Bulk board editing (multi-select, lasso, batch move/copy)**
+  - Multi-select or lasso several pins to move, delete, change circuit, renumber or copy them into another collection.
+  - Consciously not doing for now: one-pin actions and Tidy keep the board simple, and bulk editing adds a much heavier interaction model.
 
 ## Archive / Implemented
 
@@ -99,3 +141,7 @@ _None._
   - On the hosted site a new version downloads quietly and only takes effect on the next launch, with no hint that a fresh version is waiting.
   - Show a quiet notice (for example a small dot on Saved or a line in Share & save) with an optional Reload when idle that defers while a composer or picking session is open.
   - Details: Fleshed out: passive note only inside Share & save saying a new version has downloaded and will load next time the app opens. No reload button, no extra dot on Saved, and nothing on first install.
+- **Accessibility and focus pass**
+  - Audit every control for an accessible name, visible focus ring, sensible tab order and usable target size; announce toasts and picking prompts politely to screen readers, and return focus to the opener when a dialog closes.
+  - Add automated checks for names, focus return and reduced-motion handling to the browser suites.
+  - Details: Fleshed out: full accessibility audit and fix across desktop and phone (accessible names, tab order, target sizes, focus rings, reduced-motion handling), polite announcements for toasts and picking prompts, and dialog close returning focus to the opener even when its row was re-rendered. Add automated browser checks for names, focus return and reduced motion.
