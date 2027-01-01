@@ -4,7 +4,8 @@
 import { createHarness } from './checks/harness.mjs';
 
 const h = await createHarness();
-const { page, url, errors, requests, begin, check, idle, nonFileRequests, fileShellState, stubClipboard } = h;
+const { page, url, errors, requests, begin, check, idle, nonFileRequests, fileShellState, stubClipboard, viewports } =
+  h;
 
 await begin({ snap: false });
 
@@ -205,7 +206,7 @@ await page.keyboard.press('Escape');
 await idle();
 
 /* A phone keeps the card docked and the tools on one line. */
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await page.setViewport(viewports.phone);
 await page.goto(`${url}#u=3xx,3my,o,Smoke+phone`, { waitUntil: 'load' });
 await page.waitForSelector('.pin');
 await idle();

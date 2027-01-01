@@ -35,6 +35,22 @@ export async function run(h) {
     };
   });
 
+  const clearDownloads = () =>
+    page.evaluate(() => {
+      window.__downloads = [];
+      window.__exportBlobs = [];
+    });
+
+  const readSvgDownload = () =>
+    page.evaluate(async () => {
+      const blob = [...window.__exportBlobs].reverse().find((candidate) => candidate.type.includes('svg'));
+      return {
+        filename: window.__downloads[window.__downloads.length - 1] || '',
+        type: blob ? blob.type : '',
+        text: blob ? await blob.text() : '',
+      };
+    });
+
   await page.click('#savedBtn');
   await page.waitForSelector('#collections[open]');
   await idle();
@@ -82,9 +98,8 @@ export async function run(h) {
   await page.click('#savedBtn');
   await page.waitForSelector('#collections[open]');
   await idle();
+  await clearDownloads();
   await page.evaluate(() => {
-    window.__downloads = [];
-    window.__exportBlobs = [];
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
     Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
   });
@@ -92,9 +107,8 @@ export async function run(h) {
   await page.waitForSelector('#shareCard[open]');
   await idle();
   const posterAction = async (format, notes, status) => {
+    await clearDownloads();
     await page.evaluate(() => {
-      window.__downloads = [];
-      window.__exportBlobs = [];
       document.getElementById('shareCardStatus').textContent = '';
     });
     await page.click(`#shareCard [data-share-tab="${format}"]`);
@@ -112,10 +126,7 @@ export async function run(h) {
 
   await page.click('#shareCard [data-share-tab="link"]');
   await idle();
-  await page.evaluate(() => {
-    window.__downloads = [];
-    window.__exportBlobs = [];
-  });
+  await clearDownloads();
   const qrButton = await page.evaluate(() => {
     const qr = document.getElementById('shareLinkQr');
     return {
@@ -128,14 +139,7 @@ export async function run(h) {
   await page.waitForFunction(() => document.getElementById('shareCardStatus').textContent === 'Saved QR code.', {
     timeout: 4000,
   });
-  const qrDownload = await page.evaluate(async () => {
-    const blob = [...window.__exportBlobs].reverse().find((candidate) => candidate.type.includes('svg'));
-    return {
-      filename: window.__downloads[window.__downloads.length - 1] || '',
-      type: blob ? blob.type : '',
-      text: blob ? await blob.text() : '',
-    };
-  });
+  const qrDownload = await readSvgDownload();
   check(
     'the Link preview QR button downloads its own SVG',
     qrButton.tag === 'BUTTON' &&
@@ -201,18 +205,15 @@ export async function run(h) {
   );
 
   await posterAction('svg', true, 'Saved SVG.');
-  const posterSvg = await page.evaluate(async () => {
-    const blob = [...window.__exportBlobs].reverse().find((candidate) => candidate.type.includes('svg'));
-    const text = blob ? await blob.text() : '';
-    return {
-      filename: window.__downloads[window.__downloads.length - 1] || '',
-      type: blob ? blob.type : '',
-      text,
+  const posterSvgDownload = await readSvgDownload();
+  const posterSvg = {
+    ...posterSvgDownload,
+    ...(await page.evaluate(() => ({
       cardOpen: document.getElementById('shareCard').open,
       status: document.getElementById('shareCardStatus').textContent,
       disabled: document.getElementById('shareGoBtn').disabled,
-    };
-  });
+    }))),
+  };
   check(
     'Share as SVG with notes downloads a white poster with the plan, pins and note list',
     posterSvg.filename === 'works-pins-shared-collection.svg' &&
@@ -240,18 +241,13 @@ export async function run(h) {
   );
 
   await posterAction('svg', false, 'Saved SVG.');
-  const posterMapSvg = await page.evaluate(async () => {
-    const blob = [...window.__exportBlobs].reverse().find((candidate) => candidate.type.includes('svg'));
-    const text = blob ? await blob.text() : '';
-    const root = /^<svg[^>]*width="(\d+)" height="(\d+)"/.exec(text);
-    return {
-      filename: window.__downloads[window.__downloads.length - 1] || '',
-      type: blob ? blob.type : '',
-      width: root ? Number(root[1]) : 0,
-      height: root ? Number(root[2]) : 0,
-      text,
-    };
-  });
+  const posterMapDownload = await readSvgDownload();
+  const posterMapRoot = /^<svg[^>]*width="(\d+)" height="(\d+)"/.exec(posterMapDownload.text);
+  const posterMapSvg = {
+    ...posterMapDownload,
+    width: posterMapRoot ? Number(posterMapRoot[1]) : 0,
+    height: posterMapRoot ? Number(posterMapRoot[2]) : 0,
+  };
   check(
     'Share as SVG without notes is only the map and pins, with no header, footer or sidebar',
     posterMapSvg.filename === 'works-pins-shared-collection-map.svg' &&
@@ -424,17 +420,15 @@ export async function run(h) {
   await idle();
   const otherCardTitle = await page.evaluate(() => document.getElementById('shareCardTitle').textContent);
   await posterAction('svg', false, 'Saved SVG.');
-  const otherPoster = await page.evaluate(async () => {
-    const blob = [...window.__exportBlobs].reverse().find((candidate) => candidate.type.includes('svg'));
-    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
-    const current = store.items.find((entry) => entry.id === store.current);
-    return {
-      filename: window.__downloads[window.__downloads.length - 1] || '',
-      currentName: current ? current.name : '',
-      boardPins: document.querySelectorAll('.pin').length,
-      text: blob ? await blob.text() : '',
-    };
-  });
+  const otherPosterDownload = await readSvgDownload();
+  const otherPoster = {
+    ...otherPosterDownload,
+    ...(await page.evaluate(() => {
+      const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+      const current = store.items.find((entry) => entry.id === store.current);
+      return { currentName: current ? current.name : '', boardPins: document.querySelectorAll('.pin').length };
+    })),
+  };
   check(
     'Share on another saved row exports that collection without switching the board',
     otherCardTitle === 'Shared collection' &&

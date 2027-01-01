@@ -11,7 +11,29 @@ import { closeBrowser, openBrowser } from '../chrome.mjs';
 import { createReporter } from './report.mjs';
 
 const SCREENSHOTS = process.argv.includes('--screenshots');
-const DESKTOP_VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1, isMobile: false, hasTouch: false };
+export const VIEWPORTS = {
+  desktop: { width: 1440, height: 900, deviceScaleFactor: 1, isMobile: false, hasTouch: false },
+  phone: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  narrowPhone: { width: 360, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  landscapePhone: { width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  smallPhone: { width: 480, height: 320, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+};
+const DESKTOP_VIEWPORT = VIEWPORTS.desktop;
+
+/**
+ * Count pins in a link hash. By default every non-selection section counts;
+ * pass a predicate when a suite checks a specific section shape.
+ * @param {string} hash
+ * @param {(part: string) => boolean} [include]
+ * @returns {number}
+ */
+export function countHashPins(hash, include = (part) => !part.startsWith('sel=')) {
+  return hash
+    .replace(/^#/, '')
+    .split('&')
+    .filter(include)
+    .reduce((count, part) => count + (part.split('=')[1] || '').split(';').filter(Boolean).length, 0);
+}
 
 export async function createHarness({
   width = DESKTOP_VIEWPORT.width,
@@ -239,6 +261,8 @@ export async function createHarness({
     stubShare,
     stubClipboard,
     failStorageWrites,
+    viewports: VIEWPORTS,
+    countHashPins,
     summarise,
     finish,
   };

@@ -5,7 +5,7 @@
  * any order.
  */
 export async function run(h) {
-  const { page, url, shot, cardAction, rowAction, begin, idle, check, resetBoard } = h;
+  const { page, url, shot, cardAction, rowAction, begin, idle, check, resetBoard, countHashPins } = h;
 
   await begin({ snap: false });
 
@@ -364,16 +364,13 @@ export async function run(h) {
   await idle();
   const added = await page.evaluate(() => ({
     pins: document.querySelectorAll('.pin').length,
-    tuples: location.hash
-      .replace(/^#/, '')
-      .split('&')
-      .filter((part) => !part.startsWith('sel='))
-      .reduce((count, part) => count + (part.split('=')[1] || '').split(';').filter(Boolean).length, 0),
+    hash: location.hash,
     label: document.querySelector('.pin:last-child')?.getAttribute('aria-label') || '',
     selected: document.querySelectorAll('.pin.is-selected').length,
   }));
+  const addedTuples = countHashPins(added.hash);
   check('add → a fourth pin appears', added.pins === 4, String(added.pins));
-  check('add → the link carries four pins', added.tuples === 4, String(added.tuples));
+  check('add → the link carries four pins', addedTuples === 4, String(addedTuples));
   check(
     'add → the new pin appears without selecting it or moving the board',
     added.selected === 0 && /^Blue 9 pin at /.test(added.label),
@@ -389,15 +386,16 @@ export async function run(h) {
   await idle();
   const removed = await page.evaluate(() => ({
     pins: document.querySelectorAll('.pin').length,
-    tuples: location.hash
-      .replace(/^#/, '')
-      .split('&')
-      .filter((part) => !part.startsWith('sel='))
-      .reduce((count, part) => count + (part.split('=')[1] || '').split(';').filter(Boolean).length, 0),
+    hash: location.hash,
     title: document.getElementById('spotTitle').textContent,
   }));
+  const removedTuples = countHashPins(removed.hash);
   check('delete → asks first', armedText === 'Delete?', armedText);
-  check('delete → three pins remain', removed.pins === 3 && removed.tuples === 3, JSON.stringify(removed));
+  check(
+    'delete → three pins remain',
+    removed.pins === 3 && removedTuples === 3,
+    JSON.stringify({ ...removed, tuples: removedTuples }),
+  );
   check('delete → selection moves to a neighbour', Boolean(removed.title), removed.title);
 
   /* A second toast stacks under the first instead of wiping its Undo, and

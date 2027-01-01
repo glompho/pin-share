@@ -19,6 +19,7 @@ export async function run(h) {
     requests,
     nonFileRequests,
     fileShellState,
+    viewports,
   } = h;
 
   const openPickbar = async () => {
@@ -43,7 +44,7 @@ export async function run(h) {
   );
 
   /* 8 — mobile */
-  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.setViewport(viewports.phone);
   await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
   await idle();
   const mobile = await page.evaluate(() => {
@@ -201,7 +202,7 @@ export async function run(h) {
       pickingChrome.cancelHit.h >= 44,
     JSON.stringify({ snap: pickingChrome.snapHit, cancel: pickingChrome.cancelHit }),
   );
-  await page.setViewport({ width: 360, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.setViewport(viewports.narrowPhone);
   await idle();
   const narrowPicking = await readPickingChrome();
   check(
@@ -214,7 +215,7 @@ export async function run(h) {
       !narrowPicking.overlap,
     JSON.stringify(narrowPicking),
   );
-  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.setViewport(viewports.phone);
   await idle();
   await page.click('#snapBtn');
   await idle();
@@ -433,7 +434,7 @@ export async function run(h) {
 
   /* The labelled Details button must not cost the row its single line, even on a
    narrow phone. */
-  await page.setViewport({ width: 360, height: 780, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.setViewport(viewports.narrowPhone);
   await idle();
   const narrow = await page.evaluate(() => {
     const rect = document.querySelector('.map-tools').getBoundingClientRect();
@@ -496,7 +497,7 @@ export async function run(h) {
     JSON.stringify(narrow.targets),
   );
 
-  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.setViewport(viewports.phone);
   await idle();
 
   await page.click('#cardShow');
@@ -795,7 +796,7 @@ export async function run(h) {
   await idle();
 
   /* 9 — mobile composer */
-  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.setViewport(viewports.phone);
   await resetBoard();
   await page.goto(url, { waitUntil: 'load' });
   const mbox = await page.evaluate(() => {
@@ -827,7 +828,7 @@ export async function run(h) {
   check('mobile composer → full width', sheetPos.width === 390, String(sheetPos.width));
 
   /* 10 — undo, redo and snap to walls */
-  await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+  await page.setViewport(viewports.desktop);
   const twoPins = `${url}#pins=5109,4714,murple,24,One;3100,6200,green,7,Two`;
   await page.goto(twoPins, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
@@ -1217,7 +1218,7 @@ export async function run(h) {
   };
 
   await setSafeArea({ top: 0, left: 44, right: 0, bottom: 21 });
-  await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.setViewport(viewports.landscapePhone);
   await resetBoard();
   await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
@@ -1272,7 +1273,7 @@ export async function run(h) {
   await idle();
 
   await setSafeArea({ top: 0, left: 44, right: 44, bottom: 21 });
-  await page.setViewport({ width: 480, height: 320, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.setViewport(viewports.smallPhone);
   await page.goto(`${url}#pins=5109,4714,murple,24,Nice+crimp`, { waitUntil: 'load' });
   await page.waitForSelector('.pin');
   await idle();
@@ -1331,7 +1332,7 @@ export async function run(h) {
   await setSafeArea({ top: 0, left: 0, right: 0, bottom: 0 });
   await cdp.detach();
 
-  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await page.setViewport(viewports.phone);
   await resetBoard();
   await page.goto(url, { waitUntil: 'load' });
   await page.waitForSelector('#dropBtn');

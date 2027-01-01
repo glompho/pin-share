@@ -19,7 +19,9 @@ export async function run(h) {
     sendImportFile,
     stubShare,
     stubClipboard,
+    countHashPins,
   } = h;
+  const includeLinkSection = (part) => /^[a-z]=/.test(part);
   const board = ['5109,4714,murple,24,First', '3100,6200,green,7,Second', '7000,7000,wasp,,Third'].join(';');
   const sizesIn = (text) => ({
     png: Number(/PNG ~([\d.]+) KB/.exec(text)?.[1] || 0),
@@ -508,24 +510,22 @@ export async function run(h) {
     const data = window.__shared;
     const hash = data.url.split('#')[1] || '';
     return {
-      pins: hash
-        .split('&')
-        .filter((part) => /^[a-z]=/.test(part))
-        .reduce((count, part) => count + (part.split('=')[1] || '').split(';').filter(Boolean).length, 0),
+      hash,
       hasNotes: /First|Second|Third/.test(hash),
       text: data.text,
       open: document.getElementById('collections').open,
       cardOpen: document.getElementById('shareCard').open,
     };
   });
+  const colSharedPins = countHashPins(col_shared.hash, includeLinkSection);
   check(
     'sharing a link without notes returns to Share & save with the stripped link',
     col_shared.open &&
       !col_shared.cardOpen &&
-      col_shared.pins === 3 &&
+      colSharedPins === 3 &&
       !col_shared.hasNotes &&
       col_shared.text === '3 pins on The Climbing Works plan',
-    JSON.stringify(col_shared),
+    JSON.stringify({ ...col_shared, pins: colSharedPins }),
   );
 
   await rowAction(page, '.collec.is-current', 'collec__share');
@@ -751,18 +751,13 @@ export async function run(h) {
   const col_otherShared = await page.evaluate(() => {
     const data = window.__shared;
     const hash = data.url.split('#')[1] || '';
-    return {
-      pins: hash
-        .split('&')
-        .filter((part) => /^[a-z]=/.test(part))
-        .reduce((count, part) => count + (part.split('=')[1] || '').split(';').filter(Boolean).length, 0),
-      currentPins: document.querySelectorAll('.pin').length,
-    };
+    return { hash, currentPins: document.querySelectorAll('.pin').length };
   });
+  const colOtherSharedPins = countHashPins(col_otherShared.hash, includeLinkSection);
   check(
     'sharing another saved collection carries its own pins',
-    col_otherShared.pins === 3 && col_otherShared.currentPins === 0,
-    JSON.stringify(col_otherShared),
+    colOtherSharedPins === 3 && col_otherShared.currentPins === 0,
+    JSON.stringify({ ...col_otherShared, pins: colOtherSharedPins }),
   );
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
