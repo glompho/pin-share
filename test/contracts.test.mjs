@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MAX_NOTE, MAX_PINS } from '../src/board.mjs';
+import { copy } from '../src/copy.mjs';
 import { COLLECTIONS_KEY, LEGACY_SAVED_KEY, MAX_COLLECTIONS, MAX_NAME } from '../src/store.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -131,4 +132,11 @@ test('documented limits and template maxlengths match the code constants', () =>
     guide.includes(`${MAX_NAME}-character collection names, ${MAX_NOTE}-character notes`),
     'GUIDE name and note limits',
   );
+});
+
+test('manifest copy stays in sync with the copy catalogue', () => {
+  const manifest = JSON.parse(readSource('manifest.webmanifest'));
+  assert.equal(manifest.name, `${copy['meta.title']} - the Climbing Works`);
+  assert.equal(manifest.short_name, copy['meta.appTitle']);
+  assert.equal(manifest.description, copy['meta.description']);
 });

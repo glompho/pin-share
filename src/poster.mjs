@@ -38,6 +38,9 @@ import { chooseBubbleSpot, DOT_DROP } from './geometry.mjs';
 import { MAP, REGIONS } from './plan-data.mjs';
 import { qrMatrix } from './qr.mjs';
 import { regionAt } from './regions.mjs';
+import { escapeXml } from './xml.mjs';
+
+export { escapeXml };
 
 const POSTER_WIDTH = 1400;
 
@@ -62,6 +65,7 @@ const FAINT = '#60666a';
 const ACCENT_DEEP = '#9c3b00';
 const RULE = '#e3e5df';
 const LABELS_OFF_STYLE = '<style>.poster-map--labels-off text{opacity:0}</style>';
+const POSTER_SITE = 'glompho.github.io/pin-share';
 
 /**
  * @param {{ x: number, y: number, w: number, h: number }} plan
@@ -71,22 +75,6 @@ const LABELS_OFF_STYLE = '<style>.poster-map--labels-off text{opacity:0}</style>
  */
 function mapMarkup(plan, mapParts, labels) {
   return `<svg class="poster-map${labels ? '' : ' poster-map--labels-off'}" x="${num(plan.x)}" y="${num(plan.y)}" width="${num(plan.w)}" height="${num(plan.h)}" viewBox="${escapeXml(mapParts.viewBox)}" preserveAspectRatio="xMidYMid meet">${mapParts.inner}</svg>`;
-}
-
-/**
- * Escape one XML text/attribute value.
- *
- * @param {unknown} value
- * @returns {string}
- */
-export function escapeXml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => {
-    if (character === '&') return '&amp;';
-    if (character === '<') return '&lt;';
-    if (character === '>') return '&gt;';
-    if (character === '"') return '&quot;';
-    return '&apos;';
-  });
 }
 
 /**
@@ -480,7 +468,7 @@ ${markers}
 ${list.svg}
 <line x1="${PAGE_PAD}" y1="${footerLineY}" x2="${width - PAGE_PAD}" y2="${footerLineY}" stroke="${RULE}" stroke-width="1"/>
 <text x="${PAGE_PAD}" y="${footerBrandY}" font-family="${FONT_MONO}" font-size="11" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">${t('poster.brandShort')}</text>
-<text x="${PAGE_PAD}" y="${footerTextY}" font-family="${FONT_MONO}" font-size="11" fill="${FAINT}">glompho.github.io/pin-share</text>
+<text x="${PAGE_PAD}" y="${footerTextY}" font-family="${FONT_MONO}" font-size="11" fill="${FAINT}">${POSTER_SITE}</text>
 ${qrMarkup}
 </svg>`;
 

@@ -11,7 +11,7 @@ import { boardHash, copyPins } from './board.mjs';
 import { t } from './copy.mjs';
 import { CONFIRM_TIMEOUT_MS, clearEditingState, els, resetLoadedBoardState, state, writeHash } from './core.mjs';
 import { rememberDialogOpener } from './dialog-focus.mjs';
-import { saveProblem, setSaveProblem, toast } from './feedback.mjs';
+import { downloadBlob, saveProblem, setSaveProblem, toast } from './feedback.mjs';
 import { describeImport, exportPayload, parseImportFile } from './files.mjs';
 import { clearHistory } from './history.mjs';
 import { wireInlineRename } from './inline-rename.mjs';
@@ -866,22 +866,6 @@ export function openCollections() {
 
 /* ------------------------------------------------------------- files --- */
 
-/**
- * @param {string} filename
- * @param {string} text
- */
-function downloadText(filename, text) {
-  const blob = new Blob([text], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 export function exportAll() {
   const store = readCollections();
   const payload = exportPayload({
@@ -891,7 +875,7 @@ export function exportAll() {
     labels: state.labels,
     pinMode: state.pinMode,
   });
-  downloadText('pin-share-all.json', JSON.stringify(payload, null, 2));
+  downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), 'pin-share-all.json');
   flashCollectionsStatus(t('collections.exported'));
 }
 

@@ -52,9 +52,21 @@ export const formatFullDate = (ts) => {
   });
 };
 
+/** @param {number} ts @returns {string} */
+export const formatLongDate = (ts) => {
+  if (!ts) return '';
+  return new Date(ts).toLocaleDateString(DATE_LOCALE, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+};
+
+/** @param {number} count @returns {string} */
+export const pinCountLabel = (count) => (count === 1 ? t('common.pinCountOne') : t('common.pinCountMany', { count }));
+
 /** @param {Collection} entry @returns {string} */
-export const pinCount = (entry) =>
-  entry.pins.length === 1 ? t('common.pinCountOne') : t('common.pinCountMany', { count: entry.pins.length });
+export const pinCount = (entry) => pinCountLabel(entry.pins.length);
 
 /**
  * @param {string|null} id

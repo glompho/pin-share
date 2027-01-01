@@ -8,11 +8,11 @@
  */
 import { boardHash, linkIsLong, linkLengthNotice } from './board.mjs';
 import { t } from './copy.mjs';
-import { areaNameAt, baseUrl, cap, circuitGroups, circuitKey, els, state } from './core.mjs';
+import { areaLabelAt, baseUrl, circuitGroups, circuitKey, els, state } from './core.mjs';
 import { rememberDialogOpener, restoreDialogFocus } from './dialog-focus.mjs';
-import { copyText, toast } from './feedback.mjs';
+import { copyText, downloadBlob, toast } from './feedback.mjs';
 import { posterFileName } from './poster.mjs';
-import { downloadBlob, exportPoster, posterPreview, printPoster } from './poster-ui.mjs';
+import { exportPoster, posterPreview, printPoster } from './poster-ui.mjs';
 import { qrSvg } from './qr.mjs';
 
 /** @type {Collection | null} */
@@ -55,6 +55,17 @@ function clearSharePreviews() {
   for (const preview of sharePreviews.values()) URL.revokeObjectURL(preview.url);
   sharePreviews.clear();
   els.sharePreviewImg.removeAttribute('src');
+}
+
+/**
+ * Remember the current setup, clear any status and redraw the card.
+ * @param {{ clearPreviews?: boolean }} [options]
+ */
+function refreshShareCard({ clearPreviews = false } = {}) {
+  rememberShareSetup();
+  els.shareCardStatus.textContent = '';
+  if (clearPreviews) clearSharePreviews();
+  renderShareCard();
 }
 
 /**
@@ -201,19 +212,13 @@ function toggleShareCircuit(key) {
   } else {
     shareCircuits.add(key);
   }
-  rememberShareSetup();
-  els.shareCardStatus.textContent = '';
-  clearSharePreviews();
-  renderShareCard();
+  refreshShareCard({ clearPreviews: true });
 }
 
 export function includeAllShareCircuits() {
   if (shareBusy || !shareEntry) return;
   shareCircuits = new Set(shareCircuitOptions(shareEntry).map((option) => option.key));
-  rememberShareSetup();
-  els.shareCardStatus.textContent = '';
-  clearSharePreviews();
-  renderShareCard();
+  refreshShareCard({ clearPreviews: true });
 }
 
 function renderShareCard() {
@@ -277,9 +282,7 @@ export function setShareFormat(format) {
   if (format !== 'png' && format !== 'svg' && format !== 'link') return;
   if (shareFormat === format) return;
   shareFormat = format;
-  rememberShareSetup();
-  els.shareCardStatus.textContent = '';
-  renderShareCard();
+  refreshShareCard();
 }
 
 /** @param {boolean} withNotes */
@@ -288,9 +291,7 @@ export function setShareNotes(withNotes) {
   const notes = Boolean(withNotes);
   if (shareWithNotes === notes) return;
   shareWithNotes = notes;
-  rememberShareSetup();
-  els.shareCardStatus.textContent = '';
-  renderShareCard();
+  refreshShareCard();
 }
 /**
  * @param {Collection} entry
@@ -449,7 +450,7 @@ function shareTextFor(pins) {
   if (count > 1) return t('share.textMany', { count });
   if (!count) return t('share.textPlan');
   const pin = pins[0];
-  const area = cap(areaNameAt(pin.x, pin.y));
+  const area = areaLabelAt(pin.x, pin.y);
   return pin.caption ? t('share.textPinWithCaption', { caption: pin.caption, area }) : t('share.textPinArea', { area });
 }
 

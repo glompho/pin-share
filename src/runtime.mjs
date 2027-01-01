@@ -1,15 +1,14 @@
-import { colourFor, problemOrder } from './board.mjs';
+import { problemOrder } from './board.mjs';
 import { t } from './copy.mjs';
 import {
-  areaNameAt,
+  areaLabelAt,
   CONFIRM_TIMEOUT_MS,
-  cap,
   circuitGroups,
   circuitKey,
   clamp,
   els,
-  lookFor,
   mobileQuery,
+  pinLook,
   pinTitle,
   reduceMotion,
   state,
@@ -299,6 +298,19 @@ export function relayout() {
 }
 
 /**
+ * Change the zoom while keeping the view point (px, py) fixed.
+ * @param {number} px
+ * @param {number} py
+ * @param {number} next
+ */
+export function scaleAround(px, py, next) {
+  const k = next / state.zoom;
+  state.tx = px - (px - state.tx) * k;
+  state.ty = py - (py - state.ty) * k;
+  state.zoom = next;
+}
+
+/**
  * @param {number} px
  * @param {number} py
  * @param {number} factor
@@ -309,10 +321,7 @@ export function zoomAt(px, py, factor) {
   /* A wheel or pinch that is already at fit zooms in, which brings the zoom
      controls back; reveal them a beat later so the gesture feels untouched. */
   if (state.zoom <= ZOOM_FIT_EPSILON && next > state.zoom) nudgeZoomControls();
-  const k = next / state.zoom;
-  state.tx = px - (px - state.tx) * k;
-  state.ty = py - (py - state.ty) * k;
-  state.zoom = next;
+  scaleAround(px, py, next);
   clampPan();
   apply();
 }
@@ -356,10 +365,7 @@ export function zoomFromCentre(factor) {
   const py = i.top + (rect.height - i.top - i.bottom) / 2;
   const next = clamp(state.zoom * factor, 1, MAX_ZOOM);
   if (next <= 1 && state.zoom <= 1) nudgeZoomControls();
-  const k = next / state.zoom;
-  state.tx = px - (px - state.tx) * k;
-  state.ty = py - (py - state.ty) * k;
-  state.zoom = next;
+  scaleAround(px, py, next);
   clampPan();
   animateTransform();
 }
@@ -461,7 +467,7 @@ function renderDocumentTitle(hasSelection) {
     document.title = t('meta.title');
   } else if (pinTotal === 1 && hasSelection) {
     const pin = state.pins[/** @type {number} */ (state.selected)];
-    const area = cap(areaNameAt(pin.x, pin.y));
+    const area = areaLabelAt(pin.x, pin.y);
     document.title = t('doc.titlePin', { board: boardName, detail: pin.caption || area });
   } else if (pinTotal > 0) {
     document.title =
@@ -510,9 +516,8 @@ function renderCard() {
   const pin = state.pins[state.selected];
   if (!pin) return;
 
-  const colour = colourFor(pin.colour);
-  const look = lookFor(colour);
-  const area = cap(areaNameAt(pin.x, pin.y));
+  const look = pinLook(pin);
+  const area = areaLabelAt(pin.x, pin.y);
   const list = state.cardView === 'list';
   const title = list ? boardTitle() : pinTitle(look, pin.number);
   const where = list
@@ -609,7 +614,7 @@ export function deleteSelected() {
   const index = state.selected;
   const removed = state.pins[index];
   if (!removed) return;
-  hooks.commit?.(t('history.actionDelete', { title: pinTitle(lookFor(colourFor(removed.colour)), removed.number) }));
+  hooks.commit?.(t('history.actionDelete', { title: pinTitle(pinLook(removed), removed.number) }));
   state.pins.splice(index, 1);
   state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
   writeHash(state.pins);
@@ -822,8 +827,8 @@ function renderProblems() {
   });
   const frag = document.createDocumentFragment();
   for (const { pin, index } of rows) {
-    const look = lookFor(colourFor(pin.colour));
-    const area = cap(areaNameAt(pin.x, pin.y));
+    const look = pinLook(pin);
+    const area = areaLabelAt(pin.x, pin.y);
     frag.append(buildProblemRow({ pin, index, look, area, titleText: pinTitle(look, pin.number) }));
   }
   els.problemList.replaceChildren(frag);

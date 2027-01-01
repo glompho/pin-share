@@ -12,8 +12,7 @@ import {
 import { flushRemoteChange, remoteCopyContext, saveBoardEdit } from './collections-ui.mjs';
 import { t } from './copy.mjs';
 import {
-  areaNameAt,
-  cap,
+  areaLabelAt,
   clearEditingState,
   clearPickingState,
   colourBackground,
@@ -22,6 +21,7 @@ import {
   hideAim,
   lookFor,
   normalisedAt,
+  pinLook,
   pinTitle,
   pointers,
   showAim,
@@ -404,7 +404,7 @@ export function openComposer(x, y, source, snapped = false) {
     };
   }
 
-  const area = cap(areaNameAt(state.draft.x, state.draft.y));
+  const area = areaLabelAt(state.draft.x, state.draft.y);
   els.composerTitle.textContent = t(source ? 'composer.titleEdit' : 'composer.titleNew');
   els.composerDraftNote.hidden = !saved;
   /* Say when the spot was pulled onto a wall, so the move never looks like a
@@ -497,7 +497,7 @@ export function submitPin(event) {
      board still, and the toast is the confirmation. */
 
   const { remote, separateCopy } = remoteCopyContext();
-  const look = lookFor(colourFor(pin.colour));
+  const look = pinLook(pin);
   const name = pinTitle(look, pin.number);
 
   if (editingIndex !== null && previous) {
@@ -518,7 +518,7 @@ export function submitPin(event) {
     relayout();
     centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
   }
-  const area = cap(areaNameAt(pin.x, pin.y));
+  const area = areaLabelAt(pin.x, pin.y);
   toast(`${editing ? t('composer.toastUpdated') : t('composer.toastPinned', { area })}${copyWhere}`);
 }
 
@@ -534,7 +534,7 @@ export function moveSelectedPin(spot) {
     return;
   }
   const pin = { ...current, x: spot.x, y: spot.y };
-  const look = lookFor(colourFor(pin.colour));
+  const look = pinLook(pin);
   const name = pinTitle(look, pin.number);
   const { remote, separateCopy } = remoteCopyContext();
 
@@ -545,7 +545,7 @@ export function moveSelectedPin(spot) {
   stopPicking();
   relayout();
   centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
-  const area = cap(areaNameAt(pin.x, pin.y));
+  const area = areaLabelAt(pin.x, pin.y);
   toast(`${t('composer.toastMoved', { area })}${copyWhere}`);
 }
 

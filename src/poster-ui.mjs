@@ -7,6 +7,8 @@
 import { copyPins } from './board.mjs';
 import { t } from './copy.mjs';
 import { els, state, world } from './core.mjs';
+import { downloadBlob } from './feedback.mjs';
+import { formatLongDate, pinCountLabel } from './persistence.mjs';
 import { buildPoster, posterFileName } from './poster.mjs';
 
 /**
@@ -18,30 +20,6 @@ import { buildPoster, posterFileName } from './poster.mjs';
  */
 
 /**
- * @param {Blob} blob
- * @param {string} filename
- * @returns {void}
- */
-export function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/**
- * @param {number} count
- * @returns {string}
- */
-function pinCountLabel(count) {
-  return count === 1 ? t('common.pinCountOne') : t('common.pinCountMany', { count });
-}
-
-/**
  * @param {Collection} entry
  * @param {Pin[] | null} [pinsOverride]
  * @returns {{ title: string, meta: string, pins: Pin[], mapSvg: string }}
@@ -51,9 +29,7 @@ function posterInput(entry, pinsOverride = null) {
   const pins = copyPins(pinsOverride ?? (current ? state.pins : entry.pins));
   const map = document.querySelector('#plan svg');
   if (!map) throw new Error(t('poster.errorPlanNotReady'));
-  const date = entry.createdAt
-    ? new Date(entry.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
-    : '';
+  const date = formatLongDate(entry.createdAt);
   const meta = date ? t('poster.meta', { pins: pinCountLabel(pins.length), date }) : pinCountLabel(pins.length);
   return {
     title: entry.name,
@@ -199,7 +175,7 @@ export async function exportPoster(
   { format = 'png', withNotes = true, shareText = '', link = '', pins = null } = {},
 ) {
   const { poster, input } = posterFor(entry, withNotes, link, pins);
-  const label = format === 'svg' ? 'SVG' : 'PNG';
+  const label = t(format === 'svg' ? 'share.formatSvg' : 'share.formatPng');
   const filename = posterFileName(input.title, format, withNotes);
   let blob;
   if (format === 'svg') {

@@ -21,6 +21,8 @@ and `docs/data-formats.md` documents links, storage and export shapes.
   in modules or the template. Keep placeholders like `{count}` intact.
 - `src/copy.mjs` - imports `src/copy/en.json` and exports `t(key, vars)` for
   runtime copy, including `{name}` placeholder substitution.
+- `src/xml.mjs` - shared XML/HTML escaping used by the poster, QR SVG and the
+  page build.
 - `src/styles/` - five stylesheet partials concatenated in build order:
   `base` (tokens/reset), `card`, `map`, `collections`, `shell`.
 - `src/core.mjs` - shared state, DOM refs (`$`/`els`), media queries, plan
@@ -28,8 +30,8 @@ and `docs/data-formats.md` documents links, storage and export shapes.
   modules; every UI module may depend on it.
 - `src/inline-rename.mjs` - shared Enter/Escape/blur wiring for inline rename
   fields (board note title and Saved row rename).
-- `src/feedback.mjs` - toasts, clipboard copy, the always-present polite live
-  region (`announce()`) and the saved-state warning.
+- `src/feedback.mjs` - toasts, clipboard copy, file downloads, the always-present
+  polite live region (`announce()`) and the saved-state warning.
 - `src/dialog-focus.mjs` - dialog opener tracking (`rememberDialogOpener` /
   `restoreDialogFocus`) and modal Tab containment (`trapDialogTab`).
 - `src/persistence.mjs` - current collection lookup, title and store-saving

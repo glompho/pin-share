@@ -101,6 +101,7 @@ import {
   nudgeZoomControls,
   relayout,
   render,
+  scaleAround,
   screenCentrePoint,
   setDetails,
   setHideDone,
@@ -262,14 +263,11 @@ function onPointerMove(event) {
     const { dist, mid } = pointerPair();
     const target = clamp(pinch.zoom * (dist / pinch.dist), 1, MAX_ZOOM);
     if (state.zoom <= ZOOM_FIT_EPSILON && target > state.zoom) nudgeZoomControls();
-    const k = target / state.zoom;
     const px = mid.x - rect.left;
     const py = mid.y - rect.top;
-    state.tx = px - (px - state.tx) * k;
-    state.ty = py - (py - state.ty) * k;
+    scaleAround(px, py, target);
     state.tx += mid.x - pinch.mid.x;
     state.ty += mid.y - pinch.mid.y;
-    state.zoom = target;
     pinch.mid = mid;
     clampPan();
     apply();
@@ -352,9 +350,9 @@ function bind() {
 }
 
 function bindBoardControls() {
-  els.dropBtn.addEventListener('click', () => startPicking());
-  els.boardAdd.addEventListener('click', () => startPicking());
-  els.addBtn.addEventListener('click', () => startPicking());
+  for (const button of [els.dropBtn, els.boardAdd, els.addBtn]) {
+    button.addEventListener('click', () => startPicking());
+  }
   els.tidyBtn.addEventListener('click', tidyMarkers);
   els.pickCancel.addEventListener('click', () => {
     stopPicking({ restoreFocus: true });

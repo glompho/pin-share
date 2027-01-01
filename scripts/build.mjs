@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { build as esbuild } from 'esbuild';
 import { validateRegions } from '../src/regions.mjs';
 import { readAreaLabels } from '../src/svg-plan.mjs';
+import { escapeXml } from '../src/xml.mjs';
 
 const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -51,13 +52,6 @@ const CACHE_LINE = /^const CACHE = '[^']*';$/m;
  * @returns {string}
  */
 const withoutEol = (text) => text.replace(/\r\n/g, '\n');
-
-/**
- * @param {string} value
- * @returns {string}
- */
-const escapeHtml = (value) =>
-  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
  * Read and assemble the site from a project root. Pure apart from reading the
@@ -100,7 +94,7 @@ export async function generateSite(root = DEFAULT_ROOT) {
       missingCopy.add(key);
       return '';
     }
-    return escapeHtml(copy[key]);
+    return escapeXml(copy[key]);
   });
   if (missingCopy.size) {
     throw new Error(`index.template.html uses missing copy keys: ${[...missingCopy].join(', ')}`);

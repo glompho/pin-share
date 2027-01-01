@@ -1,6 +1,5 @@
-import { colourFor } from './board.mjs';
 import { t } from './copy.mjs';
-import { areaNameAt, cap, circuitKey, els, lookFor, pinTitle, reduceMotion, state, world } from './core.mjs';
+import { areaLabelAt, circuitKey, els, pinLook, pinTitle, reduceMotion, state, world } from './core.mjs';
 import { toast } from './feedback.mjs';
 import {
   bubbleRect,
@@ -116,8 +115,8 @@ export function renderMarkers() {
  * @returns {PinElement}
  */
 function buildPin(pin, { draft, index = null }) {
-  const look = lookFor(colourFor(pin.colour));
-  const area = cap(areaNameAt(pin.x, pin.y));
+  const look = pinLook(pin);
+  const area = areaLabelAt(pin.x, pin.y);
   const number = pin.number || '';
   const selected = !draft && index === state.selected;
   const el = /** @type {PinElement} */ (document.createElement(draft ? 'span' : 'button'));
@@ -242,7 +241,7 @@ export function buildWalls() {
   for (const path of svg.querySelectorAll('path')) {
     const host = path.closest('g[transform]');
     const transform = host ? host.getAttribute('transform') : null;
-    const m = transform ? parseTransform(transform) : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+    const m = parseTransform(transform || '');
     /**
      * @param {number} x
      * @param {number} y
@@ -320,22 +319,8 @@ function applySpot(el, spot) {
 
 export function resetBubbleStyles() {
   for (const el of els.markers.querySelectorAll('.pin')) {
-    const bubble = /** @type {HTMLElement | null} */ (el.querySelector('.pin__bubble'));
-    const stem = /** @type {HTMLElement | null} */ (el.querySelector('.pin__stem'));
-    if (bubble) {
-      bubble.style.left = '';
-      bubble.style.top = '';
-      bubble.style.marginLeft = '';
-    }
-    if (stem) {
-      stem.style.left = '';
-      stem.style.top = '';
-      stem.style.bottom = '';
-      stem.style.height = '';
-      stem.style.marginLeft = '';
-      stem.style.transform = '';
-      stem.style.transformOrigin = '';
-    }
+    el.querySelector('.pin__bubble')?.removeAttribute('style');
+    el.querySelector('.pin__stem')?.removeAttribute('style');
   }
 }
 

@@ -232,6 +232,15 @@ export function lookFor(colour) {
 }
 
 /**
+ * Display look for a pin's circuit.
+ * @param {{ colour: string|null }} pin
+ * @returns {{ bg: string, ink: string, label: string }}
+ */
+export function pinLook(pin) {
+  return lookFor(colourFor(pin.colour));
+}
+
+/**
  * Display name for a pin: its circuit and, when numbered, its number.
  * @param {{ label: string }} look
  * @param {string} number
@@ -255,7 +264,7 @@ export function circuitGroups(pins) {
     const existing = groups.get(key);
     if (existing) existing.count += 1;
     else {
-      const look = lookFor(colourFor(pin.colour));
+      const look = pinLook(pin);
       groups.set(key, { key, label: look.label, bg: look.bg, count: 1 });
     }
   }
@@ -301,6 +310,16 @@ export function resetLoadedBoardState() {
  */
 export function areaNameAt(x, y) {
   return regionAt(REGIONS, x, y)?.name || '';
+}
+
+/**
+ * Display name of the plan region containing a normalised point.
+ * @param {number} x
+ * @param {number} y
+ * @returns {string}
+ */
+export function areaLabelAt(x, y) {
+  return cap(areaNameAt(x, y));
 }
 
 /* -------------------------------------------------------------- hash i/o --- */

@@ -8,22 +8,9 @@
 
 import qrcode from 'qrcode-generator';
 import { t } from './copy.mjs';
+import { escapeXml } from './xml.mjs';
 
 const DEFAULT_MARGIN = 4;
-
-/**
- * @param {string} value
- * @returns {string}
- */
-function escapeAttr(value) {
-  return String(value).replace(/[&<>"']/g, (character) => {
-    if (character === '&') return '&amp;';
-    if (character === '<') return '&lt;';
-    if (character === '>') return '&gt;';
-    if (character === '"') return '&quot;';
-    return '&apos;';
-  });
-}
 
 /**
  * Build the QR matrix path for a link. Error level M is used when the data
@@ -80,5 +67,5 @@ export function qrSvg(
 ) {
   const qr = qrMatrix(text, { margin });
   if (!qr) return '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${qr.size} ${qr.size}" shape-rendering="crispEdges" role="img" aria-label="${escapeAttr(label)}"><rect width="${qr.size}" height="${qr.size}" fill="${light}"/><path d="${qr.path}" fill="${dark}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${qr.size} ${qr.size}" shape-rendering="crispEdges" role="img" aria-label="${escapeXml(label)}"><rect width="${qr.size}" height="${qr.size}" fill="${light}"/><path d="${qr.path}" fill="${dark}"/></svg>`;
 }
