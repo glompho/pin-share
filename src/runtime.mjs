@@ -1,4 +1,5 @@
 import { colourFor, problemOrder } from './board.mjs';
+import { t } from './copy.mjs';
 import {
   areaNameAt,
   CONFIRM_TIMEOUT_MS,
@@ -20,7 +21,6 @@ import {
   currentCollection,
   formatCreatedDate,
   formatFullDate,
-  pinCount,
   saveCurrentCollection,
 } from './persistence.mjs';
 import { MAP } from './plan-data.mjs';
@@ -395,14 +395,14 @@ export function render() {
   els.cardShow.hidden = !cardShow;
   els.boardNote.hidden = !boardNote;
   const showCollection = !hasSelection;
-  const showLabel = showCollection ? 'Show collection details' : 'Show pin details';
+  const showLabel = t(showCollection ? 'tool.showCollectionDetails' : 'tool.showPinDetails');
   els.cardShow.setAttribute('aria-label', showLabel);
   els.cardShow.title = showLabel;
   els.cardShow.setAttribute('aria-controls', showCollection ? 'boardNote' : 'card');
   renderBoardNote();
   /* The chevron puts the whole card away; the icon brings it back whole. */
-  els.cardHide.setAttribute('aria-label', 'Hide pin details');
-  els.cardHide.title = 'Hide pin details';
+  els.cardHide.setAttribute('aria-label', t('tool.hidePinDetails'));
+  els.cardHide.title = t('tool.hidePinDetails');
   els.dropBtn.hidden = hasPins;
   els.boardAdd.hidden = !hasPins;
   els.boardHide.hidden = !hasPins;
@@ -425,13 +425,13 @@ export function render() {
   if (hasSelection && state.selected !== null) {
     const done = Boolean(state.pins[state.selected]?.done);
     els.pinDoneBtn.setAttribute('aria-pressed', String(done));
-    const doneLabel = done ? 'Mark pin not done' : 'Mark pin done';
+    const doneLabel = t(done ? 'card.markPinNotDone' : 'card.markPinDone');
     els.pinDoneBtn.setAttribute('aria-label', doneLabel);
     els.pinDoneBtn.title = doneLabel;
   }
   els.problemsBtn.setAttribute('aria-pressed', String(listing));
-  els.problemsBtn.setAttribute('aria-label', `All problems (${state.pins.length})`);
-  els.problemsBtn.title = listing ? 'Back to pin details' : 'All problems';
+  els.problemsBtn.setAttribute('aria-label', t('card.allProblemsCount', { count: state.pins.length }));
+  els.problemsBtn.title = t(listing ? 'card.backToPinDetails' : 'card.allProblems');
   /* Move and Delete act on a spot: they drop out while picking or editing. */
   const menuAllowed = hasSelection && state.details && !listing && !busy;
   els.cardMenuBtn.hidden = !menuAllowed;
@@ -440,7 +440,7 @@ export function render() {
   els.deleteBtn.hidden = listing;
   document.body.classList.toggle('is-picking', state.picking);
   els.pickbar.hidden = !state.picking || state.composing;
-  els.pickCancel.textContent = state.addingNext ? 'Done' : 'Cancel';
+  els.pickCancel.textContent = t(state.addingNext ? 'common.done' : 'common.cancel');
 
   if (listing) {
     renderProblemProgress();
@@ -458,15 +458,18 @@ function renderDocumentTitle(hasSelection) {
   const boardName = boardTitle();
   const pinTotal = state.pins.length;
   if (!currentCollection() && pinTotal === 0) {
-    document.title = 'Works Pins — The Climbing Works';
+    document.title = t('meta.title');
   } else if (pinTotal === 1 && hasSelection) {
     const pin = state.pins[/** @type {number} */ (state.selected)];
     const area = cap(areaNameAt(pin.x, pin.y));
-    document.title = `${boardName} · ${pin.caption || area} — Works Pins`;
+    document.title = t('doc.titlePin', { board: boardName, detail: pin.caption || area });
   } else if (pinTotal > 0) {
-    document.title = `${boardName} · ${pinTotal} ${pinTotal === 1 ? 'pin' : 'pins'} — Works Pins`;
+    document.title =
+      pinTotal === 1
+        ? t('doc.titleCountOne', { board: boardName })
+        : t('doc.titleCountMany', { board: boardName, count: pinTotal });
   } else {
-    document.title = `${boardName} — Works Pins`;
+    document.title = t('doc.titleBoard', { board: boardName });
   }
 }
 
@@ -483,13 +486,22 @@ function replayClass(el, name) {
 export function renderBoardNote() {
   const title = boardTitle();
   els.boardName.textContent = title;
-  els.boardName.setAttribute('aria-label', `Rename collection: ${title}`);
-  els.boardName.title = `Rename collection: ${title}`;
+  const rename = t('board.renameAria', { name: title });
+  els.boardName.setAttribute('aria-label', rename);
+  els.boardName.title = rename;
   const current = currentCollection();
-  els.boardCreated.textContent = current
-    ? `Made ${formatCreatedDate(current.createdAt)} · ${current.pins.length ? pinCount(current) : 'Empty'}`
-    : '';
-  els.boardCreated.title = current ? `Made ${formatFullDate(current.createdAt)}` : '';
+  let meta = '';
+  if (current) {
+    const date = formatCreatedDate(current.createdAt);
+    const count = current.pins.length;
+    meta = !count
+      ? t('board.metaEmpty', { date })
+      : count === 1
+        ? t('board.metaPin', { date })
+        : t('board.metaPins', { date, count });
+  }
+  els.boardCreated.textContent = meta;
+  els.boardCreated.title = current ? t('board.madeFull', { date: formatFullDate(current.createdAt) }) : '';
   els.boardCreated.hidden = !current;
 }
 
@@ -503,7 +515,11 @@ function renderCard() {
   const area = cap(areaNameAt(pin.x, pin.y));
   const list = state.cardView === 'list';
   const title = list ? boardTitle() : pinTitle(look, pin.number);
-  const where = list ? `${state.pins.length} pins in this collection` : area;
+  const where = list
+    ? state.pins.length === 1
+      ? t('card.listAreaOne')
+      : t('card.listAreaMany', { count: state.pins.length })
+    : area;
   const caption = pin.caption || '';
   const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
   const noted = els.cardNote.textContent !== caption;
@@ -575,7 +591,7 @@ let deleteTimer = 0;
 function resetDelete() {
   deleteArmed = false;
   clearTimeout(deleteTimer);
-  els.deleteBtn.textContent = 'Delete';
+  els.deleteBtn.textContent = t('card.delete');
   els.deleteBtn.classList.remove('is-armed');
 }
 
@@ -583,7 +599,7 @@ export function deleteSelected() {
   if (state.selected === null) return;
   if (!deleteArmed) {
     deleteArmed = true;
-    els.deleteBtn.textContent = 'Delete?';
+    els.deleteBtn.textContent = t('card.deleteArmed');
     els.deleteBtn.classList.add('is-armed');
     deleteTimer = setTimeout(resetDelete, CONFIRM_TIMEOUT_MS);
     return;
@@ -593,7 +609,7 @@ export function deleteSelected() {
   const index = state.selected;
   const removed = state.pins[index];
   if (!removed) return;
-  hooks.commit?.(`delete of ${pinTitle(lookFor(colourFor(removed.colour)), removed.number)}`);
+  hooks.commit?.(t('history.actionDelete', { title: pinTitle(lookFor(colourFor(removed.colour)), removed.number) }));
   state.pins.splice(index, 1);
   state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
   writeHash(state.pins);
@@ -605,8 +621,8 @@ export function deleteSelected() {
     centreOn(0.5, 0.5, 1, true);
     els.dropBtn.focus({ preventScroll: true });
   }
-  toast('Pin deleted — Undo (or Ctrl+Z) brings it back', {
-    label: 'Undo',
+  toast(t('card.deleteToast'), {
+    label: t('common.undo'),
     run: () => {
       hooks.undo?.();
     },
@@ -672,7 +688,10 @@ function renderCircuitFilter() {
     button.dataset.filter = key ?? '';
     const active = state.circuitFilter === key;
     button.setAttribute('aria-pressed', String(active));
-    button.setAttribute('aria-label', key === null ? `Show all pins (${count})` : `Show only ${label} pins (${count})`);
+    button.setAttribute(
+      'aria-label',
+      key === null ? t('card.showAllPins', { count }) : t('card.showOnlyPins', { circuit: label, count }),
+    );
     if (key !== null) {
       const disc = document.createElement('span');
       disc.className = 'filter-chip__disc';
@@ -689,7 +708,7 @@ function renderCircuitFilter() {
     frag.append(button);
   };
 
-  addChip(null, 'All', '', state.pins.length);
+  addChip(null, t('card.allChip'), '', state.pins.length);
   for (const chip of chips.values()) addChip(chip.key, chip.label, chip.bg, chip.count);
   els.circuitFilter.replaceChildren(frag);
 }
@@ -717,7 +736,7 @@ function resetClearDone() {
   clearDoneArmed = false;
   clearTimeout(clearDoneTimer);
   clearDoneTimer = 0;
-  els.clearDoneBtn.textContent = 'Clear done';
+  els.clearDoneBtn.textContent = t('card.clearDone');
   els.clearDoneBtn.classList.remove('is-armed');
 }
 
@@ -726,7 +745,7 @@ function resetClearDone() {
 export function clearDonePins() {
   if (!clearDoneArmed) {
     clearDoneArmed = true;
-    els.clearDoneBtn.textContent = 'Clear done?';
+    els.clearDoneBtn.textContent = t('card.clearDoneArmed');
     els.clearDoneBtn.classList.add('is-armed');
     clearTimeout(clearDoneTimer);
     clearDoneTimer = setTimeout(resetClearDone, CONFIRM_TIMEOUT_MS);
@@ -746,7 +765,7 @@ export function clearDonePins() {
 
 function renderProblemProgress() {
   const done = state.pins.filter((pin) => pin.done).length;
-  els.problemDoneCount.textContent = `${done} done`;
+  els.problemDoneCount.textContent = t('card.doneCount', { count: done });
   els.clearDoneBtn.hidden = done === 0;
 }
 
@@ -765,7 +784,7 @@ function buildProblemRow({ pin, index, look, area, titleText }) {
   check.className = 'problem__check';
   check.setAttribute('role', 'checkbox');
   check.setAttribute('aria-checked', String(Boolean(pin.done)));
-  check.setAttribute('aria-label', `${pin.done ? 'Mark not done' : 'Mark done'}: ${titleText}`);
+  check.setAttribute('aria-label', t(pin.done ? 'card.markNotDoneAria' : 'card.markDoneAria', { title: titleText }));
   check.innerHTML = DONE_SVG;
   check.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -814,8 +833,8 @@ function renderProblems() {
       state.hideDone &&
       state.pins.some((pin) => pin.done && (!state.circuitFilter || circuitKey(pin.colour) === state.circuitFilter));
     els.problemEmpty.textContent = doneHidden
-      ? `No problems to show${state.circuitFilter ? ' in this circuit' : ''} — turn off Hide done to see them.`
-      : 'No problems to show.';
+      ? t(state.circuitFilter ? 'card.noProblemsHiddenCircuit' : 'card.noProblemsHidden')
+      : t('card.noProblems');
   }
 }
 
@@ -868,7 +887,7 @@ export function setLabels(visible) {
   state.labels = Boolean(visible);
   els.stage.classList.toggle('labels-off', !state.labels);
   /* The button names the action, so its label flips with the state. */
-  const label = state.labels ? 'Hide Places' : 'Show Places';
+  const label = t(state.labels ? 'tool.placesHide' : 'tool.placesShow');
   els.labelsBtn.setAttribute('aria-pressed', String(state.labels));
   els.labelsBtn.setAttribute('aria-label', label);
   els.labelsBtn.title = label;
@@ -881,7 +900,7 @@ export function setLabels(visible) {
    override it for a caller with a reason. */
 /** @param {boolean} moving */
 export function pickMessage(moving) {
-  return moving ? 'Tap the new spot' : 'Tap the plan to place a pin';
+  return t(moving ? 'pick.promptMove' : 'pick.promptNew');
 }
 
 /* Snapping pulls a picked spot onto the nearest wall. It is on by default —
@@ -890,11 +909,11 @@ export function pickMessage(moving) {
 /** @param {boolean} on */
 export function setSnap(on) {
   state.snap = Boolean(on);
-  const label = state.snap ? 'Snap to walls: on' : 'Snap to walls: off';
+  const label = t(state.snap ? 'pick.snapOn' : 'pick.snapOff');
   els.snapBtn.setAttribute('aria-pressed', String(state.snap));
   els.snapBtn.setAttribute('aria-label', label);
   els.snapBtn.title = label;
-  els.snapText.textContent = state.snap ? 'Snap on' : 'Snap off';
+  els.snapText.textContent = t(state.snap ? 'pick.snapOnShort' : 'pick.snapOffShort');
   writeSetting(SNAP_KEY, state.snap ? '1' : '0');
 }
 
@@ -925,7 +944,7 @@ const PIN_MODE_ICONS = {
   tiny: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>',
 };
 
-const PIN_MODE_LABELS = { pin: 'Full pins', dot: 'Dots', tiny: 'Tiny pins' };
+const PIN_MODE_KEYS = { pin: 'tool.pinSize.pin', dot: 'tool.pinSize.dot', tiny: 'tool.pinSize.tiny' };
 
 export function loadPinMode() {
   const mode = readSetting(MODE_KEY);
@@ -942,11 +961,12 @@ export function applyPinMode() {
   els.markers.classList.toggle('markers--dots', state.pinMode === 'dot');
   els.markers.classList.toggle('markers--tiny', state.pinMode === 'tiny');
   syncTidy();
-  const label = `Pin size: ${PIN_MODE_LABELS[state.pinMode]}`;
+  const modeLabel = t(PIN_MODE_KEYS[state.pinMode]);
+  const label = t('tool.pinSize.aria', { mode: modeLabel });
   els.pinSizeBtn.setAttribute('aria-label', label);
   els.pinSizeBtn.title = label;
   els.pinSizeBtn.dataset.mode = state.pinMode;
-  els.pinSizeText.textContent = PIN_MODE_LABELS[state.pinMode];
+  els.pinSizeText.textContent = modeLabel;
   const icon = els.pinSizeBtn.querySelector('svg');
   if (icon) icon.innerHTML = PIN_MODE_ICONS[state.pinMode];
 }

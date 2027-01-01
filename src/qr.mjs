@@ -7,6 +7,7 @@
  */
 
 import qrcode from 'qrcode-generator';
+import { t } from './copy.mjs';
 
 const DEFAULT_MARGIN = 4;
 
@@ -73,7 +74,10 @@ export function qrMatrix(text, { margin = DEFAULT_MARGIN } = {}) {
  * @param {{ label?: string, margin?: number, dark?: string, light?: string }} [options]
  * @returns {string}
  */
-export function qrSvg(text, { label = 'QR code', margin = DEFAULT_MARGIN, dark = '#141517', light = '#ffffff' } = {}) {
+export function qrSvg(
+  text,
+  { label = t('qr.labelFallback'), margin = DEFAULT_MARGIN, dark = '#141517', light = '#ffffff' } = {},
+) {
   const qr = qrMatrix(text, { margin });
   if (!qr) return '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${qr.size} ${qr.size}" shape-rendering="crispEdges" role="img" aria-label="${escapeAttr(label)}"><rect width="${qr.size}" height="${qr.size}" fill="${light}"/><path d="${qr.path}" fill="${dark}"/></svg>`;

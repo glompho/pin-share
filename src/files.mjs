@@ -9,6 +9,7 @@
  */
 
 import { cleanPins, copyPins } from './board.mjs';
+import { t } from './copy.mjs';
 import { MAX_COLLECTIONS } from './store.mjs';
 
 export const EXPORT_APP = 'pin-share';
@@ -93,30 +94,32 @@ export function parseImportFile(data) {
 export function describeImport(merged, { boardOpened = false, boardNote = '' } = {}) {
   const parts = [];
   if (merged.added) {
-    parts.push(`Imported ${merged.added} ${merged.added === 1 ? 'collection' : 'collections'}`);
+    parts.push(t(merged.added === 1 ? 'files.importAddedOne' : 'files.importAddedMany', { count: merged.added }));
   }
   if (merged.copied) {
-    parts.push(
-      `${merged.copied} changed ${merged.copied === 1 ? 'version' : 'versions'} kept as ${merged.copied === 1 ? 'an imported copy' : 'imported copies'}`,
-    );
+    parts.push(t(merged.copied === 1 ? 'files.importCopiedOne' : 'files.importCopiedMany', { count: merged.copied }));
   }
-  if (boardOpened) parts.push('opened its collection');
+  if (boardOpened) parts.push(t('files.importOpened'));
   if (merged.identical) {
     parts.push(
-      `${merged.identical} unchanged ${merged.identical === 1 ? 'collection was' : 'collections were'} already here`,
+      t(merged.identical === 1 ? 'files.importIdenticalOne' : 'files.importIdenticalMany', {
+        count: merged.identical,
+      }),
     );
   }
   if (merged.skippedFull) {
-    parts.push(`${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`);
+    parts.push(t('files.importSkippedFull', { count: merged.skippedFull, max: MAX_COLLECTIONS }));
   }
   if (merged.skippedInvalid) {
     parts.push(
-      `${merged.skippedInvalid} unreadable ${merged.skippedInvalid === 1 ? 'entry was' : 'entries were'} ignored`,
+      t(merged.skippedInvalid === 1 ? 'files.importSkippedInvalidOne' : 'files.importSkippedInvalidMany', {
+        count: merged.skippedInvalid,
+      }),
     );
   }
   let said = parts.join('; ');
   if (!said) {
-    said = boardNote.trim() ? `Nothing was imported.${boardNote}` : 'Nothing to import.';
+    said = boardNote.trim() ? `${t('files.importNothingBoard')}${boardNote}` : t('files.importNothing');
   } else {
     said = `${said.charAt(0).toUpperCase()}${said.slice(1)}${boardNote}`;
   }

@@ -40,6 +40,7 @@ function makeFixture() {
   };
   write('package.json', '{"type":"module"}');
   write('src/index.template.html', template);
+  write('src/copy/en.json', '{}');
   write(STYLE_FILES[0], ':root { --ink: #112233; }\n');
   for (const file of STYLE_FILES.slice(1)) write(file, '');
   write('src/plan-data.mjs', planData);
@@ -71,6 +72,23 @@ test('generateSite assembles the page and derives the shell cache name', async (
   assert.match(site.swExpected, new RegExp(`const CACHE = '${site.cacheName}';`));
   assert.deepEqual(site.plan.areas, [{ name: 'Room', x: 0.5, y: 0.5 }]);
   assert.deepEqual(site.plan.regions, roomRegion);
+});
+
+test('generateSite fills template copy placeholders and escapes them', async (t) => {
+  const root = fixture(t);
+  writeFileSync(join(root, 'src/copy/en.json'), JSON.stringify({ greeting: 'Move & <pin>' }));
+  writeFileSync(
+    join(root, 'src/index.template.html'),
+    template.replace('<body>', '<body><p title="{{greeting}}">{{greeting}}</p>'),
+  );
+  const site = await generateSite(root);
+  assert.match(site.html, /<p title="Move &amp; &lt;pin&gt;">Move &amp; &lt;pin&gt;<\/p>/);
+});
+
+test('generateSite rejects missing copy keys', async (t) => {
+  const root = fixture(t);
+  writeFileSync(join(root, 'src/index.template.html'), template.replace('<body>', '<body><p>{{missing.key}}</p>'));
+  await assert.rejects(generateSite(root), /missing copy keys: missing\.key/);
 });
 
 test('generateSite rejects an invalid region table', async (t) => {

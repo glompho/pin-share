@@ -1,4 +1,5 @@
 import { colourFor } from './board.mjs';
+import { t } from './copy.mjs';
 import { areaNameAt, cap, circuitKey, els, lookFor, pinTitle, reduceMotion, state, world } from './core.mjs';
 import { toast } from './feedback.mjs';
 import {
@@ -127,7 +128,12 @@ function buildPin(pin, { draft, index = null }) {
     if (pin.done) el.classList.add('is-done');
     el.setAttribute(
       'aria-label',
-      `${pinTitle(look, number)} pin at ${area}${selected ? ', selected' : ''}${pin.done ? ', done' : ''}.`,
+      t('card.pinAria', {
+        title: pinTitle(look, number),
+        area,
+        selected: selected ? t('card.pinAriaSelected') : '',
+        done: pin.done ? t('card.pinAriaDone') : '',
+      }),
     );
     el.addEventListener('click', (event) => {
       event.stopPropagation();
@@ -484,5 +490,5 @@ export function tidyMarkers() {
   spotOrder = 0;
   renderMarkers();
   placeBubbles();
-  toast('Markers tidied');
+  toast(t('markers.tidied'));
 }

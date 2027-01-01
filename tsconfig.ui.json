@@ -6,6 +6,7 @@
   },
   "include": [
     "src/types.js",
+    "src/copy.mjs",
     "src/plan-data.mjs",
     "src/board.mjs",
     "src/store.mjs",

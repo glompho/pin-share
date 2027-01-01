@@ -1,3 +1,4 @@
+import { t } from './copy.mjs';
 import { els } from './core.mjs';
 import { MAX_COLLECTIONS } from './store.mjs';
 /**
@@ -243,12 +244,13 @@ export function hideToast() {
 /**
  * @param {string} message
  * @param {ToastAction | null} [undo]
+ * @param {{ saveSuffix?: boolean }} [options]
  */
-export function toast(message, undo = null) {
+export function toast(message, undo = null, { saveSuffix = true } = {}) {
   placeToast();
   demoteActiveToast();
   /* A failed save must not disappear under the next cheerful message. */
-  const suffix = saveProblem && !/sav(?:e|ed|ing)/i.test(message) ? ' · Not saved' : '';
+  const suffix = saveProblem && saveSuffix ? t('save.notSavedSuffix') : '';
   const text = `${message}${suffix}`;
   els.toastText.textContent = text;
   announce(text);
@@ -268,17 +270,16 @@ export let saveProblem = '';
 
 /** @type {Record<string, string>} */
 const SAVE_PROBLEM_WARNING = {
-  full: `This collection isn’t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`,
-  write: 'Changes aren’t being saved in this browser. Export a copy so they don’t get lost.',
-  removed:
-    'This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection.',
+  full: 'save.warningFull',
+  write: 'save.warningWrite',
+  removed: 'save.warningRemoved',
 };
 
 /** @type {Record<string, string>} */
 const SAVE_PROBLEM_TOAST = {
-  full: 'Not saved — the collection list is full',
-  write: 'Couldn’t save in this browser — export a copy',
-  removed: 'Collection removed in another tab — its pins are still here',
+  full: 'save.toastFull',
+  write: 'save.toastWrite',
+  removed: 'save.toastRemoved',
 };
 
 /** @param {string | null | undefined} kind */
@@ -288,18 +289,18 @@ export function setSaveProblem(kind) {
   saveProblem = next;
   const full = next === 'full';
   const write = next === 'write';
-  els.collectionsWarningText.textContent = SAVE_PROBLEM_WARNING[next] || '';
+  els.collectionsWarningText.textContent = next ? t(SAVE_PROBLEM_WARNING[next], { max: MAX_COLLECTIONS }) : '';
   els.collectionsWarning.hidden = !next;
   const offerExport = full || write;
   els.collectionsWarningActions.hidden = !offerExport;
   els.warningExportBtn.hidden = !offerExport;
   els.warningDeleteBtn.hidden = !full;
   els.savedBtn.classList.toggle('has-warning', Boolean(next));
-  const label = next ? 'Saved — changes are not being saved' : 'Saved collections — share or manage';
+  const label = next ? t('tool.savedProblemAria') : t('tool.savedAria');
   els.savedBtn.setAttribute('aria-label', label);
   els.savedBtn.title = label;
   if (!changed) return;
-  toast(SAVE_PROBLEM_TOAST[next] || SAVE_PROBLEM_TOAST.removed);
+  toast(t(SAVE_PROBLEM_TOAST[next] || SAVE_PROBLEM_TOAST.removed), null, { saveSuffix: false });
 }
 
 /**

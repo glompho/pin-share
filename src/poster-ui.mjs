@@ -5,6 +5,7 @@
  * the file to the native share sheet or download it.
  */
 import { copyPins } from './board.mjs';
+import { t } from './copy.mjs';
 import { els, state, world } from './core.mjs';
 import { buildPoster, posterFileName } from './poster.mjs';
 
@@ -37,7 +38,7 @@ export function downloadBlob(blob, filename) {
  * @returns {string}
  */
 function pinCountLabel(count) {
-  return `${count} ${count === 1 ? 'pin' : 'pins'}`;
+  return count === 1 ? t('common.pinCountOne') : t('common.pinCountMany', { count });
 }
 
 /**
@@ -49,11 +50,11 @@ function posterInput(entry, pinsOverride = null) {
   const current = entry.id === state.collectionId;
   const pins = copyPins(pinsOverride ?? (current ? state.pins : entry.pins));
   const map = document.querySelector('#plan svg');
-  if (!map) throw new Error('The plan is not ready');
+  if (!map) throw new Error(t('poster.errorPlanNotReady'));
   const date = entry.createdAt
     ? new Date(entry.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
-  const meta = date ? `${pinCountLabel(pins.length)} · Made ${date}` : pinCountLabel(pins.length);
+  const meta = date ? t('poster.meta', { pins: pinCountLabel(pins.length), date }) : pinCountLabel(pins.length);
   return {
     title: entry.name,
     meta,
@@ -74,7 +75,7 @@ async function rasterisePoster({ svg, width, height }) {
     image.decoding = 'async';
     await new Promise((resolve, reject) => {
       image.onload = () => resolve(undefined);
-      image.onerror = () => reject(new Error('Could not load the poster'));
+      image.onerror = () => reject(new Error(t('poster.errorLoad')));
       image.src = url;
     });
     const scale = Math.min(2, 4096 / Math.max(width, height), Math.sqrt(16_000_000 / (width * height)));
@@ -82,14 +83,14 @@ async function rasterisePoster({ svg, width, height }) {
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     const context = canvas.getContext('2d');
-    if (!context) throw new Error('Canvas is not available');
+    if (!context) throw new Error(t('poster.errorCanvas'));
     context.fillStyle = '#ffffff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     return await new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
         if (blob) resolve(blob);
-        else reject(new Error('Could not make the PNG'));
+        else reject(new Error(t('poster.errorPng')));
       }, 'image/png');
     });
   } finally {
@@ -115,14 +116,14 @@ async function shareFileOrDownload(blob, filename, mime, label, text) {
     navigator.canShare({ files: [file] })
   ) {
     try {
-      await navigator.share({ files: [file], title: 'Works Pins', text });
-      return `Shared ${label}.`;
+      await navigator.share({ files: [file], title: t('meta.appTitle'), text });
+      return t('poster.shared', { label });
     } catch (error) {
       if (error && /** @type {{ name?: string }} */ (error).name === 'AbortError') return '';
     }
   }
   downloadBlob(blob, filename);
-  return `Saved ${label}.`;
+  return t('poster.saved', { label });
 }
 
 /**
@@ -178,7 +179,7 @@ export function printPoster(entry, { withNotes = true, link = '', pins = null } 
   const { poster } = posterFor(entry, withNotes, link, pins);
   els.printSheet.innerHTML = poster.svg;
   const previousTitle = document.title;
-  document.title = `${entry.name} — Works Pins`;
+  document.title = t('poster.docTitle', { title: entry.name });
   try {
     window.print();
   } finally {

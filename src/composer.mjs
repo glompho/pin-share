@@ -10,6 +10,7 @@ import {
   suggestedPinNumber,
 } from './board.mjs';
 import { flushRemoteChange, remoteCopyContext, saveBoardEdit } from './collections-ui.mjs';
+import { t } from './copy.mjs';
 import {
   areaNameAt,
   cap,
@@ -99,7 +100,7 @@ export function populateColours() {
     button.dataset.colour = colour.id || '';
     button.setAttribute('role', 'radio');
     button.setAttribute('aria-checked', 'false');
-    button.setAttribute('aria-label', colour.id ? colour.label : `${OFF_PISTE} (no circuit colour)`);
+    button.setAttribute('aria-label', colour.id ? colour.label : t('composer.offPisteAria', { circuit: OFF_PISTE }));
 
     const disc = document.createElement('span');
     disc.className = 'colour__disc';
@@ -197,7 +198,12 @@ export function updateNumberField() {
   const guessed = Boolean(state.draft && !state.draft.numberPicked && state.draft.numberDetected && state.draft.number);
   els.numberChip.classList.toggle('is-detected', guessed);
   const number = state.draft?.number ? state.draft.number : '';
-  els.number.setAttribute('aria-label', `Number: ${number || 'none'}${guessed ? ', picked up from your note' : ''}`);
+  const label = !number
+    ? t('composer.numberAriaNone')
+    : guessed
+      ? t('composer.numberAriaGuessed', { number })
+      : t('composer.numberAria', { number });
+  els.number.setAttribute('aria-label', label);
 }
 
 export function syncColours() {
@@ -217,14 +223,15 @@ export function syncColours() {
     '--chip-bg',
     selected ? look.bg : 'repeating-linear-gradient(135deg, var(--hatch-a) 0 3px, var(--hatch-b) 3px 6px)',
   );
-  els.colourChipText.textContent = selected ? look.label : OFF_PISTE;
+  const colourLabel = selected ? look.label : OFF_PISTE;
+  els.colourChipText.textContent = colourLabel;
   els.colourChip.classList.toggle('is-detected', guessed);
   els.colourChip.setAttribute(
     'aria-label',
-    `Circuit colour: ${selected ? look.label : OFF_PISTE}${guessed ? ', picked up from your note' : ''}`,
+    t(guessed ? 'composer.circuitColourAriaGuessed' : 'composer.circuitColourAria', { colour: colourLabel }),
   );
   els.colourHint.hidden = !guessed;
-  els.colourHint.textContent = guessed ? `Picked up ${look.label} from your note.` : '';
+  els.colourHint.textContent = guessed ? t('composer.pickedColour', { colour: look.label }) : '';
   renderMarkers();
 }
 
@@ -309,8 +316,8 @@ function keepDraftBeforeClose() {
  * @returns {void}
  */
 function showDraftKeptToast(key) {
-  toast('Draft kept - reopen to finish it', {
-    label: 'Discard',
+  toast(t('composer.toastDraftKept'), {
+    label: t('common.discard'),
     run: () => discardStoredDraft(key),
   });
 }
@@ -398,15 +405,17 @@ export function openComposer(x, y, source, snapped = false) {
   }
 
   const area = cap(areaNameAt(state.draft.x, state.draft.y));
-  els.composerTitle.textContent = source ? 'Edit Pin' : 'New Pin';
+  els.composerTitle.textContent = t(source ? 'composer.titleEdit' : 'composer.titleNew');
   els.composerDraftNote.hidden = !saved;
   /* Say when the spot was pulled onto a wall, so the move never looks like a
      mis-aimed tap. */
-  els.composerWhere.textContent = activeSnapped ? `on the wall at ${area}` : `near ${area}`;
+  els.composerWhere.textContent = activeSnapped
+    ? t('composer.whereSnapped', { area })
+    : t('composer.whereNear', { area });
   els.composerWhere.classList.toggle('is-snapped', Boolean(activeSnapped));
   els.caption.value = saved ? saved.caption : freshCaption;
   els.number.value = state.draft.number;
-  els.savePin.textContent = source ? 'Update Pin' : 'Add';
+  els.savePin.textContent = t(source ? 'composer.updatePin' : 'composer.add');
   els.savePin.classList.toggle('btn--primary', Boolean(source));
   els.nextPinBtn.hidden = Boolean(source);
   activeDraft = {
@@ -492,11 +501,11 @@ export function submitPin(event) {
   const name = pinTitle(look, pin.number);
 
   if (editingIndex !== null && previous) {
-    commit(`edit of ${name}`);
+    commit(t('history.actionEdit', { title: name }));
     state.pins[editingIndex] = pin;
     state.selected = editingIndex;
   } else {
-    commit(`pin ${name}`);
+    commit(t('history.actionPin', { title: name }));
     state.pins.push(pin);
     state.selected = null;
   }
@@ -510,7 +519,7 @@ export function submitPin(event) {
     centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
   }
   const area = cap(areaNameAt(pin.x, pin.y));
-  toast(`${editing ? 'Pin updated' : `${area} pinned`}${copyWhere}`);
+  toast(`${editing ? t('composer.toastUpdated') : t('composer.toastPinned', { area })}${copyWhere}`);
 }
 
 /* --------------------------------------------------------------- actions --- */
@@ -529,7 +538,7 @@ export function moveSelectedPin(spot) {
   const name = pinTitle(look, pin.number);
   const { remote, separateCopy } = remoteCopyContext();
 
-  commit(`move of ${name}`);
+  commit(t('history.actionMove', { title: name }));
   state.pins[index] = pin;
   state.selected = index;
   const copyWhere = saveBoardEdit(separateCopy, remote);
@@ -537,7 +546,7 @@ export function moveSelectedPin(spot) {
   relayout();
   centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
   const area = cap(areaNameAt(pin.x, pin.y));
-  toast(`Moved to ${area}${copyWhere}`);
+  toast(`${t('composer.toastMoved', { area })}${copyWhere}`);
 }
 
 export function startPicking({ moving = false, message = '' } = {}) {
@@ -545,7 +554,7 @@ export function startPicking({ moving = false, message = '' } = {}) {
   resumePickingOnClose = false;
   state.addingNext = false;
   if (!moving && state.pins.length >= MAX_PINS) {
-    toast(`That's ${MAX_PINS} pins - the limit for one link`);
+    toast(t('composer.toastLimit', { max: MAX_PINS }));
     return;
   }
   if (!moving) {
@@ -581,7 +590,7 @@ export function stopPicking({ restoreFocus = false } = {}) {
   }
   hideAim();
   clearPickingState();
-  els.pickText.textContent = 'Tap the plan to place a pin';
+  els.pickText.textContent = t('pick.promptNew');
   render();
   flushRemoteChange();
   if (restoreFocus && !focusWhenVisible(opener)) focusWhenVisible(fallback);

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>Works Pins — The Climbing Works</title>
-<meta name="description" content="Share one spot on The Climbing Works floor plan. The pin lives in the link — no server, no account.">
+<title>{{meta.title}}</title>
+<meta name="description" content="{{meta.description}}">
 <meta name="theme-color" content="#ffffff">
-<meta property="og:title" content="Works Pins — The Climbing Works">
-<meta property="og:description" content="One pin, in the link. Share a single spot on the plan.">
+<meta property="og:title" content="{{meta.title}}">
+<meta property="og:description" content="{{meta.ogDescription}}">
 <meta property="og:type" content="website">
-<meta name="apple-mobile-web-app-title" content="Works Pins">
+<meta name="apple-mobile-web-app-title" content="{{meta.appTitle}}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23c45500'/%3E%3C/svg%3E">
 <script>
 /* The hosted page gets its installable shell beside it. Opened from disk, or
@@ -29,9 +29,9 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 <body>
 
 <main class="map-area">
-  <div class="viewport" id="viewport" tabindex="0" role="group" aria-label="Floor plan of The Climbing Works. Tap the plan to drop a pin. Drag to pan, scroll to zoom.">
+  <div class="viewport" id="viewport" tabindex="0" role="group" aria-label="{{viewport.label}}">
     <div class="stage" id="stage">
-      <div class="plan" id="plan" role="img" aria-label="Hand-drawn floor plan of The Climbing Works, Sheffield, seen from above, with the comp wall, slabs, training area and rooms labelled.">
+      <div class="plan" id="plan" role="img" aria-label="{{plan.label}}">
         <!--MAP-->
       </div>
       <div class="markers" id="markers"></div>
@@ -43,84 +43,84 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 
     <div class="pickbar" id="pickbar" hidden>
       <span class="pickbar__prompt">
-        <span id="pickText">Tap the plan to place a pin</span>
+        <span id="pickText">{{pick.promptNew}}</span>
         <span class="pickbar__wall" id="pickWall" hidden></span>
       </span>
-      <button type="button" class="pickbar__snap" id="snapBtn" aria-pressed="true" aria-label="Snap to walls: on" title="Snap to walls: on">
+      <button type="button" class="pickbar__snap" id="snapBtn" aria-pressed="true" aria-label="{{pick.snapOn}}" title="{{pick.snapOn}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M3 20V6M3 20l4-4M7 16l4-7M11 9l5-3M16 6h3v3"/></svg>
-        <span id="snapText">Snap</span>
+        <span id="snapText">{{pick.snap}}</span>
       </button>
-      <button type="button" id="pickCancel">Cancel</button>
+      <button type="button" id="pickCancel">{{common.cancel}}</button>
     </div>
 
     <div class="map-tools">
-      <button class="map-tool" id="tidyBtn" type="button" aria-label="Tidy the pin markers" title="Tidy the pin markers" hidden>
+      <button class="map-tool" id="tidyBtn" type="button" aria-label="{{tool.tidyTitle}}" title="{{tool.tidyTitle}}" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>
-        <span>Tidy</span>
+        <span>{{tool.tidy}}</span>
       </button>
-      <button class="map-tool" id="pinSizeBtn" type="button" aria-label="Pin size: full pins" title="Pin size: full pins">
+      <button class="map-tool" id="pinSizeBtn" type="button" aria-label="{{tool.pinSize.ariaInitial}}" title="{{tool.pinSize.ariaInitial}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
-        <span id="pinSizeText">Full pins</span>
+        <span id="pinSizeText">{{tool.pinSize.pin}}</span>
       </button>
-      <button class="map-tool" id="addBtn" type="button" aria-label="Add a pin" title="Add a pin" hidden>
+      <button class="map-tool" id="addBtn" type="button" aria-label="{{tool.addPinAria}}" title="{{tool.addPinAria}}" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-        <span>Add pin</span>
+        <span>{{tool.addPin}}</span>
       </button>
-      <button class="map-tool" id="labelsBtn" type="button" aria-pressed="true" aria-label="Hide Places" title="Hide Places">
+      <button class="map-tool" id="labelsBtn" type="button" aria-pressed="true" aria-label="{{tool.placesHide}}" title="{{tool.placesHide}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2.5 12S6 5.6 12 5.6 21.5 12 21.5 12 18 18.4 12 18.4 2.5 12 2.5 12Z"/>
           <circle cx="12" cy="12" r="3"/>
           <path class="eye-slash" d="M4 4 20 20"/>
         </svg>
-        <span id="labelsText">Hide Places</span>
+        <span id="labelsText">{{tool.placesHide}}</span>
       </button>
-      <div class="hist" role="group" aria-label="History">
-        <button class="map-tool map-tool--icon" id="undoBtn" type="button" aria-label="Nothing to undo" title="Nothing to undo" disabled>
+      <div class="hist" role="group" aria-label="{{tool.history}}">
+        <button class="map-tool map-tool--icon" id="undoBtn" type="button" aria-label="{{history.undoNothing}}" title="{{history.undoNothing}}" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
-          <span>Undo</span>
+          <span>{{common.undo}}</span>
         </button>
-        <button class="map-tool map-tool--icon" id="redoBtn" type="button" aria-label="Nothing to redo" title="Nothing to redo" disabled>
+        <button class="map-tool map-tool--icon" id="redoBtn" type="button" aria-label="{{history.redoNothing}}" title="{{history.redoNothing}}" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg>
-          <span>Redo</span>
+          <span>{{common.redo}}</span>
         </button>
       </div>
-      <button class="map-tool" id="savedBtn" type="button" aria-label="Saved collections — share or manage" title="Saved collections — share or manage">
+      <button class="map-tool" id="savedBtn" type="button" aria-label="{{tool.savedAria}}" title="{{tool.savedAria}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
-        <span>Saved</span>
+        <span>{{tool.saved}}</span>
       </button>
-      <button class="map-tool card-show" id="cardShow" type="button" aria-label="Show pin details" aria-expanded="false" aria-controls="card" title="Show pin details" hidden>
+      <button class="map-tool card-show" id="cardShow" type="button" aria-label="{{tool.showPinDetails}}" aria-expanded="false" aria-controls="card" title="{{tool.showPinDetails}}" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 9.5h18"/><path d="M6.5 13.5h5"/></svg>
-        <span>Details</span>
+        <span>{{tool.details}}</span>
       </button>
-      <div class="zoom" role="group" aria-label="Zoom">
-        <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">
+      <div class="zoom" role="group" aria-label="{{tool.zoom}}">
+        <button type="button" id="zoomIn" aria-label="{{tool.zoomIn}}" title="{{tool.zoomIn}}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         </button>
-        <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">
+        <button type="button" id="zoomOut" aria-label="{{tool.zoomOut}}" title="{{tool.zoomOut}}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
         </button>
-        <button type="button" id="zoomFit" aria-label="Fit the whole plan" title="Fit the whole plan">
+        <button type="button" id="zoomFit" aria-label="{{tool.zoomFit}}" title="{{tool.zoomFit}}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg>
         </button>
       </div>
     </div>
   </div>
 
-  <aside class="board-note" id="boardNote" aria-label="Current collection" hidden>
+  <aside class="board-note" id="boardNote" aria-label="{{board.noteAria}}" hidden>
     <div class="board-note__title">
-      <button type="button" class="board-note__name" id="boardName" title="Rename collection">New collection</button>
-      <input class="board-note__rename" id="boardNameInput" type="text" maxlength="40" enterkeyhint="done" aria-label="Collection name" autocomplete="off" hidden>
+      <button type="button" class="board-note__name" id="boardName" title="{{board.rename}}">{{collection.newName}}</button>
+      <input class="board-note__rename" id="boardNameInput" type="text" maxlength="40" enterkeyhint="done" aria-label="{{board.nameInputAria}}" autocomplete="off" hidden>
       <span class="board-note__meta" id="boardCreated" hidden></span>
     </div>
     <button class="btn btn--primary board-note__add" id="dropBtn" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      Drop a pin
+      {{board.dropPin}}
     </button>
     <button class="btn btn--primary board-note__add" id="boardAdd" type="button" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      Add pin
+      {{tool.addPin}}
     </button>
-    <button class="board-note__hide" id="boardHide" type="button" aria-label="Hide collection details" title="Hide collection details" hidden>
+    <button class="board-note__hide" id="boardHide" type="button" aria-label="{{tool.hideCollectionDetails}}" title="{{tool.hideCollectionDetails}}" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
   </aside>
@@ -129,27 +129,27 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
     <div class="card__head">
       <span class="card__disc" id="spotDisc" aria-hidden="true"></span>
       <div class="card__names">
-        <h2 class="card__title" id="spotTitle">A spot</h2>
-        <p class="card__area" id="spotArea">on the plan</p>
+        <h2 class="card__title" id="spotTitle">{{card.defaultTitle}}</h2>
+        <p class="card__area" id="spotArea">{{card.defaultArea}}</p>
       </div>
       <div class="card__headnav">
-        <button class="card__step" id="prevPin" type="button" aria-label="Previous pin" title="Previous pin">
+        <button class="card__step" id="prevPin" type="button" aria-label="{{card.prevPin}}" title="{{card.prevPin}}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
         </button>
-        <button class="card__pos" id="problemsBtn" type="button" title="All problems">
+        <button class="card__pos" id="problemsBtn" type="button" title="{{card.allProblems}}">
           <span id="pinPos" aria-live="polite">1 / 1</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
         </button>
-        <button class="card__step" id="nextPin" type="button" aria-label="Next pin" title="Next pin">
+        <button class="card__step" id="nextPin" type="button" aria-label="{{card.nextPin}}" title="{{card.nextPin}}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
         </button>
-        <button class="card__step card__done" id="pinDoneBtn" type="button" aria-label="Mark pin done" aria-pressed="false" title="Mark pin done" hidden>
+        <button class="card__step card__done" id="pinDoneBtn" type="button" aria-label="{{card.markPinDone}}" aria-pressed="false" title="{{card.markPinDone}}" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.7-5.1"/></svg>
         </button>
-        <button class="card__step card__menu-btn" id="cardMenuBtn" type="button" aria-label="Pin actions" title="Pin actions" aria-haspopup="true" aria-expanded="false" aria-controls="cardMenu">
+        <button class="card__step card__menu-btn" id="cardMenuBtn" type="button" aria-label="{{card.pinActions}}" title="{{card.pinActions}}" aria-haspopup="true" aria-expanded="false" aria-controls="cardMenu">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
         </button>
-        <button class="card__hide" id="cardHide" type="button" aria-label="Hide pin details" title="Hide pin details">
+        <button class="card__hide" id="cardHide" type="button" aria-label="{{tool.hidePinDetails}}" title="{{tool.hidePinDetails}}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </button>
       </div>
@@ -157,26 +157,26 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 
     <!-- Editing, moving and deleting are occasional pin actions, so they live
          in the header's menu instead of a permanent footer row. -->
-    <div class="card__menu" id="cardMenu" role="group" aria-label="Pin actions" hidden>
-      <button type="button" class="card__menu-act card__menu-delete" id="deleteBtn">Delete</button>
-      <button type="button" class="card__menu-act" id="moveBtn">Move</button>
-      <button type="button" class="card__menu-act" id="editBtn">Edit</button>
+    <div class="card__menu" id="cardMenu" role="group" aria-label="{{card.pinActions}}" hidden>
+      <button type="button" class="card__menu-act card__menu-delete" id="deleteBtn">{{card.delete}}</button>
+      <button type="button" class="card__menu-act" id="moveBtn">{{card.move}}</button>
+      <button type="button" class="card__menu-act" id="editBtn">{{card.edit}}</button>
     </div>
 
-    <div class="circuit-filter" id="circuitFilter" role="group" aria-label="Filter problems by circuit" hidden></div>
+    <div class="circuit-filter" id="circuitFilter" role="group" aria-label="{{card.filterByCircuit}}" hidden></div>
     <div class="problem-tools" id="problemTools" hidden>
       <label class="problem-sort" for="problemSort">
-        <span class="problem-sort__label">Sort</span>
-        <select class="problem-sort__select" id="problemSort" aria-label="Sort problems">
-          <option value="plan">Plan order</option>
-          <option value="circuit">Circuit, number</option>
-          <option value="recent">Recently added</option>
+        <span class="problem-sort__label">{{card.sort}}</span>
+        <select class="problem-sort__select" id="problemSort" aria-label="{{card.sortAria}}">
+          <option value="plan">{{card.sortPlan}}</option>
+          <option value="circuit">{{card.sortCircuit}}</option>
+          <option value="recent">{{card.sortRecent}}</option>
         </select>
       </label>
-      <div class="problem-progress" id="problemProgress" role="group" aria-label="Done" hidden>
-        <span id="problemDoneCount" aria-live="polite">0 done</span>
-        <button type="button" class="problem-hide" id="hideDoneBtn" aria-pressed="false" aria-label="Hide done problems" title="Hide done problems">Hide done</button>
-        <button type="button" class="problem-clear" id="clearDoneBtn" hidden>Clear done</button>
+      <div class="problem-progress" id="problemProgress" role="group" aria-label="{{card.done}}" hidden>
+        <span id="problemDoneCount" aria-live="polite">{{card.doneCountInitial}}</span>
+        <button type="button" class="problem-hide" id="hideDoneBtn" aria-pressed="false" aria-label="{{card.hideDoneAria}}" title="{{card.hideDoneAria}}">{{card.hideDone}}</button>
+        <button type="button" class="problem-clear" id="clearDoneBtn" hidden>{{card.clearDone}}</button>
       </div>
     </div>
 
@@ -195,47 +195,47 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
   <form class="sheet" id="pinForm" novalidate>
     <div class="sheet__head">
       <div>
-        <h2 id="composerTitle">New Pin</h2>
-        <p class="sheet__draft" id="composerDraftNote" hidden>Draft restored</p>
+        <h2 id="composerTitle">{{composer.titleNew}}</h2>
+        <p class="sheet__draft" id="composerDraftNote" hidden>{{composer.draftRestored}}</p>
         <p class="sheet__where">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>
-          <span id="composerWhere">near the wall</span>
+          <span id="composerWhere">{{composer.whereDefault}}</span>
         </p>
       </div>
-      <button class="iconbtn" type="button" data-close aria-label="Close">
+      <button class="iconbtn" type="button" data-close aria-label="{{common.close}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
 
     <label class="field field--note">
-      <span class="field__label">Note <span class="optional">optional</span></span>
-      <textarea id="caption" rows="3" maxlength="140" placeholder="Eg. Irn Bru 24 with the hard side pull move"></textarea>
+      <span class="field__label">{{composer.note}} <span class="optional">{{common.optional}}</span></span>
+      <textarea id="caption" rows="3" maxlength="140" placeholder="{{composer.notePlaceholder}}"></textarea>
     </label>
 
-    <div class="meta-row" aria-label="Pin details">
-      <button type="button" class="meta-chip" id="colourChip" aria-haspopup="true" aria-expanded="false" aria-controls="colourPicker" aria-label="Circuit colour: Off-piste">
-        <span class="meta-chip__key">Circuit</span>
+    <div class="meta-row" aria-label="{{composer.detailsAria}}">
+      <button type="button" class="meta-chip" id="colourChip" aria-haspopup="true" aria-expanded="false" aria-controls="colourPicker" aria-label="{{composer.circuitColourAriaOffPiste}}">
+        <span class="meta-chip__key">{{composer.circuit}}</span>
         <span class="meta-chip__value">
           <span class="meta-chip__disc" id="colourChipDisc" aria-hidden="true"></span>
-          <span id="colourChipText">Off-piste</span>
+          <span id="colourChipText">{{circuit.offPiste}}</span>
         </span>
       </button>
       <label class="meta-chip meta-chip--number" id="numberChip" for="number">
-        <span class="meta-chip__key">Number</span>
-        <input class="meta-chip__input" id="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="None" autocomplete="off" aria-label="Number: none">
+        <span class="meta-chip__key">{{composer.number}}</span>
+        <input class="meta-chip__input" id="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="{{composer.numberNone}}" autocomplete="off" aria-label="{{composer.numberAriaNone}}">
       </label>
     </div>
 
     <div class="meta-pop" id="colourPicker" hidden>
-      <div class="colours" id="colours" role="radiogroup" aria-label="Circuit colour"></div>
+      <div class="colours" id="colours" role="radiogroup" aria-label="{{composer.circuitColour}}"></div>
       <p class="colour-hint" id="colourHint" hidden></p>
     </div>
 
     <div class="sheet__foot">
-      <button class="btn btn--quiet composer__discard" type="button" id="discardDraftBtn" hidden>Discard draft</button>
-      <button class="btn btn--quiet" type="button" data-close>Close</button>
-      <button class="btn" type="submit" id="savePin">Add</button>
-      <button class="btn btn--primary" type="submit" id="nextPinBtn">Next Pin</button>
+      <button class="btn btn--quiet composer__discard" type="button" id="discardDraftBtn" hidden>{{composer.discardDraft}}</button>
+      <button class="btn btn--quiet" type="button" data-close>{{common.close}}</button>
+      <button class="btn" type="submit" id="savePin">{{composer.add}}</button>
+      <button class="btn btn--primary" type="submit" id="nextPinBtn">{{composer.nextPin}}</button>
     </div>
   </form>
 </dialog>
@@ -244,79 +244,79 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
   <div class="sheet sheet--collections" id="collectionsView">
     <div class="sheet__head">
       <div>
-        <h2 id="collectionsTitle">Share &amp; save</h2>
+        <h2 id="collectionsTitle">{{collections.title}}</h2>
       </div>
-      <button class="iconbtn" type="button" data-collections-close aria-label="Close">
+      <button class="iconbtn" type="button" data-collections-close aria-label="{{common.close}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
 
     <p class="collections__saved" id="collectionsSaved" hidden></p>
-    <p class="collections__update" id="collectionsUpdate" hidden>A new version has downloaded. It will load the next time this app opens.</p>
+    <p class="collections__update" id="collectionsUpdate" hidden>{{collections.updateReady}}</p>
     <div class="collections__warning" id="collectionsWarning" role="alert" hidden>
       <span id="collectionsWarningText"></span>
       <div class="collections__warning-actions" id="collectionsWarningActions" hidden>
-        <button type="button" id="warningExportBtn">Export everything</button>
-        <button type="button" id="warningDeleteBtn" hidden>Delete a collection</button>
+        <button type="button" id="warningExportBtn">{{common.exportEverything}}</button>
+        <button type="button" id="warningDeleteBtn" hidden>{{collections.warningDelete}}</button>
       </div>
     </div>
 
     <ul class="collections" id="collectionList"></ul>
-    <p class="collections__empty" id="collectionsEmpty" hidden>Nothing saved yet — pin a problem and it appears here.</p>
+    <p class="collections__empty" id="collectionsEmpty" hidden>{{collections.empty}}</p>
 
     <div class="collections__status" id="collectionsStatus" role="status">
       <span id="collectionsStatusText"></span>
-      <button class="collections__undo" id="collectionsUndo" type="button" hidden>Undo</button>
+      <button class="collections__undo" id="collectionsUndo" type="button" hidden>{{common.undo}}</button>
     </div>
 
     <div class="collections__make">
-      <button type="button" id="newCollectionBtn">New collection</button>
-      <button type="button" id="duplicateBtn">Duplicate</button>
+      <button type="button" id="newCollectionBtn">{{collections.new}}</button>
+      <button type="button" id="duplicateBtn">{{collections.duplicate}}</button>
     </div>
 
     <form class="collections__ask collections__ask--name" id="newCollectionForm" hidden>
-      <label for="newCollectionName">Name the collection</label>
-      <input id="newCollectionName" type="text" maxlength="40" placeholder="New collection" autocomplete="off">
+      <label for="newCollectionName">{{collections.nameLabel}}</label>
+      <input id="newCollectionName" type="text" maxlength="40" placeholder="{{collections.namePlaceholder}}" autocomplete="off">
       <div class="collections__ask-actions">
-        <button type="button" id="newCollectionCancel">Cancel</button>
-        <button type="submit" id="newCollectionYes" class="is-primary">Create</button>
+        <button type="button" id="newCollectionCancel">{{common.cancel}}</button>
+        <button type="submit" id="newCollectionYes" class="is-primary">{{collections.create}}</button>
       </div>
     </form>
 
     <div class="collections__files">
-      <span class="collections__label">Files</span>
-      <button type="button" id="importBtn">Import…</button>
-      <button type="button" id="exportAllBtn">Export everything</button>
+      <span class="collections__label">{{collections.files}}</span>
+      <button type="button" id="importBtn">{{collections.import}}</button>
+      <button type="button" id="exportAllBtn">{{common.exportEverything}}</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
     </div>
 
     <div class="collections__about">
-      <button type="button" id="aboutBtn">About Works Pins</button>
+      <button type="button" id="aboutBtn">{{about.button}}</button>
     </div>
   </div>
 
   <div class="sheet sheet--about" id="aboutView" hidden>
     <div class="about__bar">
-      <button type="button" class="about__back" id="aboutBackBtn" aria-label="Back to Share &amp; save">
+      <button type="button" class="about__back" id="aboutBackBtn" aria-label="{{about.backAria}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
-        <span>Back</span>
+        <span>{{about.back}}</span>
       </button>
-      <button class="iconbtn" type="button" data-collections-close aria-label="Close">
+      <button class="iconbtn" type="button" data-collections-close aria-label="{{common.close}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
     <div class="sheet__head">
       <div>
-        <h2 id="aboutTitle">About</h2>
+        <h2 id="aboutTitle">{{about.title}}</h2>
       </div>
     </div>
-    <p class="about__lead">A map of the Climbing Works where you can add pins on problems and share them with others.</p>
+    <p class="about__lead">{{about.lead}}</p>
     <ul class="about__points">
-      <li>Nothing is uploaded and no account is needed.</li>
-      <li><strong>Collections stay in this browser.</strong> Saved collections live on this device only. You can export everything as a file.</li>
-      <li>Send the link or its QR code or export a PNG or SVG poster, or print it out</li>
+      <li>{{about.privacy}}</li>
+      <li><strong>{{about.collectionsTitle}}</strong> {{about.collectionsBody}}</li>
+      <li>{{about.share}}</li>
     </ul>
-    <p class="about__credit">Unofficial project — not affiliated with The Climbing Works.</p>
+    <p class="about__credit">{{about.credit}}</p>
   </div>
 </dialog>
 
@@ -324,33 +324,33 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
   <div class="sheet sheet--share">
     <div class="sheet__head">
       <div>
-        <h2 id="shareCardTitle">Collection</h2>
+        <h2 id="shareCardTitle">{{share.titleFallback}}</h2>
       </div>
-      <button class="iconbtn" type="button" data-share-close aria-label="Close">
+      <button class="iconbtn" type="button" data-share-close aria-label="{{common.close}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </div>
 
-    <div class="share-tabs" role="group" aria-label="Share format">
-      <button type="button" class="share-tab is-selected" data-share-tab="png" aria-pressed="true">PNG</button>
-      <button type="button" class="share-tab" data-share-tab="svg" aria-pressed="false">SVG</button>
-      <button type="button" class="share-tab" data-share-tab="link" aria-pressed="false">Link</button>
+    <div class="share-tabs" role="group" aria-label="{{share.formatAria}}">
+      <button type="button" class="share-tab is-selected" data-share-tab="png" aria-pressed="true">{{share.formatPng}}</button>
+      <button type="button" class="share-tab" data-share-tab="svg" aria-pressed="false">{{share.formatSvg}}</button>
+      <button type="button" class="share-tab" data-share-tab="link" aria-pressed="false">{{share.formatLink}}</button>
     </div>
 
-    <div class="share-notes" role="group" aria-label="Notes">
-      <button type="button" class="share-notes__opt is-selected" data-share-notes="true" aria-pressed="true">With notes</button>
-      <button type="button" class="share-notes__opt" data-share-notes="false" aria-pressed="false">Without notes</button>
+    <div class="share-notes" role="group" aria-label="{{share.notesAria}}">
+      <button type="button" class="share-notes__opt is-selected" data-share-notes="true" aria-pressed="true">{{share.withNotes}}</button>
+      <button type="button" class="share-notes__opt" data-share-notes="false" aria-pressed="false">{{share.withoutNotes}}</button>
     </div>
 
     <div class="share-circuits" id="shareCircuits" hidden>
       <div class="share-circuits__head">
-        <span class="share-circuits__label">Include circuits</span>
-        <button type="button" class="share-circuits__all" id="shareCircuitsAll" hidden>Include all</button>
+        <span class="share-circuits__label">{{share.includeCircuits}}</span>
+        <button type="button" class="share-circuits__all" id="shareCircuitsAll" hidden>{{share.includeAll}}</button>
       </div>
-      <div class="share-circuits__chips" id="shareCircuitChips" role="group" aria-label="Include circuits"></div>
+      <div class="share-circuits__chips" id="shareCircuitChips" role="group" aria-label="{{share.includeCircuits}}"></div>
     </div>
 
-    <p class="share-card__hint" id="shareCardHint">Poster with the plan, pins, title, date and numbered notes.</p>
+    <p class="share-card__hint" id="shareCardHint">{{share.hintPoster}}</p>
 
     <div class="share-preview" id="sharePreview">
       <div class="share-preview__image" id="sharePreviewImage">
@@ -358,16 +358,16 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
       </div>
       <div class="share-link-preview" id="shareLinkPreview" hidden>
         <p class="share-link-preview__url" id="shareLinkText"></p>
-        <button type="button" class="share-link-preview__qr" id="shareLinkQr" aria-label="Download QR code" title="Download QR code"></button>
+        <button type="button" class="share-link-preview__qr" id="shareLinkQr" aria-label="{{share.qrDownload}}" title="{{share.qrDownload}}"></button>
       </div>
     </div>
     <p class="share-preview__size" id="shareFileSize" aria-live="polite"></p>
 
     <div class="share-actions">
       <div class="share-actions__row">
-        <button type="button" class="share-go-btn" id="shareGoBtn">Share PNG</button>
-        <button type="button" class="share-copy-btn" id="shareCopyBtn" hidden>Copy link</button>
-        <button type="button" class="share-print-btn" id="sharePrintBtn" title="Print the current poster or save it as a PDF">Print / PDF</button>
+        <button type="button" class="share-go-btn" id="shareGoBtn">{{share.goPng}}</button>
+        <button type="button" class="share-copy-btn" id="shareCopyBtn" hidden>{{share.copyLink}}</button>
+        <button type="button" class="share-print-btn" id="sharePrintBtn" title="{{share.printTitle}}">{{share.print}}</button>
       </div>
       <p class="share-card__status" id="shareCardStatus" role="status" aria-live="polite"></p>
     </div>
@@ -377,7 +377,7 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 <div class="toast-stack" id="toastStack">
   <div class="toast" id="toast">
     <span class="toast__text" id="toastText"></span>
-    <button class="toast__action" id="toastAction" type="button" hidden>Undo</button>
+    <button class="toast__action" id="toastAction" type="button" hidden>{{common.undo}}</button>
   </div>
   <div class="visually-hidden" id="liveStatus" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
@@ -385,7 +385,7 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 <div class="print-sheet" id="printSheet" aria-hidden="true"></div>
 
 <noscript>
-  <p style="position:fixed;inset:auto 0 0;margin:0;padding:14px;background:#1d1a15;color:#fff;text-align:center;font:13px system-ui">This page needs JavaScript to draw the plan and read the pin out of the link.</p>
+  <p style="position:fixed;inset:auto 0 0;margin:0;padding:14px;background:#1d1a15;color:#fff;text-align:center;font:13px system-ui">{{meta.noscript}}</p>
 </noscript>
 
 <script>

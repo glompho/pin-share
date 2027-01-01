@@ -1,4 +1,5 @@
 import { boardHash, colourFor, OFF_PISTE } from './board.mjs';
+import { t } from './copy.mjs';
 import { nearestWallPoint } from './geometry.mjs';
 import { REGIONS } from './plan-data.mjs';
 import { regionAt } from './regions.mjs';
@@ -237,7 +238,7 @@ export function lookFor(colour) {
  * @returns {string}
  */
 export function pinTitle(look, number) {
-  return `${look.label}${number ? ` ${number}` : ''}`;
+  return number ? t('card.pinTitle', { circuit: look.label, number }) : look.label;
 }
 
 /**
@@ -404,7 +405,7 @@ export function showAim(point) {
   els.aim.style.top = `${spot.y * 100}%`;
   els.aim.classList.toggle('is-snapped', spot.snapped);
   els.aimRaw.hidden = !spot.snapped;
-  const wallLabel = spot.wall ? `Aiming at ${cap(spot.wall)}` : '';
+  const wallLabel = spot.wall ? t('pick.aiming', { area: cap(spot.wall) }) : '';
   els.pickWall.textContent = wallLabel;
   els.pickWall.hidden = !wallLabel;
   if (spot.snapped) {

@@ -8,6 +8,7 @@
  * @typedef {{ keepUndo?: boolean }} StatusOptions
  */
 import { boardHash, copyPins } from './board.mjs';
+import { t } from './copy.mjs';
 import { CONFIRM_TIMEOUT_MS, clearEditingState, els, resetLoadedBoardState, state, writeHash } from './core.mjs';
 import { rememberDialogOpener } from './dialog-focus.mjs';
 import { saveProblem, setSaveProblem, toast } from './feedback.mjs';
@@ -134,7 +135,7 @@ export function syncFromOtherTab() {
       state.detached = null;
       if (saveProblem === 'removed') setSaveProblem('');
       if (els.collections.open && !renameId) renderCollections();
-      toast(`Reconnected to “${back.name}” restored in another tab`);
+      toast(t('collections.reconnected', { name: back.name }));
     }
     return;
   }
@@ -162,7 +163,7 @@ export function syncFromOtherTab() {
   if (remotePending) return;
   if (els.composer.open || state.picking) {
     remotePending = true;
-    toast('Changed in another tab — finish what you are doing to refresh');
+    toast(t('collections.changedElsewhere'));
     return;
   }
 
@@ -176,7 +177,7 @@ export function syncFromOtherTab() {
   writeHash(state.pins);
   render();
   relayout();
-  toast(`Updated “${entry.name}” from another tab`);
+  toast(t('collections.updatedElsewhere', { name: entry.name }));
 }
 
 export function flushRemoteChange() {
@@ -323,9 +324,9 @@ function flashCollectionsStatus(text, options) {
  * @param {number} index
  */
 function showCollectionsUndo(entry, index) {
-  setCollectionsStatus(`Deleted “${entry.name}”.`);
+  setCollectionsStatus(t('collections.deleted', { name: entry.name }));
   collectionsUndo = { entry, index };
-  els.collectionsUndo.textContent = 'Undo';
+  els.collectionsUndo.textContent = t('common.undo');
   els.collectionsUndo.hidden = false;
   clearTimeout(collectionsUndoTimer);
   collectionsUndoTimer = setTimeout(() => {
@@ -344,20 +345,20 @@ export function undoDeleteCollection() {
        be tried again while the token is still on screen. */
     flashCollectionsStatus(
       restored.reason === 'full'
-        ? `Couldn’t restore “${entry.name}”: the ${MAX_COLLECTIONS}-collection list is full.`
-        : `“${entry.name}” is already saved again.`,
+        ? t('collections.restoreFull', { name: entry.name, max: MAX_COLLECTIONS })
+        : t('collections.alreadySaved', { name: entry.name }),
       { keepUndo: true },
     );
     return;
   }
   if (!writeStore(restored.store)) {
-    flashCollectionsStatus(`Couldn’t restore “${entry.name}” — try again.`, { keepUndo: true });
+    flashCollectionsStatus(t('collections.restoreRetry', { name: entry.name }), { keepUndo: true });
     return;
   }
   clearCollectionsUndo();
   renderCollections();
   focusCollectionControl(entry.id, ['.collec__body']);
-  flashCollectionsStatus(`Restored “${entry.name}”.`);
+  flashCollectionsStatus(t('collections.restored', { name: entry.name }));
 }
 
 /** @param {Collection} entry @returns {HTMLButtonElement} */
@@ -365,8 +366,8 @@ function rowShareButton(entry) {
   const share = document.createElement('button');
   share.type = 'button';
   share.className = 'collec__act collec__share';
-  share.textContent = 'Share';
-  share.setAttribute('aria-label', `Share ${entry.name}`);
+  share.textContent = t('collections.share');
+  share.setAttribute('aria-label', t('collections.shareAria', { name: entry.name }));
   share.setAttribute('aria-haspopup', 'dialog');
   share.addEventListener('click', () => {
     if (openMenuId !== null || deleteArmedId !== null) {
@@ -422,8 +423,8 @@ function rowRenameButton(entry) {
   const rename = document.createElement('button');
   rename.type = 'button';
   rename.className = 'collec__act collec__rename-act';
-  rename.textContent = 'Rename';
-  rename.setAttribute('aria-label', `Rename ${entry.name}`);
+  rename.textContent = t('collections.rename');
+  rename.setAttribute('aria-label', t('collections.renameAria', { name: entry.name }));
   rename.addEventListener('click', () => {
     openMenuId = null;
     deleteArmedId = null;
@@ -439,8 +440,11 @@ function rowDeleteButton(entry) {
   const remove = document.createElement('button');
   remove.type = 'button';
   remove.className = `collec__act collec__delete${armed ? ' is-armed' : ''}`;
-  remove.textContent = armed ? 'Delete?' : 'Delete';
-  remove.setAttribute('aria-label', armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
+  remove.textContent = t(armed ? 'card.deleteArmed' : 'collections.delete');
+  remove.setAttribute(
+    'aria-label',
+    t(armed ? 'collections.confirmDeleteAria' : 'collections.deleteAria', { name: entry.name }),
+  );
   remove.addEventListener('click', () => requestDeleteCollection(entry));
   return remove;
 }
@@ -490,14 +494,20 @@ export function markUpdateReady() {
 function savedAgo(ts, now = Date.now()) {
   if (!ts) return '';
   const seconds = Math.max(0, Math.floor((now - ts) / 1000));
-  if (seconds < 60) return 'just now';
+  if (seconds < 60) return t('save.savedJustNow');
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+  if (minutes < 60) {
+    return minutes === 1 ? t('save.savedMinutesOne') : t('save.savedMinutes', { count: minutes });
+  }
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  if (hours < 24) {
+    return hours === 1 ? t('save.savedHoursOne') : t('save.savedHours', { count: hours });
+  }
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
-  return `on ${formatCreatedDate(ts, now)}`;
+  if (days < 7) {
+    return days === 1 ? t('save.savedDaysOne') : t('save.savedDays', { count: days });
+  }
+  return t('save.savedOn', { date: formatCreatedDate(ts, now) });
 }
 
 function updateSavedStatus() {
@@ -506,9 +516,9 @@ function updateSavedStatus() {
   if (!saveProblem) {
     if (entry) {
       const ago = entry.savedAt ? savedAgo(entry.savedAt) : '';
-      text = ago ? `Saved ${ago}` : 'Saved';
+      text = ago || t('save.saved');
     } else if (state.pins.length) {
-      text = 'Not saved yet';
+      text = t('save.notSavedYet');
     }
   }
   els.collectionsSaved.textContent = text;
@@ -543,7 +553,7 @@ export function focusDeleteChoice() {
   const target = deleteButton || (visible(moreButton) ? moreButton : null);
   if (target instanceof HTMLElement) target.focus({ preventScroll: true });
   else els.collections.focus({ preventScroll: true });
-  flashCollectionsStatus('Choose a collection below to delete and make room.');
+  flashCollectionsStatus(t('collections.chooseDelete'));
 }
 
 /* Scroll only the list so the sheet itself stays put. */
@@ -584,7 +594,7 @@ function renderCollectionRow(entry, isCurrent) {
     input.value = entry.name;
     input.autocomplete = 'off';
     input.setAttribute('enterkeyhint', 'done');
-    input.setAttribute('aria-label', `Name for ${entry.name}`);
+    input.setAttribute('aria-label', t('collections.nameForAria', { name: entry.name }));
     wireInlineRename(input, {
       onCommit: (value) => {
         renameId = null;
@@ -607,14 +617,20 @@ function renderCollectionRow(entry, isCurrent) {
   const open = document.createElement('button');
   open.type = 'button';
   open.className = 'collec__body';
-  open.setAttribute('aria-label', isCurrent ? `Current collection, ${entry.name}` : `Open ${entry.name}`);
+  open.setAttribute(
+    'aria-label',
+    t(isCurrent ? 'collections.currentAria' : 'collections.openAria', { name: entry.name }),
+  );
   const name = document.createElement('span');
   name.className = 'collec__name';
   name.textContent = entry.name;
   name.title = entry.name;
   const meta = document.createElement('span');
   meta.className = 'collec__meta';
-  meta.textContent = `${pinCount(entry)} · ${formatCreatedDate(entry.createdAt)}`;
+  meta.textContent = t('collections.rowMeta', {
+    pins: pinCount(entry),
+    date: formatCreatedDate(entry.createdAt),
+  });
   meta.title = formatFullDate(entry.createdAt);
   open.append(name, meta);
   open.addEventListener('click', () => switchCollection(entry));
@@ -624,7 +640,7 @@ function renderCollectionRow(entry, isCurrent) {
   if (isCurrent) {
     const badge = document.createElement('span');
     badge.className = 'collec__badge';
-    badge.textContent = 'Current';
+    badge.textContent = t('collections.currentBadge');
     item.append(badge);
   }
 
@@ -637,7 +653,7 @@ function renderCollectionRow(entry, isCurrent) {
   more.type = 'button';
   more.className = 'collec__more';
   more.textContent = '⋯';
-  more.setAttribute('aria-label', `Options for ${entry.name}`);
+  more.setAttribute('aria-label', t('collections.optionsAria', { name: entry.name }));
   more.setAttribute('aria-expanded', String(openMenuId === entry.id));
   more.addEventListener('click', () => {
     const opening = openMenuId !== entry.id;
@@ -693,7 +709,7 @@ function renameCollection(entry, value) {
   const renamed = renameStoredCollection(entry.id, value);
   renderCollections();
   focusCollectionControl(entry.id, RENAME_FOCUS_SELECTORS);
-  if (renamed.ok && renamed.entry) flashCollectionsStatus(`Renamed to “${renamed.entry.name}”.`);
+  if (renamed.ok && renamed.entry) flashCollectionsStatus(t('collections.renamed', { name: renamed.entry.name }));
 }
 
 /** @param {Collection} entry */
@@ -775,11 +791,11 @@ function switchCollection(entry) {
   if (pointerSaved) setSaveProblem('');
   els.collections.close();
   loadCurrentOrEmpty();
-  if (state.pins.length) toast(`Opened “${entry.name}”`);
+  if (state.pins.length) toast(t('collections.opened', { name: entry.name }));
 }
 
 function collectionLimitMessage() {
-  return `You have ${MAX_COLLECTIONS} collections — delete one before adding another.`;
+  return t('collections.limit', { max: MAX_COLLECTIONS });
 }
 
 export function askNewCollection() {
@@ -799,7 +815,7 @@ export function closeNewCollection({ focus = true } = {}) {
 export function newCollection() {
   const name = cleanName(els.newCollectionName.value);
   if (!name) {
-    setCollectionsStatus('Give the new collection a name.');
+    setCollectionsStatus(t('collections.nameMissing'));
     els.newCollectionName.focus({ preventScroll: true });
     return;
   }
@@ -812,13 +828,13 @@ export function newCollection() {
   closeNewCollection({ focus: false });
   els.collections.close();
   loadCurrentOrEmpty();
-  toast(`“${result.entry.name}” — drop a pin to start it`);
+  toast(t('collections.startEmpty', { name: result.entry.name }));
 }
 
 export function duplicateCollection() {
   const current = currentCollection();
   if (!current) return;
-  const copy = addCollection(`${current.name} copy`, state.pins);
+  const copy = addCollection(`${current.name}${t('collection.copySuffix')}`, state.pins);
   if (!copy.ok || !copy.entry) {
     if (copy.reason === 'full') setCollectionsStatus(collectionLimitMessage());
     return;
@@ -826,7 +842,7 @@ export function duplicateCollection() {
   setSaveProblem('');
   els.collections.close();
   loadCurrentOrEmpty();
-  toast(`Copied to “${copy.entry.name}”`);
+  toast(t('collections.copied', { name: copy.entry.name }));
 }
 
 export function openCollections() {
@@ -876,7 +892,7 @@ export function exportAll() {
     pinMode: state.pinMode,
   });
   downloadText('pin-share-all.json', JSON.stringify(payload, null, 2));
-  flashCollectionsStatus('Exported everything.');
+  flashCollectionsStatus(t('collections.exported'));
 }
 
 /* Add incoming collections without evicting anything. A changed version under
@@ -922,10 +938,9 @@ function applyImport(data) {
   if (parsed.pins.length) {
     const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, parsed.pins);
     if (!addedBoard.ok || !addedBoard.entry) {
-      boardNote =
-        addedBoard.reason === 'full'
-          ? ' The file’s collection was skipped because the list is full.'
-          : ' The file’s collection could not be saved.';
+      boardNote = ` ${t(
+        addedBoard.reason === 'full' ? 'collections.importBoardSkippedFull' : 'collections.importBoardNotSaved',
+      )}`;
     } else {
       clearHistory();
       state.pins = copyPins(addedBoard.entry.pins);
@@ -961,10 +976,10 @@ export function handleImportFile(_event) {
     try {
       applyImport(JSON.parse(String(reader.result)));
     } catch {
-      flashCollectionsStatus('Couldn’t read that file.');
+      flashCollectionsStatus(t('collections.unreadableFile'));
     }
   };
-  reader.onerror = () => flashCollectionsStatus('Couldn’t read that file.');
+  reader.onerror = () => flashCollectionsStatus(t('collections.unreadableFile'));
   reader.readAsText(file);
 }
 
@@ -991,7 +1006,7 @@ export function saveBoardEdit(separateCopy, remote) {
     saveCurrentCollection();
     return '';
   }
-  const copyBase = `${remote.name} copy`;
+  const copyBase = `${remote.name}${t('collection.copySuffix')}`;
   state.collectionId = null;
   state.detached = null;
   state.pendingCollectionName = copyBase;
@@ -999,5 +1014,5 @@ export function saveBoardEdit(separateCopy, remote) {
   saveCurrentCollection();
   const made = currentCollection();
   const copyName = made ? made.name : copyBase;
-  return ` — another tab changed “${remote.name}”, so this goes to “${copyName}”`;
+  return t('save.copySuffix', { remote: remote.name, copy: copyName });
 }

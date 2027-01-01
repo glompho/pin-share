@@ -47,6 +47,7 @@ import {
   toggleColourPicker,
   updateNumberField,
 } from './composer.mjs';
+import { t } from './copy.mjs';
 import {
   $,
   aimState,
@@ -504,15 +505,15 @@ function bindBoardRename() {
         const renamed = result.entry;
         const canUndo = !result.created && Boolean(result.previous);
         toast(
-          `Renamed to “${renamed.name}”.`,
+          t('collections.renamed', { name: renamed.name }),
           canUndo
             ? {
-                label: 'Undo',
+                label: t('common.undo'),
                 run: () => {
                   const back = renameStoredCollection(renamed.id, result.previous);
                   if (!back.ok || !back.entry) return;
                   render();
-                  toast(`Renamed to “${back.entry.name}”.`);
+                  toast(t('collections.renamed', { name: back.entry.name }));
                 },
               }
             : null,

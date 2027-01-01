@@ -3715,6 +3715,331 @@ dialog::backdrop {
 <script>
 "use strict";
 (() => {
+  // src/copy/en.json
+  var en_default = {
+    "meta.title": "Works Pins \u2014 The Climbing Works",
+    "meta.description": "Share one spot on The Climbing Works floor plan. The pin lives in the link \u2014 no server, no account.",
+    "meta.ogDescription": "One pin, in the link. Share a single spot on the plan.",
+    "meta.appTitle": "Works Pins",
+    "meta.noscript": "This page needs JavaScript to draw the plan and read the pin out of the link.",
+    "common.close": "Close",
+    "common.cancel": "Cancel",
+    "common.done": "Done",
+    "common.undo": "Undo",
+    "common.redo": "Redo",
+    "common.optional": "optional",
+    "common.exportEverything": "Export everything",
+    "common.discard": "Discard",
+    "common.pinCountOne": "1 pin",
+    "common.pinCountMany": "{count} pins",
+    "circuit.blue": "Blue",
+    "circuit.green": "Green",
+    "circuit.purple": "Purple",
+    "circuit.red": "Red",
+    "circuit.irnBru": "Irn Bru",
+    "circuit.mint": "Mint",
+    "circuit.wasp": "Wasp",
+    "circuit.murple": "Murple",
+    "circuit.yellow": "Yellow",
+    "circuit.offPiste": "Off-piste",
+    "collection.untitled": "Untitled",
+    "collection.newName": "New collection",
+    "collection.unsavedName": "Unsaved collection",
+    "collection.linkName": "Shared collection",
+    "collection.importedName": "Imported collection",
+    "collection.copySuffix": " copy",
+    "collection.importedSuffix": " (imported)",
+    "doc.titlePin": "{board} \xB7 {detail} \u2014 Works Pins",
+    "doc.titleCountOne": "{board} \xB7 1 pin \u2014 Works Pins",
+    "doc.titleCountMany": "{board} \xB7 {count} pins \u2014 Works Pins",
+    "doc.titleBoard": "{board} \u2014 Works Pins",
+    "viewport.label": "Floor plan of The Climbing Works. Tap the plan to drop a pin. Drag to pan, scroll to zoom.",
+    "plan.label": "Hand-drawn floor plan of The Climbing Works, Sheffield, seen from above, with the comp wall, slabs, training area and rooms labelled.",
+    "pick.promptNew": "Tap the plan to place a pin",
+    "pick.promptMove": "Tap the new spot",
+    "pick.aiming": "Aiming at {area}",
+    "pick.snap": "Snap",
+    "pick.snapOn": "Snap to walls: on",
+    "pick.snapOff": "Snap to walls: off",
+    "pick.snapOnShort": "Snap on",
+    "pick.snapOffShort": "Snap off",
+    "tool.tidy": "Tidy",
+    "tool.tidyTitle": "Tidy the pin markers",
+    "tool.pinSize.pin": "Full pins",
+    "tool.pinSize.dot": "Dots",
+    "tool.pinSize.tiny": "Tiny pins",
+    "tool.pinSize.aria": "Pin size: {mode}",
+    "tool.pinSize.ariaInitial": "Pin size: full pins",
+    "tool.addPin": "Add pin",
+    "tool.addPinAria": "Add a pin",
+    "tool.placesHide": "Hide Places",
+    "tool.placesShow": "Show Places",
+    "tool.history": "History",
+    "tool.zoom": "Zoom",
+    "tool.zoomIn": "Zoom in",
+    "tool.zoomOut": "Zoom out",
+    "tool.zoomFit": "Fit the whole plan",
+    "tool.saved": "Saved",
+    "tool.savedAria": "Saved collections \u2014 share or manage",
+    "tool.savedProblemAria": "Saved \u2014 changes are not being saved",
+    "tool.details": "Details",
+    "tool.showPinDetails": "Show pin details",
+    "tool.showCollectionDetails": "Show collection details",
+    "tool.hidePinDetails": "Hide pin details",
+    "tool.hideCollectionDetails": "Hide collection details",
+    "board.noteAria": "Current collection",
+    "board.rename": "Rename collection",
+    "board.renameAria": "Rename collection: {name}",
+    "board.nameInputAria": "Collection name",
+    "board.dropPin": "Drop a pin",
+    "board.metaEmpty": "Made {date} \xB7 Empty",
+    "board.metaPin": "Made {date} \xB7 1 pin",
+    "board.metaPins": "Made {date} \xB7 {count} pins",
+    "board.madeFull": "Made {date}",
+    "card.defaultTitle": "A spot",
+    "card.defaultArea": "on the plan",
+    "card.pinTitle": "{circuit} {number}",
+    "card.listAreaOne": "1 pin in this collection",
+    "card.listAreaMany": "{count} pins in this collection",
+    "card.prevPin": "Previous pin",
+    "card.nextPin": "Next pin",
+    "card.allProblems": "All problems",
+    "card.allProblemsCount": "All problems ({count})",
+    "card.backToPinDetails": "Back to pin details",
+    "card.markPinDone": "Mark pin done",
+    "card.markPinNotDone": "Mark pin not done",
+    "card.pinActions": "Pin actions",
+    "card.delete": "Delete",
+    "card.deleteArmed": "Delete?",
+    "card.move": "Move",
+    "card.edit": "Edit",
+    "card.filterByCircuit": "Filter problems by circuit",
+    "card.sort": "Sort",
+    "card.sortAria": "Sort problems",
+    "card.sortPlan": "Plan order",
+    "card.sortCircuit": "Circuit, number",
+    "card.sortRecent": "Recently added",
+    "card.done": "Done",
+    "card.doneCountInitial": "0 done",
+    "card.doneCount": "{count} done",
+    "card.hideDone": "Hide done",
+    "card.hideDoneAria": "Hide done problems",
+    "card.clearDone": "Clear done",
+    "card.clearDoneArmed": "Clear done?",
+    "card.markDoneAria": "Mark done: {title}",
+    "card.markNotDoneAria": "Mark not done: {title}",
+    "card.showAllPins": "Show all pins ({count})",
+    "card.showOnlyPins": "Show only {circuit} pins ({count})",
+    "card.allChip": "All",
+    "card.noProblems": "No problems to show.",
+    "card.noProblemsHidden": "No problems to show \u2014 turn off Hide done to see them.",
+    "card.noProblemsHiddenCircuit": "No problems to show in this circuit \u2014 turn off Hide done to see them.",
+    "card.deleteToast": "Pin deleted \u2014 Undo (or Ctrl+Z) brings it back",
+    "card.pinAria": "{title} pin at {area}{selected}{done}.",
+    "card.pinAriaSelected": ", selected",
+    "card.pinAriaDone": ", done",
+    "composer.titleNew": "New Pin",
+    "composer.titleEdit": "Edit Pin",
+    "composer.draftRestored": "Draft restored",
+    "composer.whereDefault": "near the wall",
+    "composer.whereSnapped": "on the wall at {area}",
+    "composer.whereNear": "near {area}",
+    "composer.note": "Note",
+    "composer.notePlaceholder": "Eg. Irn Bru 24 with the hard side pull move",
+    "composer.detailsAria": "Pin details",
+    "composer.circuit": "Circuit",
+    "composer.circuitColour": "Circuit colour",
+    "composer.circuitColourAria": "Circuit colour: {colour}",
+    "composer.circuitColourAriaGuessed": "Circuit colour: {colour}, picked up from your note",
+    "composer.circuitColourAriaOffPiste": "Circuit colour: Off-piste",
+    "composer.offPisteAria": "{circuit} (no circuit colour)",
+    "composer.number": "Number",
+    "composer.numberNone": "None",
+    "composer.numberAriaNone": "Number: none",
+    "composer.numberAria": "Number: {number}",
+    "composer.numberAriaGuessed": "Number: {number}, picked up from your note",
+    "composer.pickedColour": "Picked up {colour} from your note.",
+    "composer.discardDraft": "Discard draft",
+    "composer.add": "Add",
+    "composer.updatePin": "Update Pin",
+    "composer.nextPin": "Next Pin",
+    "composer.toastDraftKept": "Draft kept - reopen to finish it",
+    "composer.toastLimit": "That's {max} pins - the limit for one link",
+    "composer.toastPinned": "{area} pinned",
+    "composer.toastUpdated": "Pin updated",
+    "composer.toastMoved": "Moved to {area}",
+    "collections.title": "Share & save",
+    "collections.updateReady": "A new version has downloaded. It will load the next time this app opens.",
+    "collections.warningDelete": "Delete a collection",
+    "collections.empty": "Nothing saved yet \u2014 pin a problem and it appears here.",
+    "collections.new": "New collection",
+    "collections.duplicate": "Duplicate",
+    "collections.nameLabel": "Name the collection",
+    "collections.namePlaceholder": "New collection",
+    "collections.create": "Create",
+    "collections.files": "Files",
+    "collections.import": "Import\u2026",
+    "collections.share": "Share",
+    "collections.shareAria": "Share {name}",
+    "collections.rename": "Rename",
+    "collections.renameAria": "Rename {name}",
+    "collections.delete": "Delete",
+    "collections.confirmDeleteAria": "Confirm delete {name}",
+    "collections.deleteAria": "Delete {name}",
+    "collections.nameForAria": "Name for {name}",
+    "collections.currentAria": "Current collection, {name}",
+    "collections.openAria": "Open {name}",
+    "collections.currentBadge": "Current",
+    "collections.optionsAria": "Options for {name}",
+    "collections.rowMeta": "{pins} \xB7 {date}",
+    "collections.renamed": "Renamed to \u201C{name}\u201D.",
+    "collections.deleted": "Deleted \u201C{name}\u201D.",
+    "collections.restored": "Restored \u201C{name}\u201D.",
+    "collections.restoreFull": "Couldn\u2019t restore \u201C{name}\u201D: the {max}-collection list is full.",
+    "collections.alreadySaved": "\u201C{name}\u201D is already saved again.",
+    "collections.restoreRetry": "Couldn\u2019t restore \u201C{name}\u201D \u2014 try again.",
+    "collections.chooseDelete": "Choose a collection below to delete and make room.",
+    "collections.opened": "Opened \u201C{name}\u201D",
+    "collections.limit": "You have {max} collections \u2014 delete one before adding another.",
+    "collections.nameMissing": "Give the new collection a name.",
+    "collections.startEmpty": "\u201C{name}\u201D \u2014 drop a pin to start it",
+    "collections.copied": "Copied to \u201C{name}\u201D",
+    "collections.exported": "Exported everything.",
+    "collections.changedElsewhere": "Changed in another tab \u2014 finish what you are doing to refresh",
+    "collections.updatedElsewhere": "Updated \u201C{name}\u201D from another tab",
+    "collections.reconnected": "Reconnected to \u201C{name}\u201D restored in another tab",
+    "collections.importBoardSkippedFull": "The file\u2019s collection was skipped because the list is full.",
+    "collections.importBoardNotSaved": "The file\u2019s collection could not be saved.",
+    "collections.unreadableFile": "Couldn\u2019t read that file.",
+    "save.warningFull": "This collection isn\u2019t in Saved: the {max}-collection list is full. Delete a collection, then make an edit to save it.",
+    "save.warningWrite": "Changes aren\u2019t being saved in this browser. Export a copy so they don\u2019t get lost.",
+    "save.warningRemoved": "This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection.",
+    "save.toastFull": "Not saved \u2014 the collection list is full",
+    "save.toastWrite": "Couldn\u2019t save in this browser \u2014 export a copy",
+    "save.toastRemoved": "Collection removed in another tab \u2014 its pins are still here",
+    "save.notSavedSuffix": " \xB7 Not saved",
+    "save.copySuffix": " \u2014 another tab changed \u201C{remote}\u201D, so this goes to \u201C{copy}\u201D",
+    "save.saved": "Saved",
+    "save.savedJustNow": "Saved just now",
+    "save.savedMinutesOne": "Saved 1 minute ago",
+    "save.savedMinutes": "Saved {count} minutes ago",
+    "save.savedHoursOne": "Saved 1 hour ago",
+    "save.savedHours": "Saved {count} hours ago",
+    "save.savedDaysOne": "Saved 1 day ago",
+    "save.savedDays": "Saved {count} days ago",
+    "save.savedOn": "Saved on {date}",
+    "save.notSavedYet": "Not saved yet",
+    "files.importAddedOne": "Imported 1 collection",
+    "files.importAddedMany": "Imported {count} collections",
+    "files.importCopiedOne": "{count} changed version kept as an imported copy",
+    "files.importCopiedMany": "{count} changed versions kept as imported copies",
+    "files.importIdenticalOne": "{count} unchanged collection was already here",
+    "files.importIdenticalMany": "{count} unchanged collections were already here",
+    "files.importSkippedFull": "{count} skipped because the {max}-collection list is full",
+    "files.importSkippedInvalidOne": "{count} unreadable entry was ignored",
+    "files.importSkippedInvalidMany": "{count} unreadable entries were ignored",
+    "files.importOpened": "opened its collection",
+    "files.importNothing": "Nothing to import.",
+    "files.importNothingBoard": "Nothing was imported.",
+    "history.undoNothing": "Nothing to undo",
+    "history.redoNothing": "Nothing to redo",
+    "history.undoLabel": "Undo {label}",
+    "history.redoLabel": "Redo {label}",
+    "history.undid": "Undid {label}",
+    "history.redid": "Redid {label}",
+    "history.actionPin": "pin {title}",
+    "history.actionEdit": "edit of {title}",
+    "history.actionMove": "move of {title}",
+    "history.actionDelete": "delete of {title}",
+    "markers.tidied": "Markers tidied",
+    "about.title": "About",
+    "about.button": "About Works Pins",
+    "about.back": "Back",
+    "about.backAria": "Back to Share & save",
+    "about.lead": "A map of the Climbing Works where you can add pins on problems and share them with others.",
+    "about.privacy": "Nothing is uploaded and no account is needed.",
+    "about.collectionsTitle": "Collections stay in this browser.",
+    "about.collectionsBody": "Saved collections live on this device only. You can export everything as a file.",
+    "about.share": "Send the link or its QR code or export a PNG or SVG poster, or print it out",
+    "about.credit": "Unofficial project \u2014 not affiliated with The Climbing Works.",
+    "share.titleFallback": "Collection",
+    "share.formatAria": "Share format",
+    "share.formatPng": "PNG",
+    "share.formatSvg": "SVG",
+    "share.formatLink": "Link",
+    "share.notesAria": "Notes",
+    "share.withNotes": "With notes",
+    "share.withoutNotes": "Without notes",
+    "share.includeCircuits": "Include circuits",
+    "share.includeAll": "Include all",
+    "share.hintLinkWithNotes": "Link to this collection, with its notes.",
+    "share.hintLinkWithoutNotes": "Link to this collection, with the notes left out.",
+    "share.hintPoster": "Poster with the plan, pins, title, date and numbered notes.",
+    "share.hintMapOnly": "Just the map and pins \u2014 no header, footer or sidebar.",
+    "share.qrDownload": "Download QR code",
+    "share.goPng": "Share PNG",
+    "share.goSvg": "Share SVG",
+    "share.goLink": "Share link",
+    "share.copyLink": "Copy link",
+    "share.print": "Print / PDF",
+    "share.printTitle": "Print the current poster or save it as a PDF",
+    "share.statusKeepCircuit": "Keep at least one circuit included.",
+    "share.statusCopyFailed": "Couldn\u2019t copy the link \u2014 select the address bar.",
+    "share.statusQrTooLong": "Link is too long for a QR code.",
+    "share.statusQrSaved": "Saved QR code.",
+    "share.statusMakingSvg": "Making SVG\u2026",
+    "share.statusMakingPng": "Making PNG\u2026",
+    "share.statusImageFailed": "Couldn\u2019t make the image \u2014 try again.",
+    "share.toastCopied": "Link copied.",
+    "share.toastCopiedLong": "Link copied \u2014 it\u2019s long, some apps may truncate it.",
+    "share.fileSize": "Approx file size: {first} \xB7 {second}",
+    "share.previewWithNotes": "Preview of {name} with notes",
+    "share.previewWithoutNotes": "Preview of {name} without notes",
+    "share.qrWithNotes": "QR code for {name} with notes",
+    "share.qrWithoutNotes": "QR code for {name} without notes",
+    "share.downloadLabel": "Download {label}",
+    "share.circuitChip": "{circuit} {count}",
+    "share.circuitInclude": "Include {circuit} pins ({count})",
+    "share.circuitExclude": "Exclude {circuit} pins ({count})",
+    "share.textMany": "{count} pins on The Climbing Works plan",
+    "share.textPlan": "The Climbing Works plan",
+    "share.textPinWithCaption": "{caption} - {area}, The Climbing Works",
+    "share.textPinArea": "{area} - The Climbing Works",
+    "link.length": "Link length: {length} characters",
+    "link.long": "Long link: {length} characters \u2014 some apps may truncate it",
+    "poster.meta": "{pins} \xB7 Made {date}",
+    "poster.shared": "Shared {label}.",
+    "poster.saved": "Saved {label}.",
+    "poster.docTitle": "{title} \u2014 Works Pins",
+    "poster.descOne": "The Climbing Works floor plan with 1 pinned problem.",
+    "poster.descMany": "The Climbing Works floor plan with {count} pinned problems.",
+    "poster.fallbackTitle": "Collection",
+    "poster.brandLong": "WORKS PINS \xB7 THE CLIMBING WORKS",
+    "poster.brandShort": "WORKS PINS",
+    "poster.pinnedProblems": "PINNED PROBLEMS",
+    "poster.noPins": "No pins yet.",
+    "poster.scanToOpen": "SCAN TO OPEN",
+    "poster.errorPlanNotReady": "The plan is not ready",
+    "poster.errorLoad": "Could not load the poster",
+    "poster.errorCanvas": "Canvas is not available",
+    "poster.errorPng": "Could not make the PNG",
+    "qr.labelFallback": "QR code"
+  };
+
+  // src/copy.mjs
+  var copy = (
+    /** @type {Record<string, string>} */
+    en_default
+  );
+  function t(key, vars = {}) {
+    const message = copy[key];
+    if (typeof message !== "string") throw new Error(`Missing copy key: ${key}`);
+    return message.replace(/\{([A-Za-z0-9_]+)\}/g, (_, name) => {
+      if (!(name in vars)) throw new Error(`Missing copy value "${name}" for ${key}`);
+      return String(vars[name]);
+    });
+  }
+
   // src/board.mjs
   var SCALE = 1e4;
   var MAX_PINS = 40;
@@ -3722,18 +4047,18 @@ dialog::backdrop {
   var MAX_HASH = 4e3;
   var NUMBER_DIGITS = 4;
   var MAX_NUMBER = 10 ** NUMBER_DIGITS - 1;
-  var OFF_PISTE = "Off-piste";
+  var OFF_PISTE = t("circuit.offPiste");
   var OFF_PISTE_CODE = "o";
   var COLOURS = [
-    { id: "blue", code: "b", label: "Blue", colours: ["#2f6fa8"], ink: "#ffffff" },
-    { id: "green", code: "g", label: "Green", colours: ["#2f7a5c"], ink: "#ffffff" },
-    { id: "purple", code: "p", label: "Purple", colours: ["#7a4fa3"], ink: "#ffffff" },
-    { id: "red", code: "r", label: "Red", colours: ["#c0392b"], ink: "#ffffff" },
-    { id: "irn-bru", code: "i", label: "Irn Bru", colours: ["#e2661f", "#2f6f9e"], ink: "#ffffff" },
-    { id: "mint", code: "m", label: "Mint", colours: ["#57b79a"], ink: "#1d1a15" },
-    { id: "wasp", code: "w", label: "Wasp", colours: ["#e8b62a", "#26221d"], ink: "#ffffff" },
-    { id: "murple", code: "u", label: "Murple", colours: ["#7a4fa3", "#57b79a"], ink: "#1d1a15" },
-    { id: "yellow", code: "y", label: "Yellow", colours: ["#d9a520"], ink: "#1d1a15" }
+    { id: "blue", code: "b", label: t("circuit.blue"), colours: ["#2f6fa8"], ink: "#ffffff" },
+    { id: "green", code: "g", label: t("circuit.green"), colours: ["#2f7a5c"], ink: "#ffffff" },
+    { id: "purple", code: "p", label: t("circuit.purple"), colours: ["#7a4fa3"], ink: "#ffffff" },
+    { id: "red", code: "r", label: t("circuit.red"), colours: ["#c0392b"], ink: "#ffffff" },
+    { id: "irn-bru", code: "i", label: t("circuit.irnBru"), colours: ["#e2661f", "#2f6f9e"], ink: "#ffffff" },
+    { id: "mint", code: "m", label: t("circuit.mint"), colours: ["#57b79a"], ink: "#1d1a15" },
+    { id: "wasp", code: "w", label: t("circuit.wasp"), colours: ["#e8b62a", "#26221d"], ink: "#ffffff" },
+    { id: "murple", code: "u", label: t("circuit.murple"), colours: ["#7a4fa3", "#57b79a"], ink: "#1d1a15" },
+    { id: "yellow", code: "y", label: t("circuit.yellow"), colours: ["#d9a520"], ink: "#1d1a15" }
   ];
   function colourFor(id) {
     return COLOURS.find((colour) => colour.id === id) || null;
@@ -3938,7 +4263,7 @@ dialog::backdrop {
   }
   function linkLengthNotice(url) {
     const length = String(url || "").length;
-    return length > MAX_HASH ? `Long link: ${length} characters \u2014 some apps may truncate it` : `Link length: ${length} characters`;
+    return t(length > MAX_HASH ? "link.long" : "link.length", { length });
   }
   function cleanPins(value) {
     if (!Array.isArray(value)) return [];
@@ -4037,9 +4362,9 @@ dialog::backdrop {
     const dx = bx - ax;
     const dy = by - ay;
     const len = dx * dx + dy * dy;
-    const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
-    const x = ax + t * dx;
-    const y = ay + t * dy;
+    const t2 = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+    const x = ax + t2 * dx;
+    const y = ay + t2 * dy;
     return { x, y, distance: Math.hypot(px - x, py - y) };
   }
   function segmentDistance(px, py, ax, ay, bx, by) {
@@ -4460,7 +4785,7 @@ dialog::backdrop {
     };
   }
   function pinTitle(look, number) {
-    return `${look.label}${number ? ` ${number}` : ""}`;
+    return number ? t("card.pinTitle", { circuit: look.label, number }) : look.label;
   }
   function circuitGroups(pins) {
     const groups = /* @__PURE__ */ new Map();
@@ -4568,7 +4893,7 @@ dialog::backdrop {
     els.aim.style.top = `${spot.y * 100}%`;
     els.aim.classList.toggle("is-snapped", spot.snapped);
     els.aimRaw.hidden = !spot.snapped;
-    const wallLabel = spot.wall ? `Aiming at ${cap(spot.wall)}` : "";
+    const wallLabel = spot.wall ? t("pick.aiming", { area: cap(spot.wall) }) : "";
     els.pickWall.textContent = wallLabel;
     els.pickWall.hidden = !wallLabel;
     if (spot.snapped) {
@@ -4644,9 +4969,9 @@ dialog::backdrop {
   var LEGACY_SAVED_KEY = "pinboard.saved.v1";
   var MAX_COLLECTIONS = 100;
   var MAX_NAME = 40;
-  var NEW_NAME = "New collection";
-  var LINK_NAME = "Shared collection";
-  var IMPORTED_COLLECTION_NAME = "Imported collection";
+  var NEW_NAME = t("collection.newName");
+  var LINK_NAME = t("collection.linkName");
+  var IMPORTED_COLLECTION_NAME = t("collection.importedName");
   var MAX_IMPORTED_FROM = 80;
   var MAX_IMPORTED_VERSION = 16;
   function cleanName(value) {
@@ -4674,7 +4999,7 @@ dialog::backdrop {
     const savedAt = Number(candidate.savedAt) || 0;
     const keep = {
       id,
-      name: String(candidate.name || "Untitled").slice(0, MAX_NAME),
+      name: String(candidate.name || t("collection.untitled")).slice(0, MAX_NAME),
       savedAt,
       /* Older records predate the creation date; their last-saved stamp is the
          best creation date they have. */
@@ -4868,16 +5193,16 @@ ${boardHash(entry.pins, 0)}`;
       }
       const idConflict = items.some((item) => item.id === entry.id);
       if (idConflict) {
-        const copy = {
+        const copy2 = {
           id: newId(items),
-          name: uniqueName(`${entry.name} (imported)`, items),
+          name: uniqueName(`${entry.name}${t("collection.importedSuffix")}`, items),
           savedAt: entry.savedAt,
           createdAt: entry.createdAt,
           pins: entry.pins,
           importedFrom: sourceId,
           importedVersion: version
         };
-        items.unshift(copy);
+        items.unshift(copy2);
         copied += 1;
       } else {
         items.unshift({ ...entry, name: uniqueName(entry.name, items) });
@@ -5046,10 +5371,10 @@ ${boardHash(entry.pins, 0)}`;
     els.toastAction.textContent = "";
     toastUndo = null;
   }
-  function toast(message, undo2 = null) {
+  function toast(message, undo2 = null, { saveSuffix = true } = {}) {
     placeToast();
     demoteActiveToast();
-    const suffix = saveProblem && !/sav(?:e|ed|ing)/i.test(message) ? " \xB7 Not saved" : "";
+    const suffix = saveProblem && saveSuffix ? t("save.notSavedSuffix") : "";
     const text = `${message}${suffix}`;
     els.toastText.textContent = text;
     announce(text);
@@ -5063,14 +5388,14 @@ ${boardHash(entry.pins, 0)}`;
   }
   var saveProblem = "";
   var SAVE_PROBLEM_WARNING = {
-    full: `This collection isn\u2019t in Saved: the ${MAX_COLLECTIONS}-collection list is full. Delete a collection, then make an edit to save it.`,
-    write: "Changes aren\u2019t being saved in this browser. Export a copy so they don\u2019t get lost.",
-    removed: "This collection was deleted in another tab. Its pins are still here; your next edit saves them as a new collection."
+    full: "save.warningFull",
+    write: "save.warningWrite",
+    removed: "save.warningRemoved"
   };
   var SAVE_PROBLEM_TOAST = {
-    full: "Not saved \u2014 the collection list is full",
-    write: "Couldn\u2019t save in this browser \u2014 export a copy",
-    removed: "Collection removed in another tab \u2014 its pins are still here"
+    full: "save.toastFull",
+    write: "save.toastWrite",
+    removed: "save.toastRemoved"
   };
   function setSaveProblem(kind) {
     const next = kind || "";
@@ -5078,18 +5403,18 @@ ${boardHash(entry.pins, 0)}`;
     saveProblem = next;
     const full = next === "full";
     const write = next === "write";
-    els.collectionsWarningText.textContent = SAVE_PROBLEM_WARNING[next] || "";
+    els.collectionsWarningText.textContent = next ? t(SAVE_PROBLEM_WARNING[next], { max: MAX_COLLECTIONS }) : "";
     els.collectionsWarning.hidden = !next;
     const offerExport = full || write;
     els.collectionsWarningActions.hidden = !offerExport;
     els.warningExportBtn.hidden = !offerExport;
     els.warningDeleteBtn.hidden = !full;
     els.savedBtn.classList.toggle("has-warning", Boolean(next));
-    const label = next ? "Saved \u2014 changes are not being saved" : "Saved collections \u2014 share or manage";
+    const label = next ? t("tool.savedProblemAria") : t("tool.savedAria");
     els.savedBtn.setAttribute("aria-label", label);
     els.savedBtn.title = label;
     if (!changed) return;
-    toast(SAVE_PROBLEM_TOAST[next] || SAVE_PROBLEM_TOAST.removed);
+    toast(t(SAVE_PROBLEM_TOAST[next] || SAVE_PROBLEM_TOAST.removed), null, { saveSuffix: false });
   }
   async function copyText(text) {
     try {
@@ -5152,30 +5477,32 @@ ${boardHash(entry.pins, 0)}`;
   function describeImport(merged, { boardOpened = false, boardNote = "" } = {}) {
     const parts = [];
     if (merged.added) {
-      parts.push(`Imported ${merged.added} ${merged.added === 1 ? "collection" : "collections"}`);
+      parts.push(t(merged.added === 1 ? "files.importAddedOne" : "files.importAddedMany", { count: merged.added }));
     }
     if (merged.copied) {
-      parts.push(
-        `${merged.copied} changed ${merged.copied === 1 ? "version" : "versions"} kept as ${merged.copied === 1 ? "an imported copy" : "imported copies"}`
-      );
+      parts.push(t(merged.copied === 1 ? "files.importCopiedOne" : "files.importCopiedMany", { count: merged.copied }));
     }
-    if (boardOpened) parts.push("opened its collection");
+    if (boardOpened) parts.push(t("files.importOpened"));
     if (merged.identical) {
       parts.push(
-        `${merged.identical} unchanged ${merged.identical === 1 ? "collection was" : "collections were"} already here`
+        t(merged.identical === 1 ? "files.importIdenticalOne" : "files.importIdenticalMany", {
+          count: merged.identical
+        })
       );
     }
     if (merged.skippedFull) {
-      parts.push(`${merged.skippedFull} skipped because the ${MAX_COLLECTIONS}-collection list is full`);
+      parts.push(t("files.importSkippedFull", { count: merged.skippedFull, max: MAX_COLLECTIONS }));
     }
     if (merged.skippedInvalid) {
       parts.push(
-        `${merged.skippedInvalid} unreadable ${merged.skippedInvalid === 1 ? "entry was" : "entries were"} ignored`
+        t(merged.skippedInvalid === 1 ? "files.importSkippedInvalidOne" : "files.importSkippedInvalidMany", {
+          count: merged.skippedInvalid
+        })
       );
     }
     let said = parts.join("; ");
     if (!said) {
-      said = boardNote.trim() ? `Nothing was imported.${boardNote}` : "Nothing to import.";
+      said = boardNote.trim() ? `${t("files.importNothingBoard")}${boardNote}` : t("files.importNothing");
     } else {
       said = `${said.charAt(0).toUpperCase()}${said.slice(1)}${boardNote}`;
     }
@@ -5186,7 +5513,7 @@ ${boardHash(entry.pins, 0)}`;
   function boardTitle() {
     const entry = currentCollection();
     if (entry) return entry.name;
-    return state.pins.length ? "Unsaved collection" : "New collection";
+    return state.pins.length ? t("collection.unsavedName") : t("collection.newName");
   }
   var DATE_LOCALE = "en-GB";
   var formatCreatedDate = (ts, now = Date.now()) => {
@@ -5207,7 +5534,7 @@ ${boardHash(entry.pins, 0)}`;
       year: "numeric"
     });
   };
-  var pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? "pin" : "pins"}`;
+  var pinCount = (entry) => entry.pins.length === 1 ? t("common.pinCountOne") : t("common.pinCountMany", { count: entry.pins.length });
   function renameStoredCollection(id, value) {
     const name = cleanName(value);
     if (!name) return { ok: false, reason: "empty", entry: null };
@@ -5550,13 +5877,13 @@ ${boardHash(entry.pins, 0)}`;
     els.cardShow.hidden = !cardShow;
     els.boardNote.hidden = !boardNote;
     const showCollection = !hasSelection;
-    const showLabel = showCollection ? "Show collection details" : "Show pin details";
+    const showLabel = t(showCollection ? "tool.showCollectionDetails" : "tool.showPinDetails");
     els.cardShow.setAttribute("aria-label", showLabel);
     els.cardShow.title = showLabel;
     els.cardShow.setAttribute("aria-controls", showCollection ? "boardNote" : "card");
     renderBoardNote();
-    els.cardHide.setAttribute("aria-label", "Hide pin details");
-    els.cardHide.title = "Hide pin details";
+    els.cardHide.setAttribute("aria-label", t("tool.hidePinDetails"));
+    els.cardHide.title = t("tool.hidePinDetails");
     els.dropBtn.hidden = hasPins;
     els.boardAdd.hidden = !hasPins;
     els.boardHide.hidden = !hasPins;
@@ -5580,13 +5907,13 @@ ${boardHash(entry.pins, 0)}`;
     if (hasSelection && state.selected !== null) {
       const done = Boolean(state.pins[state.selected]?.done);
       els.pinDoneBtn.setAttribute("aria-pressed", String(done));
-      const doneLabel = done ? "Mark pin not done" : "Mark pin done";
+      const doneLabel = t(done ? "card.markPinNotDone" : "card.markPinDone");
       els.pinDoneBtn.setAttribute("aria-label", doneLabel);
       els.pinDoneBtn.title = doneLabel;
     }
     els.problemsBtn.setAttribute("aria-pressed", String(listing));
-    els.problemsBtn.setAttribute("aria-label", `All problems (${state.pins.length})`);
-    els.problemsBtn.title = listing ? "Back to pin details" : "All problems";
+    els.problemsBtn.setAttribute("aria-label", t("card.allProblemsCount", { count: state.pins.length }));
+    els.problemsBtn.title = t(listing ? "card.backToPinDetails" : "card.allProblems");
     const menuAllowed = hasSelection && state.details && !listing && !busy;
     els.cardMenuBtn.hidden = !menuAllowed;
     els.editBtn.hidden = listing;
@@ -5594,7 +5921,7 @@ ${boardHash(entry.pins, 0)}`;
     els.deleteBtn.hidden = listing;
     document.body.classList.toggle("is-picking", state.picking);
     els.pickbar.hidden = !state.picking || state.composing;
-    els.pickCancel.textContent = state.addingNext ? "Done" : "Cancel";
+    els.pickCancel.textContent = t(state.addingNext ? "common.done" : "common.cancel");
     if (listing) {
       renderProblemProgress();
       renderCircuitFilter();
@@ -5608,18 +5935,18 @@ ${boardHash(entry.pins, 0)}`;
     const boardName = boardTitle();
     const pinTotal = state.pins.length;
     if (!currentCollection() && pinTotal === 0) {
-      document.title = "Works Pins \u2014 The Climbing Works";
+      document.title = t("meta.title");
     } else if (pinTotal === 1 && hasSelection) {
       const pin = state.pins[
         /** @type {number} */
         state.selected
       ];
       const area = cap(areaNameAt(pin.x, pin.y));
-      document.title = `${boardName} \xB7 ${pin.caption || area} \u2014 Works Pins`;
+      document.title = t("doc.titlePin", { board: boardName, detail: pin.caption || area });
     } else if (pinTotal > 0) {
-      document.title = `${boardName} \xB7 ${pinTotal} ${pinTotal === 1 ? "pin" : "pins"} \u2014 Works Pins`;
+      document.title = pinTotal === 1 ? t("doc.titleCountOne", { board: boardName }) : t("doc.titleCountMany", { board: boardName, count: pinTotal });
     } else {
-      document.title = `${boardName} \u2014 Works Pins`;
+      document.title = t("doc.titleBoard", { board: boardName });
     }
   }
   function replayClass(el, name) {
@@ -5630,11 +5957,18 @@ ${boardHash(entry.pins, 0)}`;
   function renderBoardNote() {
     const title = boardTitle();
     els.boardName.textContent = title;
-    els.boardName.setAttribute("aria-label", `Rename collection: ${title}`);
-    els.boardName.title = `Rename collection: ${title}`;
+    const rename = t("board.renameAria", { name: title });
+    els.boardName.setAttribute("aria-label", rename);
+    els.boardName.title = rename;
     const current = currentCollection();
-    els.boardCreated.textContent = current ? `Made ${formatCreatedDate(current.createdAt)} \xB7 ${current.pins.length ? pinCount(current) : "Empty"}` : "";
-    els.boardCreated.title = current ? `Made ${formatFullDate(current.createdAt)}` : "";
+    let meta = "";
+    if (current) {
+      const date = formatCreatedDate(current.createdAt);
+      const count = current.pins.length;
+      meta = !count ? t("board.metaEmpty", { date }) : count === 1 ? t("board.metaPin", { date }) : t("board.metaPins", { date, count });
+    }
+    els.boardCreated.textContent = meta;
+    els.boardCreated.title = current ? t("board.madeFull", { date: formatFullDate(current.createdAt) }) : "";
     els.boardCreated.hidden = !current;
   }
   function renderCard() {
@@ -5646,7 +5980,7 @@ ${boardHash(entry.pins, 0)}`;
     const area = cap(areaNameAt(pin.x, pin.y));
     const list = state.cardView === "list";
     const title = list ? boardTitle() : pinTitle(look, pin.number);
-    const where = list ? `${state.pins.length} pins in this collection` : area;
+    const where = list ? state.pins.length === 1 ? t("card.listAreaOne") : t("card.listAreaMany", { count: state.pins.length }) : area;
     const caption = pin.caption || "";
     const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
     const noted = els.cardNote.textContent !== caption;
@@ -5699,14 +6033,14 @@ ${boardHash(entry.pins, 0)}`;
   function resetDelete() {
     deleteArmed = false;
     clearTimeout(deleteTimer);
-    els.deleteBtn.textContent = "Delete";
+    els.deleteBtn.textContent = t("card.delete");
     els.deleteBtn.classList.remove("is-armed");
   }
   function deleteSelected() {
     if (state.selected === null) return;
     if (!deleteArmed) {
       deleteArmed = true;
-      els.deleteBtn.textContent = "Delete?";
+      els.deleteBtn.textContent = t("card.deleteArmed");
       els.deleteBtn.classList.add("is-armed");
       deleteTimer = setTimeout(resetDelete, CONFIRM_TIMEOUT_MS);
       return;
@@ -5716,7 +6050,7 @@ ${boardHash(entry.pins, 0)}`;
     const index = state.selected;
     const removed = state.pins[index];
     if (!removed) return;
-    hooks.commit?.(`delete of ${pinTitle(lookFor(colourFor(removed.colour)), removed.number)}`);
+    hooks.commit?.(t("history.actionDelete", { title: pinTitle(lookFor(colourFor(removed.colour)), removed.number) }));
     state.pins.splice(index, 1);
     state.selected = state.pins.length ? Math.min(index, state.pins.length - 1) : null;
     writeHash(state.pins);
@@ -5728,8 +6062,8 @@ ${boardHash(entry.pins, 0)}`;
       centreOn(0.5, 0.5, 1, true);
       els.dropBtn.focus({ preventScroll: true });
     }
-    toast("Pin deleted \u2014 Undo (or Ctrl+Z) brings it back", {
-      label: "Undo",
+    toast(t("card.deleteToast"), {
+      label: t("common.undo"),
       run: () => {
         hooks.undo?.();
       }
@@ -5763,7 +6097,10 @@ ${boardHash(entry.pins, 0)}`;
       button.dataset.filter = key ?? "";
       const active = state.circuitFilter === key;
       button.setAttribute("aria-pressed", String(active));
-      button.setAttribute("aria-label", key === null ? `Show all pins (${count})` : `Show only ${label} pins (${count})`);
+      button.setAttribute(
+        "aria-label",
+        key === null ? t("card.showAllPins", { count }) : t("card.showOnlyPins", { circuit: label, count })
+      );
       if (key !== null) {
         const disc = document.createElement("span");
         disc.className = "filter-chip__disc";
@@ -5779,7 +6116,7 @@ ${boardHash(entry.pins, 0)}`;
       });
       frag.append(button);
     };
-    addChip(null, "All", "", state.pins.length);
+    addChip(null, t("card.allChip"), "", state.pins.length);
     for (const chip of chips.values()) addChip(chip.key, chip.label, chip.bg, chip.count);
     els.circuitFilter.replaceChildren(frag);
   }
@@ -5797,13 +6134,13 @@ ${boardHash(entry.pins, 0)}`;
     clearDoneArmed = false;
     clearTimeout(clearDoneTimer);
     clearDoneTimer = 0;
-    els.clearDoneBtn.textContent = "Clear done";
+    els.clearDoneBtn.textContent = t("card.clearDone");
     els.clearDoneBtn.classList.remove("is-armed");
   }
   function clearDonePins() {
     if (!clearDoneArmed) {
       clearDoneArmed = true;
-      els.clearDoneBtn.textContent = "Clear done?";
+      els.clearDoneBtn.textContent = t("card.clearDoneArmed");
       els.clearDoneBtn.classList.add("is-armed");
       clearTimeout(clearDoneTimer);
       clearDoneTimer = setTimeout(resetClearDone, CONFIRM_TIMEOUT_MS);
@@ -5822,7 +6159,7 @@ ${boardHash(entry.pins, 0)}`;
   }
   function renderProblemProgress() {
     const done = state.pins.filter((pin) => pin.done).length;
-    els.problemDoneCount.textContent = `${done} done`;
+    els.problemDoneCount.textContent = t("card.doneCount", { count: done });
     els.clearDoneBtn.hidden = done === 0;
   }
   var DONE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
@@ -5834,7 +6171,7 @@ ${boardHash(entry.pins, 0)}`;
     check.className = "problem__check";
     check.setAttribute("role", "checkbox");
     check.setAttribute("aria-checked", String(Boolean(pin.done)));
-    check.setAttribute("aria-label", `${pin.done ? "Mark not done" : "Mark done"}: ${titleText}`);
+    check.setAttribute("aria-label", t(pin.done ? "card.markNotDoneAria" : "card.markDoneAria", { title: titleText }));
     check.innerHTML = DONE_SVG;
     check.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -5876,7 +6213,7 @@ ${boardHash(entry.pins, 0)}`;
     els.problemEmpty.hidden = rows.length > 0;
     if (!rows.length) {
       const doneHidden = state.hideDone && state.pins.some((pin) => pin.done && (!state.circuitFilter || circuitKey(pin.colour) === state.circuitFilter));
-      els.problemEmpty.textContent = doneHidden ? `No problems to show${state.circuitFilter ? " in this circuit" : ""} \u2014 turn off Hide done to see them.` : "No problems to show.";
+      els.problemEmpty.textContent = doneHidden ? t(state.circuitFilter ? "card.noProblemsHiddenCircuit" : "card.noProblemsHidden") : t("card.noProblems");
     }
   }
   function openProblems() {
@@ -5910,7 +6247,7 @@ ${boardHash(entry.pins, 0)}`;
   function setLabels(visible) {
     state.labels = Boolean(visible);
     els.stage.classList.toggle("labels-off", !state.labels);
-    const label = state.labels ? "Hide Places" : "Show Places";
+    const label = t(state.labels ? "tool.placesHide" : "tool.placesShow");
     els.labelsBtn.setAttribute("aria-pressed", String(state.labels));
     els.labelsBtn.setAttribute("aria-label", label);
     els.labelsBtn.title = label;
@@ -5918,15 +6255,15 @@ ${boardHash(entry.pins, 0)}`;
     writeSetting(LABELS_KEY, state.labels ? "1" : "0");
   }
   function pickMessage(moving) {
-    return moving ? "Tap the new spot" : "Tap the plan to place a pin";
+    return t(moving ? "pick.promptMove" : "pick.promptNew");
   }
   function setSnap(on) {
     state.snap = Boolean(on);
-    const label = state.snap ? "Snap to walls: on" : "Snap to walls: off";
+    const label = t(state.snap ? "pick.snapOn" : "pick.snapOff");
     els.snapBtn.setAttribute("aria-pressed", String(state.snap));
     els.snapBtn.setAttribute("aria-label", label);
     els.snapBtn.title = label;
-    els.snapText.textContent = state.snap ? "Snap on" : "Snap off";
+    els.snapText.textContent = t(state.snap ? "pick.snapOnShort" : "pick.snapOffShort");
     writeSetting(SNAP_KEY, state.snap ? "1" : "0");
   }
   function loadDetails() {
@@ -5945,7 +6282,7 @@ ${boardHash(entry.pins, 0)}`;
     dot: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
     tiny: '<circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>'
   };
-  var PIN_MODE_LABELS = { pin: "Full pins", dot: "Dots", tiny: "Tiny pins" };
+  var PIN_MODE_KEYS = { pin: "tool.pinSize.pin", dot: "tool.pinSize.dot", tiny: "tool.pinSize.tiny" };
   function loadPinMode() {
     const mode = readSetting(MODE_KEY);
     return mode === "dot" || mode === "tiny" ? mode : "pin";
@@ -5957,11 +6294,12 @@ ${boardHash(entry.pins, 0)}`;
     els.markers.classList.toggle("markers--dots", state.pinMode === "dot");
     els.markers.classList.toggle("markers--tiny", state.pinMode === "tiny");
     syncTidy();
-    const label = `Pin size: ${PIN_MODE_LABELS[state.pinMode]}`;
+    const modeLabel = t(PIN_MODE_KEYS[state.pinMode]);
+    const label = t("tool.pinSize.aria", { mode: modeLabel });
     els.pinSizeBtn.setAttribute("aria-label", label);
     els.pinSizeBtn.title = label;
     els.pinSizeBtn.dataset.mode = state.pinMode;
-    els.pinSizeText.textContent = PIN_MODE_LABELS[state.pinMode];
+    els.pinSizeText.textContent = modeLabel;
     const icon = els.pinSizeBtn.querySelector("svg");
     if (icon) icon.innerHTML = PIN_MODE_ICONS[state.pinMode];
   }
@@ -6019,22 +6357,22 @@ ${boardHash(entry.pins, 0)}`;
     restoring = false;
     saveCurrentCollection();
   }
-  function moveHistory(from, to, verb, emptyMessage) {
+  function moveHistory(from, to, toastKey, emptyKey) {
     const step = from.pop();
     if (!step) {
-      toast(emptyMessage);
+      toast(t(emptyKey));
       return;
     }
     to.push({ ...snapshot(), label: step.label });
     applySnapshot(step);
-    toast(`${verb} ${step.label}`);
+    toast(t(toastKey, { label: step.label }));
     refreshUndoControls();
   }
   function undo() {
-    moveHistory(undoStack, redoStack, "Undid", "Nothing to undo");
+    moveHistory(undoStack, redoStack, "history.undid", "history.undoNothing");
   }
   function redo() {
-    moveHistory(redoStack, undoStack, "Redid", "Nothing to redo");
+    moveHistory(redoStack, undoStack, "history.redid", "history.redoNothing");
   }
   function clearHistory() {
     undoStack = [];
@@ -6046,8 +6384,8 @@ ${boardHash(entry.pins, 0)}`;
     const redoStep = redoStack[redoStack.length - 1];
     els.undoBtn.disabled = !undoStep;
     els.redoBtn.disabled = !redoStep;
-    const undoName = undoStep ? `Undo ${undoStep.label}` : "Nothing to undo";
-    const redoName = redoStep ? `Redo ${redoStep.label}` : "Nothing to redo";
+    const undoName = undoStep ? t("history.undoLabel", { label: undoStep.label }) : t("history.undoNothing");
+    const redoName = redoStep ? t("history.redoLabel", { label: redoStep.label }) : t("history.redoNothing");
     els.undoBtn.setAttribute("aria-label", undoName);
     els.undoBtn.title = undoName;
     els.redoBtn.setAttribute("aria-label", redoName);
@@ -7758,7 +8096,7 @@ ${boardHash(entry.pins, 0)}`;
     }
     return null;
   }
-  function qrSvg(text, { label = "QR code", margin = DEFAULT_MARGIN, dark = "#141517", light = "#ffffff" } = {}) {
+  function qrSvg(text, { label = t("qr.labelFallback"), margin = DEFAULT_MARGIN, dark = "#141517", light = "#ffffff" } = {}) {
     const qr = qrMatrix(text, { margin });
     if (!qr) return "";
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${qr.size} ${qr.size}" shape-rendering="crispEdges" role="img" aria-label="${escapeAttr(label)}"><rect width="${qr.size}" height="${qr.size}" fill="${light}"/><path d="${qr.path}" fill="${dark}"/></svg>`;
@@ -7944,12 +8282,12 @@ ${boardHash(entry.pins, 0)}`;
   }
   function buildNoteList({ pins, looks, regions, x, w, top }) {
     const parts = [
-      `<text x="${num(x)}" y="${num(top + 14)}" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">PINNED PROBLEMS</text>`
+      `<text x="${num(x)}" y="${num(top + 14)}" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">${t("poster.pinnedProblems")}</text>`
     ];
     let y = top + 44;
     if (!pins.length) {
       parts.push(
-        `<text x="${num(x)}" y="${num(y + 18)}" font-family="${FONT_SANS}" font-size="15" fill="${MUTED}">No pins yet.</text>`
+        `<text x="${num(x)}" y="${num(y + 18)}" font-family="${FONT_SANS}" font-size="15" fill="${MUTED}">${t("poster.noPins")}</text>`
       );
       return { svg: parts.join(""), bottom: y + 24 };
     }
@@ -7994,7 +8332,7 @@ ${boardHash(entry.pins, 0)}`;
     return { svg: parts.join(""), bottom };
   }
   function buildPoster(input) {
-    const title = String(input.title || "").trim() || "Collection";
+    const title = String(input.title || "").trim() || t("poster.fallbackTitle");
     const meta = String(input.meta || "").trim();
     const pins = input.pins || [];
     const labels = input.labels !== false;
@@ -8050,16 +8388,18 @@ ${markers2}
     const footerBrandY = qr ? height - 76 : footerTextY;
     const qrSize = 68;
     const qrMarkup = qr ? `<svg x="${width - PAGE_PAD - qrSize}" y="${height - 102}" width="${qrSize}" height="${qrSize}" viewBox="0 0 ${qr.size} ${qr.size}" shape-rendering="crispEdges" aria-hidden="true"><path d="${qr.path}" fill="${INK}"/></svg>
-<text x="${width - PAGE_PAD}" y="${height - 15}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.5" font-weight="700" letter-spacing="0.08em" fill="${FAINT}">SCAN TO OPEN</text>` : "";
+<text x="${width - PAGE_PAD}" y="${height - 15}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.5" font-weight="700" letter-spacing="0.08em" fill="${FAINT}">${t("poster.scanToOpen")}</text>` : "";
     const titleSize = title.length > 32 ? 40 : title.length > 24 ? 46 : 52;
     const metaLine = meta ? `<text x="${PAGE_PAD}" y="166" font-family="${FONT_MONO}" font-size="13" fill="${MUTED}">${escapeXml(meta)}</text>` : "";
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="poster-title poster-desc">
-<title id="poster-title">${escapeXml(title)} \u2014 Works Pins</title>
-<desc id="poster-desc">The Climbing Works floor plan with ${pins.length} pinned ${pins.length === 1 ? "problem" : "problems"}.</desc>
+<title id="poster-title">${escapeXml(t("poster.docTitle", { title }))}</title>
+<desc id="poster-desc">${escapeXml(
+      pins.length === 1 ? t("poster.descOne", { count: pins.length }) : t("poster.descMany", { count: pins.length })
+    )}</desc>
 ${LABELS_OFF_STYLE}
 <defs>${gradientDefs}</defs>
 <rect width="${width}" height="${height}" fill="#ffffff"/>
-<text x="${PAGE_PAD}" y="70" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.16em" fill="${ACCENT_DEEP}">WORKS PINS \xB7 THE CLIMBING WORKS</text>
+<text x="${PAGE_PAD}" y="70" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.16em" fill="${ACCENT_DEEP}">${t("poster.brandLong")}</text>
 <text x="${PAGE_PAD}" y="128" font-family="${FONT_HAND}" font-size="${titleSize}" fill="${INK}">${escapeXml(title)}</text>
 ${metaLine}
 <line x1="${PAGE_PAD}" y1="${HEADER_RULE_Y}" x2="${width - PAGE_PAD}" y2="${HEADER_RULE_Y}" stroke="${RULE}" stroke-width="1"/>
@@ -8067,7 +8407,7 @@ ${mapMarkup(plan, mapParts, labels)}
 ${markers}
 ${list.svg}
 <line x1="${PAGE_PAD}" y1="${footerLineY}" x2="${width - PAGE_PAD}" y2="${footerLineY}" stroke="${RULE}" stroke-width="1"/>
-<text x="${PAGE_PAD}" y="${footerBrandY}" font-family="${FONT_MONO}" font-size="11" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">WORKS PINS</text>
+<text x="${PAGE_PAD}" y="${footerBrandY}" font-family="${FONT_MONO}" font-size="11" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">${t("poster.brandShort")}</text>
 <text x="${PAGE_PAD}" y="${footerTextY}" font-family="${FONT_MONO}" font-size="11" fill="${FAINT}">glompho.github.io/pin-share</text>
 ${qrMarkup}
 </svg>`;
@@ -8086,15 +8426,15 @@ ${qrMarkup}
     setTimeout(() => URL.revokeObjectURL(url), 1e3);
   }
   function pinCountLabel(count) {
-    return `${count} ${count === 1 ? "pin" : "pins"}`;
+    return count === 1 ? t("common.pinCountOne") : t("common.pinCountMany", { count });
   }
   function posterInput(entry, pinsOverride = null) {
     const current = entry.id === state.collectionId;
     const pins = copyPins(pinsOverride ?? (current ? state.pins : entry.pins));
     const map = document.querySelector("#plan svg");
-    if (!map) throw new Error("The plan is not ready");
+    if (!map) throw new Error(t("poster.errorPlanNotReady"));
     const date = entry.createdAt ? new Date(entry.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
-    const meta = date ? `${pinCountLabel(pins.length)} \xB7 Made ${date}` : pinCountLabel(pins.length);
+    const meta = date ? t("poster.meta", { pins: pinCountLabel(pins.length), date }) : pinCountLabel(pins.length);
     return {
       title: entry.name,
       meta,
@@ -8110,7 +8450,7 @@ ${qrMarkup}
       image.decoding = "async";
       await new Promise((resolve, reject) => {
         image.onload = () => resolve(void 0);
-        image.onerror = () => reject(new Error("Could not load the poster"));
+        image.onerror = () => reject(new Error(t("poster.errorLoad")));
         image.src = url;
       });
       const scale = Math.min(2, 4096 / Math.max(width, height), Math.sqrt(16e6 / (width * height)));
@@ -8118,14 +8458,14 @@ ${qrMarkup}
       canvas.width = Math.max(1, Math.round(width * scale));
       canvas.height = Math.max(1, Math.round(height * scale));
       const context = canvas.getContext("2d");
-      if (!context) throw new Error("Canvas is not available");
+      if (!context) throw new Error(t("poster.errorCanvas"));
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       return await new Promise((resolve, reject) => {
         canvas.toBlob((blob) => {
           if (blob) resolve(blob);
-          else reject(new Error("Could not make the PNG"));
+          else reject(new Error(t("poster.errorPng")));
         }, "image/png");
       });
     } finally {
@@ -8136,15 +8476,15 @@ ${qrMarkup}
     const file = new File([blob], filename, { type: mime });
     if (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: "Works Pins", text });
-        return `Shared ${label}.`;
+        await navigator.share({ files: [file], title: t("meta.appTitle"), text });
+        return t("poster.shared", { label });
       } catch (error) {
         if (error && /** @type {{ name?: string }} */
         error.name === "AbortError") return "";
       }
     }
     downloadBlob(blob, filename);
-    return `Saved ${label}.`;
+    return t("poster.saved", { label });
   }
   function posterFor(entry, withNotes, link = "", pins = null) {
     const input = posterInput(entry, pins);
@@ -8173,7 +8513,7 @@ ${qrMarkup}
     const { poster } = posterFor(entry, withNotes, link, pins);
     els.printSheet.innerHTML = poster.svg;
     const previousTitle = document.title;
-    document.title = `${entry.name} \u2014 Works Pins`;
+    document.title = t("poster.docTitle", { title: entry.name });
     try {
       window.print();
     } finally {
@@ -8262,9 +8602,9 @@ ${qrMarkup}
   }
   function shareHintText() {
     if (shareFormat === "link") {
-      return shareWithNotes ? "Link to this collection, with its notes." : "Link to this collection, with the notes left out.";
+      return t(shareWithNotes ? "share.hintLinkWithNotes" : "share.hintLinkWithoutNotes");
     }
-    return shareWithNotes ? "Poster with the plan, pins, title, date and numbered notes." : "Just the map and pins \u2014 no header, footer or sidebar.";
+    return t(shareWithNotes ? "share.hintPoster" : "share.hintMapOnly");
   }
   function renderShareCircuits() {
     if (!shareEntry) return;
@@ -8286,14 +8626,17 @@ ${qrMarkup}
       button.setAttribute("aria-pressed", String(active));
       button.setAttribute(
         "aria-label",
-        active ? `Exclude ${option.label} pins (${option.count})` : `Include ${option.label} pins (${option.count})`
+        t(active ? "share.circuitExclude" : "share.circuitInclude", {
+          circuit: option.label,
+          count: option.count
+        })
       );
       const disc = document.createElement("span");
       disc.className = "share-circuit-chip__disc";
       disc.setAttribute("aria-hidden", "true");
       disc.style.setProperty("--pin-bg", option.bg);
       const text = document.createElement("span");
-      text.textContent = `${option.label} ${option.count}`;
+      text.textContent = t("share.circuitChip", { circuit: option.label, count: option.count });
       button.append(disc, text);
       button.addEventListener("click", () => toggleShareCircuit(option.key));
       frag.append(button);
@@ -8307,7 +8650,7 @@ ${qrMarkup}
     if (options.length <= 1) return;
     if (shareCircuits.has(key)) {
       if (shareCircuits.size === 1) {
-        els.shareCardStatus.textContent = "Keep at least one circuit included.";
+        els.shareCardStatus.textContent = t("share.statusKeepCircuit");
         return;
       }
       shareCircuits.delete(key);
@@ -8341,7 +8684,9 @@ ${qrMarkup}
       button.setAttribute("aria-pressed", String(selected));
     }
     els.shareCardHint.textContent = shareHintText();
-    els.shareGoBtn.textContent = shareFormat === "link" ? "Share link" : shareFormat === "svg" ? "Share SVG" : "Share PNG";
+    els.shareGoBtn.textContent = t(
+      shareFormat === "link" ? "share.goLink" : shareFormat === "svg" ? "share.goSvg" : "share.goPng"
+    );
     els.shareCopyBtn.hidden = shareFormat !== "link";
     const isImage = shareFormat !== "link";
     els.sharePreviewImage.hidden = !isImage;
@@ -8350,11 +8695,16 @@ ${qrMarkup}
       const current = previewFor(shareEntry, shareWithNotes);
       previewFor(shareEntry, !shareWithNotes);
       els.sharePreviewImg.src = current.url;
-      els.sharePreviewImg.alt = `Preview of ${shareEntry.name} with${shareWithNotes ? "" : "out"} notes`;
-      const png = `PNG ${approxFileSize(current.pngEstimateBytes)}`;
-      const svg = `SVG ${approxFileSize(current.svgBytes)}`;
+      els.sharePreviewImg.alt = t(shareWithNotes ? "share.previewWithNotes" : "share.previewWithoutNotes", {
+        name: shareEntry.name
+      });
+      const png = `${t("share.formatPng")} ${approxFileSize(current.pngEstimateBytes)}`;
+      const svg = `${t("share.formatSvg")} ${approxFileSize(current.svgBytes)}`;
       els.shareFileSize.classList.remove("is-warning");
-      els.shareFileSize.textContent = `Approx file size: ${shareFormat === "svg" ? `${svg} \xB7 ${png}` : `${png} \xB7 ${svg}`}`;
+      els.shareFileSize.textContent = t("share.fileSize", {
+        first: shareFormat === "svg" ? svg : png,
+        second: shareFormat === "svg" ? png : svg
+      });
     } else {
       els.sharePreviewImg.removeAttribute("src");
       els.sharePreviewImg.alt = "";
@@ -8364,8 +8714,9 @@ ${qrMarkup}
       const qr = qrSvg(link, { label: qrLabel });
       els.shareLinkQr.innerHTML = qr;
       els.shareLinkQr.hidden = !qr;
-      els.shareLinkQr.setAttribute("aria-label", `Download ${qrLabel}`);
-      els.shareLinkQr.title = `Download ${qrLabel}`;
+      const downloadLabel = t("share.downloadLabel", { label: qrLabel });
+      els.shareLinkQr.setAttribute("aria-label", downloadLabel);
+      els.shareLinkQr.title = downloadLabel;
       const long = linkIsLong(link);
       els.shareFileSize.classList.toggle("is-warning", long);
       els.shareFileSize.textContent = linkLengthNotice(link);
@@ -8430,17 +8781,17 @@ ${qrMarkup}
     cleanupShareCard();
   }
   function qrCodeLabel(entry, withNotes) {
-    return `QR code for ${entry.name} with${withNotes ? "" : "out"} notes`;
+    return t(withNotes ? "share.qrWithNotes" : "share.qrWithoutNotes", { name: entry.name });
   }
   function linkCopiedToast(url) {
-    return linkIsLong(url) ? "Link copied \u2014 it\u2019s long, some apps may truncate it." : "Link copied.";
+    return t(linkIsLong(url) ? "share.toastCopiedLong" : "share.toastCopied");
   }
   async function copyShareLink() {
     if (shareBusy || !shareEntry) return;
     const url = shareLinkFor(shareEntry, shareWithNotes);
     const ok = await copyText(url);
     if (!ok) {
-      els.shareCardStatus.textContent = "Couldn\u2019t copy the link \u2014 select the address bar.";
+      els.shareCardStatus.textContent = t("share.statusCopyFailed");
       return;
     }
     els.shareCardStatus.textContent = "";
@@ -8452,12 +8803,12 @@ ${qrMarkup}
     const label = qrCodeLabel(shareEntry, shareWithNotes);
     const svg = qrSvg(link, { label });
     if (!svg) {
-      els.shareCardStatus.textContent = "Link is too long for a QR code.";
+      els.shareCardStatus.textContent = t("share.statusQrTooLong");
       return;
     }
     const filename = posterFileName(shareEntry.name, "svg").replace(/\.svg$/, "-qr.svg");
     downloadBlob(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }), filename);
-    els.shareCardStatus.textContent = "Saved QR code.";
+    els.shareCardStatus.textContent = t("share.statusQrSaved");
   }
   function printShareCard() {
     if (shareBusy || !shareEntry) return;
@@ -8479,7 +8830,7 @@ ${qrMarkup}
     const format = kind === "svg" ? "svg" : "png";
     const notes = Boolean(withNotes);
     setShareCardBusy(true);
-    els.shareCardStatus.textContent = format === "svg" ? "Making SVG\u2026" : "Making PNG\u2026";
+    els.shareCardStatus.textContent = t(format === "svg" ? "share.statusMakingSvg" : "share.statusMakingPng");
     try {
       const status = await exportPoster(entry, {
         format,
@@ -8490,18 +8841,18 @@ ${qrMarkup}
       });
       els.shareCardStatus.textContent = status;
     } catch {
-      els.shareCardStatus.textContent = "Couldn\u2019t make the image \u2014 try again.";
+      els.shareCardStatus.textContent = t("share.statusImageFailed");
     } finally {
       setShareCardBusy(false);
     }
   }
   function shareTextFor(pins) {
     const count = pins.length;
-    if (count > 1) return `${count} pins on The Climbing Works plan`;
-    if (!count) return "The Climbing Works plan";
+    if (count > 1) return t("share.textMany", { count });
+    if (!count) return t("share.textPlan");
     const pin = pins[0];
     const area = cap(areaNameAt(pin.x, pin.y));
-    return pin.caption ? `${pin.caption} - ${area}, The Climbing Works` : `${area} - The Climbing Works`;
+    return pin.caption ? t("share.textPinWithCaption", { caption: pin.caption, area }) : t("share.textPinArea", { area });
   }
   async function shareCollection(entry, withNotes = true) {
     const pins = pinsForShare(entry, withNotes);
@@ -8509,7 +8860,7 @@ ${qrMarkup}
     const text = shareTextFor(pins);
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Works Pins", text, url });
+        await navigator.share({ title: t("meta.appTitle"), text, url });
         return;
       } catch (error) {
         if (error && /** @type {{ name?: string }} */
@@ -8518,7 +8869,7 @@ ${qrMarkup}
     }
     const ok = await copyText(url);
     if (!ok) {
-      toast("Couldn\u2019t copy the link \u2014 select the address bar.");
+      toast(t("share.statusCopyFailed"));
       return;
     }
     toast(linkCopiedToast(url));
@@ -8583,7 +8934,7 @@ ${qrMarkup}
         state.detached = null;
         if (saveProblem === "removed") setSaveProblem("");
         if (els.collections.open && !renameId) renderCollections();
-        toast(`Reconnected to \u201C${back.name}\u201D restored in another tab`);
+        toast(t("collections.reconnected", { name: back.name }));
       }
       return;
     }
@@ -8607,7 +8958,7 @@ ${qrMarkup}
     if (remotePending) return;
     if (els.composer.open || state.picking) {
       remotePending = true;
-      toast("Changed in another tab \u2014 finish what you are doing to refresh");
+      toast(t("collections.changedElsewhere"));
       return;
     }
     state.pins = copyPins(entry.pins);
@@ -8620,7 +8971,7 @@ ${qrMarkup}
     writeHash(state.pins);
     render();
     relayout();
-    toast(`Updated \u201C${entry.name}\u201D from another tab`);
+    toast(t("collections.updatedElsewhere", { name: entry.name }));
   }
   function flushRemoteChange() {
     if (!remotePending || els.composer.open || state.picking) return;
@@ -8724,9 +9075,9 @@ ${qrMarkup}
     }, 3e3);
   }
   function showCollectionsUndo(entry, index) {
-    setCollectionsStatus(`Deleted \u201C${entry.name}\u201D.`);
+    setCollectionsStatus(t("collections.deleted", { name: entry.name }));
     collectionsUndo = { entry, index };
-    els.collectionsUndo.textContent = "Undo";
+    els.collectionsUndo.textContent = t("common.undo");
     els.collectionsUndo.hidden = false;
     clearTimeout(collectionsUndoTimer);
     collectionsUndoTimer = setTimeout(() => {
@@ -8741,26 +9092,26 @@ ${qrMarkup}
     if (!restored.ok) {
       renderCollections();
       flashCollectionsStatus(
-        restored.reason === "full" ? `Couldn\u2019t restore \u201C${entry.name}\u201D: the ${MAX_COLLECTIONS}-collection list is full.` : `\u201C${entry.name}\u201D is already saved again.`,
+        restored.reason === "full" ? t("collections.restoreFull", { name: entry.name, max: MAX_COLLECTIONS }) : t("collections.alreadySaved", { name: entry.name }),
         { keepUndo: true }
       );
       return;
     }
     if (!writeStore(restored.store)) {
-      flashCollectionsStatus(`Couldn\u2019t restore \u201C${entry.name}\u201D \u2014 try again.`, { keepUndo: true });
+      flashCollectionsStatus(t("collections.restoreRetry", { name: entry.name }), { keepUndo: true });
       return;
     }
     clearCollectionsUndo();
     renderCollections();
     focusCollectionControl(entry.id, [".collec__body"]);
-    flashCollectionsStatus(`Restored \u201C${entry.name}\u201D.`);
+    flashCollectionsStatus(t("collections.restored", { name: entry.name }));
   }
   function rowShareButton(entry) {
     const share = document.createElement("button");
     share.type = "button";
     share.className = "collec__act collec__share";
-    share.textContent = "Share";
-    share.setAttribute("aria-label", `Share ${entry.name}`);
+    share.textContent = t("collections.share");
+    share.setAttribute("aria-label", t("collections.shareAria", { name: entry.name }));
     share.setAttribute("aria-haspopup", "dialog");
     share.addEventListener("click", () => {
       if (openMenuId !== null || deleteArmedId !== null) {
@@ -8804,8 +9155,8 @@ ${qrMarkup}
     const rename = document.createElement("button");
     rename.type = "button";
     rename.className = "collec__act collec__rename-act";
-    rename.textContent = "Rename";
-    rename.setAttribute("aria-label", `Rename ${entry.name}`);
+    rename.textContent = t("collections.rename");
+    rename.setAttribute("aria-label", t("collections.renameAria", { name: entry.name }));
     rename.addEventListener("click", () => {
       openMenuId = null;
       deleteArmedId = null;
@@ -8819,8 +9170,11 @@ ${qrMarkup}
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = `collec__act collec__delete${armed ? " is-armed" : ""}`;
-    remove.textContent = armed ? "Delete?" : "Delete";
-    remove.setAttribute("aria-label", armed ? `Confirm delete ${entry.name}` : `Delete ${entry.name}`);
+    remove.textContent = t(armed ? "card.deleteArmed" : "collections.delete");
+    remove.setAttribute(
+      "aria-label",
+      t(armed ? "collections.confirmDeleteAria" : "collections.deleteAria", { name: entry.name })
+    );
     remove.addEventListener("click", () => requestDeleteCollection(entry));
     return remove;
   }
@@ -8856,14 +9210,20 @@ ${qrMarkup}
   function savedAgo(ts, now = Date.now()) {
     if (!ts) return "";
     const seconds = Math.max(0, Math.floor((now - ts) / 1e3));
-    if (seconds < 60) return "just now";
+    if (seconds < 60) return t("save.savedJustNow");
     const minutes = Math.floor(seconds / 60);
-    if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+    if (minutes < 60) {
+      return minutes === 1 ? t("save.savedMinutesOne") : t("save.savedMinutes", { count: minutes });
+    }
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+    if (hours < 24) {
+      return hours === 1 ? t("save.savedHoursOne") : t("save.savedHours", { count: hours });
+    }
     const days = Math.floor(hours / 24);
-    if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
-    return `on ${formatCreatedDate(ts, now)}`;
+    if (days < 7) {
+      return days === 1 ? t("save.savedDaysOne") : t("save.savedDays", { count: days });
+    }
+    return t("save.savedOn", { date: formatCreatedDate(ts, now) });
   }
   function updateSavedStatus() {
     const entry = currentCollection();
@@ -8871,9 +9231,9 @@ ${qrMarkup}
     if (!saveProblem) {
       if (entry) {
         const ago = entry.savedAt ? savedAgo(entry.savedAt) : "";
-        text = ago ? `Saved ${ago}` : "Saved";
+        text = ago || t("save.saved");
       } else if (state.pins.length) {
-        text = "Not saved yet";
+        text = t("save.notSavedYet");
       }
     }
     els.collectionsSaved.textContent = text;
@@ -8904,7 +9264,7 @@ ${qrMarkup}
     const target = deleteButton || (visible(moreButton) ? moreButton : null);
     if (target instanceof HTMLElement) target.focus({ preventScroll: true });
     else els.collections.focus({ preventScroll: true });
-    flashCollectionsStatus("Choose a collection below to delete and make room.");
+    flashCollectionsStatus(t("collections.chooseDelete"));
   }
   function scrollRowWithinList(row) {
     const listRect = els.collectionList.getBoundingClientRect();
@@ -8932,7 +9292,7 @@ ${qrMarkup}
       input.value = entry.name;
       input.autocomplete = "off";
       input.setAttribute("enterkeyhint", "done");
-      input.setAttribute("aria-label", `Name for ${entry.name}`);
+      input.setAttribute("aria-label", t("collections.nameForAria", { name: entry.name }));
       wireInlineRename(input, {
         onCommit: (value) => {
           renameId = null;
@@ -8954,14 +9314,20 @@ ${qrMarkup}
     const open = document.createElement("button");
     open.type = "button";
     open.className = "collec__body";
-    open.setAttribute("aria-label", isCurrent ? `Current collection, ${entry.name}` : `Open ${entry.name}`);
+    open.setAttribute(
+      "aria-label",
+      t(isCurrent ? "collections.currentAria" : "collections.openAria", { name: entry.name })
+    );
     const name = document.createElement("span");
     name.className = "collec__name";
     name.textContent = entry.name;
     name.title = entry.name;
     const meta = document.createElement("span");
     meta.className = "collec__meta";
-    meta.textContent = `${pinCount(entry)} \xB7 ${formatCreatedDate(entry.createdAt)}`;
+    meta.textContent = t("collections.rowMeta", {
+      pins: pinCount(entry),
+      date: formatCreatedDate(entry.createdAt)
+    });
     meta.title = formatFullDate(entry.createdAt);
     open.append(name, meta);
     open.addEventListener("click", () => switchCollection(entry));
@@ -8969,7 +9335,7 @@ ${qrMarkup}
     if (isCurrent) {
       const badge = document.createElement("span");
       badge.className = "collec__badge";
-      badge.textContent = "Current";
+      badge.textContent = t("collections.currentBadge");
       item.append(badge);
     }
     const inline = document.createElement("div");
@@ -8980,7 +9346,7 @@ ${qrMarkup}
     more.type = "button";
     more.className = "collec__more";
     more.textContent = "\u22EF";
-    more.setAttribute("aria-label", `Options for ${entry.name}`);
+    more.setAttribute("aria-label", t("collections.optionsAria", { name: entry.name }));
     more.setAttribute("aria-expanded", String(openMenuId === entry.id));
     more.addEventListener("click", () => {
       const opening = openMenuId !== entry.id;
@@ -9026,7 +9392,7 @@ ${qrMarkup}
     const renamed = renameStoredCollection(entry.id, value);
     renderCollections();
     focusCollectionControl(entry.id, RENAME_FOCUS_SELECTORS);
-    if (renamed.ok && renamed.entry) flashCollectionsStatus(`Renamed to \u201C${renamed.entry.name}\u201D.`);
+    if (renamed.ok && renamed.entry) flashCollectionsStatus(t("collections.renamed", { name: renamed.entry.name }));
   }
   function requestDeleteCollection(entry) {
     if (deleteArmedId !== entry.id) {
@@ -9096,10 +9462,10 @@ ${qrMarkup}
     if (pointerSaved) setSaveProblem("");
     els.collections.close();
     loadCurrentOrEmpty();
-    if (state.pins.length) toast(`Opened \u201C${entry.name}\u201D`);
+    if (state.pins.length) toast(t("collections.opened", { name: entry.name }));
   }
   function collectionLimitMessage() {
-    return `You have ${MAX_COLLECTIONS} collections \u2014 delete one before adding another.`;
+    return t("collections.limit", { max: MAX_COLLECTIONS });
   }
   function askNewCollection() {
     els.newCollectionForm.hidden = false;
@@ -9115,7 +9481,7 @@ ${qrMarkup}
   function newCollection() {
     const name = cleanName(els.newCollectionName.value);
     if (!name) {
-      setCollectionsStatus("Give the new collection a name.");
+      setCollectionsStatus(t("collections.nameMissing"));
       els.newCollectionName.focus({ preventScroll: true });
       return;
     }
@@ -9128,20 +9494,20 @@ ${qrMarkup}
     closeNewCollection({ focus: false });
     els.collections.close();
     loadCurrentOrEmpty();
-    toast(`\u201C${result.entry.name}\u201D \u2014 drop a pin to start it`);
+    toast(t("collections.startEmpty", { name: result.entry.name }));
   }
   function duplicateCollection() {
     const current = currentCollection();
     if (!current) return;
-    const copy = addCollection(`${current.name} copy`, state.pins);
-    if (!copy.ok || !copy.entry) {
-      if (copy.reason === "full") setCollectionsStatus(collectionLimitMessage());
+    const copy2 = addCollection(`${current.name}${t("collection.copySuffix")}`, state.pins);
+    if (!copy2.ok || !copy2.entry) {
+      if (copy2.reason === "full") setCollectionsStatus(collectionLimitMessage());
       return;
     }
     setSaveProblem("");
     els.collections.close();
     loadCurrentOrEmpty();
-    toast(`Copied to \u201C${copy.entry.name}\u201D`);
+    toast(t("collections.copied", { name: copy2.entry.name }));
   }
   function openCollections() {
     closeCardMenu();
@@ -9182,7 +9548,7 @@ ${qrMarkup}
       pinMode: state.pinMode
     });
     downloadText("pin-share-all.json", JSON.stringify(payload, null, 2));
-    flashCollectionsStatus("Exported everything.");
+    flashCollectionsStatus(t("collections.exported"));
   }
   function mergeCollections(incoming) {
     const merged = mergeIntoStore(readCollections(), incoming);
@@ -9207,7 +9573,9 @@ ${qrMarkup}
     if (parsed.pins.length) {
       const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, parsed.pins);
       if (!addedBoard.ok || !addedBoard.entry) {
-        boardNote = addedBoard.reason === "full" ? " The file\u2019s collection was skipped because the list is full." : " The file\u2019s collection could not be saved.";
+        boardNote = ` ${t(
+          addedBoard.reason === "full" ? "collections.importBoardSkippedFull" : "collections.importBoardNotSaved"
+        )}`;
       } else {
         clearHistory();
         state.pins = copyPins(addedBoard.entry.pins);
@@ -9239,10 +9607,10 @@ ${qrMarkup}
       try {
         applyImport(JSON.parse(String(reader.result)));
       } catch {
-        flashCollectionsStatus("Couldn\u2019t read that file.");
+        flashCollectionsStatus(t("collections.unreadableFile"));
       }
     };
-    reader.onerror = () => flashCollectionsStatus("Couldn\u2019t read that file.");
+    reader.onerror = () => flashCollectionsStatus(t("collections.unreadableFile"));
     reader.readAsText(file);
   }
   function remoteCopyContext() {
@@ -9257,7 +9625,7 @@ ${qrMarkup}
       saveCurrentCollection();
       return "";
     }
-    const copyBase = `${remote.name} copy`;
+    const copyBase = `${remote.name}${t("collection.copySuffix")}`;
     state.collectionId = null;
     state.detached = null;
     state.pendingCollectionName = copyBase;
@@ -9265,7 +9633,7 @@ ${qrMarkup}
     saveCurrentCollection();
     const made = currentCollection();
     const copyName = made ? made.name : copyBase;
-    return ` \u2014 another tab changed \u201C${remote.name}\u201D, so this goes to \u201C${copyName}\u201D`;
+    return t("save.copySuffix", { remote: remote.name, copy: copyName });
   }
 
   // src/markers.mjs
@@ -9325,7 +9693,12 @@ ${qrMarkup}
       if (pin.done) el.classList.add("is-done");
       el.setAttribute(
         "aria-label",
-        `${pinTitle(look, number)} pin at ${area}${selected ? ", selected" : ""}${pin.done ? ", done" : ""}.`
+        t("card.pinAria", {
+          title: pinTitle(look, number),
+          area,
+          selected: selected ? t("card.pinAriaSelected") : "",
+          done: pin.done ? t("card.pinAriaDone") : ""
+        })
       );
       el.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -9608,7 +9981,7 @@ ${qrMarkup}
     spotOrder = 0;
     renderMarkers();
     placeBubbles();
-    toast("Markers tidied");
+    toast(t("markers.tidied"));
   }
 
   // src/composer.mjs
@@ -9644,7 +10017,7 @@ ${qrMarkup}
       button.dataset.colour = colour.id || "";
       button.setAttribute("role", "radio");
       button.setAttribute("aria-checked", "false");
-      button.setAttribute("aria-label", colour.id ? colour.label : `${OFF_PISTE} (no circuit colour)`);
+      button.setAttribute("aria-label", colour.id ? colour.label : t("composer.offPisteAria", { circuit: OFF_PISTE }));
       const disc = document.createElement("span");
       disc.className = "colour__disc";
       if (colour.colours) disc.style.setProperty("--swatch-bg", colourBackground(colour.colours));
@@ -9722,7 +10095,8 @@ ${qrMarkup}
     const guessed = Boolean(state.draft && !state.draft.numberPicked && state.draft.numberDetected && state.draft.number);
     els.numberChip.classList.toggle("is-detected", guessed);
     const number = state.draft?.number ? state.draft.number : "";
-    els.number.setAttribute("aria-label", `Number: ${number || "none"}${guessed ? ", picked up from your note" : ""}`);
+    const label = !number ? t("composer.numberAriaNone") : guessed ? t("composer.numberAriaGuessed", { number }) : t("composer.numberAria", { number });
+    els.number.setAttribute("aria-label", label);
   }
   function syncColours() {
     const selected = state.draft ? state.draft.colour : null;
@@ -9743,14 +10117,15 @@ ${qrMarkup}
       "--chip-bg",
       selected ? look.bg : "repeating-linear-gradient(135deg, var(--hatch-a) 0 3px, var(--hatch-b) 3px 6px)"
     );
-    els.colourChipText.textContent = selected ? look.label : OFF_PISTE;
+    const colourLabel = selected ? look.label : OFF_PISTE;
+    els.colourChipText.textContent = colourLabel;
     els.colourChip.classList.toggle("is-detected", guessed);
     els.colourChip.setAttribute(
       "aria-label",
-      `Circuit colour: ${selected ? look.label : OFF_PISTE}${guessed ? ", picked up from your note" : ""}`
+      t(guessed ? "composer.circuitColourAriaGuessed" : "composer.circuitColourAria", { colour: colourLabel })
     );
     els.colourHint.hidden = !guessed;
-    els.colourHint.textContent = guessed ? `Picked up ${look.label} from your note.` : "";
+    els.colourHint.textContent = guessed ? t("composer.pickedColour", { colour: look.label }) : "";
     renderMarkers();
   }
   function draftKeyFor(source) {
@@ -9798,8 +10173,8 @@ ${qrMarkup}
     return null;
   }
   function showDraftKeptToast(key) {
-    toast("Draft kept - reopen to finish it", {
-      label: "Discard",
+    toast(t("composer.toastDraftKept"), {
+      label: t("common.discard"),
       run: () => discardStoredDraft(key)
     });
   }
@@ -9869,13 +10244,13 @@ ${qrMarkup}
       };
     }
     const area = cap(areaNameAt(state.draft.x, state.draft.y));
-    els.composerTitle.textContent = source ? "Edit Pin" : "New Pin";
+    els.composerTitle.textContent = t(source ? "composer.titleEdit" : "composer.titleNew");
     els.composerDraftNote.hidden = !saved;
-    els.composerWhere.textContent = activeSnapped ? `on the wall at ${area}` : `near ${area}`;
+    els.composerWhere.textContent = activeSnapped ? t("composer.whereSnapped", { area }) : t("composer.whereNear", { area });
     els.composerWhere.classList.toggle("is-snapped", Boolean(activeSnapped));
     els.caption.value = saved ? saved.caption : freshCaption;
     els.number.value = state.draft.number;
-    els.savePin.textContent = source ? "Update Pin" : "Add";
+    els.savePin.textContent = t(source ? "composer.updatePin" : "composer.add");
     els.savePin.classList.toggle("btn--primary", Boolean(source));
     els.nextPinBtn.hidden = Boolean(source);
     activeDraft = {
@@ -9949,11 +10324,11 @@ ${qrMarkup}
     const look = lookFor(colourFor(pin.colour));
     const name = pinTitle(look, pin.number);
     if (editingIndex !== null && previous) {
-      commit(`edit of ${name}`);
+      commit(t("history.actionEdit", { title: name }));
       state.pins[editingIndex] = pin;
       state.selected = editingIndex;
     } else {
-      commit(`pin ${name}`);
+      commit(t("history.actionPin", { title: name }));
       state.pins.push(pin);
       state.selected = null;
     }
@@ -9966,7 +10341,7 @@ ${qrMarkup}
       centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
     }
     const area = cap(areaNameAt(pin.x, pin.y));
-    toast(`${editing ? "Pin updated" : `${area} pinned`}${copyWhere}`);
+    toast(`${editing ? t("composer.toastUpdated") : t("composer.toastPinned", { area })}${copyWhere}`);
   }
   function moveSelectedPin(spot) {
     const index = state.editingIndex;
@@ -9979,7 +10354,7 @@ ${qrMarkup}
     const look = lookFor(colourFor(pin.colour));
     const name = pinTitle(look, pin.number);
     const { remote, separateCopy } = remoteCopyContext();
-    commit(`move of ${name}`);
+    commit(t("history.actionMove", { title: name }));
     state.pins[index] = pin;
     state.selected = index;
     const copyWhere = saveBoardEdit(separateCopy, remote);
@@ -9987,14 +10362,14 @@ ${qrMarkup}
     relayout();
     centreOn(pin.x, pin.y, Math.max(state.zoom, 1.45), true);
     const area = cap(areaNameAt(pin.x, pin.y));
-    toast(`Moved to ${area}${copyWhere}`);
+    toast(`${t("composer.toastMoved", { area })}${copyWhere}`);
   }
   function startPicking({ moving = false, message = "" } = {}) {
     closeCardMenu();
     resumePickingOnClose = false;
     state.addingNext = false;
     if (!moving && state.pins.length >= MAX_PINS) {
-      toast(`That's ${MAX_PINS} pins - the limit for one link`);
+      toast(t("composer.toastLimit", { max: MAX_PINS }));
       return;
     }
     if (!moving) {
@@ -10026,7 +10401,7 @@ ${qrMarkup}
     }
     hideAim();
     clearPickingState();
-    els.pickText.textContent = "Tap the plan to place a pin";
+    els.pickText.textContent = t("pick.promptNew");
     render();
     flushRemoteChange();
     if (restoreFocus && !focusWhenVisible(opener)) focusWhenVisible(fallback);
@@ -10352,14 +10727,14 @@ ${qrMarkup}
           const renamed = result.entry;
           const canUndo = !result.created && Boolean(result.previous);
           toast(
-            `Renamed to \u201C${renamed.name}\u201D.`,
+            t("collections.renamed", { name: renamed.name }),
             canUndo ? {
-              label: "Undo",
+              label: t("common.undo"),
               run: () => {
                 const back = renameStoredCollection(renamed.id, result.previous);
                 if (!back.ok || !back.entry) return;
                 render();
-                toast(`Renamed to \u201C${back.entry.name}\u201D.`);
+                toast(t("collections.renamed", { name: back.entry.name }));
               }
             } : null
           );

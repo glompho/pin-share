@@ -9,6 +9,7 @@
  * @typedef {import('./types.js').Pin} Pin
  * @typedef {import('./types.js').Colour} Colour
  */
+import { t } from './copy.mjs';
 
 export const SCALE = 10000; // pin coords are stored as 0–10000 integers
 export const MAX_PINS = 40;
@@ -19,7 +20,7 @@ const NUMBER_DIGITS = 4;
 const MAX_NUMBER = 10 ** NUMBER_DIGITS - 1;
 
 /* No circuit: a problem that is not on one of the colour-coded sets. */
-export const OFF_PISTE = 'Off-piste';
+export const OFF_PISTE = t('circuit.offPiste');
 /* Off-piste gets its own link section just like a circuit. */
 export const OFF_PISTE_CODE = 'o';
 
@@ -28,15 +29,15 @@ export const OFF_PISTE_CODE = 'o';
    for the circuit's section in a shared link. */
 /** @type {Colour[]} */
 export const COLOURS = [
-  { id: 'blue', code: 'b', label: 'Blue', colours: ['#2f6fa8'], ink: '#ffffff' },
-  { id: 'green', code: 'g', label: 'Green', colours: ['#2f7a5c'], ink: '#ffffff' },
-  { id: 'purple', code: 'p', label: 'Purple', colours: ['#7a4fa3'], ink: '#ffffff' },
-  { id: 'red', code: 'r', label: 'Red', colours: ['#c0392b'], ink: '#ffffff' },
-  { id: 'irn-bru', code: 'i', label: 'Irn Bru', colours: ['#e2661f', '#2f6f9e'], ink: '#ffffff' },
-  { id: 'mint', code: 'm', label: 'Mint', colours: ['#57b79a'], ink: '#1d1a15' },
-  { id: 'wasp', code: 'w', label: 'Wasp', colours: ['#e8b62a', '#26221d'], ink: '#ffffff' },
-  { id: 'murple', code: 'u', label: 'Murple', colours: ['#7a4fa3', '#57b79a'], ink: '#1d1a15' },
-  { id: 'yellow', code: 'y', label: 'Yellow', colours: ['#d9a520'], ink: '#1d1a15' },
+  { id: 'blue', code: 'b', label: t('circuit.blue'), colours: ['#2f6fa8'], ink: '#ffffff' },
+  { id: 'green', code: 'g', label: t('circuit.green'), colours: ['#2f7a5c'], ink: '#ffffff' },
+  { id: 'purple', code: 'p', label: t('circuit.purple'), colours: ['#7a4fa3'], ink: '#ffffff' },
+  { id: 'red', code: 'r', label: t('circuit.red'), colours: ['#c0392b'], ink: '#ffffff' },
+  { id: 'irn-bru', code: 'i', label: t('circuit.irnBru'), colours: ['#e2661f', '#2f6f9e'], ink: '#ffffff' },
+  { id: 'mint', code: 'm', label: t('circuit.mint'), colours: ['#57b79a'], ink: '#1d1a15' },
+  { id: 'wasp', code: 'w', label: t('circuit.wasp'), colours: ['#e8b62a', '#26221d'], ink: '#ffffff' },
+  { id: 'murple', code: 'u', label: t('circuit.murple'), colours: ['#7a4fa3', '#57b79a'], ink: '#1d1a15' },
+  { id: 'yellow', code: 'y', label: t('circuit.yellow'), colours: ['#d9a520'], ink: '#1d1a15' },
 ];
 
 /**
@@ -432,9 +433,7 @@ export function linkIsLong(url) {
  */
 export function linkLengthNotice(url) {
   const length = String(url || '').length;
-  return length > MAX_HASH
-    ? `Long link: ${length} characters — some apps may truncate it`
-    : `Link length: ${length} characters`;
+  return t(length > MAX_HASH ? 'link.long' : 'link.length', { length });
 }
 
 /* Saved sets are stored as plain objects; keep only the valid ones. */

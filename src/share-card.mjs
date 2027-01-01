@@ -7,6 +7,7 @@
  * @typedef {import('./types.js').Pin} Pin
  */
 import { boardHash, linkIsLong, linkLengthNotice } from './board.mjs';
+import { t } from './copy.mjs';
 import { areaNameAt, baseUrl, cap, circuitGroups, circuitKey, els, state } from './core.mjs';
 import { rememberDialogOpener, restoreDialogFocus } from './dialog-focus.mjs';
 import { copyText, toast } from './feedback.mjs';
@@ -139,13 +140,9 @@ function approxFileSize(bytes) {
 /** @returns {string} */
 function shareHintText() {
   if (shareFormat === 'link') {
-    return shareWithNotes
-      ? 'Link to this collection, with its notes.'
-      : 'Link to this collection, with the notes left out.';
+    return t(shareWithNotes ? 'share.hintLinkWithNotes' : 'share.hintLinkWithoutNotes');
   }
-  return shareWithNotes
-    ? 'Poster with the plan, pins, title, date and numbered notes.'
-    : 'Just the map and pins — no header, footer or sidebar.';
+  return t(shareWithNotes ? 'share.hintPoster' : 'share.hintMapOnly');
 }
 
 function renderShareCircuits() {
@@ -168,14 +165,17 @@ function renderShareCircuits() {
     button.setAttribute('aria-pressed', String(active));
     button.setAttribute(
       'aria-label',
-      active ? `Exclude ${option.label} pins (${option.count})` : `Include ${option.label} pins (${option.count})`,
+      t(active ? 'share.circuitExclude' : 'share.circuitInclude', {
+        circuit: option.label,
+        count: option.count,
+      }),
     );
     const disc = document.createElement('span');
     disc.className = 'share-circuit-chip__disc';
     disc.setAttribute('aria-hidden', 'true');
     disc.style.setProperty('--pin-bg', option.bg);
     const text = document.createElement('span');
-    text.textContent = `${option.label} ${option.count}`;
+    text.textContent = t('share.circuitChip', { circuit: option.label, count: option.count });
     button.append(disc, text);
     button.addEventListener('click', () => toggleShareCircuit(option.key));
     frag.append(button);
@@ -194,7 +194,7 @@ function toggleShareCircuit(key) {
   if (options.length <= 1) return;
   if (shareCircuits.has(key)) {
     if (shareCircuits.size === 1) {
-      els.shareCardStatus.textContent = 'Keep at least one circuit included.';
+      els.shareCardStatus.textContent = t('share.statusKeepCircuit');
       return;
     }
     shareCircuits.delete(key);
@@ -230,8 +230,9 @@ function renderShareCard() {
     button.setAttribute('aria-pressed', String(selected));
   }
   els.shareCardHint.textContent = shareHintText();
-  els.shareGoBtn.textContent =
-    shareFormat === 'link' ? 'Share link' : shareFormat === 'svg' ? 'Share SVG' : 'Share PNG';
+  els.shareGoBtn.textContent = t(
+    shareFormat === 'link' ? 'share.goLink' : shareFormat === 'svg' ? 'share.goSvg' : 'share.goPng',
+  );
   els.shareCopyBtn.hidden = shareFormat !== 'link';
   const isImage = shareFormat !== 'link';
   els.sharePreviewImage.hidden = !isImage;
@@ -242,11 +243,16 @@ function renderShareCard() {
     const current = previewFor(shareEntry, shareWithNotes);
     previewFor(shareEntry, !shareWithNotes);
     els.sharePreviewImg.src = current.url;
-    els.sharePreviewImg.alt = `Preview of ${shareEntry.name} with${shareWithNotes ? '' : 'out'} notes`;
-    const png = `PNG ${approxFileSize(current.pngEstimateBytes)}`;
-    const svg = `SVG ${approxFileSize(current.svgBytes)}`;
+    els.sharePreviewImg.alt = t(shareWithNotes ? 'share.previewWithNotes' : 'share.previewWithoutNotes', {
+      name: shareEntry.name,
+    });
+    const png = `${t('share.formatPng')} ${approxFileSize(current.pngEstimateBytes)}`;
+    const svg = `${t('share.formatSvg')} ${approxFileSize(current.svgBytes)}`;
     els.shareFileSize.classList.remove('is-warning');
-    els.shareFileSize.textContent = `Approx file size: ${shareFormat === 'svg' ? `${svg} · ${png}` : `${png} · ${svg}`}`;
+    els.shareFileSize.textContent = t('share.fileSize', {
+      first: shareFormat === 'svg' ? svg : png,
+      second: shareFormat === 'svg' ? png : svg,
+    });
   } else {
     els.sharePreviewImg.removeAttribute('src');
     els.sharePreviewImg.alt = '';
@@ -256,8 +262,9 @@ function renderShareCard() {
     const qr = qrSvg(link, { label: qrLabel });
     els.shareLinkQr.innerHTML = qr;
     els.shareLinkQr.hidden = !qr;
-    els.shareLinkQr.setAttribute('aria-label', `Download ${qrLabel}`);
-    els.shareLinkQr.title = `Download ${qrLabel}`;
+    const downloadLabel = t('share.downloadLabel', { label: qrLabel });
+    els.shareLinkQr.setAttribute('aria-label', downloadLabel);
+    els.shareLinkQr.title = downloadLabel;
     const long = linkIsLong(link);
     els.shareFileSize.classList.toggle('is-warning', long);
     els.shareFileSize.textContent = linkLengthNotice(link);
@@ -340,7 +347,7 @@ export function resetShareCard() {
  * @returns {string}
  */
 function qrCodeLabel(entry, withNotes) {
-  return `QR code for ${entry.name} with${withNotes ? '' : 'out'} notes`;
+  return t(withNotes ? 'share.qrWithNotes' : 'share.qrWithoutNotes', { name: entry.name });
 }
 
 /**
@@ -348,7 +355,7 @@ function qrCodeLabel(entry, withNotes) {
  * @returns {string}
  */
 function linkCopiedToast(url) {
-  return linkIsLong(url) ? 'Link copied — it’s long, some apps may truncate it.' : 'Link copied.';
+  return t(linkIsLong(url) ? 'share.toastCopiedLong' : 'share.toastCopied');
 }
 
 /**
@@ -361,7 +368,7 @@ export async function copyShareLink() {
   const url = shareLinkFor(shareEntry, shareWithNotes);
   const ok = await copyText(url);
   if (!ok) {
-    els.shareCardStatus.textContent = 'Couldn’t copy the link — select the address bar.';
+    els.shareCardStatus.textContent = t('share.statusCopyFailed');
     return;
   }
   els.shareCardStatus.textContent = '';
@@ -379,12 +386,12 @@ export function downloadShareQr() {
   const label = qrCodeLabel(shareEntry, shareWithNotes);
   const svg = qrSvg(link, { label });
   if (!svg) {
-    els.shareCardStatus.textContent = 'Link is too long for a QR code.';
+    els.shareCardStatus.textContent = t('share.statusQrTooLong');
     return;
   }
   const filename = posterFileName(shareEntry.name, 'svg').replace(/\.svg$/, '-qr.svg');
   downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), filename);
-  els.shareCardStatus.textContent = 'Saved QR code.';
+  els.shareCardStatus.textContent = t('share.statusQrSaved');
 }
 
 /** Print the current poster selection, or open Save as PDF via the print dialog. */
@@ -417,7 +424,7 @@ export async function runShareOption(kind = shareFormat, withNotes = shareWithNo
   const format = kind === 'svg' ? 'svg' : 'png';
   const notes = Boolean(withNotes);
   setShareCardBusy(true);
-  els.shareCardStatus.textContent = format === 'svg' ? 'Making SVG…' : 'Making PNG…';
+  els.shareCardStatus.textContent = t(format === 'svg' ? 'share.statusMakingSvg' : 'share.statusMakingPng');
   try {
     const status = await exportPoster(entry, {
       format,
@@ -428,7 +435,7 @@ export async function runShareOption(kind = shareFormat, withNotes = shareWithNo
     });
     els.shareCardStatus.textContent = status;
   } catch {
-    els.shareCardStatus.textContent = 'Couldn’t make the image — try again.';
+    els.shareCardStatus.textContent = t('share.statusImageFailed');
   } finally {
     setShareCardBusy(false);
   }
@@ -439,11 +446,11 @@ export async function runShareOption(kind = shareFormat, withNotes = shareWithNo
  */
 function shareTextFor(pins) {
   const count = pins.length;
-  if (count > 1) return `${count} pins on The Climbing Works plan`;
-  if (!count) return 'The Climbing Works plan';
+  if (count > 1) return t('share.textMany', { count });
+  if (!count) return t('share.textPlan');
   const pin = pins[0];
   const area = cap(areaNameAt(pin.x, pin.y));
-  return pin.caption ? `${pin.caption} - ${area}, The Climbing Works` : `${area} - The Climbing Works`;
+  return pin.caption ? t('share.textPinWithCaption', { caption: pin.caption, area }) : t('share.textPinArea', { area });
 }
 
 /* Share a saved collection's board without switching to it. The current
@@ -459,7 +466,7 @@ async function shareCollection(entry, withNotes = true) {
   const text = shareTextFor(pins);
   if (navigator.share) {
     try {
-      await navigator.share({ title: 'Works Pins', text, url });
+      await navigator.share({ title: t('meta.appTitle'), text, url });
       return;
     } catch (error) {
       if (error && /** @type {{ name?: string }} */ (error).name === 'AbortError') return;
@@ -467,7 +474,7 @@ async function shareCollection(entry, withNotes = true) {
   }
   const ok = await copyText(url);
   if (!ok) {
-    toast('Couldn’t copy the link — select the address bar.');
+    toast(t('share.statusCopyFailed'));
     return;
   }
   toast(linkCopiedToast(url));

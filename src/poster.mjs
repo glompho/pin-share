@@ -33,6 +33,7 @@
  */
 
 import { colourFor, OFF_PISTE } from './board.mjs';
+import { t } from './copy.mjs';
 import { chooseBubbleSpot, DOT_DROP } from './geometry.mjs';
 import { MAP, REGIONS } from './plan-data.mjs';
 import { qrMatrix } from './qr.mjs';
@@ -328,12 +329,12 @@ function buildMarkers({ pins, looks, pinMode, plan, wallGrid, map, markerScale =
  */
 function buildNoteList({ pins, looks, regions, x, w, top }) {
   const parts = [
-    `<text x="${num(x)}" y="${num(top + 14)}" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">PINNED PROBLEMS</text>`,
+    `<text x="${num(x)}" y="${num(top + 14)}" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">${t('poster.pinnedProblems')}</text>`,
   ];
   let y = top + 44;
   if (!pins.length) {
     parts.push(
-      `<text x="${num(x)}" y="${num(y + 18)}" font-family="${FONT_SANS}" font-size="15" fill="${MUTED}">No pins yet.</text>`,
+      `<text x="${num(x)}" y="${num(y + 18)}" font-family="${FONT_SANS}" font-size="15" fill="${MUTED}">${t('poster.noPins')}</text>`,
     );
     return { svg: parts.join(''), bottom: y + 24 };
   }
@@ -389,7 +390,7 @@ function buildNoteList({ pins, looks, regions, x, w, top }) {
  * @returns {{ svg: string, width: number, height: number }}
  */
 export function buildPoster(input) {
-  const title = String(input.title || '').trim() || 'Collection';
+  const title = String(input.title || '').trim() || t('poster.fallbackTitle');
   const meta = String(input.meta || '').trim();
   const pins = input.pins || [];
   const labels = input.labels !== false;
@@ -455,7 +456,7 @@ ${markers}
   const qrSize = 68;
   const qrMarkup = qr
     ? `<svg x="${width - PAGE_PAD - qrSize}" y="${height - 102}" width="${qrSize}" height="${qrSize}" viewBox="0 0 ${qr.size} ${qr.size}" shape-rendering="crispEdges" aria-hidden="true"><path d="${qr.path}" fill="${INK}"/></svg>
-<text x="${width - PAGE_PAD}" y="${height - 15}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.5" font-weight="700" letter-spacing="0.08em" fill="${FAINT}">SCAN TO OPEN</text>`
+<text x="${width - PAGE_PAD}" y="${height - 15}" text-anchor="end" font-family="${FONT_MONO}" font-size="8.5" font-weight="700" letter-spacing="0.08em" fill="${FAINT}">${t('poster.scanToOpen')}</text>`
     : '';
   const titleSize = title.length > 32 ? 40 : title.length > 24 ? 46 : 52;
   const metaLine = meta
@@ -463,12 +464,14 @@ ${markers}
     : '';
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="poster-title poster-desc">
-<title id="poster-title">${escapeXml(title)} — Works Pins</title>
-<desc id="poster-desc">The Climbing Works floor plan with ${pins.length} pinned ${pins.length === 1 ? 'problem' : 'problems'}.</desc>
+<title id="poster-title">${escapeXml(t('poster.docTitle', { title }))}</title>
+<desc id="poster-desc">${escapeXml(
+    pins.length === 1 ? t('poster.descOne', { count: pins.length }) : t('poster.descMany', { count: pins.length }),
+  )}</desc>
 ${LABELS_OFF_STYLE}
 <defs>${gradientDefs}</defs>
 <rect width="${width}" height="${height}" fill="#ffffff"/>
-<text x="${PAGE_PAD}" y="70" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.16em" fill="${ACCENT_DEEP}">WORKS PINS · THE CLIMBING WORKS</text>
+<text x="${PAGE_PAD}" y="70" font-family="${FONT_MONO}" font-size="12" font-weight="700" letter-spacing="0.16em" fill="${ACCENT_DEEP}">${t('poster.brandLong')}</text>
 <text x="${PAGE_PAD}" y="128" font-family="${FONT_HAND}" font-size="${titleSize}" fill="${INK}">${escapeXml(title)}</text>
 ${metaLine}
 <line x1="${PAGE_PAD}" y1="${HEADER_RULE_Y}" x2="${width - PAGE_PAD}" y2="${HEADER_RULE_Y}" stroke="${RULE}" stroke-width="1"/>
@@ -476,7 +479,7 @@ ${mapMarkup(plan, mapParts, labels)}
 ${markers}
 ${list.svg}
 <line x1="${PAGE_PAD}" y1="${footerLineY}" x2="${width - PAGE_PAD}" y2="${footerLineY}" stroke="${RULE}" stroke-width="1"/>
-<text x="${PAGE_PAD}" y="${footerBrandY}" font-family="${FONT_MONO}" font-size="11" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">WORKS PINS</text>
+<text x="${PAGE_PAD}" y="${footerBrandY}" font-family="${FONT_MONO}" font-size="11" font-weight="700" letter-spacing="0.14em" fill="${ACCENT_DEEP}">${t('poster.brandShort')}</text>
 <text x="${PAGE_PAD}" y="${footerTextY}" font-family="${FONT_MONO}" font-size="11" fill="${FAINT}">glompho.github.io/pin-share</text>
 ${qrMarkup}
 </svg>`;

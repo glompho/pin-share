@@ -1,4 +1,5 @@
 import { copyPins } from './board.mjs';
+import { t } from './copy.mjs';
 import { clearEditingState, els, state, writeHash } from './core.mjs';
 import { toast } from './feedback.mjs';
 import { saveCurrentCollection } from './persistence.mjs';
@@ -77,27 +78,27 @@ function applySnapshot(snap) {
 /**
  * @param {UndoStep[]} from
  * @param {UndoStep[]} to
- * @param {string} verb
- * @param {string} emptyMessage
+ * @param {string} toastKey
+ * @param {string} emptyKey
  */
-function moveHistory(from, to, verb, emptyMessage) {
+function moveHistory(from, to, toastKey, emptyKey) {
   const step = from.pop();
   if (!step) {
-    toast(emptyMessage);
+    toast(t(emptyKey));
     return;
   }
   to.push({ ...snapshot(), label: step.label });
   applySnapshot(step);
-  toast(`${verb} ${step.label}`);
+  toast(t(toastKey, { label: step.label }));
   refreshUndoControls();
 }
 
 export function undo() {
-  moveHistory(undoStack, redoStack, 'Undid', 'Nothing to undo');
+  moveHistory(undoStack, redoStack, 'history.undid', 'history.undoNothing');
 }
 
 export function redo() {
-  moveHistory(redoStack, undoStack, 'Redid', 'Nothing to redo');
+  moveHistory(redoStack, undoStack, 'history.redid', 'history.redoNothing');
 }
 
 /* A fresh link is a new board, not an edit of this one: history would let a
@@ -113,8 +114,8 @@ export function refreshUndoControls() {
   const redoStep = redoStack[redoStack.length - 1];
   els.undoBtn.disabled = !undoStep;
   els.redoBtn.disabled = !redoStep;
-  const undoName = undoStep ? `Undo ${undoStep.label}` : 'Nothing to undo';
-  const redoName = redoStep ? `Redo ${redoStep.label}` : 'Nothing to redo';
+  const undoName = undoStep ? t('history.undoLabel', { label: undoStep.label }) : t('history.undoNothing');
+  const redoName = redoStep ? t('history.redoLabel', { label: redoStep.label }) : t('history.redoNothing');
   els.undoBtn.setAttribute('aria-label', undoName);
   els.undoBtn.title = undoName;
   els.redoBtn.setAttribute('aria-label', redoName);

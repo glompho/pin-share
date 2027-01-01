@@ -53,6 +53,13 @@ const CACHE_LINE = /^const CACHE = '[^']*';$/m;
 const withoutEol = (text) => text.replace(/\r\n/g, '\n');
 
 /**
+ * @param {string} value
+ * @returns {string}
+ */
+const escapeHtml = (value) =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/**
  * Read and assemble the site from a project root. Pure apart from reading the
  * project files and running esbuild; writes nothing.
  *
@@ -80,6 +87,24 @@ export async function generateSite(root = DEFAULT_ROOT) {
    */
   const pathOf = (relative) => join(root, relative);
   const template = readFileSync(pathOf('src/index.template.html'), 'utf8');
+  /** @type {Record<string, string>} */
+  const copy = JSON.parse(readFileSync(pathOf('src/copy/en.json'), 'utf8'));
+  for (const [key, value] of Object.entries(copy)) {
+    if (typeof value !== 'string' || value.trim() === '') {
+      throw new Error(`src/copy/en.json: ${key} must be a non-empty string`);
+    }
+  }
+  const missingCopy = new Set();
+  const templateWithCopy = template.replace(/\{\{([A-Za-z0-9_.-]+)\}\}/g, (_, key) => {
+    if (!Object.hasOwn(copy, key)) {
+      missingCopy.add(key);
+      return '';
+    }
+    return escapeHtml(copy[key]);
+  });
+  if (missingCopy.size) {
+    throw new Error(`index.template.html uses missing copy keys: ${[...missingCopy].join(', ')}`);
+  }
   const css = STYLE_FILES.map((file) => readFileSync(pathOf(file), 'utf8')).join('');
 
   let svg = readFileSync(pathOf('src/map.svg'), 'utf8')
@@ -156,7 +181,7 @@ export async function generateSite(root = DEFAULT_ROOT) {
   if (/<\/script/i.test(rawScript)) throw new Error('the bundled script contains a closing script tag');
   const script = EOL === '\r\n' ? rawScript.replace(/\r?\n/g, '\r\n') : rawScript.replace(/\r\n/g, '\n');
 
-  const html = template
+  const html = templateWithCopy
     .replace('<!--MAP-->', () => svg)
     .replace('<!--STYLES-->', () => css)
     .replace('<!--SCRIPT-->', () => script);

@@ -1,4 +1,5 @@
 import { samePinList } from './board.mjs';
+import { t } from './copy.mjs';
 import { state } from './core.mjs';
 import { setSaveProblem } from './feedback.mjs';
 import {
@@ -24,7 +25,7 @@ import {
 export function boardTitle() {
   const entry = currentCollection();
   if (entry) return entry.name;
-  return state.pins.length ? 'Unsaved collection' : 'New collection';
+  return state.pins.length ? t('collection.unsavedName') : t('collection.newName');
 }
 
 const DATE_LOCALE = 'en-GB';
@@ -52,7 +53,8 @@ export const formatFullDate = (ts) => {
 };
 
 /** @param {Collection} entry @returns {string} */
-export const pinCount = (entry) => `${entry.pins.length} ${entry.pins.length === 1 ? 'pin' : 'pins'}`;
+export const pinCount = (entry) =>
+  entry.pins.length === 1 ? t('common.pinCountOne') : t('common.pinCountMany', { count: entry.pins.length });
 
 /**
  * @param {string|null} id

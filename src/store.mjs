@@ -12,14 +12,15 @@
  * @typedef {import('./types.js').KeyValueStorage} KeyValueStorage
  */
 import { boardHash, cleanPins, copyPins, samePinList } from './board.mjs';
+import { t } from './copy.mjs';
 
 export const COLLECTIONS_KEY = 'pinboard.collections.v1';
 export const LEGACY_SAVED_KEY = 'pinboard.saved.v1';
 export const MAX_COLLECTIONS = 100;
 export const MAX_NAME = 40;
-export const NEW_NAME = 'New collection';
-export const LINK_NAME = 'Shared collection';
-export const IMPORTED_COLLECTION_NAME = 'Imported collection';
+export const NEW_NAME = t('collection.newName');
+export const LINK_NAME = t('collection.linkName');
+export const IMPORTED_COLLECTION_NAME = t('collection.importedName');
 
 const MAX_IMPORTED_FROM = 80;
 const MAX_IMPORTED_VERSION = 16;
@@ -58,7 +59,7 @@ export function cleanCollection(entry) {
   /** @type {Collection} */
   const keep = {
     id,
-    name: String(candidate.name || 'Untitled').slice(0, MAX_NAME),
+    name: String(candidate.name || t('collection.untitled')).slice(0, MAX_NAME),
     savedAt,
     /* Older records predate the creation date; their last-saved stamp is the
        best creation date they have. */
@@ -389,7 +390,7 @@ export function mergeIntoStore(store, incoming) {
     if (idConflict) {
       const copy = {
         id: newId(items),
-        name: uniqueName(`${entry.name} (imported)`, items),
+        name: uniqueName(`${entry.name}${t('collection.importedSuffix')}`, items),
         savedAt: entry.savedAt,
         createdAt: entry.createdAt,
         pins: entry.pins,
