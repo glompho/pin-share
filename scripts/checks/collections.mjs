@@ -133,11 +133,11 @@ export async function run(h) {
     col_sheet.rows.length === 1 && col_sheet.rows[0].current && col_sheet.rows[0].badge === 'Current',
     JSON.stringify(col_sheet.rows),
   );
-  check('a row says how much is in it', /^3 pins · /.test(col_sheet.rows[0].meta), col_sheet.rows[0].meta);
+  check('a row says how much is in it', /^3 pins - /.test(col_sheet.rows[0].meta), col_sheet.rows[0].meta);
   check(
     'a row shows the collection’s creation date',
     col_sheet.createdAt > 0 &&
-      col_sheet.rows[0].meta === `3 pins · ${col_sheet.createdLabel}` &&
+      col_sheet.rows[0].meta === `3 pins - ${col_sheet.createdLabel}` &&
       col_sheet.createdLabel !== col_sheet.savedLabel,
     JSON.stringify({ meta: col_sheet.rows[0].meta, created: col_sheet.createdLabel, saved: col_sheet.savedLabel }),
   );
@@ -253,7 +253,7 @@ export async function run(h) {
       shareCard.imageWidth === 1400 &&
       shareCard.imageSrc.startsWith('blob:') &&
       shareCard.imageAlt.includes('with notes') &&
-      /^Approx file size: PNG ~\d+ KB · SVG ~\d+ KB$/.test(shareCard.fileSize) &&
+      /^Approx file size: PNG ~\d+ KB - SVG ~\d+ KB$/.test(shareCard.fileSize) &&
       shareCardSizes.png > shareCardSizes.svg * 3 &&
       shareCard.collectionsOpen &&
       !shareCard.oldImageRow &&
@@ -362,7 +362,7 @@ export async function run(h) {
       shareCardNoNotes.imageAlt.includes('without notes') &&
       /Just the map and pins/.test(shareCardNoNotes.hint) &&
       shareCardNoNotes.go === 'Share PNG' &&
-      /^Approx file size: PNG ~\d+ KB · SVG ~\d+ KB$/.test(shareCardNoNotes.fileSize) &&
+      /^Approx file size: PNG ~\d+ KB - SVG ~\d+ KB$/.test(shareCardNoNotes.fileSize) &&
       noNotesSizes.png > noNotesSizes.svg * 3 &&
       noNotesSizes.svg !== shareCardSizes.svg,
     JSON.stringify({
@@ -400,7 +400,7 @@ export async function run(h) {
       shareCardSvg.go === 'Share SVG' &&
       shareCardSvg.imageShown &&
       !shareCardSvg.linkShown &&
-      /^Approx file size: SVG ~\d+ KB · PNG ~\d+ KB$/.test(shareCardSvg.fileSize) &&
+      /^Approx file size: SVG ~\d+ KB - PNG ~\d+ KB$/.test(shareCardSvg.fileSize) &&
       svgSizes.png > svgSizes.svg * 3,
     JSON.stringify({ tabs: shareCardSvg.tabs, go: shareCardSvg.go, size: shareCardSvg.fileSize }),
   );
@@ -524,7 +524,7 @@ export async function run(h) {
       !col_shared.cardOpen &&
       colSharedPins === 3 &&
       !col_shared.hasNotes &&
-      col_shared.text === '3 pins on The Climbing Works plan',
+      col_shared.text === '3 pins on the Climbing Works plan',
     JSON.stringify({ ...col_shared, pins: colSharedPins }),
   );
 
@@ -618,7 +618,7 @@ export async function run(h) {
       col_created.currentName === 'Project board' &&
       col_created.pins === 0 &&
       col_created.currentCreatedAt > 0 &&
-      col_created.docTitle === 'Project board — Works Pins',
+      col_created.docTitle === 'Project board - Works Pins',
     JSON.stringify(col_created),
   );
   check('the new collection clears the link', col_created.hash === '', col_created.hash);
@@ -634,7 +634,7 @@ export async function run(h) {
       aria: document.getElementById('boardName').getAttribute('aria-label'),
       created: document.getElementById('boardCreated').textContent,
       createdHidden: document.getElementById('boardCreated').hidden,
-      expected: `Made ${new Date(current.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · Empty`,
+      expected: `Made ${new Date(current.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} - Empty`,
       createdAt: current.createdAt,
     };
   });
@@ -696,7 +696,7 @@ export async function run(h) {
       boardRenamed.inputHidden &&
       boardRenamed.created === boardNoteMade.expected &&
       boardRenamed.focus === 'boardName' &&
-      /Renamed to “Sunday project”/.test(boardRenamed.toast),
+      /Renamed to "Sunday project"/.test(boardRenamed.toast),
     JSON.stringify(boardRenamed),
   );
   const renameUndoShown = await page.evaluate(() => ({
@@ -725,7 +725,7 @@ export async function run(h) {
     renameUndone.storeName === 'Project board' &&
       renameUndone.title === 'Project board' &&
       renameUndone.created === boardNoteMade.expected &&
-      /Renamed to “Project board”/.test(renameUndone.toast),
+      /Renamed to "Project board"/.test(renameUndone.toast),
     JSON.stringify(renameUndone),
   );
 
@@ -1344,10 +1344,10 @@ export async function run(h) {
       /Collections stay in this browser/.test(aboutOpen.points[1]) &&
       /You can export everything as a file/.test(aboutOpen.points[1]) &&
       /QR code/.test(aboutOpen.points[2]) &&
-      /PNG or SVG poster/.test(aboutOpen.points[2]) &&
+      /export an image/.test(aboutOpen.points[2]) &&
       /print it out/.test(aboutOpen.points[2]) &&
       /Unofficial project/.test(aboutOpen.credit) &&
-      /not affiliated with The Climbing Works/.test(aboutOpen.credit),
+      /not affiliated with the Climbing Works/.test(aboutOpen.credit),
     JSON.stringify({ lead: aboutOpen.lead, points: aboutOpen.points, credit: aboutOpen.credit }),
   );
   await shot('about.png');

@@ -26,7 +26,7 @@ export async function run(h) {
     JSON.stringify(landing),
   );
   check('no hash → no pin', landing.pin === 0);
-  check('no hash → default title', landing.title === 'Works Pins — The Climbing Works', landing.title);
+  check('no hash → default title', landing.title === 'Works Pins', landing.title);
 
   /* Coming back to the bare URL resumes the collection last edited, because the
    board saves as you go. */
@@ -189,7 +189,7 @@ export async function run(h) {
   );
   check(
     'with nothing selected the margin note names the board and offers Add pin',
-    letGo.note && /^Shared collection/.test(letGo.noteName) && /Made .* · 2 pins/.test(letGo.noteMeta) && letGo.noteAdd,
+    letGo.note && /^Shared collection/.test(letGo.noteName) && /Made .* - 2 pins/.test(letGo.noteMeta) && letGo.noteAdd,
     JSON.stringify(letGo),
   );
   const boardHideShown = await page.evaluate(() => !document.getElementById('boardHide').hidden);
@@ -330,7 +330,7 @@ export async function run(h) {
       freshNamed.createdAt > 0 &&
       freshNamed.title === 'Solo board' &&
       !freshNamed.createdHidden &&
-      /^Made .* · Empty$/.test(freshNamed.created),
+      /^Made .* - Empty$/.test(freshNamed.created),
     JSON.stringify(freshNamed),
   );
 
@@ -701,7 +701,7 @@ export async function run(h) {
     cardHidden: document.getElementById('card').hidden,
     noteHidden: document.getElementById('boardNote').hidden,
   }));
-  check('move → picking prompt', picking.visible && picking.text === 'Tap the new spot', picking.text);
+  check('move → picking prompt', picking.visible && picking.text === 'Tap a new spot', picking.text);
   check(
     'picking replaces the card in the same margin note',
     picking.cardHidden && picking.noteHidden,

@@ -231,7 +231,7 @@ test('linkIsLong measures the final URL', () => {
   assert.equal(linkIsLong('x'.repeat(MAX_HASH)), false);
   assert.equal(linkIsLong('x'.repeat(MAX_HASH + 1)), true);
   assert.equal(linkLengthNotice('x'.repeat(80)), 'Link length: 80 characters');
-  assert.match(linkLengthNotice('x'.repeat(MAX_HASH + 1)), /^Long link: 4001 characters — some apps may truncate it$/);
+  assert.match(linkLengthNotice('x'.repeat(MAX_HASH + 1)), /^Long link: 4001 characters - some apps may truncate it$/);
 });
 
 test('cleanPins keeps only valid saved pins', () => {

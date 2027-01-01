@@ -1,6 +1,6 @@
 # Guide for the next session
 
-Works Pins is a single-file floor-plan pin board for The Climbing Works. Pins
+Works Pins is a single-file floor-plan pin board for the Climbing Works. Pins
 live in the URL hash, saved collections live in `localStorage`, and there is no
 server or account. The hosted copy gains an installable shell (`sw.js`,
 `manifest.webmanifest`, `icons/`); opened as a plain file, `index.html` is the
@@ -13,104 +13,104 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 
 ## Repo map
 
-- `src/index.template.html` — markup. Copy slots are `{{key}}`; built
+- `src/index.template.html` - markup. Copy slots are `{{key}}`; built
   placeholders are `<!--MAP-->`, `<!--STYLES-->` and `<!--SCRIPT-->`.
-- `src/copy/en.json` — every user-facing string, keyed by area. Template
+- `src/copy/en.json` - every user-facing string, keyed by area. Template
   `{{key}}` slots are filled and HTML-escaped by `scripts/build.mjs`; dynamic
   strings use the `t(key, vars)` helper in `src/copy.mjs`. Edit copy here, not
   in modules or the template. Keep placeholders like `{count}` intact.
-- `src/copy.mjs` — imports `src/copy/en.json` and exports `t(key, vars)` for
+- `src/copy.mjs` - imports `src/copy/en.json` and exports `t(key, vars)` for
   runtime copy, including `{name}` placeholder substitution.
-- `src/styles/` — five stylesheet partials concatenated in build order:
+- `src/styles/` - five stylesheet partials concatenated in build order:
   `base` (tokens/reset), `card`, `map`, `collections`, `shell`.
-- `src/core.mjs` — shared state, DOM refs (`$`/`els`), media queries, plan
+- `src/core.mjs` - shared state, DOM refs (`$`/`els`), media queries, plan
   helpers/hash I/O, pointer/cursor state and aim preview. Imports only pure
   modules; every UI module may depend on it.
-- `src/inline-rename.mjs` — shared Enter/Escape/blur wiring for inline rename
+- `src/inline-rename.mjs` - shared Enter/Escape/blur wiring for inline rename
   fields (board note title and Saved row rename).
-- `src/feedback.mjs` — toasts, clipboard copy, the always-present polite live
+- `src/feedback.mjs` - toasts, clipboard copy, the always-present polite live
   region (`announce()`) and the saved-state warning.
-- `src/dialog-focus.mjs` — dialog opener tracking (`rememberDialogOpener` /
+- `src/dialog-focus.mjs` - dialog opener tracking (`rememberDialogOpener` /
   `restoreDialogFocus`) and modal Tab containment (`trapDialogTab`).
-- `src/persistence.mjs` — current collection lookup, title and store-saving
+- `src/persistence.mjs` - current collection lookup, title and store-saving
   helpers shared by history, collections and render.
-- `src/runtime.mjs` — view/camera, render orchestration, selection, problems
+- `src/runtime.mjs` - view/camera, render orchestration, selection, problems
   list, display settings and card/delete actions. Feature callbacks (markers,
   history undo) are injected through `installHooks()` by `src/app.js`, so this
   module never imports feature modules.
-- `src/app.js` — the entry: pointer/tap gesture handlers, event binding, hook
+- `src/app.js` - the entry: pointer/tap gesture handlers, event binding, hook
   installation and boot. It imports the feature modules and wires them to the
   runtime; no module imports `src/app.js`.
-- `src/markers.mjs` — marker DOM (`buildPin`, `renderMarkers`), wall grid,
+- `src/markers.mjs` - marker DOM (`buildPin`, `renderMarkers`), wall grid,
   bubble placement and Tidy.
-- `src/history.mjs` — undo/redo snapshots and stack controls.
-- `src/collections-ui.mjs` — the Share & save sheet (including the About view
+- `src/history.mjs` - undo/redo snapshots and stack controls.
+- `src/collections-ui.mjs` - the Share & save sheet (including the About view
   swapped in from its footer), collection rows, switching, cross-tab sync and
   import/export.
-- `src/share-card.mjs` — the per-collection share card: link and poster
+- `src/share-card.mjs` - the per-collection share card: link and poster
   previews, PNG/SVG export, print, QR download and sharing.
-- `src/poster.mjs` — pure poster SVG builder for the share card (white poster
+- `src/poster.mjs` - pure poster SVG builder for the share card (white poster
   with notes plus its footer QR, or map-and-pins only without notes).
   Unit-tested directly.
-- `src/qr.mjs` — local QR matrix/SVG helper (bundled `qrcode-generator`, no
+- `src/qr.mjs` - local QR matrix/SVG helper (bundled `qrcode-generator`, no
   network); used by the Link preview and poster footer. Unit-tested directly.
-- `src/poster-ui.mjs` — browser export glue for a collection's PNG/SVG share
+- `src/poster-ui.mjs` - browser export glue for a collection's PNG/SVG share
   card option: snapshots its board, rasterises a PNG when needed, downloads the
   file or passes it to the native share sheet.
-- `src/composer.mjs` — the composer editor, picking flow, pin move/edit/delete
+- `src/composer.mjs` - the composer editor, picking flow, pin move/edit/delete
   actions and cursor preview.
-- `src/board.mjs` — pure pin/link logic: circuit catalogue, note parsing,
+- `src/board.mjs` - pure pin/link logic: circuit catalogue, note parsing,
   `readBoard`, `boardHash`, `problemOrder`, limits. Unit-tested directly.
-- `src/store.mjs` — pure collection store: cleaning, limits, migration,
+- `src/store.mjs` - pure collection store: cleaning, limits, migration,
   merging and import conflicts. Unit-tested directly.
-- `src/geometry.mjs` — pure plan geometry shared by `scripts/build.mjs`, the app and
+- `src/geometry.mjs` - pure plan geometry shared by `scripts/build.mjs`, the app and
   the unit tests: SVG transforms, wall snapping, bubble placement and marker
   spots.
-- `src/files.mjs` — pure JSON export payload, import parsing (current and
+- `src/files.mjs` - pure JSON export payload, import parsing (current and
   legacy shapes) and import status text; unit-tested.
-- `src/plan-data.mjs` — plan dimensions and region polygons. Its two placeholder
+- `src/plan-data.mjs` - plan dimensions and region polygons. Its two placeholder
   expressions are replaced by `scripts/build.mjs` with values generated from
   `map.svg` and `src/plan-regions.json`.
-- `src/plan-regions.json` — sidecar region table: 16 curated climbing regions,
+- `src/plan-regions.json` - sidecar region table: 16 curated climbing regions,
   each with a stable id, name and normalised polygon. One polygon per region,
   non-overlapping and tiling the whole 0..1 plan. Facility labels (`circuits`,
   `far sofas`, `front desk`, `near sofas`, `toilets`) are excluded.
-- `src/regions.mjs` — pure region lookup (`pointInPolygon`, `regionAt`) and
+- `src/regions.mjs` - pure region lookup (`pointInPolygon`, `regionAt`) and
   `validateRegions()` for the build; unit-tested, including the checked-in table.
-- `src/svg-plan.mjs` — reads `map.svg`'s viewBox and area-label anchors for
+- `src/svg-plan.mjs` - reads `map.svg`'s viewBox and area-label anchors for
   the build; unit-tested with small fixture SVGs.
-- `src/map.svg` — source of the plan. `scripts/build.mjs` reads its text labels
+- `src/map.svg` - source of the plan. `scripts/build.mjs` reads its text labels
   for the label anchors and validates them against the region table, and uses
   `--ink` from the stylesheet so the drawing and chrome stay in step.
-- `scripts/build.mjs` — exports `generateSite()` (the pure assemble step) and its CLI
+- `scripts/build.mjs` - exports `generateSite()` (the pure assemble step) and its CLI
   bundles `src/app.js` and its module imports with esbuild into one IIFE,
   inlines that with the template, styles and map into `index.html`, and derives
   the `sw.js` cache name. **Never edit `index.html` by hand.** Run
   `npm run build` after source changes; never commit a source change without the
   rebuilt page.
-- `index.html` — generated single-file page (the only file a recipient needs).
-- `sw.js`, `manifest.webmanifest`, `icons/` — hosted install/offline shell.
+- `index.html` - generated single-file page (the only file a recipient needs).
+- `sw.js`, `manifest.webmanifest`, `icons/` - hosted install/offline shell.
   `scripts/build.mjs` rewrites `sw.js`'s `CACHE` name from the shell contents.
   `installHostShell()` listens for `controllerchange` only when a controller
   already existed before registering (so first-install claims stay silent), and
   `markUpdateReady()` shows the passive `#collectionsUpdate` line in Share & save.
-- `scripts/checks/` — browser suites registered in `suites.mjs` (`links`, `a11y`,
+- `scripts/checks/` - browser suites registered in `suites.mjs` (`links`, `a11y`,
   `composer`, `markers`, `collections`, `files`, `sync`, `limits`, `mobile`);
   `harness.mjs` owns the shared browser/page, waits, screenshots and
   `cardAction`/`rowAction` helpers; `report.mjs` owns PASS/FAIL output.
-- `scripts/check.mjs` — runs those suites sequentially; `scripts/check-parallel.mjs` runs them
+- `scripts/check.mjs` - runs those suites sequentially; `scripts/check-parallel.mjs` runs them
   in isolated child Chrome processes (`PIN_SHARE_FRESH=1` skips shared CDP, so
-  localStorage cannot leak between workers). `scripts/check-quick.mjs` — fast smoke
-  loop. `scripts/check-edge.mjs` — edge cases. `scripts/check-offline.mjs` — localhost shell
-  checks. `scripts/check-commits.mjs` — stale page/scratch-file check.
-- `scripts/serve.mjs` — `npm run dev`: LAN server for phone testing; watches
+  localStorage cannot leak between workers). `scripts/check-quick.mjs` - fast smoke
+  loop. `scripts/check-edge.mjs` - edge cases. `scripts/check-offline.mjs` - localhost shell
+  checks. `scripts/check-commits.mjs` - stale page/scratch-file check.
+- `scripts/serve.mjs` - `npm run dev`: LAN server for phone testing; watches
   `src/`, rebuilds on change, sends `no-store`, and serves a dev `sw.js` stub
   that clears shell caches and unregisters.
-- `test/` — Node unit tests for `board.mjs`, `store.mjs`, `geometry.mjs`,
+- `test/` - Node unit tests for `board.mjs`, `store.mjs`, `geometry.mjs`,
   `svg-plan.mjs`, `files.mjs`, `poster.mjs`, `qr.mjs`, the copy catalogue,
   store fuzzing, build failure paths, cross-file contracts (ids, CSS tokens,
   storage keys), docs references and the build/shell-cache guard.
-- `docs/` — README screenshots generated by `npm run docs`, plus
+- `docs/` - README screenshots generated by `npm run docs`, plus
   `developer-tour.md` (newcomer tour/glossary) and `data-formats.md` (link,
   storage and export reference). Deferred and rejected ideas live in the
   project's Ideas Board.
@@ -121,22 +121,22 @@ State lives in one `state` object in `src/core.mjs`:
 
 - `pins` - `{ x, y, colour, number, caption, done? }[]`, with `x`/`y` normalized
   0-1 on the plan. `done` is local-only and never encoded in links or posters.
-- `selected` — index into `pins`, or `null`.
-- `addingNext` — a **Next Pin** loop is active, so the picking bar exits with **Done**
+- `selected` - index into `pins`, or `null`.
+- `addingNext` - a **Next Pin** loop is active, so the picking bar exits with **Done**
   instead of **Cancel**; cleared whenever picking ends.
-- `collectionId` — the saved collection this tab is editing (may be `null` for an
+- `collectionId` - the saved collection this tab is editing (may be `null` for an
   unsaved link follow-up, with `pendingCollectionName` carrying the name).
-- `cardView` — `'details'` or `'list'`; `details` remembers whether the card
+- `cardView` - `'details'` or `'list'`; `details` remembers whether the card
   was put away.
-- `picking` / `moving` / `editingIndex` — picking state. `moving` means the
+- `picking` / `moving` / `editingIndex` - picking state. `moving` means the
   tap should relocate the selected pin, not create/move a new one.
 - `composing` / `draft` - the composer dialog's state for a new or edited pin.
   Finished-but-unsubmitted composer content is also kept in a page-session
   `savedDrafts` map inside `composer.mjs`; nothing is written to localStorage.
-- `pinMode` — `'pin'` (full), `'dot'` or `'tiny'`.
-- `labels`, `snap`, `zoom`, `tx`, `ty` — view preferences and camera.
-- `circuitFilter` — active circuit chip key in the problems list, or `null` for All.
-- `problemSort` / `hideDone` — transient problems-list view state: `'plan'`
+- `pinMode` - `'pin'` (full), `'dot'` or `'tiny'`.
+- `labels`, `snap`, `zoom`, `tx`, `ty` - view preferences and camera.
+- `circuitFilter` - active circuit chip key in the problems list, or `null` for All.
+- `problemSort` / `hideDone` - transient problems-list view state: `'plan'`
   (default), `'circuit'` or `'recent'`, and whether done rows are hidden. Like
   `circuitFilter`, reset in `resetLoadedBoardState()` and on `hashchange`; never
   stored in collections or links.
@@ -151,7 +151,7 @@ height. Not every change goes through `render()`: `setPinMode`,
 piece of state, check whether it needs a line in `render()` and in every reset
 path (undo, import, collection switch, hash change, composer close).
 
-The URL hash is `#u=x,y,number,note;…&g=…&o=…&sel=N` — one section per
+The URL hash is `#u=x,y,number,note;...&g=...&o=...&sel=N` - one section per
 circuit, keyed by its single-letter code, with coordinates and numbers in
 base36 (see `board.mjs`).
 `writeHash()` uses `history.replaceState`; `hashchange` adopts a pasted link as
@@ -161,24 +161,24 @@ every board edit for undo/redo; call it before mutating the board, then
 
 ### Pin actions and picking flows
 
-The card's `⋯` menu (`#cardMenu`) has **Delete**, **Move**, **Edit**:
+The card's `...` menu (`#cardMenu`) has **Delete**, **Move**, **Edit**:
 
-- **Add pin** — `startPicking()` → `handleTap()` → `openComposer(..., source
-  null)` → `submitPin()` pushes a pin, commits and leaves the camera, zoom and
+- **Add pin** - `startPicking()` -> `handleTap()` -> `openComposer(..., source
+  null)` -> `submitPin()` pushes a pin, commits and leaves the camera, zoom and
   selection alone. The composer offers **Add** (finish) and **Next Pin**
   (`#nextPinBtn` saves and sets `resumePickingOnClose`, so `resetComposer()` keeps
   picking alive with `addingNext` and the pickbar says **Done**). Number
   defaults come from `suggestedPinNumber()` in `board.mjs`: fresh coloured
   circuits start at 1, numbered last pins continue, unnumbered or already-seen
   circuits stay blank, and Off-piste only continues after a numbered pin.
-- **Move** — `startPicking({ moving: true })` → `handleTap()` calls
+- **Move** - `startPicking({ moving: true })` -> `handleTap()` calls
   `moveSelectedPin(spot)`. It changes only `x`/`y`, keeps every other field,
   saves immediately, recentres and shows a toast. **No composer opens.**
   Picking can be cancelled with Escape or the pickbar's Cancel.
-- **Edit** — sets `editingIndex` and calls `openComposer(pin.x, pin.y, pin)`
+- **Edit** - sets `editingIndex` and calls `openComposer(pin.x, pin.y, pin)`
   directly from the menu. **It does not enter picking mode.** Saving updates
   the details at the same coordinates and commits `edit of ...`.
-- **Delete** — `deleteArmed` gives the two-click `Delete?` confirmation, then
+- **Delete** - `deleteArmed` gives the two-click `Delete?` confirmation, then
   `deleteSelected()` commits `delete of ...` and offers Undo in the toast.
 
 ### Composer drafts
@@ -250,10 +250,10 @@ Shapes, limits and legacy compatibility are documented in
 `src/store.mjs` is pure and imported by the UI modules; keep its functions pure and
 tested in `test/store.test.mjs`. Main keys in `localStorage`:
 
-- `pinboard.collections.v1` — `{ current: id|null, items: entry[] }`.
-- `pinboard.saved.v1` — legacy old-saved key, migrated once.
+- `pinboard.collections.v1` - `{ current: id|null, items: entry[] }`.
+- `pinboard.saved.v1` - legacy old-saved key, migrated once.
 - `pinboard.labels.v1`, `pinboard.snap.v1`, `pinboard.card.v1`,
-  `pinboard.pins.v1` — display preferences.
+  `pinboard.pins.v1` - display preferences.
 
 A collection entry has `id`, `name`, `savedAt` (last save), `createdAt`
 (creation; legacy records without it fall back to `savedAt`), `pins`, and
@@ -340,7 +340,7 @@ and the map has no survey-dot background):
 Interaction rules that are easy to break:
 
 - A global `button:not(.pin):not(:disabled):active` press nudge exists. Never
-  apply a transform to `.pin` — its placement uses `translate(...) scale(...)`.
+  apply a transform to `.pin` - its placement uses `translate(...) scale(...)`.
 - Focus rings use accent; primary/orange and dark picking-bar surfaces override
   the focus colour so the ring stays visible.
 - Phones get 44px effective touch targets on card header controls, the tools
@@ -383,7 +383,7 @@ Interaction rules that are easy to break:
   If the focused main action is demoted, focus moves to the matching action
   button in the stacked copy before the main slot is rewritten.
 - Responsive breakpoints are `max-width: 1200px` (toast placement), `920px`, `600px` and `380px`. Mobile
-  tests are strict: card height ≤115px when open, map tools fit one row at
+  tests are strict: card height <=115px when open, map tools fit one row at
   360px, Details icon sits at the left of the tools row, composer is a bottom sheet but Share &
   save stays a centered card. `--chrome-h` is measured from the visible panel
   and drives map insets/tool positioning.
@@ -421,10 +421,10 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   that owns the feature rather than a new script.
   They use a Chrome already on `http://127.0.0.1:9222` (`PIN_SHARE_CDP`) or
   launch one (`CHROME_PATH`), emulate reduced motion, and wait on state
-  (`waitForSelector`, `idle`, `settle`) — never add fixed sleeps on the normal
+  (`waitForSelector`, `idle`, `settle`) - never add fixed sleeps on the normal
   path.
 - `cardAction` opens the card menu before clicking a `Delete/Move/Edit` id;
-  `rowAction` handles inline-or-`⋯` collection row actions. Keep their
+  `rowAction` handles inline-or-`...` collection row actions. Keep their
   contracts when editing selectors.
 - When changing UI text/behavior, update the assertions in the owning suite:
   menu labels/order (`links.mjs`), Move/Edit flows (`composer.mjs`),
@@ -433,7 +433,7 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   (`sync.mjs`), limits/inheritance (`limits.mjs`), and edge
   (`scripts/check-edge.mjs`).
 - `npm run check:commit` checks for a stale page, shell cache, scratch files
-  and untracked files. Commit and push policy lives in README → Committing.
+  and untracked files. Commit and push policy lives in README -> Committing.
 
 ### Useful change checklists
 

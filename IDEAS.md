@@ -52,7 +52,7 @@ _None._
   - Offer intentional viewing modes for gym lighting and phone use: larger type, higher contrast and a quieter chrome-only view for glancing at the board between attempts.
   - The plan is used on a phone at the wall, where glare, distance and quick checks matter more than desktop drafting-sheet balance.
 - **Plan annotation layer**
-  - Let people sketch quick arrows, circles and short labels over the plan — meeting points, beta notes, "start here" markers — separate from problem pins.
+  - Let people sketch quick arrows, circles and short labels over the plan - meeting points, beta notes, "start here" markers - separate from problem pins.
   - Leans into the whiteboard/drafting-sheet metaphor and gives groups a way to talk about the plan itself, not just individual problems.
   - Details: Could share compact primitives (arrows, circles, short labels) in a URL section such as &a= using 2-char base36 coords, capped payload; freehand strokes are too heavy. Needs collection storage/identity, poster/print rendering and a separate annotation mode.
 - **Do some work on making the app snappy**
@@ -60,7 +60,7 @@ _None._
 - **Dense-board pin clustering**
   - When pins crowd a wall or the plan is zoomed out, stack nearby pins into a small numbered cluster that expands on tap or zoom.
   - Keeps plans up to 40 pins readable without moving the real pin positions.
-  - Details: Rolled back after trying it: clustering made the plan harder to scan rather than easier, so the grouping and Separate pins mode were removed. If revisited, the agreed direction was: screen-space proximity under 44 CSS px, recomputed after zoom; cluster in Full pins and Dots, never Tiny; a 44px pill with circuit colour-dot groups in Works circuit order (Off-piste last), numbers ascending with runs of 3+ compressed (1–3), unnumbered as tag icons, +N truncation and no done hint; the selected pin breaks out; the circuit filter dims non-matching groups; tapping zooms to expand with a chooser panel fallback if pins still overlap at max zoom; full-pin pills draw circuit-coloured leader lines to exact-location dots and use wall-aware placement (choosePillSpot, same candidate and preference order as bubbles). Open problem: pins store only x,y and snap to wall centre lines, so opposite faces of the same wall cannot be distinguished; a future pass would need along-wall path distance or stored side metadata.
+  - Details: Rolled back after trying it: clustering made the plan harder to scan rather than easier, so the grouping and Separate pins mode were removed. If revisited, the agreed direction was: screen-space proximity under 44 CSS px, recomputed after zoom; cluster in Full pins and Dots, never Tiny; a 44px pill with circuit colour-dot groups in Works circuit order (Off-piste last), numbers ascending with runs of 3+ compressed (1-3), unnumbered as tag icons, +N truncation and no done hint; the selected pin breaks out; the circuit filter dims non-matching groups; tapping zooms to expand with a chooser panel fallback if pins still overlap at max zoom; full-pin pills draw circuit-coloured leader lines to exact-location dots and use wall-aware placement (choosePillSpot, same candidate and preference order as bubbles). Open problem: pins store only x,y and snap to wall centre lines, so opposite faces of the same wall cannot be distinguished; a future pass would need along-wall path distance or stored side metadata.
 
 ## Don't implement
 
@@ -76,8 +76,8 @@ _None._
 - **One-tap fit view**
   - Show a **Fit** control whenever the plan is zoomed or panned, returning to the full sheet at the default zoom without changing the selection.
   - It gives a lost or zoomed-in phone user a way back without pinching out, and works with the keyboard too.
-- **Free-text search in the problems list** — consciously not doing. The circuit summary/filter chips cover the common case without adding another field to the small card; revisit only if circuit filtering still leaves lists too long.
-- **Live pin dragging on the plan** — consciously rejected. Dragging a pin directly conflicts with panning and pinching the plan on touch screens, which is a worse trade than the extra **Move** step. Keep the explicit **Move** → tap flow; this should only be revisited if the gesture model itself changes.
+- **Free-text search in the problems list** - consciously not doing. The circuit summary/filter chips cover the common case without adding another field to the small card; revisit only if circuit filtering still leaves lists too long.
+- **Live pin dragging on the plan** - consciously rejected. Dragging a pin directly conflicts with panning and pinching the plan on touch screens, which is a worse trade than the extra **Move** step. Keep the explicit **Move** -> tap flow; this should only be revisited if the gesture model itself changes.
 - **Mark a waiting pin draft on the add-pin controls**
   - The composer keeps an unfinished new pin for the page session, and tapping Drop a pin / Add pin silently resumes it, but nothing on the board says a draft is waiting.
   - Show a small draft indicator or swap the label to Finish draft while one exists, and clear it when the draft is submitted or discarded.
@@ -109,10 +109,10 @@ _None._
 - **Protect Clear done with a confirmation or Undo**
   - Ticking is deliberately outside undo history, so one stray tap on Clear done erases every tick in the collection with no way back.
   - Arm the button like Delete (Clear done?) or capture the previous ticks and offer Undo in the toast.
-  - Details: Triage decision: use the two-click confirm like Delete (Clear done → Clear done?), not an undo toast.
+  - Details: Triage decision: use the two-click confirm like Delete (Clear done -> Clear done?), not an undo toast.
 - **Include the collection name in the tab title**
   - The tab title currently shows the pin count or selected pin caption, which does not distinguish two tabs open on different collections.
-  - Lead the title with the collection name (e.g. "Kilnsey session · 3 pins — Works Pins") while keeping the selected pin wording.
+  - Lead the title with the collection name (e.g. "Kilnsey session - 3 pins - Works Pins") while keeping the selected pin wording.
 - **Bring the current collection into view in Share & save**
   - With up to 25 collections, the current one can sit below the fold when the sheet opens.
   - Scroll the marked Current row into view on open (and after switching or importing) so its Share, Rename and Delete controls are immediately reachable.
@@ -142,7 +142,7 @@ _None._
   - Add automated checks for names, focus return and reduced-motion handling to the browser suites.
   - Details: Fleshed out: full accessibility audit and fix across desktop and phone (accessible names, tab order, target sizes, focus rings, reduced-motion handling), polite announcements for toasts and picking prompts, and dialog close returning focus to the opener even when its row was re-rendered. Add automated browser checks for names, focus return and reduced motion.
 - **Let Escape back out of a Saved row menu or armed delete first**
-  - Escape on the collections sheet closes the whole dialog even when a row's ⋯ menu is open or Delete is armed.
+  - Escape on the collections sheet closes the whole dialog even when a row's ... menu is open or Delete is armed.
   - Close that row state first, returning focus to the row's control, and close the sheet only on the next Escape.
 - **Give the plan a real underlying map model**
   - Replace nearest-anchor guesses with structured wall and area regions so names stay consistent across cards, lists, posters and snap labels.

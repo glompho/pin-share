@@ -60,7 +60,7 @@ export async function run(h) {
   }));
   check(
     'files are plain buttons in the sheet',
-    col_files.buttons.join('|') === 'Import…|Export everything' && col_files.dialogs === 1,
+    col_files.buttons.join('|') === 'Import...|Export everything' && col_files.dialogs === 1,
     JSON.stringify(col_files),
   );
 
@@ -177,8 +177,8 @@ export async function run(h) {
   check(
     'Print / PDF prepares the current A4 poster and opens the print dialog',
     Boolean(printPoster.printed) &&
-      printPoster.printed.title === 'Shared collection — Works Pins' &&
-      printPoster.titleAfter === 'Shared collection · 2 pins — Works Pins' &&
+      printPoster.printed.title === 'Shared collection - Works Pins' &&
+      printPoster.titleAfter === 'Shared collection - 2 pins - Works Pins' &&
       printPoster.hiddenOnScreen &&
       printPoster.printed.html.includes('PINNED PROBLEMS') &&
       printPoster.printed.html.includes('SCAN TO OPEN') &&
@@ -224,7 +224,7 @@ export async function run(h) {
       /<svg[^>]+width="1400"/.test(posterSvg.text) &&
       /<rect width="1400" height="\d+" fill="#ffffff"\/>/.test(posterSvg.text) &&
       /<text[^>]*>Shared collection<\/text>/.test(posterSvg.text) &&
-      posterSvg.text.includes('2 pins · Made ') &&
+      posterSvg.text.includes('2 pins - Made ') &&
       posterSvg.text.includes('Murple 24') &&
       posterSvg.text.includes('Nice crimp') &&
       posterSvg.text.includes('Green 7') &&
@@ -378,7 +378,7 @@ export async function run(h) {
       posterShared.shared.name === 'works-pins-shared-collection.png' &&
       posterShared.shared.type === 'image/png' &&
       posterShared.shared.size > 10_000 &&
-      posterShared.shared.text === '2 pins on The Climbing Works plan',
+      posterShared.shared.text === '2 pins on the Climbing Works plan',
     JSON.stringify(posterShared),
   );
 
@@ -398,7 +398,7 @@ export async function run(h) {
       posterSvgShared.shared.name === 'works-pins-shared-collection-map.svg' &&
       posterSvgShared.shared.type === 'image/svg+xml' &&
       posterSvgShared.shared.size > 1000 &&
-      posterSvgShared.shared.text === '2 pins on The Climbing Works plan',
+      posterSvgShared.shared.text === '2 pins on the Climbing Works plan',
     JSON.stringify(posterSvgShared),
   );
 

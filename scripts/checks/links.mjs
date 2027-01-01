@@ -35,7 +35,7 @@ export async function run(h) {
   check('link → card shown, prompt hidden', !view.cardHidden && view.promptHidden);
   check(
     'link → document title leads with the collection and the selected pin',
-    view.docTitle === 'Shared collection · Nice crimp by the arêtes — Works Pins',
+    view.docTitle === 'Shared collection - Nice crimp by the arêtes - Works Pins',
     view.docTitle,
   );
   check('link → one pin marker', view.pinCount === 1, String(view.pinCount));

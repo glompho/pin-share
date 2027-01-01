@@ -187,7 +187,7 @@ check(
   'the sheet is Share & save with one full export and no Start again',
   sheet.heading === 'Share & save' &&
     /share or manage/i.test(sheet.savedAria) &&
-    sheet.files.join('|') === 'Import…|Export everything' &&
+    sheet.files.join('|') === 'Import...|Export everything' &&
     sheet.startAgainGone,
   JSON.stringify(sheet),
 );

@@ -66,7 +66,7 @@ test('every copy key is used by the template or a module', () => {
 });
 
 test('t replaces placeholders and rejects missing keys or values', () => {
-  assert.equal(t('collections.renamed', { name: 'Sunday' }), 'Renamed to “Sunday”.');
+  assert.equal(t('collections.renamed', { name: 'Sunday' }), 'Renamed to "Sunday".');
   assert.equal(t('common.pinCountMany', { count: 3 }), '3 pins');
   assert.throws(() => t('missing.key'), /Missing copy key/);
   assert.throws(() => t('collections.renamed'), /Missing copy value "name"/);

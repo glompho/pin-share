@@ -19,7 +19,7 @@ Everywhere except the URL, a pin is an object:
 
 | Field | Value |
 | --- | --- |
-| `x`, `y` | Normalised numbers `0–1` across/down the plan. The URL stores the same values as integers with scale `SCALE = 10000`. |
+| `x`, `y` | Normalised numbers `0-1` across/down the plan. The URL stores the same values as integers with scale `SCALE = 10000`. |
 | `colour` | Circuit id string (below), or `null` for Off-piste. |
 | `number` | Digits only, at most 4, or `''` (leading zeros kept). |
 | `caption` | Note text, at most `MAX_NOTE = 140` characters. |
@@ -50,17 +50,17 @@ https://glompho.github.io/pin-share/#u=3xx,3my,o,Nice+crimp&g=2e4,4s8,,The+good+
 
 ### Sections and tuples
 
-- Each section is `<code>=<pin>;<pin>;…`; `&` separates sections and `sel=`. Section keys
+- Each section is `<code>=<pin>;<pin>;...`; `&` separates sections and `sel=`. Section keys
   are the circuit codes: `b` blue, `g` green, `p` purple, `r` red, `i` Irn Bru, `m` mint,
   `w` wasp, `u` murple, `y` yellow, and `o` off-piste. Unknown section keys are ignored.
 - A section holds pins of that one colour. Sections appear in the order each colour first
   appears in the board; pins keep their relative order inside their section.
 - Inside a section each pin is `x,y,number,note`:
-  - `x,y` are required base36 integers in decimal `0–10000` (`0`–`7ps`), clamped after
+  - `x,y` are required base36 integers in decimal `0-10000` (`0`-`7ps`), clamped after
     decoding. Both digits and letters are accepted; negative, fractional, plus-signed and
     whitespace coordinates are rejected.
   - `number` is optional base36 (`o` = 24, up to `7pr` = 9999). A number with leading zeros
-    is written as `~` plus its decimal digits (`007` → `~007`) so the zeros survive; leave
+    is written as `~` plus its decimal digits (`007` -> `~007`) so the zeros survive; leave
     the field empty when a note follows with no number: `x,y,,note`.
   - `note` is optional, URL-encoded with `encodeField()`/`decodeField()`, trimmed and capped
     at 140 characters. Trailing empty fields are omitted, so `x,y` and `x,y,o` are valid
@@ -70,7 +70,7 @@ https://glompho.github.io/pin-share/#u=3xx,3my,o,Nice+crimp&g=2e4,4s8,,The+good+
 - `MAX_HASH = 4000`: `linkIsLong(url)` warns when the final shared URL exceeds
   4000 characters. It is a copy/share warning, not a hard cap on reading a link.
 - Coordinates are base36 integers decoded with `parseInt(value, 36)` and divided by `SCALE`
-  (`10000`) and clamped to `0–1`. Out-of-range values still parse and clamp; blanks,
+  (`10000`) and clamped to `0-1`. Out-of-range values still parse and clamp; blanks,
   fractions, signs and whitespace do not parse in the section format.
 - A tuple with fewer than 2 fields, or invalid coordinates, is skipped. Missing `#`, an
   empty hash, or unrelated hash content yields `[]`.
@@ -87,7 +87,7 @@ decodeField('a%20b')      // 'a b'
 decodeField('%E0%A4%A')   // ''
 ```
 
-- Legacy `#pins=x,y,colour,number,note;…` links are still read while the app is in
+- Legacy `#pins=x,y,colour,number,note;...` links are still read while the app is in
   development, using decimal coordinates/numbers and the same clamping/cleaning rules;
   unknown legacy colours become `null` (Off-piste). Every new link is written in the
   base36 section format.
@@ -143,10 +143,10 @@ uses these keys:
 | --- | --- |
 | `pinboard.collections.v1` | JSON store: `{ "current": id \| null, "items": Collection[] }` |
 | `pinboard.saved.v1` | Legacy JSON bare array of collections, migrated once |
-| `pinboard.labels.v1` | `'1'` or `'0'` — Places labels, default on (`!== '0'`) |
-| `pinboard.snap.v1` | `'1'` or `'0'` — snap to walls, default on (`!== '0'`) |
-| `pinboard.card.v1` | `'1'` or `'0'` — card/details open, default on (`!== '0'`) |
-| `pinboard.pins.v1` | `'pin'`, `'dot'` or `'tiny'` — pin display mode, default `'pin'` (any other value falls back to `'pin'`) |
+| `pinboard.labels.v1` | `'1'` or `'0'` - Places labels, default on (`!== '0'`) |
+| `pinboard.snap.v1` | `'1'` or `'0'` - snap to walls, default on (`!== '0'`) |
+| `pinboard.card.v1` | `'1'` or `'0'` - card/details open, default on (`!== '0'`) |
+| `pinboard.pins.v1` | `'pin'`, `'dot'` or `'tiny'` - pin display mode, default `'pin'` (any other value falls back to `'pin'`) |
 
 Preference keys are read/written with try/catch in [src/runtime.mjs](../src/runtime.mjs);
 storage failures are ignored for preferences. A failed collection write is
@@ -244,7 +244,7 @@ by **Export everything**, which downloads a file named pin-share-all.json:
 - `app` is `'pin-share'`, `version` is `EXPORT_VERSION = 2`.
 - `collections` is the store's `items`; `current` is the store's current id or
   `null`.
-- `board` is a copy of the pins on the current board (normalised `0–1` shape),
+- `board` is a copy of the pins on the current board (normalised `0-1` shape),
   `selected` is the current selection index or `null`.
 - `prefs` contains `labels` (boolean) and `pinMode` (`'pin'`, `'dot'` or
   `'tiny'`).
@@ -267,8 +267,8 @@ by **Export everything**, which downloads a file named pin-share-all.json:
   `'dot'` or `'tiny'`; other values are dropped.
 
 The `app` and `version` fields are not required or checked on import. Invalid
-JSON or an unreadable file reports “Couldn’t read that file.” A valid file with
-nothing to merge or open reports “Nothing to import.”
+JSON or an unreadable file reports "Couldn't read that file." A valid file with
+nothing to merge or open reports "Nothing to import."
 
 ### Merge, conflicts and idempotency
 
@@ -320,7 +320,7 @@ collections without changing `current` or evicting anything:
   remove the legacy key only after the new store write succeeds.
 - **Do not rename the export `board` field** (or drop legacy `sets` input)
   casually; [README.md](../README.md) and [GUIDE.md](../GUIDE.md) call this out
-  as compatibility surface. Internal code also retains the old “board” naming
+  as compatibility surface. Internal code also retains the old "board" naming
   in places such as `boardHash`.
 - **Link format is still in development.** New links use one section per circuit;
   legacy `#pins=` links are still read as a convenience and may be removed later.
@@ -332,8 +332,8 @@ collections without changing `current` or evicting anything:
 - **Invalid entries are reported/skipped**, not repaired into place: invalid URL
   tuples are ignored, invalid saved pins are dropped by `cleanPins()`, and
   collections without an id are counted as `skippedInvalid` on import.
-- **Coordinates have two scales:** URL base36 integers `0–7ps` (`0–10000`); storage/export
-  normalised `0–1`. `readBoard()` clamps after decoding; `cleanPins()` clamps
+- **Coordinates have two scales:** URL base36 integers `0-7ps` (`0-10000`); storage/export
+  normalised `0-1`. `readBoard()` clamps after decoding; `cleanPins()` clamps
   normalised values. Legacy `#pins=` links still use decimal coordinates.
 - **`MAX_HASH = 4000` is a share-copy warning**, not a parser limit.
 - **Selection omission is deliberate:** `boardHash()` maps the selected pin

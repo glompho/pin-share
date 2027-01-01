@@ -77,7 +77,7 @@ export async function run(h) {
   check('board → the pin counter counts them', boardView.problems && boardView.count === '1 / 3', boardView.count);
   check(
     'board → document title leads with the collection and counts pins',
-    boardView.docTitle === 'Shared collection 3 · 3 pins — Works Pins',
+    boardView.docTitle === 'Shared collection 3 - 3 pins - Works Pins',
     boardView.docTitle,
   );
 

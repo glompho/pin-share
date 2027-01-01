@@ -1,7 +1,7 @@
 {
-  "name": "Works Pins — The Climbing Works",
+  "name": "Works Pins - the Climbing Works",
   "short_name": "Works Pins",
-  "description": "Share one spot on The Climbing Works floor plan. The pin lives in the link — no server, no account.",
+  "description": "Share pins for problems on a map of the Climbing Works. No account needed and all data stays on your device.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

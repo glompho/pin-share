@@ -3,7 +3,7 @@
 Works Pins is a dependency-light static app: vanilla ES modules bundled by
 esbuild into one `index.html`, with Node's built-in test runner and
 Puppeteer-driven Chrome checks. The canonical commit and push rules live in
-[README → Committing](README.md#committing); this page is the practical
+[README -> Committing](README.md#committing); this page is the practical
 checklist beside them.
 
 New to the code first? Read the
@@ -70,14 +70,14 @@ suite and run `npm run docs` if screenshots changed.
 
 ## Where tests live
 
-- `test/*.test.mjs` — unit tests for pure modules (`board`, `store`, `geometry`,
+- `test/*.test.mjs` - unit tests for pure modules (`board`, `store`, `geometry`,
   `files`, `poster`, `svg-plan`), store fuzzing, build guards, cross-file contracts and
   documentation links/commands. Run with `npm test`.
-- `test-support/` — shared test helpers (kept outside `test/` so Node's test
+- `test-support/` - shared test helpers (kept outside `test/` so Node's test
   discovery does not treat them as suites).
-- `scripts/checks/` — browser suites for the full UI flows, grouped by feature.
+- `scripts/checks/` - browser suites for the full UI flows, grouped by feature.
 - `scripts/check-edge.mjs`, `scripts/check-quick.mjs`,
-  `scripts/check-offline.mjs` — edge cases, the fast smoke loop and the hosted
+  `scripts/check-offline.mjs` - edge cases, the fast smoke loop and the hosted
   shell suite.
 
 ## Committing
@@ -85,7 +85,7 @@ suite and run `npm run docs` if screenshots changed.
 Follow **one feature per commit**, landed as soon as it works instead of at the
 end of a session. Keeping commits small and green makes them reviewable,
 bisectable and revertible. The full definition of ready, bundling exceptions
-and subject/body style live in [README → Committing](README.md#committing);
+and subject/body style live in [README -> Committing](README.md#committing);
 the short version:
 
 1. **Rebuild the generated files.** `index.html` is generated from `src/` by
@@ -102,13 +102,13 @@ the short version:
    cache, scratch files and untracked files. Stage only what belongs to the
    change.
 
-Write the subject as an imperative instruction — "Settle a picked spot onto
-the nearest wall", not "Settled…". Use the body for why the change exists and
+Write the subject as an imperative instruction - "Settle a picked spot onto
+the nearest wall", not "Settled...". Use the body for why the change exists and
 the cause of a bug when that is worth remembering; the diff already shows what
 changed. Keep source, its tests, the rebuilt page and any matching README or
 screenshot update in the same commit.
 
-**When bundling is right:** keep a change together if it cannot work apart —
+**When bundling is right:** keep a change together if it cannot work apart -
 a guard and its test, a rename and its call sites, a fix that needs a new
 check. Do not split if an intermediate commit would fail its own tests.
 
@@ -124,11 +124,11 @@ npm run verify
 
 ## Where to read next
 
-- [README.md](README.md) — user-facing behaviour, limits and the canonical
+- [README.md](README.md) - user-facing behaviour, limits and the canonical
   [Committing](README.md#committing) rules.
-- [docs/developer-tour.md](docs/developer-tour.md) — 10-minute code tour,
+- [docs/developer-tour.md](docs/developer-tour.md) - 10-minute code tour,
   glossary, layer map and one end-to-end trace.
-- [GUIDE.md](GUIDE.md) — runtime model, storage invariants, UI traps, change
+- [GUIDE.md](GUIDE.md) - runtime model, storage invariants, UI traps, change
   checklists and the suite map.
-- [docs/data-formats.md](docs/data-formats.md) — URL hash, localStorage, export
+- [docs/data-formats.md](docs/data-formats.md) - URL hash, localStorage, export
   and import formats, limits and compatibility cautions.

@@ -167,7 +167,7 @@ try {
   const manifestHref = await page.evaluate(() => document.querySelector('link[rel="manifest"]').href);
   const manifest = await (await fetch(manifestHref)).json();
   const manifestShape = {
-    name: manifest.name === 'Works Pins — The Climbing Works',
+    name: manifest.name === 'Works Pins - the Climbing Works',
     short: manifest.short_name === 'Works Pins',
     display: manifest.display === 'standalone',
     start: new URL(manifest.start_url, manifestHref).href === appUrl,

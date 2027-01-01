@@ -70,7 +70,7 @@ check('delete deletes the pin', cleared.pin === 0 && cleared.prompt);
 check('delete hides the card', cleared.card);
 check(
   'empty collection keeps its name in the title',
-  cleared.title === 'Shared collection 3 — Works Pins',
+  cleared.title === 'Shared collection 3 - Works Pins',
   cleared.title,
 );
 

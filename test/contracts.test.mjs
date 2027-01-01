@@ -121,7 +121,7 @@ test('documented limits and template maxlengths match the code constants', () =>
   assert.equal(Number(nameMax), MAX_NAME, 'collection name maxlength in template');
 
   assert.ok(readme.includes(`Up to ${MAX_PINS} pins`), 'README pins limit');
-  assert.ok(readme.includes(`Notes ≤${MAX_NOTE} characters.`), 'README note limit');
+  assert.ok(readme.includes(`Notes <=${MAX_NOTE} characters.`), 'README note limit');
   assert.ok(readme.includes(`Up to ${MAX_COLLECTIONS} collections per browser`), 'README collection limit');
   assert.ok(
     guide.includes(`Limits: ${MAX_COLLECTIONS} collections, ${MAX_PINS} pins per`),
