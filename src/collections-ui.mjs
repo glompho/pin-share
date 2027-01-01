@@ -933,7 +933,7 @@ function applyImport(data) {
   const merged = mergeCollections(parsed.incoming);
   if (merged.failed) return;
 
-  let boardText = '';
+  let boardOpened = false;
   let boardNote = '';
   if (parsed.pins.length) {
     const addedBoard = addCollection(IMPORTED_COLLECTION_NAME, parsed.pins);
@@ -951,7 +951,7 @@ function applyImport(data) {
       render();
       fitBase();
       focusBoard(true);
-      boardText = ' and its board';
+      boardOpened = true;
     }
   }
 
@@ -960,9 +960,8 @@ function applyImport(data) {
 
   renderCollections();
   scrollCurrentCollectionIntoView();
-  const said = describeImport(merged, { boardOpened: Boolean(boardText), boardNote });
-  const shownBoard = Boolean(boardText);
-  if (shownBoard) toast(merged.skippedFull || boardNote ? `${said}.` : said);
+  const said = describeImport(merged, { boardOpened, boardNote });
+  if (boardOpened) toast(merged.skippedFull || boardNote ? `${said}.` : said);
   else flashCollectionsStatus(`${said}.`);
 }
 
