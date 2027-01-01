@@ -214,14 +214,14 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
 
     <div class="meta-row" aria-label="{{composer.detailsAria}}">
       <button type="button" class="meta-chip" id="colourChip" aria-haspopup="true" aria-expanded="false" aria-controls="colourPicker" aria-label="{{composer.circuitColourAriaOffPiste}}">
-        <span class="meta-chip__key">{{composer.circuit}}</span>
+        <span class="meta-chip__key" data-note="{{composer.noteSuffix}}">{{composer.circuit}}</span>
         <span class="meta-chip__value">
           <span class="meta-chip__disc" id="colourChipDisc" aria-hidden="true"></span>
           <span id="colourChipText">{{circuit.offPiste}}</span>
         </span>
       </button>
       <label class="meta-chip meta-chip--number" id="numberChip" for="number">
-        <span class="meta-chip__key">{{composer.number}}</span>
+        <span class="meta-chip__key" data-note="{{composer.noteSuffix}}">{{composer.number}}</span>
         <input class="meta-chip__input" id="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="{{composer.numberNone}}" autocomplete="off" aria-label="{{composer.numberAriaNone}}">
       </label>
     </div>

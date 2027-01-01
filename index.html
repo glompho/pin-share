@@ -309,7 +309,7 @@ button:not(.pin):not(:disabled):active {
   animation: card-menu-in 0.14s ease-out both;
 }
 
-/* The little diamond joins the menu to its ⋯ button, which sits just left of
+/* The little diamond joins the menu to its ... button, which sits just left of
    the chevron. */
 .card__menu::after {
   content: "";
@@ -2581,7 +2581,7 @@ dialog::backdrop {
   color: var(--accent-deep);
 }
 .meta-chip.is-detected .meta-chip__key::after {
-  content: " · note";
+  content: attr(data-note);
 }
 
 .meta-chip__value {
@@ -3538,14 +3538,14 @@ dialog::backdrop {
 
     <div class="meta-row" aria-label="Pin details">
       <button type="button" class="meta-chip" id="colourChip" aria-haspopup="true" aria-expanded="false" aria-controls="colourPicker" aria-label="Circuit colour: Off-piste">
-        <span class="meta-chip__key">Circuit</span>
+        <span class="meta-chip__key" data-note=" - note">Circuit</span>
         <span class="meta-chip__value">
           <span class="meta-chip__disc" id="colourChipDisc" aria-hidden="true"></span>
           <span id="colourChipText">Off-piste</span>
         </span>
       </button>
       <label class="meta-chip meta-chip--number" id="numberChip" for="number">
-        <span class="meta-chip__key">Number</span>
+        <span class="meta-chip__key" data-note=" - note">Number</span>
         <input class="meta-chip__input" id="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="None" autocomplete="off" aria-label="Number: none">
       </label>
     </div>
@@ -3846,6 +3846,7 @@ dialog::backdrop {
     "composer.whereNear": "near {area}",
     "composer.note": "Note",
     "composer.notePlaceholder": "Eg. Irn Bru 24 with the hard side pull move",
+    "composer.noteSuffix": " - note",
     "composer.detailsAria": "Pin details",
     "composer.circuit": "Circuit",
     "composer.circuitColour": "Circuit colour",
@@ -3891,6 +3892,7 @@ dialog::backdrop {
     "collections.openAria": "Open {name}",
     "collections.currentBadge": "Current",
     "collections.optionsAria": "Options for {name}",
+    "collections.more": "...",
     "collections.rowMeta": "{pins} - {date}",
     "collections.renamed": 'Renamed to "{name}".',
     "collections.deleted": 'Deleted "{name}".',
@@ -9345,7 +9347,7 @@ ${qrMarkup}
     const more = document.createElement("button");
     more.type = "button";
     more.className = "collec__more";
-    more.textContent = "\u22EF";
+    more.textContent = t("collections.more");
     more.setAttribute("aria-label", t("collections.optionsAria", { name: entry.name }));
     more.setAttribute("aria-expanded", String(openMenuId === entry.id));
     more.addEventListener("click", () => {

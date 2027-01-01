@@ -527,6 +527,7 @@ export async function run(h) {
     draftNumber: document.querySelector('.pin--draft .pin__num')?.textContent || '',
     chips: [document.getElementById('colourChipText').textContent, document.getElementById('number').value],
     detectedChips: document.querySelectorAll('.meta-chip.is-detected').length,
+    noteSuffix: getComputedStyle(document.querySelector('.meta-chip.is-detected .meta-chip__key'), '::after').content,
   }));
   check('note names Irn Bru → swatch selected', detected.selected === 'irn-bru', String(detected.selected));
   check(
@@ -534,6 +535,7 @@ export async function run(h) {
     detected.chips.join('/') === 'Irn Bru/24' && detected.detectedChips === 2,
     JSON.stringify(detected),
   );
+  check('the detected chip carries its note suffix', detected.noteSuffix === '" - note"', detected.noteSuffix);
   check('detection is explained', /Irn Bru/.test(detected.hint), detected.hint);
   check('note supplies the first number', detected.number === '24', detected.number);
   check('the number is explained', /note/.test(detected.numberLabel), detected.numberLabel);

@@ -809,7 +809,7 @@ export async function run(h) {
   );
   check('the typed name is kept', col_named.includes('Sunday session'), JSON.stringify(col_named));
 
-  /* A name too long to share its line with the buttons tucks them behind ⋯. */
+  /* A name too long to share its line with the buttons tucks them behind the more button. */
   await page.click('.collec.is-current .collec__inline .collec__rename-act');
   await idle();
   await page.click('.collec__rename', { count: 3 });
@@ -822,12 +822,13 @@ export async function run(h) {
     const more = row.querySelector('.collec__more');
     return {
       moreShown: getComputedStyle(more).display !== 'none',
+      moreText: more.textContent.trim(),
       inlineHidden: getComputedStyle(inline).display === 'none',
     };
   });
   check(
     'when the name leaves no room, actions tuck behind the more button',
-    col_compact.moreShown && col_compact.inlineHidden,
+    col_compact.moreShown && col_compact.moreText === '...' && col_compact.inlineHidden,
     JSON.stringify(col_compact),
   );
   await page.click('.collec.is-current .collec__more');

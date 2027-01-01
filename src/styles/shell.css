@@ -346,7 +346,7 @@ dialog::backdrop {
   color: var(--accent-deep);
 }
 .meta-chip.is-detected .meta-chip__key::after {
-  content: " · note";
+  content: attr(data-note);
 }
 
 .meta-chip__value {

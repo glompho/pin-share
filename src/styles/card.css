@@ -147,7 +147,7 @@
   animation: card-menu-in 0.14s ease-out both;
 }
 
-/* The little diamond joins the menu to its ⋯ button, which sits just left of
+/* The little diamond joins the menu to its ... button, which sits just left of
    the chevron. */
 .card__menu::after {
   content: "";

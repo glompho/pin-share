@@ -134,7 +134,7 @@ export async function createHarness({
   };
 
   /* Click Rename or Delete on a collection row: directly when it is shown on the
-     row, otherwise through the ⋯ menu after opening it. */
+     row, otherwise through the ... menu after opening it. */
   const rowAction = async (target, rowSelector, actionClass) => {
     const where = await target.evaluate(
       (sel, act) => {

@@ -450,7 +450,7 @@ function rowDeleteButton(entry) {
 }
 
 /* Show Share, Rename and Delete on the row while the name still fits beside
-   them. When it does not, the row switches to the compact form with a ⋯
+   them. When it does not, the row switches to the compact form with a ...
    button instead, so the actions are always there but only cost a menu when
    needed. */
 export function fitCollectionRows() {
@@ -652,7 +652,7 @@ function renderCollectionRow(entry, isCurrent) {
   const more = document.createElement('button');
   more.type = 'button';
   more.className = 'collec__more';
-  more.textContent = '⋯';
+  more.textContent = t('collections.more');
   more.setAttribute('aria-label', t('collections.optionsAria', { name: entry.name }));
   more.setAttribute('aria-expanded', String(openMenuId === entry.id));
   more.addEventListener('click', () => {
