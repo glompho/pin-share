@@ -5,9 +5,11 @@ import {
   addCollectionToStore,
   COLLECTIONS_KEY,
   cleanCollection,
+  cleanName,
   cleanStore,
   LEGACY_SAVED_KEY,
   MAX_COLLECTIONS,
+  MAX_NAME,
   mergeIntoStore,
   readCollections,
   removeFromStore,
@@ -107,6 +109,13 @@ test('cleanStore repairs the current pointer and caps the list', () => {
   assert.equal(cleanStore({ current: 'missing', items: many }).current, 'c0');
   assert.equal(cleanStore({ current: 'x', items: [] }).current, null);
   assert.deepEqual(cleanStore(null), { current: null, items: [] });
+});
+
+test('cleanName trims and caps collection names', () => {
+  assert.equal(cleanName('  Sunday project  '), 'Sunday project');
+  assert.equal(cleanName(''), '');
+  assert.equal(cleanName(null), '');
+  assert.equal(cleanName('x'.repeat(80)).length, MAX_NAME);
 });
 
 test('uniqueName numbers a taken name and respects the length cap', () => {

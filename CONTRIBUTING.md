@@ -73,6 +73,8 @@ suite and run `npm run docs` if screenshots changed.
 - `test/*.test.mjs` — unit tests for pure modules (`board`, `store`, `geometry`,
   `files`, `poster`, `svg-plan`), store fuzzing, build guards, cross-file contracts and
   documentation links/commands. Run with `npm test`.
+- `test-support/` — shared test helpers (kept outside `test/` so Node's test
+  discovery does not treat them as suites).
 - `scripts/checks/` — browser suites for the full UI flows, grouped by feature.
 - `scripts/check-edge.mjs`, `scripts/check-quick.mjs`,
   `scripts/check-offline.mjs` — edge cases, the fast smoke loop and the hosted

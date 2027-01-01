@@ -35,6 +35,22 @@ const pins = [
   { x: 0.75, y: 0.75, colour: null, number: '', caption: 'Open floor day' },
 ];
 
+/** @type {import('../src/poster.mjs').PosterInput} */
+const posterBase = {
+  title: '',
+  meta: '',
+  pins,
+  mapSvg,
+  regions,
+  map: { w: 100, h: 160 },
+};
+
+/**
+ * @param {Partial<import('../src/poster.mjs').PosterInput>} [overrides]
+ * @returns {import('../src/poster.mjs').PosterInput}
+ */
+const posterInput = (overrides = {}) => ({ ...posterBase, ...overrides });
+
 test('escapeXml escapes markup characters', () => {
   assert.equal(escapeXml('a & b <c> "d" \'e\''), 'a &amp; b &lt;c&gt; &quot;d&quot; &apos;e&apos;');
 });
@@ -48,15 +64,13 @@ test('posterFileName makes a safe slug and falls back when empty', () => {
 });
 
 test('buildPoster lays out the white plan, pins, title, date and note list', () => {
-  const poster = buildPoster({
-    title: 'Sunday & <projects>',
-    meta: '2 pins · Made 28 December 2026',
-    pins,
-    mapSvg,
-    wallGrid: null,
-    regions,
-    map: { w: 100, h: 160 },
-  });
+  const poster = buildPoster(
+    posterInput({
+      title: 'Sunday & <projects>',
+      meta: '2 pins · Made 28 December 2026',
+      wallGrid: null,
+    }),
+  );
 
   assert.equal(poster.width, 1400);
   assert.ok(poster.height >= 1260);
@@ -81,15 +95,13 @@ test('buildPoster lays out the white plan, pins, title, date and note list', () 
 });
 
 test('buildPoster without notes is just the map with pins and no header, footer or sidebar', () => {
-  const plain = buildPoster({
-    title: 'Sunday & <projects>',
-    meta: '2 pins · Made 28 December 2026',
-    pins,
-    mapSvg,
-    withNotes: false,
-    regions,
-    map: { w: 100, h: 160 },
-  });
+  const plain = buildPoster(
+    posterInput({
+      title: 'Sunday & <projects>',
+      meta: '2 pins · Made 28 December 2026',
+      withNotes: false,
+    }),
+  );
 
   assert.ok(plain.width > 900 && plain.width < 1000);
   assert.ok(plain.height > plain.width);
@@ -104,68 +116,61 @@ test('buildPoster without notes is just the map with pins and no header, footer 
 });
 
 test('the poster carries a QR code only when it has a footer', () => {
-  const poster = buildPoster({
-    title: 'Sunday project',
-    meta: '2 pins',
-    pins,
-    mapSvg,
-    link: 'https://glompho.github.io/pin-share/#u=1234,5678,24,Nice',
-    regions,
-    map: { w: 100, h: 160 },
-  });
+  const poster = buildPoster(
+    posterInput({
+      title: 'Sunday project',
+      meta: '2 pins',
+      link: 'https://glompho.github.io/pin-share/#u=1234,5678,24,Nice',
+    }),
+  );
   assert.match(poster.svg, /shape-rendering="crispEdges"/);
   assert.match(poster.svg, /SCAN TO OPEN/);
 
-  const plain = buildPoster({
-    title: 'Sunday project',
-    meta: '2 pins',
-    pins,
-    mapSvg,
-    withNotes: false,
-    link: 'https://glompho.github.io/pin-share/#u=1234,5678,24,Nice',
-    regions,
-    map: { w: 100, h: 160 },
-  });
+  const plain = buildPoster(
+    posterInput({
+      title: 'Sunday project',
+      meta: '2 pins',
+      withNotes: false,
+      link: 'https://glompho.github.io/pin-share/#u=1234,5678,24,Nice',
+    }),
+  );
   assert.doesNotMatch(plain.svg, /shape-rendering="crispEdges"|SCAN TO OPEN/);
 });
 
 test('buildPoster respects hidden labels and the current pin display mode', () => {
-  const hidden = buildPoster({
-    title: 'Quiet board',
-    meta: '1 pin',
-    pins: [pins[0]],
-    mapSvg,
-    labels: false,
-    pinMode: 'dot',
-    regions,
-    map: { w: 100, h: 160 },
-  });
+  const hidden = buildPoster(
+    posterInput({
+      title: 'Quiet board',
+      meta: '1 pin',
+      pins: [pins[0]],
+      labels: false,
+      pinMode: 'dot',
+    }),
+  );
   assert.match(hidden.svg, /poster-map--labels-off/);
   assert.match(hidden.svg, /\.poster-map--labels-off text\{opacity:0\}/);
   assert.doesNotMatch(hidden.svg, /<line x1="[^"]+" y1="[^"]+" x2="[^"]+" y2="[^"]+" stroke="#e2661f"/);
   assert.match(hidden.svg, /stroke="#141517" stroke-width="2.2"/);
 
-  const tiny = buildPoster({
-    title: 'Quiet board',
-    meta: '1 pin',
-    pins: [pins[0]],
-    mapSvg,
-    pinMode: 'tiny',
-    regions,
-    map: { w: 100, h: 160 },
-  });
+  const tiny = buildPoster(
+    posterInput({
+      title: 'Quiet board',
+      meta: '1 pin',
+      pins: [pins[0]],
+      pinMode: 'tiny',
+    }),
+  );
   assert.match(tiny.svg, /stroke-width="1.8"/);
 });
 
 test('buildPoster handles an empty collection and grows for a long list', () => {
-  const empty = buildPoster({
-    title: 'New collection',
-    meta: '0 pins',
-    pins: [],
-    mapSvg,
-    regions,
-    map: { w: 100, h: 160 },
-  });
+  const empty = buildPoster(
+    posterInput({
+      title: 'New collection',
+      meta: '0 pins',
+      pins: [],
+    }),
+  );
   assert.match(empty.svg, /No pins yet\./);
   assert.match(empty.svg, />0 pins</);
 
@@ -176,14 +181,13 @@ test('buildPoster handles an empty collection and grows for a long list', () => 
     number: String(index + 1),
     caption: 'A long session note that needs a couple of lines on the poster because it keeps going',
   }));
-  const tall = buildPoster({
-    title: 'Big session',
-    meta: '14 pins',
-    pins: many,
-    mapSvg,
-    regions,
-    map: { w: 100, h: 160 },
-  });
+  const tall = buildPoster(
+    posterInput({
+      title: 'Big session',
+      meta: '14 pins',
+      pins: many,
+    }),
+  );
   assert.ok(tall.height > empty.height);
   assert.match(tall.svg, />14<\/text>/);
 });

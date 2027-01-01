@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-
 import {
   boardHash,
   COLOURS,
   cleanNumber,
   cleanPins,
   colourFor,
+  copyPins,
   decodeField,
   detectColour,
   detectNumber,
@@ -22,8 +22,10 @@ import {
   readBoard,
   readSelected,
   SCALE,
+  samePinList,
   suggestedPinNumber,
 } from '../src/board.mjs';
+import { seeded } from '../test-support/seeded.mjs';
 
 test('the circuit catalogue is complete', () => {
   assert.equal(SCALE, 10000);
@@ -352,24 +354,26 @@ test('problemOrder composes circuit filter and hide done without losing indices'
   );
 });
 
+test('copyPins returns an independent shallow copy', () => {
+  const source = [{ x: 0.2, y: 0.3, colour: 'blue', number: '4', caption: 'Original' }];
+  const copy = copyPins(source);
+  assert.notEqual(copy, source);
+  assert.notEqual(copy[0], source[0]);
+  assert.deepEqual(copy, source);
+  copy[0].caption = 'Changed';
+  assert.equal(source[0].caption, 'Original');
+});
+
+test('samePinList compares shared pin identity and ignores done ticks', () => {
+  const source = [{ x: 0.2, y: 0.3, colour: 'red', number: '7', caption: 'Crimp' }];
+  assert.equal(samePinList(source, [{ ...source[0], done: true }]), true);
+  assert.equal(samePinList(source, [{ ...source[0], caption: 'Other' }]), false);
+  assert.equal(samePinList(source, [...source, { ...source[0] }]), false);
+});
+
 /* Property-style checks over deterministic random boards: any board that can
    exist in a link must survive boardHash → readBoard unchanged, and parsing
    random garbage must always settle to pins that are themselves stable. */
-/**
- * @param {number} seed
- * @returns {() => number}
- */
-const seeded = (seed) => {
-  let state = seed >>> 0;
-  return () => {
-    state += 0x6d2b79f5;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
-
 test('random boards round-trip through boardHash and readBoard', () => {
   const random = seeded(0x51a7c0de);
   /**

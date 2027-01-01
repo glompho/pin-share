@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-
 import { COLOURS, MAX_NOTE, MAX_PINS } from '../src/board.mjs';
 import {
   cleanCollection,
@@ -13,29 +12,13 @@ import {
   restoreToStore,
   savePinsInStore,
 } from '../src/store.mjs';
+import { seeded } from '../test-support/seeded.mjs';
 
 /**
  * @typedef {import('../src/types.js').Pin} Pin
  * @typedef {import('../src/types.js').Collection} Collection
  * @typedef {import('../src/types.js').Store} Store
  */
-
-/* Deterministic PRNG, same shape as board.test.mjs, so every run explores the
-   same stores and failure messages carry the round number. */
-/**
- * @param {number} seed
- * @returns {() => number}
- */
-const seeded = (seed) => {
-  let state = seed >>> 0;
-  return () => {
-    state += 0x6d2b79f5;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
 
 /**
  * @template T

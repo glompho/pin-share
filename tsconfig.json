@@ -19,6 +19,7 @@
     "src/files.mjs",
     "src/poster.mjs",
     "src/qr.mjs",
-    "test/**/*.mjs"
+    "test/**/*.mjs",
+    "test-support/**/*.mjs"
   ]
 }
