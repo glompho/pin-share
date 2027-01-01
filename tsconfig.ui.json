@@ -22,6 +22,7 @@
     "src/markers.mjs",
     "src/history.mjs",
     "src/collections-ui.mjs",
+    "src/share-card.mjs",
     "src/poster-ui.mjs",
     "src/composer.mjs"
   ]

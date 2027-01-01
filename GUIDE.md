@@ -39,8 +39,10 @@ and `docs/data-formats.md` documents links, storage and export shapes.
   bubble placement and Tidy.
 - `src/history.mjs` — undo/redo snapshots and stack controls.
 - `src/collections-ui.mjs` — the Share & save sheet (including the About view
-  swapped in from its footer), per-collection share card, collection
-  switching, cross-tab sync, import/export, sharing and copying.
+  swapped in from its footer), collection rows, switching, cross-tab sync and
+  import/export.
+- `src/share-card.mjs` — the per-collection share card: link and poster
+  previews, PNG/SVG export, print, QR download and sharing.
 - `src/poster.mjs` — pure poster SVG builder for the share card (white poster
   with notes plus its footer QR, or map-and-pins only without notes).
   Unit-tested directly.

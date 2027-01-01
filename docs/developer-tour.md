@@ -23,8 +23,9 @@ hidden module graph.
    I/O, guidance, aim preview. Imports only pure modules.
 4. **Feature modules** — `src/markers.mjs` (markers, wall grid, bubbles, Tidy),
    `src/history.mjs` (undo/redo), `src/collections-ui.mjs` (Share & save,
-   per-collection share card, import/export, sharing, cross-tab sync),
-   `src/poster-ui.mjs` (PNG/SVG export, rasterising and sharing files),
+   import/export, cross-tab sync), `src/share-card.mjs` (per-collection share
+   card, previews, sharing), `src/poster-ui.mjs` (PNG/SVG export, rasterising
+   and sharing files),
    `src/composer.mjs` (composer, picking, move/edit/delete pin actions).
 5. **Pure modules** — `src/board.mjs` (link codec, circuits, note parsing,
    problem list ordering), `src/store.mjs` (collection store, limits,
@@ -94,7 +95,7 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
 
 Dependencies point downward; `app.js` is the only composition root. Feature
 modules may call sideways into each other (for example `composer` uses
-`collections-ui`, `history` and `markers`), but shared layers never import
+`collections-ui`, `share-card`, `history` and `markers`), but shared layers never import
 features.
 
 ```text
@@ -105,7 +106,7 @@ shared UI       core.mjs   feedback.mjs   persistence.mjs
                   ^             ^              ^
                 runtime.mjs  (markers/history callbacks via installHooks)
                   ^
-features        markers.mjs   history.mjs   collections-ui.mjs   poster-ui.mjs   composer.mjs
+features        markers.mjs   history.mjs   collections-ui.mjs   share-card.mjs   poster-ui.mjs   composer.mjs
                   ^
 entry           app.js  (gestures, bind, boot, installHooks)
 ```

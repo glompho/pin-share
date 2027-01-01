@@ -8194,127 +8194,7 @@ ${qrMarkup}
     return shareFileOrDownload(blob, filename, format === "svg" ? "image/svg+xml" : "image/png", label, shareText);
   }
 
-  // src/collections-ui.mjs
-  var remotePending = false;
-  function clearRemotePending() {
-    remotePending = false;
-  }
-  function adoptHashBoard(pins, selected) {
-    state.detached = null;
-    const store = readCollections();
-    const active = state.collectionId ? collectionById(store, state.collectionId) : collectionById(store, store.current);
-    const known = store.items.find((entry) => sameBoard(entry.pins, pins));
-    if (known) {
-      let pointerFailed = false;
-      if (store.current !== known.id || state.collectionId !== known.id) {
-        store.current = known.id;
-        pointerFailed = !writeStore(store);
-      }
-      state.collectionId = known.id;
-      state.pendingCollectionName = "";
-      state.pins = copyPins(known.pins);
-      state.selected = Math.min(selected, state.pins.length - 1);
-      if (!pointerFailed) setSaveProblem("");
-      return { ok: true, entry: known };
-    }
-    if (active && sameBoard(active.pins, pins)) {
-      state.collectionId = active.id;
-      state.pendingCollectionName = "";
-      state.pins = pins;
-      state.selected = Math.min(selected, pins.length - 1);
-      setSaveProblem("");
-      return { ok: true, entry: active };
-    }
-    const added = addCollection(LINK_NAME, pins);
-    state.pins = copyPins(pins);
-    state.selected = Math.min(selected, state.pins.length - 1);
-    if (!added.ok || !added.entry) {
-      state.collectionId = null;
-      state.pendingCollectionName = LINK_NAME;
-      setSaveProblem(added.reason);
-      return { ok: false, reason: added.reason };
-    }
-    state.pendingCollectionName = "";
-    setSaveProblem("");
-    return { ok: true, entry: added.entry };
-  }
-  function syncFromOtherTab() {
-    const store = readCollections();
-    if (els.collections.open && !renameId) renderCollections();
-    if (state.collectionId === null) {
-      const away = state.detached;
-      const back = away ? collectionById(store, away.id) : null;
-      if (away && back && away.print === boardHash(state.pins, 0) && sameBoardState(back.pins, state.pins)) {
-        state.collectionId = back.id;
-        state.pendingCollectionName = "";
-        state.detached = null;
-        if (saveProblem === "removed") setSaveProblem("");
-        if (els.collections.open && !renameId) renderCollections();
-        toast(`Reconnected to \u201C${back.name}\u201D restored in another tab`);
-      }
-      return;
-    }
-    const entry = collectionById(store, state.collectionId);
-    if (!entry) {
-      state.detached = {
-        id: state.collectionId,
-        print: boardHash(state.pins, 0)
-      };
-      state.collectionId = null;
-      state.pendingCollectionName = state.pins.length ? NEW_NAME : "";
-      clearHistory();
-      setSaveProblem("removed");
-      return;
-    }
-    state.detached = null;
-    if (sameBoardState(entry.pins, state.pins)) {
-      renderBoardNote();
-      return;
-    }
-    if (remotePending) return;
-    if (els.composer.open || state.picking) {
-      remotePending = true;
-      toast("Changed in another tab \u2014 finish what you are doing to refresh");
-      return;
-    }
-    state.pins = copyPins(entry.pins);
-    if (state.selected !== null) {
-      state.selected = state.pins.length ? Math.min(state.selected, state.pins.length - 1) : null;
-    }
-    clearEditingState();
-    state.cardView = "details";
-    clearHistory();
-    writeHash(state.pins);
-    render();
-    relayout();
-    toast(`Updated \u201C${entry.name}\u201D from another tab`);
-  }
-  function flushRemoteChange() {
-    if (!remotePending || els.composer.open || state.picking) return;
-    remotePending = false;
-    syncFromOtherTab();
-  }
-  var collectionsUndo = null;
-  var collectionsUndoTimer = 0;
-  var collectionsStatusTimer = 0;
-  var renameId = null;
-  var openMenuId = null;
-  var deleteArmedId = null;
-  var deleteArmTimer = 0;
-  var RENAME_FOCUS_SELECTORS = [
-    ".collec__inline .collec__rename-act",
-    ".collec__menu .collec__rename-act",
-    ".collec__more",
-    ".collec__body"
-  ];
-  var DELETE_FOCUS_SELECTORS = [
-    ".collec__inline .collec__delete",
-    ".collec__menu .collec__delete",
-    ".collec__more",
-    ".collec__body"
-  ];
-  var aboutView = false;
-  var aboutScrollTop = 0;
+  // src/share-card.mjs
   var shareEntry = null;
   var shareBusy = false;
   var shareFormat = "png";
@@ -8322,130 +8202,6 @@ ${qrMarkup}
   var sharePreviews = /* @__PURE__ */ new Map();
   var shareCircuits = /* @__PURE__ */ new Set();
   var shareMemory = /* @__PURE__ */ new Map();
-  function syncDialogLabel() {
-    els.collections.setAttribute("aria-labelledby", aboutView ? "aboutTitle" : "collectionsTitle");
-  }
-  function resetCollectionsView() {
-    aboutView = false;
-    els.aboutView.hidden = true;
-    els.collectionsView.hidden = false;
-    syncDialogLabel();
-  }
-  function showAbout() {
-    if (!els.collections.open || aboutView) return;
-    if (openMenuId !== null || deleteArmedId !== null) {
-      clearTimeout(deleteArmTimer);
-      deleteArmTimer = 0;
-      openMenuId = null;
-      deleteArmedId = null;
-      renderCollections();
-    }
-    aboutScrollTop = els.collectionList.scrollTop;
-    aboutView = true;
-    els.collectionsView.hidden = true;
-    els.aboutView.hidden = false;
-    syncDialogLabel();
-    els.aboutBackBtn.focus({ preventScroll: true });
-  }
-  function leaveAbout() {
-    if (!aboutView) return false;
-    aboutView = false;
-    els.aboutView.hidden = true;
-    els.collectionsView.hidden = false;
-    syncDialogLabel();
-    fitCollectionRows();
-    els.collectionList.scrollTop = aboutScrollTop;
-    els.aboutBtn.focus({ preventScroll: true });
-    return true;
-  }
-  function resetSheetEditors() {
-    renameId = null;
-    openMenuId = null;
-    deleteArmedId = null;
-    resetCollectionsView();
-  }
-  function dismissRowState() {
-    const rowId = openMenuId ?? deleteArmedId;
-    if (rowId === null) return false;
-    const hadMenu = openMenuId !== null;
-    clearTimeout(deleteArmTimer);
-    deleteArmTimer = 0;
-    openMenuId = null;
-    deleteArmedId = null;
-    renderCollections();
-    if (hadMenu) {
-      focusCollectionControl(rowId, [".collec__more", ".collec__body"]);
-    } else {
-      focusCollectionControl(rowId, [".collec__inline .collec__delete", ".collec__more", ".collec__body"]);
-    }
-    return true;
-  }
-  function clearCollectionsUndo() {
-    collectionsUndo = null;
-    clearTimeout(collectionsUndoTimer);
-    els.collectionsUndo.hidden = true;
-    els.collectionsUndo.textContent = "";
-  }
-  function setCollectionsStatus(text, { keepUndo = false } = {}) {
-    clearTimeout(collectionsStatusTimer);
-    els.collectionsStatusText.textContent = text || "";
-    if (!keepUndo) clearCollectionsUndo();
-  }
-  function flashCollectionsStatus(text, options) {
-    setCollectionsStatus(text, options);
-    collectionsStatusTimer = setTimeout(() => {
-      els.collectionsStatusText.textContent = "";
-    }, 3e3);
-  }
-  function showCollectionsUndo(entry, index) {
-    setCollectionsStatus(`Deleted \u201C${entry.name}\u201D.`);
-    collectionsUndo = { entry, index };
-    els.collectionsUndo.textContent = "Undo";
-    els.collectionsUndo.hidden = false;
-    clearTimeout(collectionsUndoTimer);
-    collectionsUndoTimer = setTimeout(() => {
-      clearCollectionsUndo();
-      els.collectionsStatusText.textContent = "";
-    }, 8e3);
-  }
-  function undoDeleteCollection() {
-    if (!collectionsUndo) return;
-    const { entry, index } = collectionsUndo;
-    const restored = restoreToStore(readCollections(), entry, index);
-    if (!restored.ok) {
-      renderCollections();
-      flashCollectionsStatus(
-        restored.reason === "full" ? `Couldn\u2019t restore \u201C${entry.name}\u201D: the ${MAX_COLLECTIONS}-collection list is full.` : `\u201C${entry.name}\u201D is already saved again.`,
-        { keepUndo: true }
-      );
-      return;
-    }
-    if (!writeStore(restored.store)) {
-      flashCollectionsStatus(`Couldn\u2019t restore \u201C${entry.name}\u201D \u2014 try again.`, { keepUndo: true });
-      return;
-    }
-    clearCollectionsUndo();
-    renderCollections();
-    focusCollectionControl(entry.id, [".collec__body"]);
-    flashCollectionsStatus(`Restored \u201C${entry.name}\u201D.`);
-  }
-  function rowShareButton(entry) {
-    const share = document.createElement("button");
-    share.type = "button";
-    share.className = "collec__act collec__share";
-    share.textContent = "Share";
-    share.setAttribute("aria-label", `Share ${entry.name}`);
-    share.setAttribute("aria-haspopup", "dialog");
-    share.addEventListener("click", () => {
-      if (openMenuId !== null || deleteArmedId !== null) {
-        openMenuId = null;
-        deleteArmedId = null;
-        renderCollections();
-      }
-      openShareCard(entry);
-    });
-    return share;
-  }
   function setShareCardBusy(on) {
     shareBusy = on;
     els.shareCard.setAttribute("aria-busy", String(on));
@@ -8633,35 +8389,7 @@ ${qrMarkup}
     els.shareCardStatus.textContent = "";
     renderShareCard();
   }
-  function collectionRow(id) {
-    if (!id) return null;
-    const row = [...els.collectionList.querySelectorAll(".collec")].find(
-      (item) => item instanceof HTMLElement && item.dataset.id === id
-    );
-    return row instanceof HTMLElement ? row : null;
-  }
-  function focusCollectionControl(id, selectors) {
-    const row = collectionRow(id);
-    if (!row) return false;
-    for (const selector of selectors) {
-      const control = row.querySelector(selector);
-      if (control instanceof HTMLElement && control.getClientRects().length > 0 && !control.closest("[hidden]")) {
-        control.focus({ preventScroll: true });
-        return true;
-      }
-    }
-    return false;
-  }
-  function shareRowFallback(id) {
-    const opened = focusCollectionControl(id, [
-      ".collec__inline .collec__share",
-      ".collec__menu .collec__share",
-      ".collec__more",
-      ".collec__body"
-    ]);
-    return opened ? document.activeElement ?? els.savedBtn : els.savedBtn;
-  }
-  function openShareCard(entry) {
+  function openShareCard(entry, openerFallback = () => els.savedBtn) {
     clearSharePreviews();
     shareEntry = entry;
     const remembered = shareMemory.get(entry.id);
@@ -8682,7 +8410,7 @@ ${qrMarkup}
     setShareCardBusy(false);
     renderShareCard();
     if (!els.shareCard.open) {
-      rememberDialogOpener(els.shareCard, () => shareRowFallback(entry.id));
+      rememberDialogOpener(els.shareCard, openerFallback);
       els.shareCard.showModal();
     }
     const tab = els.shareCard.querySelector('[data-share-tab="png"]');
@@ -8766,6 +8494,311 @@ ${qrMarkup}
     } finally {
       setShareCardBusy(false);
     }
+  }
+  function shareTextFor(pins) {
+    const count = pins.length;
+    if (count > 1) return `${count} pins on The Climbing Works plan`;
+    if (!count) return "The Climbing Works plan";
+    const pin = pins[0];
+    const area = cap(areaNameAt(pin.x, pin.y));
+    return pin.caption ? `${pin.caption} - ${area}, The Climbing Works` : `${area} - The Climbing Works`;
+  }
+  async function shareCollection(entry, withNotes = true) {
+    const pins = pinsForShare(entry, withNotes);
+    const url = shareLinkFor(entry, withNotes);
+    const text = shareTextFor(pins);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Works Pins", text, url });
+        return;
+      } catch (error) {
+        if (error && /** @type {{ name?: string }} */
+        error.name === "AbortError") return;
+      }
+    }
+    const ok = await copyText(url);
+    if (!ok) {
+      toast("Couldn\u2019t copy the link \u2014 select the address bar.");
+      return;
+    }
+    toast(linkCopiedToast(url));
+  }
+  function urlFor(pins) {
+    return `${baseUrl()}${boardHash(pins, state.selected)}`;
+  }
+
+  // src/collections-ui.mjs
+  var remotePending = false;
+  function clearRemotePending() {
+    remotePending = false;
+  }
+  function adoptHashBoard(pins, selected) {
+    state.detached = null;
+    const store = readCollections();
+    const active = state.collectionId ? collectionById(store, state.collectionId) : collectionById(store, store.current);
+    const known = store.items.find((entry) => sameBoard(entry.pins, pins));
+    if (known) {
+      let pointerFailed = false;
+      if (store.current !== known.id || state.collectionId !== known.id) {
+        store.current = known.id;
+        pointerFailed = !writeStore(store);
+      }
+      state.collectionId = known.id;
+      state.pendingCollectionName = "";
+      state.pins = copyPins(known.pins);
+      state.selected = Math.min(selected, state.pins.length - 1);
+      if (!pointerFailed) setSaveProblem("");
+      return { ok: true, entry: known };
+    }
+    if (active && sameBoard(active.pins, pins)) {
+      state.collectionId = active.id;
+      state.pendingCollectionName = "";
+      state.pins = pins;
+      state.selected = Math.min(selected, pins.length - 1);
+      setSaveProblem("");
+      return { ok: true, entry: active };
+    }
+    const added = addCollection(LINK_NAME, pins);
+    state.pins = copyPins(pins);
+    state.selected = Math.min(selected, state.pins.length - 1);
+    if (!added.ok || !added.entry) {
+      state.collectionId = null;
+      state.pendingCollectionName = LINK_NAME;
+      setSaveProblem(added.reason);
+      return { ok: false, reason: added.reason };
+    }
+    state.pendingCollectionName = "";
+    setSaveProblem("");
+    return { ok: true, entry: added.entry };
+  }
+  function syncFromOtherTab() {
+    const store = readCollections();
+    if (els.collections.open && !renameId) renderCollections();
+    if (state.collectionId === null) {
+      const away = state.detached;
+      const back = away ? collectionById(store, away.id) : null;
+      if (away && back && away.print === boardHash(state.pins, 0) && sameBoardState(back.pins, state.pins)) {
+        state.collectionId = back.id;
+        state.pendingCollectionName = "";
+        state.detached = null;
+        if (saveProblem === "removed") setSaveProblem("");
+        if (els.collections.open && !renameId) renderCollections();
+        toast(`Reconnected to \u201C${back.name}\u201D restored in another tab`);
+      }
+      return;
+    }
+    const entry = collectionById(store, state.collectionId);
+    if (!entry) {
+      state.detached = {
+        id: state.collectionId,
+        print: boardHash(state.pins, 0)
+      };
+      state.collectionId = null;
+      state.pendingCollectionName = state.pins.length ? NEW_NAME : "";
+      clearHistory();
+      setSaveProblem("removed");
+      return;
+    }
+    state.detached = null;
+    if (sameBoardState(entry.pins, state.pins)) {
+      renderBoardNote();
+      return;
+    }
+    if (remotePending) return;
+    if (els.composer.open || state.picking) {
+      remotePending = true;
+      toast("Changed in another tab \u2014 finish what you are doing to refresh");
+      return;
+    }
+    state.pins = copyPins(entry.pins);
+    if (state.selected !== null) {
+      state.selected = state.pins.length ? Math.min(state.selected, state.pins.length - 1) : null;
+    }
+    clearEditingState();
+    state.cardView = "details";
+    clearHistory();
+    writeHash(state.pins);
+    render();
+    relayout();
+    toast(`Updated \u201C${entry.name}\u201D from another tab`);
+  }
+  function flushRemoteChange() {
+    if (!remotePending || els.composer.open || state.picking) return;
+    remotePending = false;
+    syncFromOtherTab();
+  }
+  var collectionsUndo = null;
+  var collectionsUndoTimer = 0;
+  var collectionsStatusTimer = 0;
+  var renameId = null;
+  var openMenuId = null;
+  var deleteArmedId = null;
+  var deleteArmTimer = 0;
+  var RENAME_FOCUS_SELECTORS = [
+    ".collec__inline .collec__rename-act",
+    ".collec__menu .collec__rename-act",
+    ".collec__more",
+    ".collec__body"
+  ];
+  var DELETE_FOCUS_SELECTORS = [
+    ".collec__inline .collec__delete",
+    ".collec__menu .collec__delete",
+    ".collec__more",
+    ".collec__body"
+  ];
+  var aboutView = false;
+  var aboutScrollTop = 0;
+  function syncDialogLabel() {
+    els.collections.setAttribute("aria-labelledby", aboutView ? "aboutTitle" : "collectionsTitle");
+  }
+  function resetCollectionsView() {
+    aboutView = false;
+    els.aboutView.hidden = true;
+    els.collectionsView.hidden = false;
+    syncDialogLabel();
+  }
+  function showAbout() {
+    if (!els.collections.open || aboutView) return;
+    if (openMenuId !== null || deleteArmedId !== null) {
+      clearTimeout(deleteArmTimer);
+      deleteArmTimer = 0;
+      openMenuId = null;
+      deleteArmedId = null;
+      renderCollections();
+    }
+    aboutScrollTop = els.collectionList.scrollTop;
+    aboutView = true;
+    els.collectionsView.hidden = true;
+    els.aboutView.hidden = false;
+    syncDialogLabel();
+    els.aboutBackBtn.focus({ preventScroll: true });
+  }
+  function leaveAbout() {
+    if (!aboutView) return false;
+    aboutView = false;
+    els.aboutView.hidden = true;
+    els.collectionsView.hidden = false;
+    syncDialogLabel();
+    fitCollectionRows();
+    els.collectionList.scrollTop = aboutScrollTop;
+    els.aboutBtn.focus({ preventScroll: true });
+    return true;
+  }
+  function resetSheetEditors() {
+    renameId = null;
+    openMenuId = null;
+    deleteArmedId = null;
+    resetCollectionsView();
+  }
+  function dismissRowState() {
+    const rowId = openMenuId ?? deleteArmedId;
+    if (rowId === null) return false;
+    const hadMenu = openMenuId !== null;
+    clearTimeout(deleteArmTimer);
+    deleteArmTimer = 0;
+    openMenuId = null;
+    deleteArmedId = null;
+    renderCollections();
+    if (hadMenu) {
+      focusCollectionControl(rowId, [".collec__more", ".collec__body"]);
+    } else {
+      focusCollectionControl(rowId, [".collec__inline .collec__delete", ".collec__more", ".collec__body"]);
+    }
+    return true;
+  }
+  function clearCollectionsUndo() {
+    collectionsUndo = null;
+    clearTimeout(collectionsUndoTimer);
+    els.collectionsUndo.hidden = true;
+    els.collectionsUndo.textContent = "";
+  }
+  function setCollectionsStatus(text, { keepUndo = false } = {}) {
+    clearTimeout(collectionsStatusTimer);
+    els.collectionsStatusText.textContent = text || "";
+    if (!keepUndo) clearCollectionsUndo();
+  }
+  function flashCollectionsStatus(text, options) {
+    setCollectionsStatus(text, options);
+    collectionsStatusTimer = setTimeout(() => {
+      els.collectionsStatusText.textContent = "";
+    }, 3e3);
+  }
+  function showCollectionsUndo(entry, index) {
+    setCollectionsStatus(`Deleted \u201C${entry.name}\u201D.`);
+    collectionsUndo = { entry, index };
+    els.collectionsUndo.textContent = "Undo";
+    els.collectionsUndo.hidden = false;
+    clearTimeout(collectionsUndoTimer);
+    collectionsUndoTimer = setTimeout(() => {
+      clearCollectionsUndo();
+      els.collectionsStatusText.textContent = "";
+    }, 8e3);
+  }
+  function undoDeleteCollection() {
+    if (!collectionsUndo) return;
+    const { entry, index } = collectionsUndo;
+    const restored = restoreToStore(readCollections(), entry, index);
+    if (!restored.ok) {
+      renderCollections();
+      flashCollectionsStatus(
+        restored.reason === "full" ? `Couldn\u2019t restore \u201C${entry.name}\u201D: the ${MAX_COLLECTIONS}-collection list is full.` : `\u201C${entry.name}\u201D is already saved again.`,
+        { keepUndo: true }
+      );
+      return;
+    }
+    if (!writeStore(restored.store)) {
+      flashCollectionsStatus(`Couldn\u2019t restore \u201C${entry.name}\u201D \u2014 try again.`, { keepUndo: true });
+      return;
+    }
+    clearCollectionsUndo();
+    renderCollections();
+    focusCollectionControl(entry.id, [".collec__body"]);
+    flashCollectionsStatus(`Restored \u201C${entry.name}\u201D.`);
+  }
+  function rowShareButton(entry) {
+    const share = document.createElement("button");
+    share.type = "button";
+    share.className = "collec__act collec__share";
+    share.textContent = "Share";
+    share.setAttribute("aria-label", `Share ${entry.name}`);
+    share.setAttribute("aria-haspopup", "dialog");
+    share.addEventListener("click", () => {
+      if (openMenuId !== null || deleteArmedId !== null) {
+        openMenuId = null;
+        deleteArmedId = null;
+        renderCollections();
+      }
+      openShareCard(entry, () => shareRowFallback(entry.id));
+    });
+    return share;
+  }
+  function collectionRow(id) {
+    if (!id) return null;
+    const row = [...els.collectionList.querySelectorAll(".collec")].find(
+      (item) => item instanceof HTMLElement && item.dataset.id === id
+    );
+    return row instanceof HTMLElement ? row : null;
+  }
+  function focusCollectionControl(id, selectors) {
+    const row = collectionRow(id);
+    if (!row) return false;
+    for (const selector of selectors) {
+      const control = row.querySelector(selector);
+      if (control instanceof HTMLElement && control.getClientRects().length > 0 && !control.closest("[hidden]")) {
+        control.focus({ preventScroll: true });
+        return true;
+      }
+    }
+    return false;
+  }
+  function shareRowFallback(id) {
+    const opened = focusCollectionControl(id, [
+      ".collec__inline .collec__share",
+      ".collec__menu .collec__share",
+      ".collec__more",
+      ".collec__body"
+    ]);
+    return opened ? document.activeElement ?? els.savedBtn : els.savedBtn;
   }
   function rowRenameButton(entry) {
     const rename = document.createElement("button");
@@ -9233,37 +9266,6 @@ ${qrMarkup}
     const made = currentCollection();
     const copyName = made ? made.name : copyBase;
     return ` \u2014 another tab changed \u201C${remote.name}\u201D, so this goes to \u201C${copyName}\u201D`;
-  }
-  function shareTextFor(pins) {
-    const count = pins.length;
-    if (count > 1) return `${count} pins on The Climbing Works plan`;
-    if (!count) return "The Climbing Works plan";
-    const pin = pins[0];
-    const area = cap(areaNameAt(pin.x, pin.y));
-    return pin.caption ? `${pin.caption} - ${area}, The Climbing Works` : `${area} - The Climbing Works`;
-  }
-  async function shareCollection(entry, withNotes = true) {
-    const pins = pinsForShare(entry, withNotes);
-    const url = shareLinkFor(entry, withNotes);
-    const text = shareTextFor(pins);
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "Works Pins", text, url });
-        return;
-      } catch (error) {
-        if (error && /** @type {{ name?: string }} */
-        error.name === "AbortError") return;
-      }
-    }
-    const ok = await copyText(url);
-    if (!ok) {
-      toast("Couldn\u2019t copy the link \u2014 select the address bar.");
-      return;
-    }
-    toast(linkCopiedToast(url));
-  }
-  function urlFor(pins) {
-    return `${baseUrl()}${boardHash(pins, state.selected)}`;
   }
 
   // src/markers.mjs
