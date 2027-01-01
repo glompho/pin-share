@@ -301,7 +301,7 @@ export function clearCollectionsUndo() {
  * @param {string} text
  * @param {StatusOptions} [options]
  */
-export function setCollectionsStatus(text, { keepUndo = false } = {}) {
+function setCollectionsStatus(text, { keepUndo = false } = {}) {
   clearTimeout(collectionsStatusTimer);
   els.collectionsStatusText.textContent = text || '';
   if (!keepUndo) clearCollectionsUndo();
@@ -311,7 +311,7 @@ export function setCollectionsStatus(text, { keepUndo = false } = {}) {
  * @param {string} text
  * @param {StatusOptions} [options]
  */
-export function flashCollectionsStatus(text, options) {
+function flashCollectionsStatus(text, options) {
   setCollectionsStatus(text, options);
   collectionsStatusTimer = setTimeout(() => {
     els.collectionsStatusText.textContent = '';
@@ -322,7 +322,7 @@ export function flashCollectionsStatus(text, options) {
  * @param {Collection} entry
  * @param {number} index
  */
-export function showCollectionsUndo(entry, index) {
+function showCollectionsUndo(entry, index) {
   setCollectionsStatus(`Deleted “${entry.name}”.`);
   collectionsUndo = { entry, index };
   els.collectionsUndo.textContent = 'Undo';
@@ -361,7 +361,7 @@ export function undoDeleteCollection() {
 }
 
 /** @param {Collection} entry @returns {HTMLButtonElement} */
-export function rowShareButton(entry) {
+function rowShareButton(entry) {
   const share = document.createElement('button');
   share.type = 'button';
   share.className = 'collec__act collec__share';
@@ -418,7 +418,7 @@ function shareRowFallback(id) {
 }
 
 /** @param {Collection} entry @returns {HTMLButtonElement} */
-export function rowRenameButton(entry) {
+function rowRenameButton(entry) {
   const rename = document.createElement('button');
   rename.type = 'button';
   rename.className = 'collec__act collec__rename-act';
@@ -434,7 +434,7 @@ export function rowRenameButton(entry) {
 }
 
 /** @param {Collection} entry @returns {HTMLButtonElement} */
-export function rowDeleteButton(entry) {
+function rowDeleteButton(entry) {
   const armed = deleteArmedId === entry.id;
   const remove = document.createElement('button');
   remove.type = 'button';
@@ -487,7 +487,7 @@ export function markUpdateReady() {
  * @param {number} [now]
  * @returns {string}
  */
-export function savedAgo(ts, now = Date.now()) {
+function savedAgo(ts, now = Date.now()) {
   if (!ts) return '';
   const seconds = Math.max(0, Math.floor((now - ts) / 1000));
   if (seconds < 60) return 'just now';
@@ -659,7 +659,7 @@ function renderCollectionRow(entry, isCurrent) {
   return item;
 }
 
-export function renderCollections() {
+function renderCollections() {
   const store = readCollections();
   const list = els.collectionList;
   const keepScroll = els.collections.open ? list.scrollTop : null;
@@ -689,7 +689,7 @@ export function renderCollections() {
  * @param {Collection} entry
  * @param {unknown} value
  */
-export function renameCollection(entry, value) {
+function renameCollection(entry, value) {
   const renamed = renameStoredCollection(entry.id, value);
   renderCollections();
   focusCollectionControl(entry.id, RENAME_FOCUS_SELECTORS);
@@ -697,7 +697,7 @@ export function renameCollection(entry, value) {
 }
 
 /** @param {Collection} entry */
-export function requestDeleteCollection(entry) {
+function requestDeleteCollection(entry) {
   if (deleteArmedId !== entry.id) {
     deleteArmedId = entry.id;
     clearTimeout(deleteArmTimer);
@@ -748,7 +748,7 @@ export function requestDeleteCollection(entry) {
 
 /* Put the active collection on the board, or an empty board when there is no
    saved collection behind it (a full list left a shared link unsaved). */
-export function loadCurrentOrEmpty() {
+function loadCurrentOrEmpty() {
   const current = currentCollection();
   state.pins = current ? copyPins(current.pins) : [];
   state.selected = state.pins.length ? 0 : null;
@@ -765,7 +765,7 @@ export function loadCurrentOrEmpty() {
 }
 
 /** @param {Collection} entry */
-export function switchCollection(entry) {
+function switchCollection(entry) {
   const store = readCollections();
   if (!store.items.some((candidate) => candidate.id === entry.id)) return;
   store.current = entry.id;
@@ -778,7 +778,7 @@ export function switchCollection(entry) {
   if (state.pins.length) toast(`Opened “${entry.name}”`);
 }
 
-export function collectionLimitMessage() {
+function collectionLimitMessage() {
   return `You have ${MAX_COLLECTIONS} collections — delete one before adding another.`;
 }
 
@@ -854,7 +854,7 @@ export function openCollections() {
  * @param {string} filename
  * @param {string} text
  */
-export function downloadText(filename, text) {
+function downloadText(filename, text) {
   const blob = new Blob([text], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
@@ -893,7 +893,7 @@ export function exportAll() {
  *   failed: boolean,
  * }}
  */
-export function mergeCollections(incoming) {
+function mergeCollections(incoming) {
   const merged = mergeIntoStore(readCollections(), incoming);
   if (!writeStore(merged.store)) {
     return { ...merged, added: 0, copied: 0, failed: true };
@@ -912,7 +912,7 @@ export function mergeCollections(incoming) {
    exported with. Import brings in everything the file carries, so there is no
    second question to answer. The old `sets` shape is still accepted. */
 /** @param {unknown} data */
-export function applyImport(data) {
+function applyImport(data) {
   const parsed = parseImportFile(data);
   const merged = mergeCollections(parsed.incoming);
   if (merged.failed) return;

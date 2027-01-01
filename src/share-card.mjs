@@ -188,7 +188,7 @@ function renderShareCircuits() {
  * @param {string} key
  * @returns {void}
  */
-export function toggleShareCircuit(key) {
+function toggleShareCircuit(key) {
   if (shareBusy || !shareEntry) return;
   const options = shareCircuitOptions(shareEntry);
   if (options.length <= 1) return;
@@ -437,7 +437,7 @@ export async function runShareOption(kind = shareFormat, withNotes = shareWithNo
  * @param {Pin[]} pins
  * @returns {string}
  */
-export function shareTextFor(pins) {
+function shareTextFor(pins) {
   const count = pins.length;
   if (count > 1) return `${count} pins on The Climbing Works plan`;
   if (!count) return 'The Climbing Works plan';
@@ -453,7 +453,7 @@ export function shareTextFor(pins) {
  * @param {boolean} [withNotes]
  * @returns {Promise<void>}
  */
-export async function shareCollection(entry, withNotes = true) {
+async function shareCollection(entry, withNotes = true) {
   const pins = pinsForShare(entry, withNotes);
   const url = shareLinkFor(entry, withNotes);
   const text = shareTextFor(pins);
@@ -477,6 +477,6 @@ export async function shareCollection(entry, withNotes = true) {
  * @param {Pin[]} pins
  * @returns {string}
  */
-export function urlFor(pins) {
+function urlFor(pins) {
   return `${baseUrl()}${boardHash(pins, state.selected)}`;
 }

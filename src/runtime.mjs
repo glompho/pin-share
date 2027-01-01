@@ -94,7 +94,7 @@ function writeSetting(key, value) {
 
 /* ------------------------------------------------------------------ view --- */
 
-export function chromeHeight() {
+function chromeHeight() {
   const card = els.card.hidden ? 0 : els.card.offsetHeight;
   const note = els.boardNote.hidden ? 0 : els.boardNote.offsetHeight;
   const pick = els.pickbar.hidden ? 0 : els.pickbar.offsetHeight;
@@ -174,7 +174,7 @@ export function fitBase() {
   els.stage.style.height = `${state.baseH}px`;
 }
 
-export function screenCentre() {
+function screenCentre() {
   const i = insets();
   return {
     x: i.left + Math.max(0, i.vw - i.left - i.right) / 2,
@@ -233,7 +233,7 @@ export function centreOn(cx, cy, zoom, animate) {
 
 let animTimer = 0;
 
-export function animateTransform() {
+function animateTransform() {
   clearTimeout(animTimer);
   if (reduceMotion.matches) {
     els.stage.classList.remove('is-animating');
@@ -324,7 +324,7 @@ export function zoomAt(px, py, factor) {
    the zoomed-in state itself keeps them on screen. */
 let zoomPeekTimer = 0;
 
-export function scheduleZoomPeekEnd() {
+function scheduleZoomPeekEnd() {
   clearTimeout(zoomPeekTimer);
   zoomPeekTimer = setTimeout(
     () => {
@@ -367,7 +367,7 @@ export function zoomFromCentre(factor) {
 /* Which of the three annotation panels owns the margin note. One is shown at
    a time: the pin card, the collection note, or picking/composing; the Details
    button brings back whichever card state.details collapsed. */
-export function panelStates() {
+function panelStates() {
   const hasPins = state.pins.length > 0;
   const hasSelection = hasPins && state.selected !== null;
   const busy = state.picking || state.composing;
@@ -474,7 +474,7 @@ function renderDocumentTitle(hasSelection) {
  * @param {HTMLElement} el
  * @param {string} name
  */
-export function replayClass(el, name) {
+function replayClass(el, name) {
   el.classList.remove(name);
   void el.offsetWidth;
   el.classList.add(name);
@@ -493,7 +493,7 @@ export function renderBoardNote() {
   els.boardCreated.hidden = !current;
 }
 
-export function renderCard() {
+function renderCard() {
   if (state.selected === null) return;
   const pin = state.pins[state.selected];
   if (!pin) return;
@@ -572,7 +572,7 @@ let deleteArmed = false;
 
 let deleteTimer = 0;
 
-export function resetDelete() {
+function resetDelete() {
   deleteArmed = false;
   clearTimeout(deleteTimer);
   els.deleteBtn.textContent = 'Delete';
@@ -620,7 +620,7 @@ export function deleteSelected() {
  * @param {string|null} filter
  * @returns {void}
  */
-export function setCircuitFilter(filter) {
+function setCircuitFilter(filter) {
   const next = filter && state.pins.some((pin) => circuitKey(pin.colour) === filter) ? filter : null;
   if (state.circuitFilter === next) return;
   state.circuitFilter = next;
@@ -655,7 +655,7 @@ export function setHideDone(hidden) {
   render();
 }
 
-export function renderCircuitFilter() {
+function renderCircuitFilter() {
   const chips = circuitGroups(state.pins);
 
   const frag = document.createDocumentFragment();
@@ -713,7 +713,7 @@ let clearDoneArmed = false;
 
 let clearDoneTimer = 0;
 
-export function resetClearDone() {
+function resetClearDone() {
   clearDoneArmed = false;
   clearTimeout(clearDoneTimer);
   clearDoneTimer = 0;
@@ -795,7 +795,7 @@ function buildProblemRow({ pin, index, look, area, titleText }) {
   return item;
 }
 
-export function renderProblems() {
+function renderProblems() {
   const rows = problemOrder(state.pins, {
     circuit: state.circuitFilter,
     hideDone: state.hideDone,
@@ -819,7 +819,7 @@ export function renderProblems() {
   }
 }
 
-export function openProblems() {
+function openProblems() {
   if (state.pins.length < 2) return;
   state.cardView = 'list';
   state.details = true;
@@ -904,7 +904,7 @@ export function loadDetails() {
   return readSetting(CARD_KEY) !== '0';
 }
 
-export function saveDetails() {
+function saveDetails() {
   writeSetting(CARD_KEY, state.details ? '1' : '0');
 }
 
@@ -917,7 +917,7 @@ export function loadSnap() {
 const MODE_KEY = 'pinboard.pins.v1';
 
 /** @type {PinMode[]} */
-export const PIN_MODES = ['pin', 'dot', 'tiny'];
+const PIN_MODES = ['pin', 'dot', 'tiny'];
 
 const PIN_MODE_ICONS = {
   pin: '<path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/>',
@@ -934,7 +934,7 @@ export function loadPinMode() {
 
 /* Tidy only makes sense while markers show their full arrows; it sits first in
    the rail so showing or hiding it grows away from the anchored tools. */
-export function syncTidy() {
+function syncTidy() {
   els.tidyBtn.hidden = state.pins.length < 2 || state.pinMode !== 'pin';
 }
 

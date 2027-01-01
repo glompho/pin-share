@@ -157,7 +157,7 @@ export function toggleColourPicker() {
  * @param {string | null} id
  * @param {{ picked?: boolean, close?: boolean }} [options]
  */
-export function selectColour(id, { picked = true, close = true } = {}) {
+function selectColour(id, { picked = true, close = true } = {}) {
   if (!state.draft) return;
   state.draft.colour = id;
   if (picked) {
@@ -587,7 +587,7 @@ export function stopPicking({ restoreFocus = false } = {}) {
   if (restoreFocus && !focusWhenVisible(opener)) focusWhenVisible(fallback);
 }
 
-export function previewAtCursor() {
+function previewAtCursor() {
   if (!state.picking || pointers.size) return;
   /* A touch screen has no resting cursor, so entering picking shows nothing
      until it is pressed. Ask whether a cursor has actually been seen rather

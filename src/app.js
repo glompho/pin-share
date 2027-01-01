@@ -159,14 +159,14 @@ const ARROW_PANS = {
  *
  * @type {PanStart | null}
  */
-export let panStart = null;
+let panStart = null;
 
-export let moved = false;
+let moved = false;
 
 /** @type {PinchState | null} */
-export let pinch = null;
+let pinch = null;
 
-export let multi = false;
+let multi = false;
 
 /**
  * With a mouse or pen there is no press to wait for: as soon as picking starts
@@ -175,7 +175,7 @@ export let multi = false;
  *
  * @param {PointerEvent} event
  */
-export function onHoverMove(event) {
+function onHoverMove(event) {
   if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
   cursorState.sawMouse = true;
   cursorState.last = { x: event.clientX, y: event.clientY };
@@ -195,7 +195,7 @@ function pointerPair() {
 }
 
 /** @param {PointerEvent} event */
-export function onPointerDown(event) {
+function onPointerDown(event) {
   if (event.pointerType === 'mouse' && event.button !== 0) return;
   if (/** @type {Element} */ (event.target).closest('button, .pin, .zoom, .pickbar, .map-tool')) return;
 
@@ -226,7 +226,7 @@ export function onPointerDown(event) {
 }
 
 /** @param {PointerEvent} event */
-export function onPointerMove(event) {
+function onPointerMove(event) {
   if (!pointers.has(event.pointerId)) return;
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   cursorState.last = { x: event.clientX, y: event.clientY };
@@ -276,7 +276,7 @@ export function onPointerMove(event) {
 }
 
 /** @param {PointerEvent} event */
-export function onPointerUp(event) {
+function onPointerUp(event) {
   if (!pointers.has(event.pointerId)) return;
   const wasSingle = pointers.size === 1;
   pointers.delete(event.pointerId);
@@ -297,7 +297,7 @@ export function onPointerUp(event) {
 }
 
 /** @param {PointerEvent} event */
-export function handleTap(event) {
+function handleTap(event) {
   if (/** @type {Element} */ (event.target).closest('button, a, .pickbar, .zoom, .map-tool')) return;
   const point = normalisedAt(event.clientX, event.clientY);
   if (!point) return;
@@ -316,7 +316,7 @@ export function handleTap(event) {
 }
 
 /** @param {WheelEvent} event */
-export function onWheel(event) {
+function onWheel(event) {
   event.preventDefault();
   const rect = els.viewport.getBoundingClientRect();
   const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0016));
@@ -325,7 +325,7 @@ export function onWheel(event) {
 
 /* Let go of the selected pin: the ring goes, the link forgets the selection,
    and a card that was open goes with it. */
-export function clearSelection() {
+function clearSelection() {
   if (state.selected === null) return;
   closeCardMenu();
   state.selected = null;
@@ -337,7 +337,7 @@ export function clearSelection() {
 
 /* ------------------------------------------------------------------ boot --- */
 
-export function bind() {
+function bind() {
   bindBoardControls();
   bindCollectionsSheet();
   bindShareCard();
@@ -751,7 +751,7 @@ function bindWindowEvents() {
   });
 }
 
-export function boot() {
+function boot() {
   installHooks({ renderMarkers, scheduleBubbles, placeBubbles, resetBubbleStyles, commit, undo });
   populateColours();
   setLabels(loadLabels());
@@ -786,7 +786,7 @@ export function boot() {
   else centreOn(0.5, 0.5, 1, false);
 }
 
-export function installHostShell() {
+function installHostShell() {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
   if (!window.isSecureContext || !('serviceWorker' in navigator)) return;
   /* On a first visit the worker claims the page as well; only a later

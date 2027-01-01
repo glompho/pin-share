@@ -130,7 +130,7 @@ export function uniqueName(base, items) {
  * @param {Collection[]} [items]
  * @returns {string}
  */
-export function newId(items = []) {
+function newId(items = []) {
   const taken = new Set(items.map((entry) => entry.id));
   let id = '';
   do {
@@ -144,7 +144,7 @@ export function newId(items = []) {
  * @param {Collection|null|undefined} b
  * @returns {boolean}
  */
-export function samePins(a, b) {
+function samePins(a, b) {
   if (!a || !b) return false;
   return samePinList(a.pins, b.pins);
 }

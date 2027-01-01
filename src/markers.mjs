@@ -114,7 +114,7 @@ export function renderMarkers() {
  * @param {{ draft: boolean, index?: number | null }} options
  * @returns {PinElement}
  */
-export function buildPin(pin, { draft, index = null }) {
+function buildPin(pin, { draft, index = null }) {
   const look = lookFor(colourFor(pin.colour));
   const area = cap(areaNameAt(pin.x, pin.y));
   const number = pin.number || '';
@@ -268,7 +268,7 @@ export function buildWalls() {
  * @param {HTMLElement} el
  * @returns {PinParts|null}
  */
-export function measurePin(el) {
+function measurePin(el) {
   const bubble = /** @type {HTMLElement | null} */ (el.querySelector('.pin__bubble'));
   const stem = /** @type {HTMLElement | null} */ (el.querySelector('.pin__stem'));
   if (!bubble || !stem) return null;
@@ -284,7 +284,7 @@ export function measurePin(el) {
  * @param {PinParts} parts
  * @param {Spot} spot
  */
-export function applySpotTo(parts, spot) {
+function applySpotTo(parts, spot) {
   const point = spotPoint(spot, parts.w, parts.h, parts.bw, parts.bh);
   const dx = point.x - point.dotX;
   const dy = point.y - point.dotY;
@@ -307,7 +307,7 @@ export function applySpotTo(parts, spot) {
  * @param {HTMLElement} el
  * @param {Spot} spot
  */
-export function applySpot(el, spot) {
+function applySpot(el, spot) {
   const parts = measurePin(el);
   return parts ? applySpotTo(parts, spot) : null;
 }
