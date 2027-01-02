@@ -182,6 +182,36 @@ export async function run(h) {
     JSON.stringify(tickSynced),
   );
 
+  /* A local-only personal note also reaches the other tab without changing
+     the shared link. */
+  await other.bringToFront();
+  await other.click('#personalNoteToggle');
+  await other.type('#personalNoteInput', 'From the other tab');
+  await other.evaluate(() => document.getElementById('personalNoteInput').blur());
+  await page.waitForFunction(() => document.getElementById('personalNoteText').textContent === 'From the other tab', {
+    timeout: 4000,
+  });
+  const noteSynced = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const entry = store.items.find((item) => item.id === store.current);
+    return {
+      text: document.getElementById('personalNoteText').textContent,
+      stored: entry?.pins[0]?.personalNote,
+      caption: document.getElementById('spotCaption').textContent,
+      toast: document.getElementById('toastText').textContent,
+      hash: location.hash,
+    };
+  });
+  check(
+    'a personal note in the other tab refreshes this board without touching its link',
+    noteSynced.text === 'From the other tab' &&
+      noteSynced.stored === 'From the other tab' &&
+      noteSynced.caption === 'From other tab' &&
+      /another tab/.test(noteSynced.toast) &&
+      /^#p=3uw,3uw,4,From\+other\+tab(?:&|$)/.test(noteSynced.hash),
+    JSON.stringify(noteSynced),
+  );
+
   /* Deleting the collection in the other tab keeps this board on screen and
    detaches it, so the next edit saves it as a new collection. */
   await other.click('#savedBtn');

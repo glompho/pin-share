@@ -14,6 +14,7 @@ import { t } from './copy.mjs';
 export const SCALE = 10000; // pin coords are stored as 0–10000 integers
 export const MAX_PINS = 40;
 export const MAX_NOTE = 140;
+export const MAX_PERSONAL_NOTE = 1000;
 export const MAX_HASH = 4000;
 
 const NUMBER_DIGITS = 4;
@@ -56,7 +57,8 @@ export function colourFor(id) {
 export const copyPins = (pins) => pins.map((pin) => ({ ...pin }));
 
 /**
- * Compare pin lists by the shared link identity, ignoring local done ticks.
+ * Compare pin lists by the shared link identity, ignoring local-only fields
+ * (done ticks and personal notes).
  * @param {Pin[]} a
  * @param {Pin[]} b
  * @returns {boolean}
@@ -436,6 +438,17 @@ export function linkLengthNotice(url) {
   return t(length > MAX_HASH ? 'link.long' : 'link.length', { length });
 }
 
+/**
+ * Trim and normalise a local-only personal note, dropping line-ending noise
+ * and capping it at MAX_PERSONAL_NOTE. Anything other than a string is empty.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export function cleanPersonalNote(value) {
+  if (typeof value !== 'string') return '';
+  return value.replace(/\r\n?/g, '\n').trim().slice(0, MAX_PERSONAL_NOTE);
+}
+
 /* Saved sets are stored as plain objects; keep only the valid ones. */
 /**
  * @param {unknown} value
@@ -448,7 +461,7 @@ export function cleanPins(value) {
   for (const raw of value.slice(0, MAX_PINS)) {
     if (!raw || typeof raw !== 'object') continue;
     const candidate =
-      /** @type {{ x?: unknown, y?: unknown, colour?: unknown, number?: unknown, caption?: unknown, done?: unknown }} */ (
+      /** @type {{ x?: unknown, y?: unknown, colour?: unknown, number?: unknown, caption?: unknown, personalNote?: unknown, done?: unknown }} */ (
         raw
       );
     const x = Number(candidate.x);
@@ -463,6 +476,8 @@ export function cleanPins(value) {
       number: cleanNumber(candidate.number || ''),
       caption: String(candidate.caption || '').slice(0, MAX_NOTE),
     };
+    const personalNote = cleanPersonalNote(candidate.personalNote);
+    if (personalNote) pin.personalNote = personalNote;
     if (candidate.done === true) pin.done = true;
     pins.push(pin);
   }

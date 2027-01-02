@@ -274,8 +274,22 @@ button:not(.pin):not(:disabled):active {
   color: var(--faint);
 }
 
+.card__description {
+  margin-top: 9px;
+}
+
+.card__label {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
 .card__note {
-  margin: 9px 0 0;
+  margin: 0;
   padding: 7px 9px;
   border-left: 3px solid var(--accent);
   border-radius: 0 var(--radius) var(--radius) 0;
@@ -285,6 +299,102 @@ button:not(.pin):not(:disabled):active {
   color: var(--ink-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.card__personal {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.card__personal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.card__personal-head .card__label {
+  margin: 0;
+}
+
+.card__local {
+  flex: none;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.card__personal-view {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.card__personal-text {
+  width: 100%;
+  max-height: calc(1.4em * 8);
+  margin: 0;
+  padding: 7px 9px;
+  overflow-y: auto;
+  border-left: 3px solid var(--line-strong);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--sunken);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.card__personal-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-deep);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-transform: uppercase;
+}
+.card__personal-toggle:hover {
+  color: var(--ink);
+}
+
+.card__personal-input {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  max-height: calc(1.4em * 8 + 18px);
+  margin: 0;
+  padding: 7px 9px;
+  overflow-y: auto;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+  resize: none;
+}
+.card__personal-input::placeholder {
+  color: var(--placeholder);
+}
+.card__personal-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* Delete, Move and Edit are occasional pin actions, so they sit in a small menu
@@ -1241,13 +1351,32 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   min-width: 0;
 }
 
+.problem__head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
 .problem__title {
+  min-width: 0;
   overflow: hidden;
   font-size: var(--text-body);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.problem__note-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--faint);
+}
+.problem__note-mark svg {
+  width: 11px;
+  height: 11px;
 }
 
 .problem__area {
@@ -2910,8 +3039,31 @@ dialog::backdrop {
     padding: 0 3px;
   }
 
+  .card__description {
+    margin-top: 7px;
+  }
+
   .card__note {
-    margin: 7px 0 0;
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .card__personal {
+    margin-top: 7px;
+    padding-top: 6px;
+  }
+
+  .card__personal-text {
+    max-height: calc(1.35em * 8);
+    padding: 6px 8px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .card__personal-input {
+    max-height: calc(1.35em * 8 + 16px);
     padding: 6px 8px;
     font-size: 11.5px;
     line-height: 1.35;
@@ -3079,6 +3231,14 @@ dialog::backdrop {
     content: "";
     position: absolute;
     inset: -10px;
+  }
+  .card__personal-toggle {
+    position: relative;
+  }
+  .card__personal-toggle::before {
+    content: "";
+    position: absolute;
+    inset: -17px -8px;
   }
   .board-note__add {
     position: relative;
@@ -3505,7 +3665,21 @@ dialog::backdrop {
     </div>
 
     <div class="card__details" id="cardDetails">
-      <p class="card__note" id="spotCaption" hidden></p>
+      <div class="card__description" id="descriptionBlock" hidden>
+        <p class="card__label">Description</p>
+        <p class="card__note" id="spotCaption" hidden></p>
+      </div>
+      <div class="card__personal" id="personalNotesBlock">
+        <div class="card__personal-head">
+          <h3 class="card__label" id="personalNotesLabel">Personal notes</h3>
+          <span class="card__local">Local only</span>
+        </div>
+        <div class="card__personal-view" id="personalNoteView">
+          <p class="card__personal-text" id="personalNoteText" hidden></p>
+          <button type="button" class="card__personal-toggle" id="personalNoteToggle">Add personal note</button>
+        </div>
+        <textarea class="card__personal-input" id="personalNoteInput" rows="3" maxlength="1000" placeholder="Beta, attempts, how it felt..." aria-labelledby="personalNotesLabel" hidden></textarea>
+      </div>
     </div>
 
     <div class="card__list" id="cardList" hidden>
@@ -3532,20 +3706,20 @@ dialog::backdrop {
     </div>
 
     <label class="field field--note">
-      <span class="field__label">Note <span class="optional">optional</span></span>
+      <span class="field__label">Description <span class="optional">optional</span></span>
       <textarea id="caption" rows="3" maxlength="140" placeholder="Eg. Irn Bru 24 with the hard side pull move"></textarea>
     </label>
 
     <div class="meta-row" aria-label="Pin details">
       <button type="button" class="meta-chip" id="colourChip" aria-haspopup="true" aria-expanded="false" aria-controls="colourPicker" aria-label="Circuit colour: Off-piste">
-        <span class="meta-chip__key" data-note=" - note">Circuit</span>
+        <span class="meta-chip__key" data-note=" - description">Circuit</span>
         <span class="meta-chip__value">
           <span class="meta-chip__disc" id="colourChipDisc" aria-hidden="true"></span>
           <span id="colourChipText">Off-piste</span>
         </span>
       </button>
       <label class="meta-chip meta-chip--number" id="numberChip" for="number">
-        <span class="meta-chip__key" data-note=" - note">Number</span>
+        <span class="meta-chip__key" data-note=" - description">Number</span>
         <input class="meta-chip__input" id="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="None" autocomplete="off" aria-label="Number: none">
       </label>
     </div>
@@ -3661,9 +3835,9 @@ dialog::backdrop {
       <button type="button" class="share-tab" data-share-tab="link" aria-pressed="false">Link</button>
     </div>
 
-    <div class="share-notes" role="group" aria-label="Notes">
-      <button type="button" class="share-notes__opt is-selected" data-share-notes="true" aria-pressed="true">With notes</button>
-      <button type="button" class="share-notes__opt" data-share-notes="false" aria-pressed="false">Without notes</button>
+    <div class="share-notes" role="group" aria-label="Descriptions">
+      <button type="button" class="share-notes__opt is-selected" data-share-notes="true" aria-pressed="true">Include descriptions</button>
+      <button type="button" class="share-notes__opt" data-share-notes="false" aria-pressed="false">Leave out</button>
     </div>
 
     <div class="share-circuits" id="shareCircuits" hidden>
@@ -3674,7 +3848,7 @@ dialog::backdrop {
       <div class="share-circuits__chips" id="shareCircuitChips" role="group" aria-label="Include circuits"></div>
     </div>
 
-    <p class="share-card__hint" id="shareCardHint">Poster with the plan, pins, title, date and numbered notes.</p>
+    <p class="share-card__hint" id="shareCardHint">Poster with the plan, pins, title, date and numbered descriptions.</p>
 
     <div class="share-preview" id="sharePreview">
       <div class="share-preview__image" id="sharePreviewImage">
@@ -3809,6 +3983,13 @@ dialog::backdrop {
     "card.markPinDone": "Mark pin done",
     "card.markPinNotDone": "Mark pin not done",
     "card.pinActions": "Pin actions",
+    "card.description": "Description",
+    "card.personalNotes": "Personal notes",
+    "card.localOnly": "Local only",
+    "card.addPersonalNote": "Add personal note",
+    "card.editPersonalNote": "Edit note",
+    "card.personalNotePlaceholder": "Beta, attempts, how it felt...",
+    "card.hasPersonalNote": "Has a personal note",
     "card.delete": "Delete",
     "card.deleteArmed": "Delete?",
     "card.move": "Move",
@@ -3844,22 +4025,22 @@ dialog::backdrop {
     "composer.whereDefault": "near the wall",
     "composer.whereSnapped": "on the wall at {area}",
     "composer.whereNear": "near {area}",
-    "composer.note": "Note",
+    "composer.note": "Description",
     "composer.notePlaceholder": "Eg. Irn Bru 24 with the hard side pull move",
-    "composer.noteSuffix": " - note",
+    "composer.noteSuffix": " - description",
     "composer.detailsAria": "Pin details",
     "composer.circuit": "Circuit",
     "composer.circuitColour": "Circuit colour",
     "composer.circuitColourAria": "Circuit colour: {colour}",
-    "composer.circuitColourAriaGuessed": "Circuit colour: {colour}, picked up from your note",
+    "composer.circuitColourAriaGuessed": "Circuit colour: {colour}, picked up from your description",
     "composer.circuitColourAriaOffPiste": "Circuit colour: Off-piste",
     "composer.offPisteAria": "{circuit} (no circuit colour)",
     "composer.number": "Number",
     "composer.numberNone": "None",
     "composer.numberAriaNone": "Number: none",
     "composer.numberAria": "Number: {number}",
-    "composer.numberAriaGuessed": "Number: {number}, picked up from your note",
-    "composer.pickedColour": "Picked up {colour} from your note.",
+    "composer.numberAriaGuessed": "Number: {number}, picked up from your description",
+    "composer.pickedColour": "Picked up {colour} from your description.",
     "composer.discardDraft": "Discard draft",
     "composer.add": "Add",
     "composer.updatePin": "Update Pin",
@@ -3969,14 +4150,14 @@ dialog::backdrop {
     "share.formatPng": "PNG",
     "share.formatSvg": "SVG",
     "share.formatLink": "Link",
-    "share.notesAria": "Notes",
-    "share.withNotes": "With notes",
-    "share.withoutNotes": "Without notes",
+    "share.notesAria": "Descriptions",
+    "share.withNotes": "Include descriptions",
+    "share.withoutNotes": "Leave out",
     "share.includeCircuits": "Include circuits",
     "share.includeAll": "Include all",
-    "share.hintLinkWithNotes": "Link to this collection, with its notes.",
-    "share.hintLinkWithoutNotes": "Link to this collection, with the notes left out.",
-    "share.hintPoster": "Poster with the plan, pins, title, date and numbered notes.",
+    "share.hintLinkWithNotes": "Link to this collection, with its descriptions.",
+    "share.hintLinkWithoutNotes": "Link to this collection, with the descriptions left out.",
+    "share.hintPoster": "Poster with the plan, pins, title, date and numbered descriptions.",
     "share.hintMapOnly": "Just the map and pins - no header, footer or sidebar.",
     "share.qrDownload": "Download QR code",
     "share.goPng": "Share PNG",
@@ -3995,10 +4176,10 @@ dialog::backdrop {
     "share.toastCopied": "Link copied.",
     "share.toastCopiedLong": "Link copied - it's long, some apps may truncate it.",
     "share.fileSize": "Approx file size: {first} - {second}",
-    "share.previewWithNotes": "Preview of {name} with notes",
-    "share.previewWithoutNotes": "Preview of {name} without notes",
-    "share.qrWithNotes": "QR code for {name} with notes",
-    "share.qrWithoutNotes": "QR code for {name} without notes",
+    "share.previewWithNotes": "Preview of {name} with descriptions",
+    "share.previewWithoutNotes": "Preview of {name} without descriptions",
+    "share.qrWithNotes": "QR code for {name} with descriptions",
+    "share.qrWithoutNotes": "QR code for {name} without descriptions",
     "share.downloadLabel": "Download {label}",
     "share.circuitChip": "{circuit} {count}",
     "share.circuitInclude": "Include {circuit} pins ({count})",
@@ -4046,6 +4227,7 @@ dialog::backdrop {
   var SCALE = 1e4;
   var MAX_PINS = 40;
   var MAX_NOTE = 140;
+  var MAX_PERSONAL_NOTE = 1e3;
   var MAX_HASH = 4e3;
   var NUMBER_DIGITS = 4;
   var MAX_NUMBER = 10 ** NUMBER_DIGITS - 1;
@@ -4267,13 +4449,17 @@ dialog::backdrop {
     const length = String(url || "").length;
     return t(length > MAX_HASH ? "link.long" : "link.length", { length });
   }
+  function cleanPersonalNote(value) {
+    if (typeof value !== "string") return "";
+    return value.replace(/\r\n?/g, "\n").trim().slice(0, MAX_PERSONAL_NOTE);
+  }
   function cleanPins(value) {
     if (!Array.isArray(value)) return [];
     const pins = [];
     for (const raw of value.slice(0, MAX_PINS)) {
       if (!raw || typeof raw !== "object") continue;
       const candidate = (
-        /** @type {{ x?: unknown, y?: unknown, colour?: unknown, number?: unknown, caption?: unknown, done?: unknown }} */
+        /** @type {{ x?: unknown, y?: unknown, colour?: unknown, number?: unknown, caption?: unknown, personalNote?: unknown, done?: unknown }} */
         raw
       );
       const x = Number(candidate.x);
@@ -4287,6 +4473,8 @@ dialog::backdrop {
         number: cleanNumber(candidate.number || ""),
         caption: String(candidate.caption || "").slice(0, MAX_NOTE)
       };
+      const personalNote = cleanPersonalNote(candidate.personalNote);
+      if (personalNote) pin.personalNote = personalNote;
       if (candidate.done === true) pin.done = true;
       pins.push(pin);
     }
@@ -4620,7 +4808,22 @@ dialog::backdrop {
     ),
     cardTitle: $("spotTitle"),
     cardArea: $("spotArea"),
+    descriptionBlock: (
+      /** @type {HTMLDivElement} */
+      $("descriptionBlock")
+    ),
     cardNote: $("spotCaption"),
+    personalNotesBlock: (
+      /** @type {HTMLDivElement} */
+      $("personalNotesBlock")
+    ),
+    personalNoteView: (
+      /** @type {HTMLDivElement} */
+      $("personalNoteView")
+    ),
+    personalNoteText: $("personalNoteText"),
+    personalNoteToggle: $("personalNoteToggle"),
+    personalNoteInput: $("personalNoteInput"),
     circuitFilter: $("circuitFilter"),
     problemTools: $("problemTools"),
     problemSort: (
@@ -4738,7 +4941,7 @@ dialog::backdrop {
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var state = {
     pins: [],
-    // [{ x, y, colour, number, caption, done? }]
+    // [{ x, y, colour, number, caption, personalNote?, done? }]
     selected: null,
     // index into pins
     pulsedPin: null,
@@ -5645,7 +5848,7 @@ ${boardHash(entry.pins, 0)}`;
     if (a.length !== b.length) return false;
     return a.every((pin, index) => {
       const other = b[index];
-      return pin.x === other.x && pin.y === other.y && (pin.colour ?? null) === (other.colour ?? null) && pin.number === other.number && pin.caption === other.caption && Boolean(pin.done) === Boolean(other.done);
+      return pin.x === other.x && pin.y === other.y && (pin.colour ?? null) === (other.colour ?? null) && pin.number === other.number && pin.caption === other.caption && (pin.personalNote || "") === (other.personalNote || "") && Boolean(pin.done) === Boolean(other.done);
     });
   }
 
@@ -5892,6 +6095,9 @@ ${boardHash(entry.pins, 0)}`;
     };
   }
   function render() {
+    if (personalNoteEditingIndex !== null && personalNoteEditingIndex !== state.selected) {
+      endPersonalNoteEdit({ renderAfter: false, notifyRemote: false });
+    }
     if (state.circuitFilter && !state.pins.some((pin) => circuitKey(pin.colour) === state.circuitFilter)) {
       state.circuitFilter = null;
     }
@@ -5998,6 +6204,77 @@ ${boardHash(entry.pins, 0)}`;
     els.boardCreated.title = current ? t("board.madeFull", { date: formatFullDate(current.createdAt) }) : "";
     els.boardCreated.hidden = !current;
   }
+  var PERSONAL_NOTE_SAVE_DELAY = 350;
+  var personalNoteEditingIndex = null;
+  var personalNoteStart = "";
+  var personalNoteTimer = 0;
+  function applyPersonalNote(index, value) {
+    const pin = state.pins[index];
+    if (!pin) return false;
+    const clean = cleanPersonalNote(value);
+    if (clean === (pin.personalNote || "")) return false;
+    if (clean) pin.personalNote = clean;
+    else delete pin.personalNote;
+    saveCurrentCollection();
+    return true;
+  }
+  function resizePersonalNoteInput() {
+    const input = els.personalNoteInput;
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight + 2}px`;
+  }
+  function endPersonalNoteEdit({ cancel = false, renderAfter = true, focusToggle = false, notifyRemote = true } = {}) {
+    if (personalNoteEditingIndex === null) return false;
+    const index = personalNoteEditingIndex;
+    const value = cancel ? personalNoteStart : els.personalNoteInput.value;
+    clearTimeout(personalNoteTimer);
+    personalNoteTimer = 0;
+    personalNoteEditingIndex = null;
+    personalNoteStart = "";
+    els.personalNoteInput.style.height = "";
+    if (notifyRemote) hooks.flushRemote?.();
+    const changed = applyPersonalNote(index, value);
+    if (renderAfter) {
+      render();
+      if (focusToggle) els.personalNoteToggle.focus({ preventScroll: true });
+    }
+    return changed;
+  }
+  function beginPersonalNoteEdit() {
+    if (state.selected === null || state.cardView !== "details") return;
+    const pin = state.pins[state.selected];
+    if (!pin) return;
+    if (personalNoteEditingIndex !== null) endPersonalNoteEdit({ renderAfter: false, notifyRemote: false });
+    personalNoteEditingIndex = state.selected;
+    personalNoteStart = pin.personalNote || "";
+    els.personalNoteInput.value = personalNoteStart;
+    render();
+    els.personalNoteInput.focus({ preventScroll: true });
+    const end = els.personalNoteInput.value.length;
+    els.personalNoteInput.setSelectionRange(end, end);
+  }
+  function personalNoteInputChanged() {
+    if (personalNoteEditingIndex === null) return;
+    resizePersonalNoteInput();
+    clearTimeout(personalNoteTimer);
+    personalNoteTimer = setTimeout(() => {
+      personalNoteTimer = 0;
+      if (personalNoteEditingIndex !== null) applyPersonalNote(personalNoteEditingIndex, els.personalNoteInput.value);
+    }, PERSONAL_NOTE_SAVE_DELAY);
+  }
+  function commitPersonalNoteEdit() {
+    endPersonalNoteEdit({ cancel: false, renderAfter: true });
+  }
+  function cancelPersonalNoteEdit() {
+    if (personalNoteEditingIndex === null) return;
+    endPersonalNoteEdit({ cancel: true, renderAfter: true, focusToggle: true });
+  }
+  function flushPersonalNoteEdit() {
+    endPersonalNoteEdit({ cancel: false, renderAfter: false });
+  }
+  function isPersonalNoteEditing() {
+    return personalNoteEditingIndex !== null;
+  }
   function renderCard() {
     if (state.selected === null) return;
     const pin = state.pins[state.selected];
@@ -6008,13 +6285,27 @@ ${boardHash(entry.pins, 0)}`;
     const title = list ? boardTitle() : pinTitle(look, pin.number);
     const where = list ? state.pins.length === 1 ? t("card.listAreaOne") : t("card.listAreaMany", { count: state.pins.length }) : area;
     const caption = pin.caption || "";
+    const personal = pin.personalNote || "";
+    const editingPersonal = personalNoteEditingIndex === state.selected;
     const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
     const noted = els.cardNote.textContent !== caption;
     els.cardDisc.style.setProperty("--pin-bg", look.bg);
     els.cardTitle.textContent = title;
     els.cardArea.textContent = where;
+    els.descriptionBlock.hidden = !caption;
     els.cardNote.textContent = caption;
     els.cardNote.hidden = !caption;
+    if (editingPersonal) {
+      els.personalNoteView.hidden = true;
+      els.personalNoteInput.hidden = false;
+      resizePersonalNoteInput();
+    } else {
+      els.personalNoteView.hidden = false;
+      els.personalNoteInput.hidden = true;
+      els.personalNoteText.textContent = personal;
+      els.personalNoteText.hidden = !personal;
+      els.personalNoteToggle.textContent = t(personal ? "card.editPersonalNote" : "card.addPersonalNote");
+    }
     if (swapped) replayClass(els.cardNames, "is-swapping");
     if (noted && caption) replayClass(els.cardNote, "is-swapping");
     resetDelete();
@@ -6022,6 +6313,7 @@ ${boardHash(entry.pins, 0)}`;
   function selectPin(index, { focus = false } = {}) {
     if (!state.pins[index]) return;
     if (state.selected !== index) {
+      flushPersonalNoteEdit();
       const pulsed = state.pins[index];
       state.pulsedPin = pulsed;
       queueMicrotask(() => {
@@ -6064,6 +6356,7 @@ ${boardHash(entry.pins, 0)}`;
   }
   function deleteSelected() {
     if (state.selected === null) return;
+    if (personalNoteEditingIndex !== null) flushPersonalNoteEdit();
     if (!deleteArmed) {
       deleteArmed = true;
       els.deleteBtn.textContent = t("card.deleteArmed");
@@ -6189,6 +6482,7 @@ ${boardHash(entry.pins, 0)}`;
     els.clearDoneBtn.hidden = done === 0;
   }
   var DONE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
+  var NOTE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h6"/></svg>';
   function buildProblemRow({ pin, index, look, area, titleText }) {
     const item = document.createElement("li");
     item.className = `problem${index === state.selected ? " is-selected" : ""}${pin.done ? " is-done" : ""}`;
@@ -6211,13 +6505,25 @@ ${boardHash(entry.pins, 0)}`;
     disc.style.setProperty("--pin-bg", look.bg);
     const body = document.createElement("span");
     body.className = "problem__body";
+    const head = document.createElement("span");
+    head.className = "problem__head";
     const title = document.createElement("span");
     title.className = "problem__title";
     title.textContent = titleText;
+    head.append(title);
+    if (pin.personalNote) {
+      const mark = document.createElement("span");
+      mark.className = "problem__note-mark";
+      mark.innerHTML = NOTE_SVG;
+      const sr = document.createElement("span");
+      sr.className = "visually-hidden";
+      sr.textContent = t("card.hasPersonalNote");
+      head.append(mark, sr);
+    }
     const areaEl = document.createElement("span");
     areaEl.className = "problem__area";
     areaEl.textContent = area;
-    body.append(title, areaEl);
+    body.append(head, areaEl);
     open.append(disc, body);
     open.addEventListener("click", () => selectPin(index, { focus: true }));
     item.append(check, open);
@@ -6244,6 +6550,7 @@ ${boardHash(entry.pins, 0)}`;
   }
   function openProblems() {
     if (state.pins.length < 2) return;
+    flushPersonalNoteEdit();
     state.cardView = "list";
     state.details = true;
     render();
@@ -6261,6 +6568,7 @@ ${boardHash(entry.pins, 0)}`;
     else openProblems();
   }
   function setDetails(visible) {
+    if (!visible) flushPersonalNoteEdit();
     state.details = Boolean(visible);
     if (state.details) state.cardView = "details";
     saveDetails();
@@ -8959,7 +9267,7 @@ ${qrMarkup}
       return;
     }
     if (remotePending) return;
-    if (els.composer.open || state.picking) {
+    if (els.composer.open || state.picking || isPersonalNoteEditing()) {
       remotePending = true;
       toast(t("collections.changedElsewhere"));
       return;
@@ -8977,7 +9285,7 @@ ${qrMarkup}
     toast(t("collections.updatedElsewhere", { name: entry.name }));
   }
   function flushRemoteChange() {
-    if (!remotePending || els.composer.open || state.picking) return;
+    if (!remotePending || els.composer.open || state.picking || isPersonalNoteEditing()) return;
     remotePending = false;
     syncFromOtherTab();
   }
@@ -10286,6 +10594,7 @@ ${qrMarkup}
     const previous = editingIndex !== null ? state.pins[editingIndex] : null;
     const editing = Boolean(previous);
     const next = !editing && event.submitter === els.nextPinBtn;
+    if (previous?.personalNote) pin.personalNote = previous.personalNote;
     if (previous?.done) pin.done = true;
     const draftKey = activeDraft?.key ?? null;
     activeDraft = null;
@@ -10525,6 +10834,7 @@ ${qrMarkup}
   }
   function clearSelection() {
     if (state.selected === null) return;
+    flushPersonalNoteEdit();
     closeCardMenu();
     state.selected = null;
     state.cardView = "details";
@@ -10676,6 +10986,21 @@ ${qrMarkup}
       const undo2 = toastUndo;
       hideToast();
       undo2.run();
+    });
+    els.personalNoteToggle.addEventListener("click", beginPersonalNoteEdit);
+    els.personalNoteInput.addEventListener("input", personalNoteInputChanged);
+    els.personalNoteInput.addEventListener("blur", commitPersonalNoteEdit);
+    els.personalNoteInput.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelPersonalNoteEdit();
+        return;
+      }
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        els.personalNoteInput.blur();
+      }
     });
     els.cardHide.addEventListener("click", () => {
       closeCardMenu();
@@ -10876,6 +11201,7 @@ ${qrMarkup}
       observer.observe(els.dropBtn);
     }
     window.addEventListener("resize", fitCollectionRows);
+    window.addEventListener("pagehide", () => flushPersonalNoteEdit());
     window.addEventListener("storage", (event) => {
       if (event.key !== COLLECTIONS_KEY && event.key !== null) return;
       syncFromOtherTab();
@@ -10883,6 +11209,7 @@ ${qrMarkup}
     window.addEventListener("hashchange", () => {
       if (restoring) return;
       clearRemotePending();
+      flushPersonalNoteEdit();
       if (els.composer.open) closeComposer();
       if (els.collections.open) els.collections.close();
       state.cardView = "details";
@@ -10912,7 +11239,15 @@ ${qrMarkup}
     });
   }
   function boot() {
-    installHooks({ renderMarkers, scheduleBubbles, placeBubbles, resetBubbleStyles, commit, undo });
+    installHooks({
+      renderMarkers,
+      scheduleBubbles,
+      placeBubbles,
+      resetBubbleStyles,
+      commit,
+      undo,
+      flushRemote: flushRemoteChange
+    });
     populateColours();
     setLabels(loadLabels());
     setSnap(loadSnap());

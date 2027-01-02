@@ -27,7 +27,7 @@ hidden module graph.
    card, previews, sharing), `src/poster-ui.mjs` (PNG/SVG export, rasterising
    and sharing files),
    `src/composer.mjs` (composer, picking, move/edit/delete pin actions).
-5. **Pure modules** - `src/board.mjs` (link codec, circuits, note parsing,
+5. **Pure modules** - `src/board.mjs` (link codec, circuits, description parsing,
    problem list ordering), `src/store.mjs` (collection store, limits,
    migration, merges),
    `src/geometry.mjs` (transforms, snapping, bubble layout), `src/files.mjs`
@@ -40,22 +40,27 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
 
 ## Glossary
 
-- **Pin** - one spot on the plan: `{ x, y, colour, number, caption, done? }`,
-  with `x`/`y` normalised `0-1`. Stored in collections and links; the optional
-  `done` tick is local to a saved collection and never travels in a link.
-  Links ignore `done`.
+- **Pin** - one spot on the plan:
+  `{ x, y, colour, number, caption, personalNote?, done? }`, with `x`/`y`
+  normalised `0-1`. Stored in collections and links; `personalNote` and the
+  optional `done` tick are local to a saved collection and never travel in a
+  link. Links ignore both.
 - **Collection** - a named set of pins saved in this browser. The UI says
   *collection*; internal names such as `board.mjs` and `boardHash` are legacy.
 - **Circuit / colour** - one of the Works circuit ids (`blue`, `green`,
   `purple`, `red`, `irn-bru`, `mint`, `wasp`, `murple`, `yellow`) or `null` for
   Off-piste. Display labels are separate from stored ids.
 - **Number** - up to four digits on a pin (`''` allowed). A new pin inherits
-  the last pin's circuit and number + 1 when the note does not say otherwise.
-- **Caption / note** - the free-text note (max 140 characters), called
-  `caption` in data and "note" in the UI. Circuit and number can be detected
-  from it; explicit colour or number choices always win.
+  the last pin's circuit and number + 1 when the description does not say otherwise.
+- **Caption / description** - the shared free-text description (max 140
+  characters), called `caption` in data and "Description" in the UI. It travels
+  in links and share output; circuit and number can be detected from it, and
+  explicit colour or number choices always win.
+- **Personal note** - optional local-only free text on a pin (`personalNote`, max
+  1000 characters) edited inline in the pin card under **Personal notes**.
+  Never in links or share output, but included in exports and backups.
 - **Link / hash** - the shareable URL after `#`, shaped
-  `#u=x,y,number,note&g=...&sel=N`: one section per circuit code (`b`,`g`,`p`,`r`,
+  `#u=x,y,number,description&g=...&sel=N`: one section per circuit code (`b`,`g`,`p`,`r`,
   `i`,`m`,`w`,`u`,`y`, and `o` for off-piste), with base36 coordinates and
   numbers. Never sent to a server.
 - **Board note** - the bottom-left margin panel shown when nothing is selected;
@@ -72,7 +77,7 @@ persisted and URL shapes are in [data-formats.md](data-formats.md).
   markers show a white ink-outlined tick inside the bubble beneath the number
   (tiny pins grow slightly for it). Ticks never appear in links or share
   output.
-- **Composer** - the dialog/sheet where a pin's note, circuit and number are
+- **Composer** - the dialog/sheet where a pin's description, circuit and number are
   entered or edited. Closing with changes keeps a page-session draft (restored
   when reopened, with **Discard draft** or a toast **Discard** to throw away);
   saving clears it and an empty composer closes silently. New-pin drafts follow
@@ -122,7 +127,7 @@ bundles this graph with esbuild into the single-file `index.html`.
    normalised plan coordinates and applies `snappedPoint()` unless move mode is
    active. `openComposer(x, y, null, snapped)` runs for a new pin.
 2. **Composer** - `composer.mjs` builds `state.draft` (inheriting circuit and
-   next number when appropriate), parses the note with `detectColour` /
+   next number when appropriate), parses the description with `detectColour` /
    `detectNumber`, and opens the dialog. Selecting chips or typing updates the
    draft and preview marker. Closing with changes saves a page-session draft
    (new-pin drafts are global to the page; edit drafts are keyed to the pin);

@@ -35,7 +35,13 @@ export const els = {
   cardNames: /** @type {HTMLElement} */ (document.querySelector('.card__names')),
   cardTitle: $('spotTitle'),
   cardArea: $('spotArea'),
+  descriptionBlock: /** @type {HTMLDivElement} */ ($('descriptionBlock')),
   cardNote: $('spotCaption'),
+  personalNotesBlock: /** @type {HTMLDivElement} */ ($('personalNotesBlock')),
+  personalNoteView: /** @type {HTMLDivElement} */ ($('personalNoteView')),
+  personalNoteText: $('personalNoteText'),
+  personalNoteToggle: $('personalNoteToggle'),
+  personalNoteInput: $('personalNoteInput'),
   circuitFilter: $('circuitFilter'),
   problemTools: $('problemTools'),
   problemSort: /** @type {HTMLSelectElement} */ ($('problemSort')),
@@ -152,7 +158,7 @@ export const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)'
 
 /** @type {import('./types.js').AppState} */
 export const state = {
-  pins: [], // [{ x, y, colour, number, caption, done? }]
+  pins: [], // [{ x, y, colour, number, caption, personalNote?, done? }]
   selected: null, // index into pins
   pulsedPin: null,
   collectionId: null, // the saved collection this tab is editing

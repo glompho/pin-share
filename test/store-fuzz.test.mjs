@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { COLOURS, MAX_NOTE, MAX_PINS } from '../src/board.mjs';
+import { COLOURS, MAX_NOTE, MAX_PERSONAL_NOTE, MAX_PINS } from '../src/board.mjs';
 import {
   cleanCollection,
   cleanStore,
@@ -80,6 +80,12 @@ function assertValidPin(pin) {
   assert.ok(pin.colour === null || COLOURS.some((colour) => colour.id === pin.colour), `known colour: ${pin.colour}`);
   assert.ok(/^\d{0,4}$/.test(pin.number), `digits only: ${pin.number}`);
   assert.ok(typeof pin.caption === 'string' && pin.caption.length <= MAX_NOTE);
+  assert.ok(
+    pin.personalNote === undefined ||
+      (typeof pin.personalNote === 'string' &&
+        pin.personalNote.length > 0 &&
+        pin.personalNote.length <= MAX_PERSONAL_NOTE),
+  );
 }
 
 /** @param {Collection} entry */
@@ -353,6 +359,8 @@ function randomPinCandidate(random) {
   if (random() < 0.8) raw.colour = pick(random, [...COLOURS.map((colour) => colour.id), 'unknown', '', null, 42]);
   if (random() < 0.8) raw.number = pick(random, ['', '007', '12345', 42, '1a2b3', null]);
   if (random() < 0.8) raw.caption = pick(random, ['', 'hi', 'y'.repeat(MAX_NOTE + 20), 42, null, undefined]);
+  if (random() < 0.4)
+    raw.personalNote = pick(random, ['', '  beta\r\nagain  ', 'p'.repeat(MAX_PERSONAL_NOTE + 20), 42, null, undefined]);
   return raw;
 }
 

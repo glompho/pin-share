@@ -272,13 +272,13 @@ test('sameCollection compares names and ordered pins, not save times', () => {
   assert.equal(sameCollection(a, { ...a, pins: [pin(0.2)] }), false);
 });
 
-test('local done ticks do not make an imported collection a changed version', () => {
+test('local-only pin fields do not make an imported collection a changed version', () => {
   const original = collection('a', 'Alpha', [pin(0.2)]);
-  const ticked = {
+  const local = {
     ...original,
-    pins: [{ ...pin(0.2), done: true }],
+    pins: [{ ...pin(0.2), done: true, personalNote: 'Private beta' }],
   };
-  const merged = mergeIntoStore({ current: 'a', items: [original] }, [ticked]);
+  const merged = mergeIntoStore({ current: 'a', items: [original] }, [local]);
   assert.equal(merged.added, 0);
   assert.equal(merged.copied, 0);
   assert.equal(merged.identical, 1);

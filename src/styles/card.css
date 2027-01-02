@@ -112,8 +112,22 @@
   color: var(--faint);
 }
 
+.card__description {
+  margin-top: 9px;
+}
+
+.card__label {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
 .card__note {
-  margin: 9px 0 0;
+  margin: 0;
   padding: 7px 9px;
   border-left: 3px solid var(--accent);
   border-radius: 0 var(--radius) var(--radius) 0;
@@ -123,6 +137,102 @@
   color: var(--ink-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.card__personal {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.card__personal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.card__personal-head .card__label {
+  margin: 0;
+}
+
+.card__local {
+  flex: none;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.card__personal-view {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.card__personal-text {
+  width: 100%;
+  max-height: calc(1.4em * 8);
+  margin: 0;
+  padding: 7px 9px;
+  overflow-y: auto;
+  border-left: 3px solid var(--line-strong);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--sunken);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.card__personal-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-deep);
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-transform: uppercase;
+}
+.card__personal-toggle:hover {
+  color: var(--ink);
+}
+
+.card__personal-input {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  max-height: calc(1.4em * 8 + 18px);
+  margin: 0;
+  padding: 7px 9px;
+  overflow-y: auto;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+  resize: none;
+}
+.card__personal-input::placeholder {
+  color: var(--placeholder);
+}
+.card__personal-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* Delete, Move and Edit are occasional pin actions, so they sit in a small menu

@@ -1,4 +1,4 @@
-import { problemOrder } from './board.mjs';
+import { cleanPersonalNote, problemOrder } from './board.mjs';
 import { t } from './copy.mjs';
 import {
   areaLabelAt,
@@ -41,6 +41,7 @@ import { MAP } from './plan-data.mjs';
  *   resetBubbleStyles?: () => void,
  *   commit?: (label: string) => void,
  *   undo?: () => void,
+ *   flushRemote?: () => void,
  * }} Hooks
  */
 /** @type {Hooks} */
@@ -388,6 +389,9 @@ function panelStates() {
 }
 
 export function render() {
+  if (personalNoteEditingIndex !== null && personalNoteEditingIndex !== state.selected) {
+    endPersonalNoteEdit({ renderAfter: false, notifyRemote: false });
+  }
   if (state.circuitFilter && !state.pins.some((pin) => circuitKey(pin.colour) === state.circuitFilter)) {
     state.circuitFilter = null;
   }
@@ -511,6 +515,101 @@ export function renderBoardNote() {
   els.boardCreated.hidden = !current;
 }
 
+const PERSONAL_NOTE_SAVE_DELAY = 350;
+
+/** @type {number|null} */
+let personalNoteEditingIndex = null;
+let personalNoteStart = '';
+let personalNoteTimer = 0;
+
+/**
+ * @param {number} index
+ * @param {string} value
+ * @returns {boolean}
+ */
+function applyPersonalNote(index, value) {
+  const pin = state.pins[index];
+  if (!pin) return false;
+  const clean = cleanPersonalNote(value);
+  if (clean === (pin.personalNote || '')) return false;
+  if (clean) pin.personalNote = clean;
+  else delete pin.personalNote;
+  saveCurrentCollection();
+  return true;
+}
+
+function resizePersonalNoteInput() {
+  const input = els.personalNoteInput;
+  input.style.height = 'auto';
+  input.style.height = `${input.scrollHeight + 2}px`;
+}
+
+/**
+ * @param {{ cancel?: boolean, renderAfter?: boolean, focusToggle?: boolean, notifyRemote?: boolean }} [options]
+ * @returns {boolean}
+ */
+function endPersonalNoteEdit({ cancel = false, renderAfter = true, focusToggle = false, notifyRemote = true } = {}) {
+  if (personalNoteEditingIndex === null) return false;
+  const index = personalNoteEditingIndex;
+  const value = cancel ? personalNoteStart : els.personalNoteInput.value;
+  clearTimeout(personalNoteTimer);
+  personalNoteTimer = 0;
+  personalNoteEditingIndex = null;
+  personalNoteStart = '';
+  els.personalNoteInput.style.height = '';
+  /* Finish any other-tab refresh first so this local note lands on the pins
+     that are actually in the store, not on a stale snapshot. */
+  if (notifyRemote) hooks.flushRemote?.();
+  const changed = applyPersonalNote(index, value);
+  if (renderAfter) {
+    render();
+    if (focusToggle) els.personalNoteToggle.focus({ preventScroll: true });
+  }
+  return changed;
+}
+
+export function beginPersonalNoteEdit() {
+  if (state.selected === null || state.cardView !== 'details') return;
+  const pin = state.pins[state.selected];
+  if (!pin) return;
+  if (personalNoteEditingIndex !== null) endPersonalNoteEdit({ renderAfter: false, notifyRemote: false });
+  personalNoteEditingIndex = state.selected;
+  personalNoteStart = pin.personalNote || '';
+  els.personalNoteInput.value = personalNoteStart;
+  render();
+  els.personalNoteInput.focus({ preventScroll: true });
+  const end = els.personalNoteInput.value.length;
+  els.personalNoteInput.setSelectionRange(end, end);
+}
+
+export function personalNoteInputChanged() {
+  if (personalNoteEditingIndex === null) return;
+  resizePersonalNoteInput();
+  clearTimeout(personalNoteTimer);
+  personalNoteTimer = setTimeout(() => {
+    personalNoteTimer = 0;
+    if (personalNoteEditingIndex !== null) applyPersonalNote(personalNoteEditingIndex, els.personalNoteInput.value);
+  }, PERSONAL_NOTE_SAVE_DELAY);
+}
+
+export function commitPersonalNoteEdit() {
+  endPersonalNoteEdit({ cancel: false, renderAfter: true });
+}
+
+export function cancelPersonalNoteEdit() {
+  if (personalNoteEditingIndex === null) return;
+  endPersonalNoteEdit({ cancel: true, renderAfter: true, focusToggle: true });
+}
+
+/** Finish an in-progress note before another selection takes over. */
+export function flushPersonalNoteEdit() {
+  endPersonalNoteEdit({ cancel: false, renderAfter: false });
+}
+
+export function isPersonalNoteEditing() {
+  return personalNoteEditingIndex !== null;
+}
+
 function renderCard() {
   if (state.selected === null) return;
   const pin = state.pins[state.selected];
@@ -526,14 +625,28 @@ function renderCard() {
       : t('card.listAreaMany', { count: state.pins.length })
     : area;
   const caption = pin.caption || '';
+  const personal = pin.personalNote || '';
+  const editingPersonal = personalNoteEditingIndex === state.selected;
   const swapped = els.cardTitle.textContent !== title || els.cardArea.textContent !== where;
   const noted = els.cardNote.textContent !== caption;
 
   els.cardDisc.style.setProperty('--pin-bg', look.bg);
   els.cardTitle.textContent = title;
   els.cardArea.textContent = where;
+  els.descriptionBlock.hidden = !caption;
   els.cardNote.textContent = caption;
   els.cardNote.hidden = !caption;
+  if (editingPersonal) {
+    els.personalNoteView.hidden = true;
+    els.personalNoteInput.hidden = false;
+    resizePersonalNoteInput();
+  } else {
+    els.personalNoteView.hidden = false;
+    els.personalNoteInput.hidden = true;
+    els.personalNoteText.textContent = personal;
+    els.personalNoteText.hidden = !personal;
+    els.personalNoteToggle.textContent = t(personal ? 'card.editPersonalNote' : 'card.addPersonalNote');
+  }
   if (swapped) replayClass(els.cardNames, 'is-swapping');
   if (noted && caption) replayClass(els.cardNote, 'is-swapping');
   resetDelete();
@@ -549,6 +662,7 @@ function renderCard() {
 export function selectPin(index, { focus = false } = {}) {
   if (!state.pins[index]) return;
   if (state.selected !== index) {
+    flushPersonalNoteEdit();
     const pulsed = state.pins[index];
     state.pulsedPin = pulsed;
     queueMicrotask(() => {
@@ -602,6 +716,7 @@ function resetDelete() {
 
 export function deleteSelected() {
   if (state.selected === null) return;
+  if (personalNoteEditingIndex !== null) flushPersonalNoteEdit();
   if (!deleteArmed) {
     deleteArmed = true;
     els.deleteBtn.textContent = t('card.deleteArmed');
@@ -776,6 +891,8 @@ function renderProblemProgress() {
 
 const DONE_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/></svg>';
+const NOTE_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h6"/></svg>';
 
 /**
  * @param {{ pin: Pin, index: number, look: { bg: string }, area: string, titleText: string }} row
@@ -805,13 +922,25 @@ function buildProblemRow({ pin, index, look, area, titleText }) {
 
   const body = document.createElement('span');
   body.className = 'problem__body';
+  const head = document.createElement('span');
+  head.className = 'problem__head';
   const title = document.createElement('span');
   title.className = 'problem__title';
   title.textContent = titleText;
+  head.append(title);
+  if (pin.personalNote) {
+    const mark = document.createElement('span');
+    mark.className = 'problem__note-mark';
+    mark.innerHTML = NOTE_SVG;
+    const sr = document.createElement('span');
+    sr.className = 'visually-hidden';
+    sr.textContent = t('card.hasPersonalNote');
+    head.append(mark, sr);
+  }
   const areaEl = document.createElement('span');
   areaEl.className = 'problem__area';
   areaEl.textContent = area;
-  body.append(title, areaEl);
+  body.append(head, areaEl);
 
   open.append(disc, body);
   open.addEventListener('click', () => selectPin(index, { focus: true }));
@@ -845,6 +974,7 @@ function renderProblems() {
 
 function openProblems() {
   if (state.pins.length < 2) return;
+  flushPersonalNoteEdit();
   state.cardView = 'list';
   state.details = true;
   render();
@@ -870,6 +1000,7 @@ export function toggleProblems() {
    the same as the open card. */
 /** @param {boolean} visible */
 export function setDetails(visible) {
+  if (!visible) flushPersonalNoteEdit();
   state.details = Boolean(visible);
   if (state.details) state.cardView = 'details';
   saveDetails();

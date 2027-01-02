@@ -4,6 +4,7 @@ import {
   boardHash,
   COLOURS,
   cleanNumber,
+  cleanPersonalNote,
   cleanPins,
   colourFor,
   copyPins,
@@ -14,6 +15,7 @@ import {
   linkIsLong,
   linkLengthNotice,
   MAX_HASH,
+  MAX_PERSONAL_NOTE,
   MAX_PINS,
   nextNumber,
   OFF_PISTE,
@@ -250,13 +252,34 @@ test('cleanPins keeps only valid saved pins', () => {
   assert.deepEqual(cleaned[2], { x: 0.5, y: 0.5, colour: null, number: '', caption: '' });
 });
 
-test('local done ticks stay out of shared links', () => {
+test('cleanPersonalNote normalises and caps local text', () => {
+  assert.equal(cleanPersonalNote(null), '');
+  assert.equal(cleanPersonalNote(42), '');
+  assert.equal(cleanPersonalNote('  first\r\nsecond  '), 'first\nsecond');
+  assert.equal(cleanPersonalNote('   \n  '), '');
+  assert.equal(cleanPersonalNote('x'.repeat(MAX_PERSONAL_NOTE + 20)).length, MAX_PERSONAL_NOTE);
+});
+
+test('cleanPins keeps only a non-empty bounded local personal note', () => {
+  const cleaned = cleanPins([
+    { x: 0.2, y: 0.3, colour: 'blue', number: '1', caption: 'shared', personalNote: '  Beta\r\nSecond   ' },
+    { x: 0.4, y: 0.5, personalNote: 'x'.repeat(MAX_PERSONAL_NOTE + 20) },
+    { x: 0.6, y: 0.7, personalNote: '   ' },
+    { x: 0.8, y: 0.9, personalNote: 42 },
+  ]);
+  assert.equal(cleaned[0].personalNote, 'Beta\nSecond');
+  assert.equal(cleaned[1].personalNote?.length, MAX_PERSONAL_NOTE);
+  assert.equal('personalNote' in cleaned[2], false);
+  assert.equal('personalNote' in cleaned[3], false);
+});
+
+test('local done ticks and personal notes stay out of shared links', () => {
   const pin = { x: 0.5109, y: 0.4714, colour: 'murple', number: '24', caption: 'Nice crimp' };
-  const ticked = { ...pin, done: true };
-  assert.equal(boardHash([ticked], 0), boardHash([pin], 0), 'done does not change the link');
-  assert.equal(boardHash([ticked], 0), '#u=3xx,3my,o,Nice+crimp');
-  const decoded = readBoard(boardHash([ticked], 0));
-  assert.deepEqual(decoded, [pin], 'a link never carries done back');
+  const local = { ...pin, done: true, personalNote: 'Private beta' };
+  assert.equal(boardHash([local], 0), boardHash([pin], 0), 'local fields do not change the link');
+  assert.equal(boardHash([local], 0), '#u=3xx,3my,o,Nice+crimp');
+  const decoded = readBoard(boardHash([local], 0));
+  assert.deepEqual(decoded, [pin], 'a link never carries local fields back');
 });
 
 test('cleanPins caps at 40 pins', () => {
@@ -364,9 +387,9 @@ test('copyPins returns an independent shallow copy', () => {
   assert.equal(source[0].caption, 'Original');
 });
 
-test('samePinList compares shared pin identity and ignores done ticks', () => {
+test('samePinList compares shared pin identity and ignores local-only fields', () => {
   const source = [{ x: 0.2, y: 0.3, colour: 'red', number: '7', caption: 'Crimp' }];
-  assert.equal(samePinList(source, [{ ...source[0], done: true }]), true);
+  assert.equal(samePinList(source, [{ ...source[0], done: true, personalNote: 'Private' }]), true);
   assert.equal(samePinList(source, [{ ...source[0], caption: 'Other' }]), false);
   assert.equal(samePinList(source, [...source, { ...source[0] }]), false);
 });

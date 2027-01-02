@@ -181,7 +181,21 @@ if (location.protocol === 'http:' || location.protocol === 'https:') {
     </div>
 
     <div class="card__details" id="cardDetails">
-      <p class="card__note" id="spotCaption" hidden></p>
+      <div class="card__description" id="descriptionBlock" hidden>
+        <p class="card__label">{{card.description}}</p>
+        <p class="card__note" id="spotCaption" hidden></p>
+      </div>
+      <div class="card__personal" id="personalNotesBlock">
+        <div class="card__personal-head">
+          <h3 class="card__label" id="personalNotesLabel">{{card.personalNotes}}</h3>
+          <span class="card__local">{{card.localOnly}}</span>
+        </div>
+        <div class="card__personal-view" id="personalNoteView">
+          <p class="card__personal-text" id="personalNoteText" hidden></p>
+          <button type="button" class="card__personal-toggle" id="personalNoteToggle">{{card.addPersonalNote}}</button>
+        </div>
+        <textarea class="card__personal-input" id="personalNoteInput" rows="3" maxlength="1000" placeholder="{{card.personalNotePlaceholder}}" aria-labelledby="personalNotesLabel" hidden></textarea>
+      </div>
     </div>
 
     <div class="card__list" id="cardList" hidden>

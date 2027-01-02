@@ -488,6 +488,7 @@ export function submitPin(event) {
   const previous = editingIndex !== null ? state.pins[editingIndex] : null;
   const editing = Boolean(previous);
   const next = !editing && event.submitter === els.nextPinBtn;
+  if (previous?.personalNote) pin.personalNote = previous.personalNote;
   if (previous?.done) pin.done = true;
   const draftKey = activeDraft?.key ?? null;
   activeDraft = null;

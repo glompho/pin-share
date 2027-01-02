@@ -33,6 +33,7 @@ import {
   endZoomPeek,
   fitBase,
   focusBoard,
+  isPersonalNoteEditing,
   relayout,
   render,
   renderBoardNote,
@@ -158,10 +159,11 @@ export function syncFromOtherTab() {
     return;
   }
 
-  /* A composer or picking mode is working against the old pins. Let it
-     finish (or be cancelled), then refresh; do not yank the board away. */
+  /* A composer, picking mode or the inline personal-note editor is working
+     against the old pins. Let it finish (or be cancelled), then refresh; do
+     not yank the board away. */
   if (remotePending) return;
-  if (els.composer.open || state.picking) {
+  if (els.composer.open || state.picking || isPersonalNoteEditing()) {
     remotePending = true;
     toast(t('collections.changedElsewhere'));
     return;
@@ -181,7 +183,7 @@ export function syncFromOtherTab() {
 }
 
 export function flushRemoteChange() {
-  if (!remotePending || els.composer.open || state.picking) return;
+  if (!remotePending || els.composer.open || state.picking || isPersonalNoteEditing()) return;
   remotePending = false;
   syncFromOtherTab();
 }

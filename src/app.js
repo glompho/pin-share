@@ -17,6 +17,7 @@ import {
   duplicateCollection,
   exportAll,
   fitCollectionRows,
+  flushRemoteChange,
   focusDeleteChoice,
   handleImportFile,
   leaveAbout,
@@ -82,15 +83,19 @@ import { renameCurrentCollection, renameStoredCollection } from './persistence.m
 import {
   apply,
   applyPinMode,
+  beginPersonalNoteEdit,
+  cancelPersonalNoteEdit,
   centreOn,
   clampPan,
   clearDonePins,
   closeCardMenu,
   closeProblems,
+  commitPersonalNoteEdit,
   cyclePinMode,
   deleteSelected,
   endZoomPeek,
   fitBase,
+  flushPersonalNoteEdit,
   focusBoard,
   installHooks,
   loadDetails,
@@ -99,6 +104,7 @@ import {
   loadSnap,
   MAX_ZOOM,
   nudgeZoomControls,
+  personalNoteInputChanged,
   relayout,
   render,
   scaleAround,
@@ -326,6 +332,7 @@ function onWheel(event) {
    and a card that was open goes with it. */
 function clearSelection() {
   if (state.selected === null) return;
+  flushPersonalNoteEdit();
   closeCardMenu();
   state.selected = null;
   state.cardView = 'details';
@@ -482,6 +489,22 @@ function bindDetailsControls() {
     const undo = toastUndo;
     hideToast();
     undo.run();
+  });
+
+  els.personalNoteToggle.addEventListener('click', beginPersonalNoteEdit);
+  els.personalNoteInput.addEventListener('input', personalNoteInputChanged);
+  els.personalNoteInput.addEventListener('blur', commitPersonalNoteEdit);
+  els.personalNoteInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      cancelPersonalNoteEdit();
+      return;
+    }
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      els.personalNoteInput.blur();
+    }
   });
 
   els.cardHide.addEventListener('click', () => {
@@ -705,6 +728,7 @@ function bindWindowEvents() {
   }
 
   window.addEventListener('resize', fitCollectionRows);
+  window.addEventListener('pagehide', () => flushPersonalNoteEdit());
 
   window.addEventListener('storage', (event) => {
     if (event.key !== COLLECTIONS_KEY && event.key !== null) return;
@@ -716,7 +740,8 @@ function bindWindowEvents() {
        be mistaken for someone pasting a new board in. */
     if (restoring) return;
     clearRemotePending();
-    // A new link supersedes whatever was half-written in the composer.
+    // A new link supersedes whatever was half-written in the composer or card.
+    flushPersonalNoteEdit();
     if (els.composer.open) closeComposer();
     if (els.collections.open) els.collections.close();
     state.cardView = 'details';
@@ -751,7 +776,15 @@ function bindWindowEvents() {
 }
 
 function boot() {
-  installHooks({ renderMarkers, scheduleBubbles, placeBubbles, resetBubbleStyles, commit, undo });
+  installHooks({
+    renderMarkers,
+    scheduleBubbles,
+    placeBubbles,
+    resetBubbleStyles,
+    commit,
+    undo,
+    flushRemote: flushRemoteChange,
+  });
   populateColours();
   setLabels(loadLabels());
   setSnap(loadSnap());

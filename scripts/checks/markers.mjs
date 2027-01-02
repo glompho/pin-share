@@ -559,6 +559,209 @@ export async function run(h) {
   await page.click('#shareCard [data-share-close]');
   await idle();
 
+  /* 6c5 - personal notes are local-only, edited inline on the pin card. */
+  await resetBoard();
+  const personalHash = '#u=3xx,3my,o,Shared+first;3h1,3uw,p,Second';
+  await page.goto(`${url}${personalHash}`, { waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  const personalInitial = await page.evaluate(() => ({
+    descriptionLabel: document.querySelector('#descriptionBlock .card__label')?.textContent,
+    description: document.getElementById('spotCaption').textContent,
+    heading: document.getElementById('personalNotesLabel').textContent,
+    local: document.querySelector('.card__local').textContent,
+    toggle: document.getElementById('personalNoteToggle').textContent,
+    textHidden: document.getElementById('personalNoteText').hidden,
+    inputHidden: document.getElementById('personalNoteInput').hidden,
+    maxLength: document.getElementById('personalNoteInput').maxLength,
+    hash: location.hash,
+  }));
+  check(
+    'the pin card labels the shared description and local personal notes',
+    personalInitial.descriptionLabel === 'Description' &&
+      personalInitial.description === 'Shared first' &&
+      personalInitial.heading === 'Personal notes' &&
+      personalInitial.local === 'Local only' &&
+      personalInitial.toggle === 'Add personal note' &&
+      personalInitial.textHidden &&
+      personalInitial.inputHidden &&
+      personalInitial.maxLength === 1000 &&
+      personalInitial.hash === personalHash,
+    JSON.stringify(personalInitial),
+  );
+
+  await page.click('#personalNoteToggle');
+  const personalEditing = await page.evaluate(() => ({
+    focused: document.activeElement.id,
+    inputHidden: document.getElementById('personalNoteInput').hidden,
+    viewHidden: document.getElementById('personalNoteView').hidden,
+    placeholder: document.getElementById('personalNoteInput').placeholder,
+  }));
+  check(
+    'Add personal note opens the inline editor in place',
+    personalEditing.focused === 'personalNoteInput' &&
+      !personalEditing.inputHidden &&
+      personalEditing.viewHidden &&
+      personalEditing.placeholder === 'Beta, attempts, how it felt...',
+    JSON.stringify(personalEditing),
+  );
+
+  const firstPersonal = 'Try the left heel first\nThen match right hand';
+  await page.type('#personalNoteInput', firstPersonal);
+  await page.waitForFunction(
+    (expected) => {
+      const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+      const entry = store?.items?.find((item) => item.id === store.current);
+      return entry?.pins?.[0]?.personalNote === expected;
+    },
+    { timeout: 4000 },
+    firstPersonal,
+  );
+  const personalAutosaved = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const pin = store?.items?.find((item) => item.id === store.current)?.pins?.[0];
+    return {
+      personalNote: pin?.personalNote,
+      caption: pin?.caption,
+      hash: location.hash,
+      undoDisabled: document.getElementById('undoBtn').disabled,
+    };
+  });
+  check(
+    'a personal note autosaves locally without changing the link or undo history',
+    personalAutosaved.personalNote === firstPersonal &&
+      personalAutosaved.caption === 'Shared first' &&
+      personalAutosaved.hash === personalHash &&
+      personalAutosaved.undoDisabled,
+    JSON.stringify(personalAutosaved),
+  );
+
+  await page.evaluate(() => document.getElementById('personalNoteInput').blur());
+  await page.waitForFunction(() => document.getElementById('personalNoteInput').hidden);
+  const personalShown = await page.evaluate(() => ({
+    text: document.getElementById('personalNoteText').textContent,
+    textHidden: document.getElementById('personalNoteText').hidden,
+    toggle: document.getElementById('personalNoteToggle').textContent,
+  }));
+  check(
+    'leaving the field shows the personal note in the card',
+    personalShown.text === firstPersonal && !personalShown.textHidden && personalShown.toggle === 'Edit note',
+    JSON.stringify(personalShown),
+  );
+
+  await page.click('#personalNoteToggle');
+  await page.evaluate(() => {
+    const input = document.getElementById('personalNoteInput');
+    input.value = 'Changed then cancelled';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.getElementById('personalNoteInput').hidden);
+  const personalCancelled = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const pin = store?.items?.find((item) => item.id === store.current)?.pins?.[0];
+    return {
+      text: document.getElementById('personalNoteText').textContent,
+      stored: pin?.personalNote,
+      focused: document.activeElement.id,
+    };
+  });
+  check(
+    'Escape cancels an inline edit and restores the saved personal note',
+    personalCancelled.text === firstPersonal &&
+      personalCancelled.stored === firstPersonal &&
+      personalCancelled.focused === 'personalNoteToggle',
+    JSON.stringify(personalCancelled),
+  );
+
+  await page.click('#problemsBtn');
+  await page.waitForFunction(() => !document.getElementById('cardList').hidden);
+  const personalList = await page.evaluate(() => {
+    const first = document.querySelector('#problemList .problem:first-child');
+    return {
+      marks: document.querySelectorAll('#problemList .problem__note-mark').length,
+      firstMarked: Boolean(first?.querySelector('.problem__note-mark')),
+      sr: first?.querySelector('.visually-hidden')?.textContent || '',
+    };
+  });
+  check(
+    'the problems list marks only pins with a personal note',
+    personalList.marks === 1 && personalList.firstMarked && personalList.sr === 'Has a personal note',
+    JSON.stringify(personalList),
+  );
+
+  await page.click('#problemList .problem:first-child .problem__open');
+  await idle();
+  await cardAction(page, 'editBtn');
+  await page.waitForSelector('#composer[open]');
+  await idle();
+  await page.click('#caption', { count: 3 });
+  await page.type('#caption', 'Updated description');
+  await page.click('#savePin');
+  await idle();
+  const personalAfterEdit = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const pin = store?.items?.find((item) => item.id === store.current)?.pins?.[0];
+    return {
+      caption: pin?.caption,
+      personalNote: pin?.personalNote,
+      hash: location.hash,
+    };
+  });
+  check(
+    'editing the shared description keeps the personal note out of the link',
+    personalAfterEdit.caption === 'Updated description' &&
+      personalAfterEdit.personalNote === firstPersonal &&
+      !personalAfterEdit.hash.includes('Try') &&
+      !personalAfterEdit.hash.includes('heel'),
+    JSON.stringify(personalAfterEdit),
+  );
+
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('.pin');
+  await idle();
+  const personalReloaded = await page.evaluate(() => ({
+    description: document.getElementById('spotCaption').textContent,
+    personal: document.getElementById('personalNoteText').textContent,
+    toggle: document.getElementById('personalNoteToggle').textContent,
+    collections: JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null')?.items?.length,
+  }));
+  check(
+    'personal notes persist across a reload without duplicating the collection',
+    personalReloaded.description === 'Updated description' &&
+      personalReloaded.personal === firstPersonal &&
+      personalReloaded.toggle === 'Edit note' &&
+      personalReloaded.collections === 1,
+    JSON.stringify(personalReloaded),
+  );
+
+  await page.click('#personalNoteToggle');
+  await page.evaluate(() => {
+    const input = document.getElementById('personalNoteInput');
+    input.value = '   ';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.blur();
+  });
+  await page.waitForFunction(
+    () =>
+      document.getElementById('personalNoteInput').hidden &&
+      document.getElementById('personalNoteToggle').textContent === 'Add personal note',
+  );
+  const personalCleared = await page.evaluate(() => {
+    const store = JSON.parse(localStorage.getItem('pinboard.collections.v1') || 'null');
+    const pin = store?.items?.find((item) => item.id === store.current)?.pins?.[0];
+    return {
+      hasNote: Boolean(pin && 'personalNote' in pin),
+      textHidden: document.getElementById('personalNoteText').hidden,
+      toggle: document.getElementById('personalNoteToggle').textContent,
+    };
+  });
+  check(
+    'clearing a personal note and leaving the field removes it',
+    !personalCleared.hasNote && personalCleared.textHidden && personalCleared.toggle === 'Add personal note',
+    JSON.stringify(personalCleared),
+  );
+
   /* 6d - local done ticks: card button, problems list checkboxes, progress and
      Clear done. Ticks live on saved pins only, never in the link. */
   await resetBoard();

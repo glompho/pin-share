@@ -9,7 +9,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { MAX_NOTE, MAX_PINS } from '../src/board.mjs';
+import { MAX_NOTE, MAX_PERSONAL_NOTE, MAX_PINS } from '../src/board.mjs';
 import { copy } from '../src/copy.mjs';
 import { COLLECTIONS_KEY, LEGACY_SAVED_KEY, MAX_COLLECTIONS, MAX_NAME } from '../src/store.mjs';
 
@@ -117,20 +117,25 @@ test('documented limits and template maxlengths match the code constants', () =>
   const template = readSource('src/index.template.html');
 
   const captionMax = /id="caption"[^>]*maxlength="(\d+)"/.exec(template)?.[1];
+  const personalMax = /id="personalNoteInput"[^>]*maxlength="(\d+)"/.exec(template)?.[1];
   const nameMax = /id="newCollectionName"[^>]*maxlength="(\d+)"/.exec(template)?.[1];
-  assert.equal(Number(captionMax), MAX_NOTE, 'note maxlength in template');
+  assert.equal(Number(captionMax), MAX_NOTE, 'description maxlength in template');
+  assert.equal(Number(personalMax), MAX_PERSONAL_NOTE, 'personal note maxlength in template');
   assert.equal(Number(nameMax), MAX_NAME, 'collection name maxlength in template');
 
   assert.ok(readme.includes(`Up to ${MAX_PINS} pins`), 'README pins limit');
-  assert.ok(readme.includes(`Notes <=${MAX_NOTE} characters.`), 'README note limit');
+  assert.ok(readme.includes(`Descriptions <=${MAX_NOTE} characters.`), 'README description limit');
+  assert.ok(readme.includes(`Personal notes <=${MAX_PERSONAL_NOTE} characters`), 'README personal note limit');
   assert.ok(readme.includes(`Up to ${MAX_COLLECTIONS} collections per browser`), 'README collection limit');
   assert.ok(
     guide.includes(`Limits: ${MAX_COLLECTIONS} collections, ${MAX_PINS} pins per`),
     'GUIDE collection and pin limits',
   );
   assert.ok(
-    guide.includes(`${MAX_NAME}-character collection names, ${MAX_NOTE}-character notes`),
-    'GUIDE name and note limits',
+    guide.includes(
+      `${MAX_NAME}-character collection names, ${MAX_NOTE}-character descriptions and ${MAX_PERSONAL_NOTE}-character personal notes`,
+    ),
+    'GUIDE name, description and personal note limits',
   );
 });
 

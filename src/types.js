@@ -7,7 +7,8 @@
  * @property {number} y Normalised 0–1 down the plan
  * @property {string|null} colour Circuit id, or null for Off-piste
  * @property {string} number Digits, or empty
- * @property {string} caption Note text, capped at MAX_NOTE
+ * @property {string} caption Description text, capped at MAX_NOTE
+ * @property {string} [personalNote] Local-only personal note, capped at MAX_PERSONAL_NOTE (never in a shared link)
  * @property {boolean} [done] Local-only session check-off (never in a shared link)
  */
 
@@ -111,7 +112,13 @@
  * @property {HTMLElement} cardNames
  * @property {HTMLHeadingElement} cardTitle
  * @property {HTMLParagraphElement} cardArea
+ * @property {HTMLDivElement} descriptionBlock
  * @property {HTMLParagraphElement} cardNote
+ * @property {HTMLDivElement} personalNotesBlock
+ * @property {HTMLDivElement} personalNoteView
+ * @property {HTMLParagraphElement} personalNoteText
+ * @property {HTMLButtonElement} personalNoteToggle
+ * @property {HTMLTextAreaElement} personalNoteInput
  * @property {HTMLDivElement} circuitFilter
  * @property {HTMLDivElement} problemTools
  * @property {HTMLSelectElement} problemSort

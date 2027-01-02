@@ -642,13 +642,32 @@ body.is-picking .pin:not(.pin--draft):focus-visible .pin__bubble {
   min-width: 0;
 }
 
+.problem__head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
 .problem__title {
+  min-width: 0;
   overflow: hidden;
   font-size: var(--text-body);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.problem__note-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--faint);
+}
+.problem__note-mark svg {
+  width: 11px;
+  height: 11px;
 }
 
 .problem__area {

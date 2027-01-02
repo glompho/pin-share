@@ -37,9 +37,10 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 - `src/persistence.mjs` - current collection lookup, title and store-saving
   helpers shared by history, collections and render.
 - `src/runtime.mjs` - view/camera, render orchestration, selection, problems
-  list, display settings and card/delete actions. Feature callbacks (markers,
-  history undo) are injected through `installHooks()` by `src/app.js`, so this
-  module never imports feature modules.
+  list, display settings, card/delete actions and the inline personal-note
+  editor. Feature callbacks (markers, history undo, remote refresh) are
+  injected through `installHooks()` by `src/app.js`, so this module never
+  imports feature modules.
 - `src/app.js` - the entry: pointer/tap gesture handlers, event binding, hook
   installation and boot. It imports the feature modules and wires them to the
   runtime; no module imports `src/app.js`.
@@ -52,7 +53,7 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 - `src/share-card.mjs` - the per-collection share card: link and poster
   previews, PNG/SVG export, print, QR download and sharing.
 - `src/poster.mjs` - pure poster SVG builder for the share card (white poster
-  with notes plus its footer QR, or map-and-pins only without notes).
+  with descriptions plus its footer QR, or map-and-pins only without them).
   Unit-tested directly.
 - `src/qr.mjs` - local QR matrix/SVG helper (bundled `qrcode-generator`, no
   network); used by the Link preview and poster footer. Unit-tested directly.
@@ -61,7 +62,7 @@ and `docs/data-formats.md` documents links, storage and export shapes.
   file or passes it to the native share sheet.
 - `src/composer.mjs` - the composer editor, picking flow, pin move/edit/delete
   actions and cursor preview.
-- `src/board.mjs` - pure pin/link logic: circuit catalogue, note parsing,
+- `src/board.mjs` - pure pin/link logic: circuit catalogue, description parsing,
   `readBoard`, `boardHash`, `problemOrder`, limits. Unit-tested directly.
 - `src/store.mjs` - pure collection store: cleaning, limits, migration,
   merging and import conflicts. Unit-tested directly.
@@ -121,8 +122,9 @@ and `docs/data-formats.md` documents links, storage and export shapes.
 
 State lives in one `state` object in `src/core.mjs`:
 
-- `pins` - `{ x, y, colour, number, caption, done? }[]`, with `x`/`y` normalized
-  0-1 on the plan. `done` is local-only and never encoded in links or posters.
+- `pins` - `{ x, y, colour, number, caption, done?, personalNote? }[]`, with
+  `x`/`y` normalized 0-1 on the plan. `caption` is the shared description;
+  `done` and `personalNote` are local-only and never encoded in links or posters.
 - `selected` - index into `pins`, or `null`.
 - `addingNext` - a **Next Pin** loop is active, so the picking bar exits with **Done**
   instead of **Cancel**; cleared whenever picking ends.
@@ -153,7 +155,7 @@ height. Not every change goes through `render()`: `setPinMode`,
 piece of state, check whether it needs a line in `render()` and in every reset
 path (undo, import, collection switch, hash change, composer close).
 
-The URL hash is `#u=x,y,number,note;...&g=...&o=...&sel=N` - one section per
+The URL hash is `#u=x,y,number,description;...&g=...&o=...&sel=N` - one section per
 circuit, keyed by its single-letter code, with coordinates and numbers in
 base36 (see `board.mjs`).
 `writeHash()` uses `history.replaceState`; `hashchange` adopts a pasted link as
@@ -179,7 +181,8 @@ The card's `...` menu (`#cardMenu`) has **Delete**, **Move**, **Edit**:
   Picking can be cancelled with Escape or the pickbar's Cancel.
 - **Edit** - sets `editingIndex` and calls `openComposer(pin.x, pin.y, pin)`
   directly from the menu. **It does not enter picking mode.** Saving updates
-  the details at the same coordinates and commits `edit of ...`.
+  the details at the same coordinates, preserving any local personal note and
+  done tick, and commits `edit of ...`.
 - **Delete** - `deleteArmed` gives the two-click `Delete?` confirmation, then
   `deleteSelected()` commits `delete of ...` and offers Undo in the toast.
 
@@ -263,14 +266,37 @@ optionally `importedFrom`/`importedVersion` for copy tracking. The Share & save
 list displays **`createdAt`**, not `savedAt`. `addCollectionToStore` sets both
 to `now`; `savePinsInStore` updates `savedAt` and preserves `createdAt`;
 copy/import paths preserve `createdAt`. Limits: 100 collections, 40 pins per
-link, 40-character collection names, 140-character notes.
+link, 40-character collection names, 140-character descriptions and 1000-character personal notes.
+
+### Personal notes
+
+Personal notes are local-only strings stored on saved pins as `personalNote`
+(capped at `MAX_PERSONAL_NOTE = 1000`, normalised by `cleanPersonalNote()` in
+`board.mjs`). `renderCard()` draws the shared **Description** and the
+**Personal notes** section; `beginPersonalNoteEdit()` swaps that section for the
+inline `#personalNoteInput` textarea. Inputs autosave after a short debounce and
+flush on blur, selection changes, card/list switches, hash changes and
+`pagehide`. Escape restores the value captured when editing began; emptying the
+text removes the field. No undo-history entry is recorded and no draft is
+stored. `endPersonalNoteEdit()` calls the injected `flushRemote` hook after the
+edit so a pending other-tab refresh can run. Problems-list rows show a quiet
+note glyph from `pin.personalNote`; pins on the plan never change.
+
+`sameBoard`/links/share ignore `personalNote` (and `done`), while
+`sameBoardState()` compares it so note-only saves from another tab refresh.
+Cross-tab sync treats an open personal-note editor like a composer or picking
+session: it defers the refresh with `remotePending` instead of yanking the
+field away. The composer's edit path copies `personalNote` onto the replacement
+pin, and move/delete-undo/duplicate/export/import carry it naturally. Links,
+share links, posters, QR codes and Print / PDF never read it.
 
 Other invariants:
 
 - Tabs follow their own `collectionId`, not the shared `current` pointer.
   Storage events call `syncFromOtherTab()`. `sameBoard` ignores local done ticks
-  for link identity; `sameBoardState()` compares full pin data including ticks
-  so tick-only saves from another tab refresh too. If the collection changes
+  and personal notes for link identity; `sameBoardState()` compares full pin
+  data including those local fields so local-only saves from another tab
+  refresh too. If the collection changes
   while a composer or picking is open, `remotePending` holds the refresh.
   Saving after a remote change uses `remoteCopyContext()` + `saveBoardEdit()`
   to keep both versions as a `... copy` collection; a failed write shows the
@@ -279,12 +305,13 @@ Other invariants:
   collection to delete for a full list); `#collectionsSaved` shows a quiet live
   saved-ago line, refreshed by a 30s timer while the sheet is open and stopped
   on close.
-- `done` lives on each saved pin in `pinboard.collections.v1`: cleanPins keeps
-  only `done === true`, edit copies it through the composer, move spreads the
-  old pin, and delete/undo, duplicate and JSON export/import carry pins
-  naturally. Links, share links, posters, QR codes and Print / PDF ignore it.
-  Import merge identity still compares shared pin content with `boardHash`, so
-  differing local ticks alone do not create an imported copy.
+- `done` and `personalNote` live on each saved pin in `pinboard.collections.v1`:
+  cleanPins keeps only `done === true` and a non-empty bounded `personalNote`,
+  edit copies both through the composer, move spreads the old pin, and
+  delete/undo, duplicate and JSON export/import carry pins naturally. Links,
+  share links, posters, QR codes and Print / PDF ignore both. Import merge
+  identity still compares shared pin content with `boardHash`, so differing
+  local ticks or notes alone do not create an imported copy.
 - Legacy compatibility: old `.sets` import shape still reads; the exported file
   still has a `board` property; legacy `pinboard.saved.v1` migrates once. Do not
   rename storage keys or the export `board` field casually.
@@ -299,7 +326,7 @@ Other invariants:
 against the map's labels, bounds, overlaps and gaps). `scripts/build.mjs`
 derives `MAP` and `REGIONS`; update the sidecar table when boundaries move.
 `areaNameAt(x, y)` in core is the single lookup from a plan point to a curated
-climbing region name: cards, lists, titles, toasts, share text, poster note
+climbing region name: cards, lists, titles, toasts, share text, poster description
 lists and snap labels all use it. `buildWalls()` lifts geometry only;
 `snappedPoint()` labels the snapped point from `areaNameAt()`, `showAim()`
 shows it in `#pickWall` under `#pickText`, and the composer uses the same
@@ -385,7 +412,7 @@ Interaction rules that are easy to break:
   If the focused main action is demoted, focus moves to the matching action
   button in the stacked copy before the main slot is rewritten.
 - Responsive breakpoints are `max-width: 1200px` (toast placement), `920px`, `600px` and `380px`. Mobile
-  tests are strict: card height <=115px when open, map tools fit one row at
+  tests are strict: card height <=150px when open, map tools fit one row at
   360px, Details icon sits at the left of the tools row, composer is a bottom sheet but Share &
   save stays a centered card. `--chrome-h` is measured from the visible panel
   and drives map insets/tool positioning.
@@ -447,6 +474,12 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   export/import and cross-tab sync preserve it. Browser checks live in
   `markers.mjs`, `sync.mjs` and `mobile.mjs`; format details are in
   `docs/data-formats.md`.
+- **Personal-note changes:** keep `personalNote` local-only on saved pins;
+  `boardHash`/links, posters and share exports must ignore it, while
+  edit/move/delete-undo/duplicate/export/import preserve it and
+  `sameBoardState()` notices note-only saves across tabs. The inline editor lives
+  in `runtime.mjs` with listeners in `app.js`; format details are in
+  `docs/data-formats.md`.
 - **Composer drafts:** keep drafts in the page-session `savedDrafts` map in
   `composer.mjs`, never in storage or links. Closing a dirty composer saves the
   draft and offers **Discard** in the toast; `Discard draft` removes it,
@@ -474,21 +507,21 @@ npm run verify         # unit + build guard + main browser suites + edge + offli
   for assertions on the old wording; remember the product word is collection.
 - **Share card / poster:** keep `src/poster.mjs` and `src/qr.mjs` pure;
   browser work belongs in `src/poster-ui.mjs`. A collection's Share button opens
-  the card with **PNG / SVG / Link** tabs, a **With notes / Without notes**
+  the card with **PNG / SVG / Link** tabs, an **Include descriptions / Leave out**
   toggle and (when several exist) **Include circuits** chips. Every preview,
   link, QR and export uses only the included circuits; at least one stays on,
-  and Include all restores them. The card remembers format, notes and circuit
+  and Include all restores them. The card remembers format, description choice and circuit
   choices per collection for the current page session. Link previews its URL
-  and a local QR code (notes stripped when off), with a dedicated **Copy link**
+  and a local QR code (descriptions stripped when left out), with a dedicated **Copy link**
   action and a clickable QR that downloads the code as an SVG. **Print / PDF**
-  puts that poster (respecting notes and circuits) on a hidden A4 portrait
+  puts that poster (respecting descriptions and circuits) on a hidden A4 portrait
   sheet and opens the print dialog; the print-only CSS lives in `shell.css`.
   Selecting PNG or SVG generates both previews once and shows the chosen one.
-  With notes is the poster with a footer QR; without notes is the map and pins
-  only, no header/footer/sidebar. The build guard rejects a literal paint URL in
+  With descriptions is the poster with a footer QR; leaving descriptions out is
+  the map and pins only, no header/footer/sidebar. The build guard rejects a literal paint URL in
   script sources, so gradient references are assembled without one. Browser
   checks in `files.mjs` cover all four image variants and the native file-share
-  path; `collections.mjs` covers the card, previews, link notes toggle and QR.
+  path; `collections.mjs` covers the card, previews, description toggle and QR.
 
 ## What is intentionally current
 

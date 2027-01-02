@@ -149,7 +149,7 @@ export async function run(h) {
       qrDownload.type.includes('image/svg+xml') &&
       qrDownload.text.includes('<svg') &&
       qrDownload.text.includes('<path') &&
-      qrDownload.text.includes('aria-label="QR code for Shared collection with notes"'),
+      qrDownload.text.includes('aria-label="QR code for Shared collection with descriptions"'),
     JSON.stringify({ qrButton, ...qrDownload, text: `${qrDownload.text.length} chars` }),
   );
 
@@ -215,7 +215,7 @@ export async function run(h) {
     }))),
   };
   check(
-    'Share as SVG with notes downloads a white poster with the plan, pins and note list',
+    'Share as SVG with descriptions downloads a white poster with the plan, pins and description list',
     posterSvg.filename === 'works-pins-shared-collection.svg' &&
       posterSvg.type.includes('image/svg+xml') &&
       posterSvg.cardOpen &&
@@ -249,7 +249,7 @@ export async function run(h) {
     height: posterMapRoot ? Number(posterMapRoot[2]) : 0,
   };
   check(
-    'Share as SVG without notes is only the map and pins, with no header, footer or sidebar',
+    'Share as SVG with descriptions left out is only the map and pins, with no header, footer or sidebar',
     posterMapSvg.filename === 'works-pins-shared-collection-map.svg' &&
       posterMapSvg.type.includes('image/svg+xml') &&
       posterMapSvg.width > 900 &&
@@ -306,7 +306,7 @@ export async function run(h) {
   await posterAction('png', true, 'Saved PNG.');
   const posterPng = await readPng();
   check(
-    'Share as PNG with notes downloads a crisp white poster with the plan drawn on it',
+    'Share as PNG with descriptions downloads a crisp white poster with the plan drawn on it',
     posterPng.filename === 'works-pins-shared-collection.png' &&
       posterPng.type === 'image/png' &&
       posterPng.size > 10_000 &&
@@ -320,7 +320,7 @@ export async function run(h) {
   await posterAction('png', false, 'Saved PNG.');
   const posterMapPng = await readPng();
   check(
-    'Share as PNG without notes downloads a crisp map-only PNG',
+    'Share as PNG with descriptions left out downloads a crisp map-only PNG',
     posterMapPng.filename === 'works-pins-shared-collection-map.png' &&
       posterMapPng.type === 'image/png' &&
       posterMapPng.size > 10_000 &&
@@ -337,7 +337,7 @@ export async function run(h) {
   await page.click('#sharePrintBtn');
   const printMapOnly = await page.evaluate(() => window.__printed?.html || '');
   check(
-    'Print / PDF follows the current notes choice and leaves out a map-only footer',
+    'Print / PDF follows the current description choice and leaves out a map-only footer',
     printMapOnly.includes('<svg') &&
       printMapOnly.includes('<path') &&
       !printMapOnly.includes('PINNED PROBLEMS') &&

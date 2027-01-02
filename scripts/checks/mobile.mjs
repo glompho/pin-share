@@ -282,6 +282,8 @@ export async function run(h) {
         const hit = getComputedStyle(el, '::before');
         return { id: el.id, w: Math.round(parseFloat(hit.width) || 0), h: Math.round(parseFloat(hit.height) || 0) };
       });
+    const personalToggle = document.getElementById('personalNoteToggle');
+    const personalHit = getComputedStyle(personalToggle, '::before');
     return {
       hidden: card.hidden,
       height: Math.round(card.getBoundingClientRect().height),
@@ -292,12 +294,17 @@ export async function run(h) {
       triggerSize: { w: Math.round(trigger.width), h: Math.round(trigger.height) },
       bottom: Math.round(document.getElementById('stage').getBoundingClientRect().bottom),
       targets,
+      personalToggle: personalToggle.textContent,
+      personalHit: {
+        w: Math.round(parseFloat(personalHit.width) || 0),
+        h: Math.round(parseFloat(personalHit.height) || 0),
+      },
     };
   });
   check(
     'mobile → the card opens whole, with pin actions in the header menu',
     !openCard.hidden &&
-      openCard.height <= 115 &&
+      openCard.height <= 150 &&
       openCard.menuVisible &&
       openCard.chevron === 'Hide pin details' &&
       openCard.noFooter &&
@@ -310,6 +317,11 @@ export async function run(h) {
     'mobile → card controls reach a 44px touch target',
     openCard.targets.length > 0 && openCard.targets.every((t) => t.w >= 44 && t.h >= 44),
     JSON.stringify(openCard.targets),
+  );
+  check(
+    'mobile → Add personal note reaches a 44px touch target',
+    openCard.personalToggle === 'Add personal note' && openCard.personalHit.w >= 44 && openCard.personalHit.h >= 44,
+    JSON.stringify({ label: openCard.personalToggle, hit: openCard.personalHit }),
   );
 
   const openBottom = openCard.bottom;

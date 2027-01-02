@@ -19,9 +19,9 @@ network. On the hosted site a small shell beside it makes the page installable a
 it offline after the first visit.
 
 1. Tap a spot on the plan to drop a pin (or press **Drop a pin** / **Add pin**).
-2. Optionally add a note. Circuit and number sit under it as chips: a circuit named in the
-   note or its first number fills them and marks them **note**. Open the Circuit chip to pick
-   another colour, or type a number straight into the Number chip.
+2. Optionally add a description. Circuit and number sit under it as chips: a circuit named in
+   the description or its first number fills them and marks them **description**. Open the
+   Circuit chip to pick another colour, or type a number straight into the Number chip.
 3. **Add** records it in the collection's link and leaves the board where it is, without
    selecting the new pin. **Next Pin** saves it and goes back to picking for the next
    problem, remembering the circuit and next number; **Done** in the picking bar ends the
@@ -36,19 +36,20 @@ it offline after the first visit.
   (purple + mint) and Yellow - or **Off-piste**.
 - The area ("Barrel", "Room of Doom") is read from the plan's climbing regions and never
   stored; rooms and facilities are not used as pin areas.
-- **Notes lead, details follow.** The note is the first field. The circuit and number found
-  in it fill their chips and mark them **note**; open **Circuit** to choose a different
+- **Descriptions lead, details follow.** The description is the first field, and it is the
+  part that travels in links, QR codes, Share and Print. The circuit and number found in it
+  fill their chips and mark them **description**; open **Circuit** to choose a different
   colour, or type in the inline **Number** field. A choice you make is never overwritten by
-  the note.
+  the description.
 - **Half-written pins are kept as drafts.** Closing the composer with an unfinished pin -
-  by **Close**, the X, Escape or the backdrop - keeps its spot, note, circuit and number for
+  by **Close**, the X, Escape or the backdrop - keeps its spot, description, circuit and number for
   the current page session and confirms in a toast with **Discard**. Reopening the composer
   restores it: new-pin drafts follow the page across collection switches, and edit drafts
   return to the same pin. **Discard draft** throws it away, saving clears it, and an empty
   composer closes silently. Reloading starts fresh.
 - **Circuits flow.** A new pin takes the last pin's colour, and when the last pin has a
   number the next one follows it - Murple 24 is followed by Murple 25 - while a colour or
-  number typed in the note still wins. A fresh coloured circuit starts at **1**; Off-piste
+  number typed in the description still wins. A fresh coloured circuit starts at **1**; Off-piste
   never invents a number, but numbered Off-piste pins keep counting. Leaving a pin blank in
   a circuit that already has pins keeps the next pin blank too.
 - **The page is a drafting sheet.** The plan sits on a plain white sheet in graphite ink;
@@ -64,7 +65,7 @@ it offline after the first visit.
   one is shown at a time, and the plan stays visible behind the composer on a wash of
   paper.
 - **Delete** asks once, then deletes it. **Move** changes only where the pin sits, and
-  **Edit** changes its note, circuit and number without moving it - all three live in the
+  **Edit** changes its description, circuit and number without moving it - all three live in the
   card's **...** menu beside the chevron, so they only cost a click when needed. Deleting
   leaves an **Undo** in the toast; deleting a collection leaves an **Undo** in the sheet.
   When notices overlap they stack beneath the newest one, so an earlier **Undo** stays
@@ -85,7 +86,7 @@ it offline after the first visit.
   soon as picking starts and follows the mouse.
 - **Undo / redo** steps back and forward through every change to the collection - a pin added,
   moved or deleted, a collection opened or an import. `Ctrl+Z` undoes and
-  `Ctrl+Shift+Z` (or `Ctrl+Y`, `Cmd` on a Mac) redoes; inside a note, `Ctrl+Z` edits the text
+  `Ctrl+Shift+Z` (or `Ctrl+Y`, `Cmd` on a Mac) redoes; inside a description, `Ctrl+Z` edits the text
   as usual. Opening a different link starts a fresh history. Deleting a collection keeps its
   own **Undo** in the sheet.
 - **< / >** in the card steps through the pins and re-centres on each one, and the pin
@@ -112,23 +113,33 @@ it offline after the first visit.
   the collection in this browser and survive reloads, editing,
   moving, deleting/undo and duplicating, but stay out of links, QR codes, Share and Print /
   PDF. Ticking is not an undo step.
+- **Personal notes** - the pin card has a **Personal notes** section under the shared
+  **Description**, marked **Local only**. **Add personal note** or **Edit note** turns the
+  section into an inline textarea that saves as you type (and immediately when it loses
+  focus, another pin is selected or the card closes). **Escape** cancels the edit and
+  restores the text from when it started; **Ctrl / Cmd + Enter** finishes it. Clearing the
+  text and leaving the field removes the note. Notes are capped at 1000 characters and stay
+  with the collection in this browser: they survive reloads, editing, moving,
+  deleting/undo and duplicating, and are included in **Export everything** and import, but
+  never travel in links, QR codes, Share or Print / PDF. A small note glyph marks pins that
+  have one in the problems list. Editing a personal note is not an undo step.
 - **Share & save** - **Share** on a saved collection opens its share card. Pick **PNG**,
-  **SVG** or **Link**, then **With notes** or **Without notes**. Link previews the URL
-  in the card with a scannable QR code - with notes or with the notes left out - and shares
+  **SVG** or **Link**, then **Include descriptions** or **Leave out**. Link previews the URL
+  in the card with a scannable QR code - with descriptions or with the descriptions left out - and shares
   it without switching to that collection; where there is no share sheet it copies the link
   and confirms it in a toast. With multiple circuits, **Include circuits** chips toggle which
   circuits are included in the link and images; at least one stays included. An active
   problems-list circuit filter pre-selects that circuit when Share opens, and each collection
-  remembers its last format, notes choice and circuit selection while the page stays open.
+  remembers its last format, description choice and circuit selection while the page stays open.
   On the Link tab, **Copy link** copies the previewed URL beside **Share link**, and clicking
   the QR code downloads it as its own SVG. **Print / PDF** puts the current poster (with or
-  without notes and only the included circuits) on an A4 portrait page and opens the print
+  without descriptions and only the included circuits) on an A4 portrait page and opens the print
   dialog, ready to print or save as a PDF. The Link preview
   shows the link length and warns there if it is over the 4000-character limit. PNG and SVG
   show a preview as soon as an image format is chosen:
-  with notes is a clean white poster with the plan, pins, numbers, collection name and date,
-  a numbered list of every pin's circuit, number, area and note, and a small **Scan to open**
-  QR in the footer; without notes is just the plan and pins, with no header, footer or
+  with descriptions is a clean white poster with the plan, pins, numbers, collection name and date,
+  a numbered list of every pin's circuit, number, area and description, and a small **Scan to open**
+  QR in the footer; without descriptions is just the plan and pins, with no header, footer or
   sidebar. The preview shows the approximate file size of each
   image format so the SVG's much smaller size is clear. Files go to the phone's share sheet
   when the browser can share files, otherwise they download. The card follows the current
@@ -245,16 +256,16 @@ keys are a single letter: `b` blue, `g` green, `p` purple, `r` red, `i` Irn Bru,
 `w` wasp, `u` murple, `y` yellow, and `o` off-piste. Sections appear in the order each
 circuit first appears, and pins keep their order inside their section.
 
-Inside a section, each pin is `x,y,number,note`:
+Inside a section, each pin is `x,y,number,description`:
 
 | field | value |
 | --- | --- |
 | `x,y` | **required.** Base36 integers `0`-`7ps` (0-10000) across/down the plan. |
 | `number` | Base36 (e.g. `o` = 24); leading zeros sit behind `~` (`~007`), or empty. |
-| `note` | Percent-encoded (spaces as `+`), up to 140 characters, or empty. |
+| `description` | Percent-encoded (spaces as `+`), up to 140 characters, or empty. |
 
 Trailing empty fields are omitted, so `3xx,3my` is a bare pin, `3xx,3my,o` has a number
-only, and `2e4,4s8,,The+good+crimp` has a note but no number. The optional `&sel=N`
+only, and `2e4,4s8,,The+good+crimp` has a description but no number. The optional `&sel=N`
 (0-based, in the section-ordered list) records which pin is selected. It is omitted when the
 first pin is selected, so older selections open on the first pin.
 
@@ -262,7 +273,7 @@ The full reference for the link, localStorage and export JSON lives in [docs/dat
 
 Everything after `#` stays in the browser - it is never sent to a server, so it works from
 `file://` too. Up to 40 pins; unknown sections and malformed tuples are ignored, coordinates
-are clamped, and text is always treated as text. Legacy `#pins=x,y,colour,number,note;...`
+are clamped, and text is always treated as text. Legacy `#pins=x,y,colour,number,description;...`
 links are still read while the app is in development; every new link uses the shorter
 per-circuit format. Links in the old `#p=...` shape no longer load.
 
@@ -346,8 +357,9 @@ is why the local one carries the weight.
 
 ## Limits
 
-- Up to 40 pins per link. Long links warn when copied - notes are what stretch them.
-- Notes <=140 characters.
+- Up to 40 pins per link. Long links warn when copied - descriptions are what stretch them.
+- Descriptions <=140 characters.
+- Personal notes <=1000 characters, saved only in this browser.
 - Up to 100 collections per browser; they live in `localStorage`, on that device only.
   Reaching the limit never removes an existing collection: new work is refused, skipped or
   held as an unsaved link collection until there is room.

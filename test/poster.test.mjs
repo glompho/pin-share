@@ -31,7 +31,14 @@ const regions = [
 ];
 
 const pins = [
-  { x: 0.25, y: 0.25, colour: 'irn-bru', number: '24', caption: 'Nice & crimpy <move>' },
+  {
+    x: 0.25,
+    y: 0.25,
+    colour: 'irn-bru',
+    number: '24',
+    caption: 'Nice & crimpy <move>',
+    personalNote: 'Secret local beta',
+  },
   { x: 0.75, y: 0.75, colour: null, number: '', caption: 'Open floor day' },
 ];
 
@@ -92,6 +99,7 @@ test('buildPoster lays out the white plan, pins, title, date and note list', () 
   assert.match(poster.svg, /Open floor day/);
   assert.match(poster.svg, /PINNED PROBLEMS/);
   assert.match(poster.svg, /glompho\.github\.io\/pin-share/);
+  assert.doesNotMatch(poster.svg, /Secret local beta/);
 });
 
 test('buildPoster without notes is just the map with pins and no header, footer or sidebar', () => {
@@ -111,7 +119,7 @@ test('buildPoster without notes is just the map with pins and no header, footer 
   assert.match(plain.svg, />24<\/text>/);
   assert.doesNotMatch(
     plain.svg,
-    /PINNED PROBLEMS|WORKS PINS|THE CLIMBING WORKS|Sunday|Made 28 December|Nice|Open floor|pinned problem|poster-title/,
+    /PINNED PROBLEMS|WORKS PINS|THE CLIMBING WORKS|Sunday|Made 28 December|Nice|Open floor|Secret local beta|pinned problem|poster-title/,
   );
 });
 

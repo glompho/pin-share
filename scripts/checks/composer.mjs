@@ -407,13 +407,19 @@ export async function run(h) {
       hidden: document.getElementById('colourPicker').hidden,
       expanded: document.getElementById('colourChip').getAttribute('aria-expanded'),
       noteFirst: document.getElementById('pinForm').querySelector('textarea, input')?.id === 'caption',
+      descriptionLabel: document
+        .querySelector('#caption')
+        .closest('label')
+        .querySelector('.field__label')
+        .textContent.trim(),
       numberInline: Boolean(number.closest('#numberChip')),
       chips: [document.getElementById('colourChipText').textContent, number.value || number.placeholder],
     };
   });
   check(
-    'the note is the first field, with circuit and an inline number chip',
+    'the description is the first field, with circuit and an inline number chip',
     colourPickerOpen.noteFirst &&
+      colourPickerOpen.descriptionLabel === 'Description optional' &&
       colourPickerOpen.numberInline &&
       colourPickerOpen.chips.join('/') === 'Off-piste/None',
     JSON.stringify(colourPickerOpen),
@@ -535,10 +541,14 @@ export async function run(h) {
     detected.chips.join('/') === 'Irn Bru/24' && detected.detectedChips === 2,
     JSON.stringify(detected),
   );
-  check('the detected chip carries its note suffix', detected.noteSuffix === '" - note"', detected.noteSuffix);
+  check(
+    'the detected chip carries its description suffix',
+    detected.noteSuffix === '" - description"',
+    detected.noteSuffix,
+  );
   check('detection is explained', /Irn Bru/.test(detected.hint), detected.hint);
   check('note supplies the first number', detected.number === '24', detected.number);
-  check('the number is explained', /note/.test(detected.numberLabel), detected.numberLabel);
+  check('the number is explained', /description/.test(detected.numberLabel), detected.numberLabel);
   check('the number shows on the draft pin', detected.draftNumber === '24', detected.draftNumber);
 
   await page.click('#savePin');
@@ -653,7 +663,7 @@ export async function run(h) {
   );
   check(
     'a typed number is not flagged as detected',
-    !manualNumber.detected && !/note/.test(manualNumber.numberLabel),
+    !manualNumber.detected && !/description/.test(manualNumber.numberLabel),
     manualNumber.numberLabel,
   );
   check('the colour is still picked up', manualNumber.colour === 'murple', String(manualNumber.colour));

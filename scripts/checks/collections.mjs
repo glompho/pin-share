@@ -237,13 +237,13 @@ export async function run(h) {
   let shareCard = await readShareCard();
   let shareCardSizes = sizesIn(shareCard.fileSize);
   check(
-    'Share opens a card with PNG, SVG and Link tabs and a with/without notes toggle',
+    'Share opens a card with PNG, SVG and Link tabs and description options',
     shareCard.open &&
       shareCard.title === 'Shared collection' &&
       !shareCard.lead &&
       shareCard.tabs.map((tab) => tab.label).join('|') === 'PNG|SVG|Link' &&
       shareCard.tabs.map((tab) => tab.pressed).join('|') === 'true|false|false' &&
-      shareCard.notes.map((note) => note.label).join('|') === 'With notes|Without notes' &&
+      shareCard.notes.map((note) => note.label).join('|') === 'Include descriptions|Leave out' &&
       shareCard.notes.map((note) => note.pressed).join('|') === 'true|false' &&
       shareCard.go === 'Share PNG' &&
       !shareCard.copyShown &&
@@ -252,7 +252,7 @@ export async function run(h) {
       !shareCard.linkShown &&
       shareCard.imageWidth === 1400 &&
       shareCard.imageSrc.startsWith('blob:') &&
-      shareCard.imageAlt.includes('with notes') &&
+      shareCard.imageAlt.includes('with descriptions') &&
       /^Approx file size: PNG ~\d+ KB - SVG ~\d+ KB$/.test(shareCard.fileSize) &&
       shareCardSizes.png > shareCardSizes.svg * 3 &&
       shareCard.collectionsOpen &&
@@ -347,19 +347,19 @@ export async function run(h) {
   await page.waitForFunction(
     () => {
       const image = document.getElementById('sharePreviewImg');
-      return image.complete && image.naturalWidth > 0 && image.alt.includes('without notes');
+      return image.complete && image.naturalWidth > 0 && image.alt.includes('without descriptions');
     },
     { timeout: 4000 },
   );
   const shareCardNoNotes = await readShareCard();
   const noNotesSizes = sizesIn(shareCardNoNotes.fileSize);
   check(
-    'choosing an image generates its notes and map-only previews',
+    'choosing an image generates its description and map-only previews',
     shareCardNoNotes.imageShown &&
       shareCardNoNotes.imageWidth > 900 &&
       shareCardNoNotes.imageWidth < 1000 &&
       shareCardNoNotes.imageSrc !== shareCard.imageSrc &&
-      shareCardNoNotes.imageAlt.includes('without notes') &&
+      shareCardNoNotes.imageAlt.includes('without descriptions') &&
       /Just the map and pins/.test(shareCardNoNotes.hint) &&
       shareCardNoNotes.go === 'Share PNG' &&
       /^Approx file size: PNG ~\d+ KB - SVG ~\d+ KB$/.test(shareCardNoNotes.fileSize) &&
@@ -383,10 +383,10 @@ export async function run(h) {
   await idle();
   const shareCardBack = await readShareCard();
   check(
-    'switching notes back reuses the generated preview',
+    'switching descriptions back reuses the generated preview',
     shareCardBack.imageSrc === shareCard.imageSrc &&
       shareCardBack.imageWidth === 1400 &&
-      shareCardBack.imageAlt.includes('with notes'),
+      shareCardBack.imageAlt.includes('with descriptions'),
     JSON.stringify({ src: shareCardBack.imageSrc, width: shareCardBack.imageWidth }),
   );
 
@@ -410,13 +410,13 @@ export async function run(h) {
   const linkCard = await readShareCard();
   const withNotesLength = linkLengthIn(linkCard.fileSize);
   check(
-    'choosing Link shows a preview of the link with notes',
+    'choosing Link shows a preview of the link with descriptions',
     linkCard.tabs.map((tab) => tab.pressed).join('|') === 'false|false|true' &&
       linkCard.go === 'Share link' &&
       linkCard.copyShown &&
       !linkCard.imageShown &&
       linkCard.linkShown &&
-      /Link to this collection, with its notes/.test(linkCard.hint) &&
+      /Link to this collection, with its descriptions/.test(linkCard.hint) &&
       /^Link length: \d+ characters$/.test(linkCard.fileSize) &&
       withNotesLength > 0 &&
       /#[a-z]=/.test(linkCard.linkText) &&
@@ -426,7 +426,7 @@ export async function run(h) {
       linkCard.linkText.includes('Second') &&
       linkCard.linkText.includes('Third') &&
       linkCard.linkQr &&
-      linkCard.linkQrLabel.includes('with notes'),
+      linkCard.linkQrLabel.includes('with descriptions'),
     JSON.stringify({ go: linkCard.go, hint: linkCard.hint, size: linkCard.fileSize, link: linkCard.linkText }),
   );
 
@@ -489,7 +489,7 @@ export async function run(h) {
   const linkNoNotesCard = await readShareCard();
   const noNotesLength = linkLengthIn(linkNoNotesCard.fileSize);
   check(
-    'Link without notes previews the same pins with the notes left out',
+    'Choosing Leave out previews the same pins with the descriptions left out',
     linkNoNotesCard.linkShown &&
       /left out/.test(linkNoNotesCard.hint) &&
       /^Link length: \d+ characters$/.test(linkNoNotesCard.fileSize) &&
@@ -501,7 +501,7 @@ export async function run(h) {
       !linkNoNotesCard.linkText.includes('Third') &&
       linkNoNotesCard.linkText.length < linkCard.linkText.length &&
       linkNoNotesCard.linkQr &&
-      linkNoNotesCard.linkQrLabel.includes('without notes'),
+      linkNoNotesCard.linkQrLabel.includes('without descriptions'),
     JSON.stringify({ hint: linkNoNotesCard.hint, size: linkNoNotesCard.fileSize, link: linkNoNotesCard.linkText }),
   );
   await page.click('#shareGoBtn');
@@ -519,7 +519,7 @@ export async function run(h) {
   });
   const colSharedPins = countHashPins(col_shared.hash, includeLinkSection);
   check(
-    'sharing a link without notes returns to Share & save with the stripped link',
+    'sharing a link with descriptions left out returns to Share & save with the stripped link',
     col_shared.open &&
       !col_shared.cardOpen &&
       colSharedPins === 3 &&
